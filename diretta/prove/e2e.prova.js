@@ -500,7 +500,7 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
                 const pw = passwordDa(m);
                 vero(m.testo.indexOf('scrivi la tua email ' + email + ' e questa password: ' + pw) >= 0 && /La tua email: /.test(m.testo) && !/nome utente/i.test(m.testo + m.html),
                     'l\'email delle credenziali di ' + email + ' non dice «scrivi la tua email … e questa password: …»');
-                // (nel testo il link e' seguito da una virgola: «vai su <link>, scrivi la tua email»)
+                // il link della diretta: nel testo e' nella riga del pulsante («Accedi alla diretta: <link>»), mai scritto per esteso nell'HTML
                 credenziali[email] = { password: pw, link: linkDa(m.testo, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?[^\s"<>,]+/) };
             });
             vero(posta().filter(x => /Password:/.test(x.testo || '') && !/prova/i.test(x.oggetto || '')).length === 5, 'email di credenziali doppie o mancanti');
@@ -941,7 +941,8 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
             vero(m.oggetto === 'Il link della diretta - ' + TITOLO, 'oggetto: ' + m.oggetto);
             vero(/\nAccedi alla diretta: http:\/\/127\.0\.0\.1:\d+\/diretta\/\?e=napoli-2026\n/.test(m.testo) && /href="http:\/\/127\.0\.0\.1:\d+\/diretta\/\?e=napoli-2026"/.test(m.html), 'collegamento: ' + m.testo.slice(0, 600));
             vero(/Ti aspettiamo in diretta\.\nSe non trovi la password, usa «Password dimenticata\?»\./.test(m.testo) && /La tua email: mario\.rossi@altra\.it/.test(m.testo), 'nota o email mancante');
-            vero(/Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1/.test(m.testo), '«Password dimenticata?» mancante');
+            vero(/Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: ti mandiamo un collegamento per sceglierne una nuova\./.test(m.testo) && /<a href="http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1[^"]*"[^>]*>«Password dimenticata\?»<\/a>/.test(m.html),
+                '«Password dimenticata?» mancante (nell\'HTML la parola-collegamento, nel testo la frase senza l\'indirizzo)');
             const pw = Object.keys(credenziali).map(k => credenziali[k].password).filter(Boolean);
             vero(lettere.every(x => !/Password:\s*\S/.test(x.testo) && !pw.some(p => (x.testo + x.html).indexOf(p) >= 0)), 'una password è finita nel promemoria');
             await gestione.page.click('#btn-aggiorna-programmate');
@@ -959,7 +960,8 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
                 await altro.page.goto(accedi);
                 await vista(altro.page, 'accesso');
                 vero(await nessunIframe(altro.page), 'senza accesso c\'è il player');
-                const dimenticata = linkDa(letteraPromemoria.testo, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1/);
+                // «Password dimenticata?» e' una parola-collegamento dell'email (l'indirizzo non e' scritto per esteso)
+                const dimenticata = linkDa(letteraPromemoria.html, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1[^"]*/);
                 await altro.page.goto(dimenticata);
                 await vista(altro.page, 'dimenticata');
                 const prima = posta().length;

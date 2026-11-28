@@ -4,9 +4,10 @@
    Quattro email, tutte composte QUI dal servizio e mai dal browser.
    Nella diretta non esiste un nome utente: si entra con la PROPRIA
    EMAIL e la password che generiamo noi.
-     - credenziali: «Per entrare nella diretta: vai su <indirizzo>,
-       scrivi la tua email <email> e questa password: <password>», il
-       riquadro con email e password e il pulsante per entrare;
+     - credenziali: «Per entrare nella diretta: premi «Accedi alla
+       diretta» qui sotto, scrivi la tua email <email> e questa password:
+       <password>», il riquadro con email e password e il pulsante per
+       entrare;
      - iscritto anche: «Sei iscritto anche a <evento>: entra con la tua
        email e la password che hai già; se non la ricordi usa "Password
        dimenticata?"». Per chi ha gia' una password (un solo account per
@@ -43,8 +44,17 @@
    in quello dell'email (la pagina usa `e` come preferenza, se e'
    davvero uno dei suoi eventi). L'email della persona NON va nel
    collegamento: un indirizzo in un URL finisce nei registri e nella
-   cronologia. Nella frase «vai su ...» l'indirizzo e' quello pulito
-   della pagina (/diretta/), che si legge e si ricopia bene.
+   cronologia.
+
+   MAI IL COLLEGAMENTO SCRITTO PER ESTESO NELL'HTML: c'e' solo il
+   pulsante (e le parole-collegamento «Password dimenticata?», «pagina
+   dell'evento», «home del sito»), come nelle altre email del sito
+   (lib/mail-ngb.js). Niente «Se il pulsante non funziona, copia questo
+   indirizzo» e niente «vai su <indirizzo>»: sul telefono l'indirizzo
+   lungo era illeggibile, e non serve. Nella versione di SOLO TESTO, che
+   non ha pulsanti (la leggono i programmi di posta che non mostrano
+   l'HTML), il collegamento del pulsante c'e', una volta, nella sua riga
+   («Accedi alla diretta: <collegamento>»): li' e' il pulsante.
 
    PENSATE PER CHI NON E' PRATICO (spesso sul telefono): gli orari
    portano sempre "(ora italiana)"; il promemoria dice "domani" o
@@ -360,11 +370,6 @@ function bottone(testoBtn, url, grande) {
         + ';font-size:' + dim + ';font-weight:bold;letter-spacing:0.3px;color:#ffffff;text-decoration:none;background-color:' + COLORE.blu + ';border-radius:6px;">' + esc(testoBtn) + '</a>'
         + '</td></tr></table></td></tr>';
 }
-// se il pulsante non si apre (certi programmi di posta aziendali), l'indirizzo scritto per esteso
-function indirizzoPerEsteso(url) {
-    return paragrafoHtml('Se il pulsante non funziona, copia questo indirizzo nel browser:<br>'
-        + '<a href="' + esc(url) + '" style="color:' + COLORE.blu + ';word-break:break-all;">' + esc(url) + '</a>', true);
-}
 function nota(t) {
     return '<tr><td style="' + FONTE + 'font-size:15px;line-height:24px;color:' + COLORE.testo + ';background-color:' + COLORE.ambraChiaro + ';'
         + 'border-left:3px solid ' + COLORE.ambra + ';padding:12px 16px;">' + esc(t) + '</td></tr>';
@@ -409,8 +414,8 @@ function fraseAltreStrade(paginaEvento) {
             + (pag ? link(pag, 'pagina dell\'evento') + ', con il pulsante «Diretta» nel menu, e dalla ' : '')
             + link(linkHome(), 'home del sito nextgenerationbusiness.it') + '.'),
         testo: 'La diretta si raggiunge anche dalla '
-            + (pag ? 'pagina dell\'evento (' + pag + '), con il pulsante «Diretta» nel menu, e dalla ' : '')
-            + 'home del sito (' + linkHome() + ').'
+            + (pag ? 'pagina dell\'evento, con il pulsante «Diretta» nel menu, e dalla ' : '')
+            + 'home del sito nextgenerationbusiness.it.'
     };
 }
 /* La frase dello spam, uguale in tutte le email della diretta (vedi in
@@ -472,16 +477,15 @@ function fraseSostituzione(v) {
     if (v === 'precedente') return FRASE_PRECEDENTE;
     return '';
 }
-/* «Per entrare nella diretta: vai su <indirizzo>, scrivi la tua email
-   <email> e questa password: <password>». L'indirizzo e' quello della
-   diretta dell'evento a cui la persona e' invitata (/diretta/?e=<id>).
-   Nell'HTML l'indirizzo e' un collegamento e la password sta a
-   spaziatura fissa. */
-function frasePerEntrare(email, password, idEvento) {
-    const pagina = linkAccesso(idEvento);
+/* «Per entrare nella diretta: premi «Accedi alla diretta» qui sotto,
+   scrivi la tua email <email> e questa password: <password>». Il
+   collegamento sta nel pulsante (nel solo testo, nella riga «Accedi alla
+   diretta: ...»), mai scritto per esteso nella frase. Nell'HTML l'email
+   e' in evidenza e la password sta a spaziatura fissa. */
+function frasePerEntrare(email, password) {
     return {
-        testo: 'Per entrare nella diretta: vai su ' + pagina + ', scrivi la tua email ' + email + ' e questa password: ' + password,
-        html: paragrafoHtml(esc('Per entrare nella diretta: vai su ') + link(pagina, pagina) + esc(', scrivi la tua email ')
+        testo: 'Per entrare nella diretta: apri «Accedi alla diretta» qui sotto, scrivi la tua email ' + email + ' e questa password: ' + password,
+        html: paragrafoHtml(esc('Per entrare nella diretta: premi «Accedi alla diretta» qui sotto, scrivi la tua email ')
             + '<strong style="word-break:break-all;">' + esc(email) + '</strong>' + esc(' e questa password: ')
             + '<span style="font-family:' + MONO + ';font-size:18px;font-weight:bold;letter-spacing:1.5px;color:' + COLORE.scuro + ';">' + esc(password) + '</span>')
     };
@@ -500,8 +504,9 @@ function credenziali(opz) {
     const sommario = saluto(o.nome, o.cognome) + ' ecco come entrare nella diretta di ' + ev.titolo
         + (ev.giorno ? ', ' + ev.giorno + (ev.dalle ? ' dalle ' + ev.dalle + ORA_ITALIANA : '') : '') + ': la tua email e la password qui sotto.';
     const fraseSostituisce = fraseSostituzione(o.sostituisce);
-    const perEntrare = frasePerEntrare(email, password, idEventoDi(o));
-    const fraseCopia = 'La password va scritta così com\'è: maiuscole e minuscole contano. È la stessa per tutti gli eventi a cui sei iscritto.';
+    const perEntrare = frasePerEntrare(email, password);
+    // (non «e' la stessa per tutti gli eventi»: ogni evento ha i suoi account e le sue credenziali)
+    const fraseCopia = 'La password va scritta così com\'è: maiuscole e minuscole contano.';
     const frasePersonali = 'Le credenziali sono personali: ti chiediamo di non inoltrare questa email.';
 
     const html = involucro(oggetto, 'La tua email e la password per la diretta' + (ev.giorno ? ' di ' + ev.giorno : '') + '.',
@@ -525,9 +530,7 @@ function credenziali(opz) {
             + notaPiccola(fraseCopia)
             + spazio(28)
             + bottone('Accedi alla diretta', accedi, true)
-            + spazio(14)
-            + indirizzoPerEsteso(accedi)
-            + spazio(24)
+            + spazio(28)
             + altre.html
             + spazio(30)
             + occhiello('Se non riesci a entrare')
@@ -604,9 +607,7 @@ function iscrittoAnche(opz) {
             + notaPiccola(fraseStessa)
             + spazio(28)
             + bottone('Accedi alla diretta', accedi, true)
-            + spazio(14)
-            + indirizzoPerEsteso(accedi)
-            + spazio(24)
+            + spazio(28)
             + altre.html
             + spazio(22)
             + assistenzaHtml(a)
@@ -620,7 +621,7 @@ function iscrittoAnche(opz) {
         'SEI ISCRITTO ANCHE A QUESTA DIRETTA',
         sommario,
         'Evento: ' + ev.titolo + (quando ? '\nQuando: ' + quando : '') + (ev.luogo ? '\nIn diretta da: ' + ev.luogo : ''),
-        inizio + '"Password dimenticata?" (' + dimenticata + ').',
+        inizio + '"Password dimenticata?" nella pagina di accesso.',
         'La tua email: ' + email,
         fraseStessa,
         'Accedi alla diretta: ' + accedi,
@@ -703,9 +704,7 @@ function promemoria(opz) {
             + riquadroEmail(email)
             + spazio(28)
             + bottone('Accedi alla diretta', accedi, true)
-            + spazio(14)
-            + indirizzoPerEsteso(accedi)
-            + spazio(24)
+            + spazio(28)
             + paragrafoHtml(esc(frasePassword) + ' ' + esc('Non trovi la password? Usa ')
                 + link(dimenticata, '«Password dimenticata?»') + esc(' nella pagina di accesso' + dopoDimenticata))
             + spazio(16)
@@ -724,7 +723,7 @@ function promemoria(opz) {
         nota.join('\n'),
         'Evento: ' + ev.titolo + (quando ? '\nQuando: ' + quando : '') + '\nLa tua email: ' + email,
         'Accedi alla diretta: ' + accedi,
-        frasePassword + ' ' + fraseDimenticata + ': ' + dimenticata,
+        frasePassword + ' ' + fraseDimenticata + dopoDimenticata,
         altre.testo,
         fraseAssistenza(a),
         FRASE_SPAM
@@ -769,9 +768,7 @@ function reimpostazione(opz) {
         + corpo(
             (email ? riquadroEmail(email) + spazio(28) : '')
             + bottone(etichetta, collegamento, true)
-            + spazio(14)
-            + indirizzoPerEsteso(collegamento)
-            + spazio(24)
+            + spazio(28)
             + (gestore ? '' : paragrafo(fraseDopo) + spazio(14))
             + paragrafo(fraseValidita + ' ' + fraseIgnora)
             + spazio(18)

@@ -665,9 +665,9 @@ async function prova() {
     const pwRoma = postaMulti.length ? passwordDi(postaMulti[0]) : '';
     vero(/^[A-HJ-NP-Za-km-np-z2-9]{10}$/.test(pwRoma) && pwRoma !== passwordViste[1] && postaMulti[0].testo.indexOf(FRASE_ALTRO_EVENTO) >= 0 && postaMulti[0].testo.indexOf(FRASE_D14) < 0,
         '...con la nota «' + FRASE_ALTRO_EVENTO + '»');
-    vero(postaMulti.length === 1 && postaMulti[0].testo.indexOf('vai su ' + C.linkDiretta() + '?e=' + EVENTO_SENZA + ', scrivi la tua email') >= 0
+    vero(postaMulti.length === 1 && postaMulti[0].testo.indexOf('Accedi alla diretta: ' + C.linkDiretta() + '?e=' + EVENTO_SENZA) >= 0
         && postaMulti[0].html.indexOf('/diretta/?e=' + EVENTO_SENZA + '"') >= 0 && postaMulti[0].html.indexOf('/diretta/?e=' + EVENTO + '"') < 0,
-        '...e «vai su ...» e il pulsante portano alla diretta di Roma (?e=' + EVENTO_SENZA + '), non a quella di Napoli');
+        '...e il pulsante (nel testo, la sua riga) porta alla diretta di Roma (?e=' + EVENTO_SENZA + '), non a quella di Napoli');
     vero(!(await accedi2(multi.id, passwordViste[1])) && await accedi2(multi.id, pwRoma), '...la password di Napoli non vale piu\', quella nuova si\' (per tutti e due gli eventi)');
     const vMulti = (await multi.ref.get()).data().invii[EVENTO_SENZA];
     vero(vMulti.stato === 'inviata' && vMulti.tipo === 'credenziali', 'sulla voce di Roma: inviata, tipo "credenziali"');
@@ -981,7 +981,7 @@ async function prova() {
     const esempio = tuttiProm.find(m => m.tipo === 'promemoria-giorno');
     vero(/^Domani la diretta - /.test(esempio.oggetto) && /\/diretta\/\?e=napoli-2026"/.test(esempio.html), 'promemoria del giorno prima: "Domani la diretta" con il collegamento all\'evento (?e=)');
     vero(/La tua email: \S+@\S+/.test(esempio.testo), 'promemoria: ricorda l\'email con cui si entra');
-    vero(/domani alle 9\.00 \(ora italiana\)/.test(esempio.testo) && /Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: \S+dimenticata=1/.test(esempio.testo),
+    vero(/domani alle 9\.00 \(ora italiana\)/.test(esempio.testo) && /Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: ti mandiamo un collegamento per sceglierne una nuova\./.test(esempio.testo) && /href="[^"]*dimenticata=1[^"]*"/.test(esempio.html),
         'promemoria: "domani alle 9.00 (ora italiana)" e "Non trovi la password? Usa «Password dimenticata?»" con il collegamento');
     const esempioOra = tuttiProm.find(m => m.tipo === 'promemoria-ora');
     vero(/^Tra poco in diretta - /.test(esempioOra.oggetto) && /comincia oggi alle 9\.00 \(ora italiana\)/.test(esempioOra.testo), 'promemoria dell\'ora prima: "Tra poco in diretta", "oggi alle 9.00 (ora italiana)"');
