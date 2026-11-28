@@ -161,9 +161,15 @@ function vero(cond, descrizione, dettaglio) {
 function titolo(t) { console.log('\n== ' + t); }
 
 // l'orologio della prova: il servizio legge l'ora da ctx.adesso()
-/* L'evento di prova (venerdi' 1 ottobre 2027) deve stare nel futuro: i
+/* Gli eventi di prova (venerdi' 1 ottobre 2027, e dal 19 al 23 novembre
+   2027 quelli delle sezioni da M in poi) devono stare nel futuro: i
    destinatari dei promemoria si contano rispetto all'ora vera, prima di
-   spostare l'orologio. Quando si avvicina, sposta avanti di 52 settimane. */
+   spostare l'orologio, e per un evento finito sono zero. Quando si
+   avvicinano, spostali tutti avanti di 52 settimane (stessi giorni della
+   settimana e stessa ora legale). */
+if (Date.now() > Date.parse('2027-09-20T00:00:00+02:00')) {
+    console.error('ATTENZIONE: le date degli eventi di prova (1 ottobre 2027) sono passate o vicine: spostale avanti di 52 settimane in coda.prova.js');
+}
 let spostamento = 0;
 const ctx = contesto();
 ctx.adesso = () => Date.now() + spostamento;
@@ -698,7 +704,7 @@ async function prova() {
 
     /* ---------- I ---------- */
     titolo('I. Tetto giornaliero e rimbalzi letti da Brevo');
-    await creaEvento(EVENTO_TETTO, 'Prova del tetto', '2026-11-20', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_TETTO, 'Prova del tetto', '2027-11-19', { giornoPrima: false, oraPrima: false });
     await creaPersone(EVENTO_TETTO, 200000, 6);
     await invio.accoda(ctx, { idEvento: EVENTO_TETTO, chi: 'da-inviare' });
     process.env.DIRETTA_MAX_GIORNO = '3';
@@ -722,7 +728,7 @@ async function prova() {
     vero(resetCattivo.ok === false, 'reimpostazione con un collegamento estraneo: non parte');
 
     // la connessione che cade DOPO che il messaggio e' partito: incerto, e il lotto si ferma
-    await creaEvento(EVENTO_INCERTO, 'Prova incerto', '2026-11-21', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_INCERTO, 'Prova incerto', '2027-11-20', { giornoPrima: false, oraPrima: false });
     const quattro = await creaPersone(EVENTO_INCERTO, 300000, 4);
     process.env.DIRETTA_POSTA_INCERTA = indirizzo(quattro[1].i);
     await invio.accoda(ctx, { idEvento: EVENTO_INCERTO, chi: 'da-inviare' });
@@ -803,7 +809,7 @@ async function prova() {
     const EVENTO_INDIRIZZI = 'indirizzi-2026';
     const SCRITTI = ['Zeta.Invisibile@Coda.Prova​', 'luigi.verdi @coda.prova', 'n.d\'angelo@coda.prova', '﻿o⁠brien@coda.prova '];
     const GIUSTI = ['zeta.invisibile@coda.prova', 'luigi.verdi@coda.prova', 'n.d\'angelo@coda.prova', 'obrien@coda.prova'];
-    await creaEvento(EVENTO_INDIRIZZI, 'Prova degli indirizzi', '2026-11-22', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_INDIRIZZI, 'Prova degli indirizzi', '2027-11-21', { giornoPrima: false, oraPrima: false });
     const strani = await creaPersone(EVENTO_INDIRIZZI, 500000, SCRITTI.length, { email: k => SCRITTI[k] });
     vero(strani.every((p, k) => p.email === SCRITTI[k]), 'profili con l\'email come era scritta nel file (U+200B compreso)');
     const accInd = await invio.accoda(ctx, { idEvento: EVENTO_INDIRIZZI, chi: 'da-inviare' });
@@ -826,7 +832,7 @@ async function prova() {
     /* ---------- M ---------- */
     titolo('M. L\'invio subito (le iscrizioni dal modulo del sito): una volta sola, e il cron come rete di sicurezza');
     const EVENTO_SUBITO = 'subito-2026';
-    await creaEvento(EVENTO_SUBITO, 'Prova dell\'invio subito', '2026-11-23', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_SUBITO, 'Prova dell\'invio subito', '2027-11-22', { giornoPrima: false, oraPrima: false });
     const [s1, s2] = await creaPersone(EVENTO_SUBITO, 600000, 2);
     const mettiInCoda = p => ctx.db.collection('partecipanti').doc(p.uid).update(new ctx.FieldPath('invii', EVENTO_SUBITO, 'stato'), 'in coda');
     await mettiInCoda(s1);
@@ -859,7 +865,7 @@ async function prova() {
     titolo('N. Il modulo del sito non si prende tutto il tetto del giorno: al massimo il 60%, il resto e\' del gestore');
     avanti(24 * 60 * 60 * 1000);   // un giorno nuovo: il contatore del giorno riparte da zero
     const EVENTO_QUOTA = 'quota-2026';
-    await creaEvento(EVENTO_QUOTA, 'Prova della quota del modulo', '2026-11-24', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_QUOTA, 'Prova della quota del modulo', '2027-11-23', { giornoPrima: false, oraPrima: false });
     /* in ordine di id, come le legge la coda: prima 9 voci del modulo (tre lotti da 3: il terzo resta
        tutto fermo), poi 3 del gestore, poi una del modulo rimasta "da inviare" che il gestore mette in coda */
     const pq = (await creaPersone(EVENTO_QUOTA, 700000, 13)).sort((a, b) => (a.uid < b.uid ? -1 : 1));
