@@ -161,6 +161,9 @@ function vero(cond, descrizione, dettaglio) {
 function titolo(t) { console.log('\n== ' + t); }
 
 // l'orologio della prova: il servizio legge l'ora da ctx.adesso()
+/* L'evento di prova (venerdi' 1 ottobre 2027) deve stare nel futuro: i
+   destinatari dei promemoria si contano rispetto all'ora vera, prima di
+   spostare l'orologio. Quando si avvicina, sposta avanti di 52 settimane. */
 let spostamento = 0;
 const ctx = contesto();
 ctx.adesso = () => Date.now() + spostamento;
@@ -342,7 +345,7 @@ function provaClassifica() {
     vero(k(collegamento).stato === 'in coda', 'connessione mai aperta (Connection timeout): in coda');
     vero(I.mascheraEmail('550 <mario.rossi@gmail.com>: rifiutata') === '550 <***@gmail.com>: rifiutata', 'nei log l\'indirizzo si maschera (resta il dominio)');
     // le finestre dei promemoria
-    const inizio = C.istanteRoma('2026-10-02', '09:00'), fine = C.istanteRoma('2026-10-02', '17:30');
+    const inizio = C.istanteRoma('2027-10-01', '09:00'), fine = C.istanteRoma('2027-10-01', '17:30');
     const ev = p => ({ inizio: ctx.Timestamp.fromMillis(inizio), fine: ctx.Timestamp.fromMillis(fine), stato: 'programmato', promemoria: p });
     const H = 3600e3;
     vero(I.promemoriaDovuti(ev({ giornoPrima: true, oraPrima: true }), inizio - 25 * H).length === 0, 'promemoria: 25 ore prima, niente');
@@ -368,8 +371,8 @@ async function prova() {
     /* ---------- A ---------- */
     titolo('A. ' + PERSONE + ' partecipanti, "Invia a tutti"');
     let t = Date.now();
-    await creaEvento(EVENTO, 'Next Generation Business 2026 · Napoli', '2026-10-02', { giornoPrima: false, oraPrima: false });
-    await creaEvento(EVENTO_SENZA, 'Next Generation Business 2026 · Roma', '2026-10-02', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO, 'Next Generation Business 2026 · Napoli', '2027-10-01', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_SENZA, 'Next Generation Business 2026 · Roma', '2027-10-01', { giornoPrima: false, oraPrima: false });
     const DISATTIVATI = [5, 55, 555, 600, 999].filter(i => i < PERSONE);
     const SENZA_ACCOUNT = [7, 70, 700].filter(i => i < PERSONE);
     const persone = await creaPersone(EVENTO, 0, PERSONE, { disattivati: DISATTIVATI, senzaAccount: SENZA_ACCOUNT });
@@ -921,18 +924,18 @@ async function prova() {
     vero(dpRoma.giorno === 21 && dpRoma.ora === 21, 'Roma: anche con i promemoria spenti la gestione vede quanti li riceverebbero (21)');
     // un giro del giorno prima rimasto a meta': tre persone l'hanno gia' avuto (segno sul profilo)
     const giaAvuto = idoneiDocs.slice(0, 3);
-    const quandoVecchio = ctx.Timestamp.fromMillis(C.istanteRoma('2026-10-01', '09:00'));
+    const quandoVecchio = ctx.Timestamp.fromMillis(C.istanteRoma('2027-09-30', '09:00'));
     for (const d of giaAvuto) await d.ref.update(new ctx.FieldPath('promemoria', EVENTO, 'giorno'), quandoVecchio);
     await ctx.db.collection('code').doc(EVENTO).set({ promemoria: { giorno: { cominciato: quandoVecchio.toMillis(), quando: quandoVecchio.toMillis(), finito: false, inviate: 3 } } }, { merge: true });
     dp = (await invio.statoCoda(ctx, { idEvento: EVENTO })).destinatariPromemoria;
     vero(dp.giorno === idonei - 3 && dp.ora === idonei, 'con un giro a meta\' si contano le persone una per una: giorno ' + dp.giorno + ' (attesi ' + (idonei - 3) + '), ora ' + dp.ora);
 
-    portaOra(C.istanteRoma('2026-10-01', '09:30'));
+    portaOra(C.istanteRoma('2027-09-30', '09:30'));
     let t0 = Date.now();
     const cg = await invio.giroCron(ctx, { budgetMs: 200000 });
     numeri.secondiPromemoriaGiorno = (Date.now() - t0) / 1000;
     const pg = cg.promemoria.filter(p => p.idEvento === EVENTO && p.tipo === 'giorno');
-    vero(pg.length === 1 && pg[0].inviate === idonei - 3 && pg[0].finito, '1 ottobre 9.30: promemoria del giorno prima a ' + (pg[0] && pg[0].inviate) + ' persone (idonee: ' + idonei + ', 3 l\'avevano gia\') in ' + numeri.secondiPromemoriaGiorno.toFixed(1) + ' s');
+    vero(pg.length === 1 && pg[0].inviate === idonei - 3 && pg[0].finito, '30 settembre 9.30: promemoria del giorno prima a ' + (pg[0] && pg[0].inviate) + ' persone (idonee: ' + idonei + ', 3 l\'avevano gia\') in ' + numeri.secondiPromemoriaGiorno.toFixed(1) + ' s');
     vero(!cg.promemoria.some(p => p.idEvento === EVENTO_SENZA), 'Roma (promemoria spenti): nessun promemoria');
     const statoDopoGiorno = await invio.statoCoda(ctx, { idEvento: EVENTO });
     dp = statoDopoGiorno.destinatariPromemoria;
@@ -941,12 +944,12 @@ async function prova() {
     vero(pgCoda.finito === true && pgCoda.inviate === idonei && pgCoda.cominciato > 0, 'code/' + EVENTO + '.promemoria.giorno: finito, inviate ' + pgCoda.inviate + ' (3 + ' + (idonei - 3) + ')');
     const cg2 = await invio.giroCron(ctx, { budgetMs: 60000 });
     vero(cg2.promemoria.length === 0, 'il giro dopo non riparte (finito): nessuna rilettura, nessuna email');
-    portaOra(C.istanteRoma('2026-10-02', '08:10'));
+    portaOra(C.istanteRoma('2027-10-01', '08:10'));
     t0 = Date.now();
     const co = await invio.giroCron(ctx, { budgetMs: 200000 });
     numeri.secondiPromemoriaOra = (Date.now() - t0) / 1000;
     const po = co.promemoria.filter(p => p.idEvento === EVENTO);
-    vero(po.length === 1 && po[0].tipo === 'ora' && po[0].inviate === idonei && po[0].finito, '2 ottobre 8.10: promemoria dell\'ora prima a ' + (po[0] && po[0].inviate) + ' persone (e niente di quello del giorno)');
+    vero(po.length === 1 && po[0].tipo === 'ora' && po[0].inviate === idonei && po[0].finito, '1 ottobre 8.10: promemoria dell\'ora prima a ' + (po[0] && po[0].inviate) + ' persone (e niente di quello del giorno)');
     const co2 = await invio.giroCron(ctx, { budgetMs: 60000 });
     vero(co2.promemoria.length === 0, 'il giro dopo non riparte');
     dp = (await invio.statoCoda(ctx, { idEvento: EVENTO })).destinatariPromemoria;

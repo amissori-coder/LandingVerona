@@ -941,6 +941,13 @@ function eventoIniziale(T) {
                 video: v ? { pausa: v.paused, tempo: v.currentTime, muto: v.muted, src: v.getAttribute('src') || '' } : null
             };
         });
+        // l'HLS lo legge il browser (come Safari su iPhone)? Allora il player non usa hls.js e la qualita' e' automatica (player-webtv.js, hlsNativo)
+        const hlsDalBrowser = pg => pg.evaluate(() => {
+            const v = document.createElement('video');
+            let puo = false;
+            try { puo = !!v.canPlayType('application/vnd.apple.mpegurl'); } catch (e) { puo = false; }
+            return puo && (/iPhone|iPad|iPod/.test(navigator.userAgent) || !(window.MediaSource || window.ManagedMediaSource));
+        });
         // le voci vicine sull'anello: quella prima (sopra) e quella dopo (sotto); premute (senza muovere il mouse) vanno in primo piano
         // (un clic come quello del mouse, detail 1: da tastiera, detail 0, il fuoco andrebbe al titolo e il quadrante aspetterebbe)
         const premiVicina = (pg, lato) => pg.evaluate(l => document.querySelector('#schermo-attesa .vetrina-voce[data-vicino="1"][data-lato="' + l + '"]')
@@ -985,18 +992,16 @@ function eventoIniziale(T) {
             vero(pagine.length >= 9 && mancanti.length === 0, 'le pagine del sito dei link del quadrante esistono: mancano ' + mancanti.join(', '));
             // la voce dopo (il video della home), premuta: il video dietro tutta la fascia, senza audio, che scorre
             await premiVicina(p, 'dopo');
-            // il mouse sul disco: il quadrante aspetta (il video intanto va)
-            await p.hover('#schermo-attesa .vetrina-disco');
             const v2 = await vetrina();
             vero(v2.tipo === 'video' && v2.conVideo && v2.video && v2.video.muto && /\/assets\/video-home\.mp4$/.test(v2.video.src) && v2.link && v2.link.href === '/#video',
                 'il video della home dietro la fascia, senza audio, e il link al video nella home: ' + JSON.stringify(v2).slice(0, 400));
             await aspetta(async () => { const v = await vetrina(); return v.video && v.video.tempo > 0.2; }, 8000, 'il video della home che scorre');
             // l'anello attorno al punto in primo piano: si riempie in 4 secondi (nelle prove)
             vero(await p.evaluate(() => { const c = document.querySelector('#schermo-attesa .vetrina-progresso circle'); return c.classList.contains('vetrina-progresso-va') && c.style.animationDuration === '4000ms'; }), 'l\'anello che si riempie fino al passo dopo');
-            vero((await vetrina()).ferma === true && (await vetrina()).tipo === 'video', 'con il mouse sul disco il quadrante aspetta');
-            // tolto il mouse, passata l'attesa dopo il passo a mano (6 s nelle prove) e i secondi della voce, il quadrante gira da solo: le interviste
-            await p.hover('#vista-attesa .attesa-testi h2');
-            await aspetta(async () => (await vetrina()).tipo === 'interviste', 15000, 'la voce dopo, da sola (le interviste)');
+            // il giro e' sempre automatico: anche con il mouse sul disco, passati i secondi della voce, la voce dopo (le interviste)
+            await p.hover('#schermo-attesa .vetrina-disco');
+            vero((await vetrina()).ferma === false, 'con il mouse sul disco il quadrante non si ferma');
+            await aspetta(async () => (await vetrina()).tipo === 'interviste', 9000, 'con il mouse sul disco il giro continua: la voce dopo (le interviste)');
             const v3 = await vetrina();
             vero(/20\s*interviste/.test(v3.disco) && v3.link && v3.link.href === '/interviste_verona_2026/' && !v3.conVideo, 'le 20 interviste, il link; il video non c\'e\' piu\': ' + JSON.stringify(v3).slice(0, 300));
             await aspetta(async () => { const v = await vetrina(); return !v.video || v.video.pausa; }, 3000, 'il video in pausa fuori dalla sua voce');
@@ -1007,49 +1012,50 @@ function eventoIniziale(T) {
             await p.click('#schermo-attesa .vetrina-freccia-dopo');
             const v5 = await vetrina();
             vero(v5.tipo === 'articolo' && v5.numero === '4 / 11' && /^4 di 11: Cassazione 7134$/.test(v5.annuncio), 'la freccia avanti: la voce dopo, il suo numero, annunciata: ' + JSON.stringify({ tipo: v5.tipo, numero: v5.numero, annuncio: v5.annuncio }));
-            // dopo un passo a mano il giro da solo aspetta (6 s nelle prove, 20 s sul sito): si legge
+            // dopo un passo a mano la voce scelta resta il tempo di una voce, poi il giro automatico continua da li'
             await p.hover('#vista-attesa .attesa-testi h2');
-            await pausa(4500);
-            vero((await vetrina()).numero === '4 / 11', 'dopo un passo a mano la voce resta quella per un po\'');
+            await pausa(2000);
+            vero((await vetrina()).numero === '4 / 11', 'dopo un passo a mano la voce scelta resta (il tempo di una voce)');
+            await aspetta(async () => (await vetrina()).numero === '5 / 11', 5000, 'poi il giro automatico continua dalla voce scelta');
             // la freccia indietro e i tasti freccia (con il fuoco nel quadrante)
             await p.click('#schermo-attesa .vetrina-freccia-prima');
-            vero((await vetrina()).numero === '3 / 11', 'la freccia indietro: ' + (await vetrina()).numero);
+            vero((await vetrina()).numero === '4 / 11', 'la freccia indietro: ' + (await vetrina()).numero);
             await p.focus('#schermo-attesa .vetrina-freccia-dopo');
             await p.keyboard.press('ArrowRight');
             await p.keyboard.press('ArrowRight');
-            vero((await vetrina()).numero === '5 / 11' && (await vetrina()).tipo === 'sedi', 'i tasti freccia: due passi avanti (le 63 sedi): ' + (await vetrina()).numero);
+            vero((await vetrina()).numero === '6 / 11', 'i tasti freccia: due passi avanti: ' + (await vetrina()).numero);
             await p.keyboard.press('ArrowLeft');
-            vero((await vetrina()).numero === '4 / 11', 'il tasto freccia a sinistra: un passo indietro');
+            vero((await vetrina()).numero === '5 / 11' && (await vetrina()).tipo === 'sedi', 'il tasto freccia a sinistra: un passo indietro (le 63 sedi)');
             // il quadrante si trascina: con il mouse in su di due passi, poi lasciato si ferma sulla voce
             // (si parte sull'anello, sotto il titolo della voce: fra l'anello e il disco)
             const centro = await p.evaluate(() => { const r = document.querySelector('#schermo-attesa .vetrina-anello-voci').getBoundingClientRect(); const R = r.width / 2; return { x: r.left + R * 0.1, y: r.top + R * 1.3, r: R }; });
             await p.mouse.move(centro.x, centro.y);
             await p.mouse.down();
             for (let k = 1; k <= 8; k++) await p.mouse.move(centro.x, centro.y - k * (centro.r * 0.84 / 8));
-            const durante = await p.evaluate(() => document.querySelector('#schermo-attesa .vetrina-quadrante').style.getPropertyValue('--trascina'));
+            const durante = await p.evaluate(() => ({ gradi: document.querySelector('#schermo-attesa .vetrina-quadrante').style.getPropertyValue('--trascina'), ferma: document.querySelector('#schermo-attesa .vetrina').classList.contains('vetrina-ferma') }));
             await p.mouse.up();
             const v6 = await vetrina();
-            vero(parseFloat(durante) > 30 && v6.numero === '6 / 11', 'trascinato in su di circa due passi: le voci seguono il mouse (' + durante + ') e si fermano due voci dopo: ' + v6.numero);
+            vero(parseFloat(durante.gradi) > 30 && durante.ferma && v6.numero === '7 / 11' && v6.ferma === false,
+                'trascinato in su di circa due passi: le voci seguono il mouse (' + durante.gradi + ', giro fermo solo mentre si trascina) e si fermano due voci dopo: ' + v6.numero);
             // lo scorrimento di lato del touchpad: un passo
             await p.mouse.move(centro.x, centro.y);
             vero(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('.vetrina-palco'), [centro.x, centro.y]), 'il punto di partenza e\' sul quadrante');
             await p.mouse.wheel(60, 0);
-            await aspetta(async () => (await vetrina()).numero === '7 / 11', 2000, 'lo scorrimento di lato: un passo avanti');
-            // tutte le voci, una dopo l'altra, con la freccia avanti: si torna alla prima
-            for (let k = 0; k < 4; k++) await p.click('#schermo-attesa .vetrina-freccia-dopo');
+            await aspetta(async () => (await vetrina()).numero === '8 / 11', 2000, 'lo scorrimento di lato: un passo avanti');
+            // tutte le voci, una dopo l'altra, con la freccia avanti: dopo l'ultima di nuovo la prima
+            for (let k = 0; k < 3; k++) await p.click('#schermo-attesa .vetrina-freccia-dopo');
             vero((await vetrina()).numero === '11 / 11', 'fino all\'ultima voce: ' + (await vetrina()).numero);
             await p.click('#schermo-attesa .vetrina-freccia-dopo');
             vero((await vetrina()).numero === '1 / 11' && (await vetrina()).tipo === 'milano', 'dopo l\'ultima, di nuovo la prima (Milano)');
-            // e indietro, fino all'approfondimento della Cassazione
-            await p.click('#schermo-attesa .vetrina-freccia-dopo');
-            await p.click('#schermo-attesa .vetrina-freccia-dopo');
-            await p.click('#schermo-attesa .vetrina-freccia-dopo');
-            // con il mouse sul disco la voce resta quella anche passata l'attesa dopo il passo a mano
-            await p.hover('#schermo-attesa .vetrina-disco');
-            await pausa(7000);
-            vero((await vetrina()).numero === '4 / 11', 'con il mouse sul disco la voce resta quella');
+            // fino all'approfondimento della Cassazione, con il link alla sua pagina
+            for (let k = 0; k < 3; k++) await p.click('#schermo-attesa .vetrina-freccia-dopo');
             const v4 = await vetrina();
-            vero(/Credito all'impresa già decotta: il finanziamento è nullo/.test(v4.titolo) && v4.link && v4.link.href === '/cassazione_7134_2026/', 'l\'approfondimento, con il link alla sua pagina: ' + v4.titolo);
+            vero(v4.numero === '4 / 11' && /Credito all'impresa già decotta: il finanziamento è nullo/.test(v4.titolo) && v4.link && v4.link.href === '/cassazione_7134_2026/', 'l\'approfondimento, con il link alla sua pagina: ' + v4.titolo);
+            // il fuoco sul link di una voce che esce non si perde: passa al titolo
+            await p.focus('#schermo-attesa .vetrina-titolo-dentro:not(.vetrina-esce) a');
+            await aspetta(async () => (await vetrina()).numero === '5 / 11', 6000, 'il giro continua anche con il fuoco sul link');
+            const fuoco = await p.evaluate(() => { const a = document.activeElement; return a ? (a.className || a.tagName) : ''; });
+            vero(/vetrina-titolo/.test(fuoco), 'il fuoco, che era sul link della voce uscita, e\' sul titolo: ' + fuoco);
             // le voci lontane non si leggono e non si raggiungono con il tasto Tab
             const lontane = await p.evaluate(() => [...document.querySelectorAll('#schermo-attesa .vetrina-voce')].filter(b => !['1'].includes(b.getAttribute('data-vicino'))).every(b => b.tabIndex === -1 && b.getAttribute('aria-hidden') === 'true'));
             vero(lontane, 'le voci lontane (e quella in primo piano, che ha il titolo) aria-hidden e fuori dal tasto Tab');
@@ -1617,7 +1623,7 @@ function eventoIniziale(T) {
                 await g.waitForSelector('body[data-vista="app"]', { timeout: 30000 });
                 // la gestione ha caricato gli eventi e ne ha scelto uno
                 await g.waitForFunction(() => { const s = document.getElementById('sel-evento'); return s && s.value; }, null, { timeout: 30000 });
-                await g.click('[data-scheda="regia"]');
+                await g.click('[role="tab"][data-scheda="regia"]');
                 await g.waitForSelector('#btn-anteprima', { state: 'visible', timeout: 10000 });
                 const [ant] = await Promise.all([G.context.waitForEvent('page', { timeout: 15000 }), g.click('#btn-anteprima')]);
                 ant.__erroriPagina = [];
@@ -2007,7 +2013,7 @@ function eventoIniziale(T) {
             vero(await iframePrima.evaluate((a, b) => a === b, iframeDopo), 'lo stesso iframe: solo un seekTo (' + (await ultimoSalto(py)).toFixed(1) + ')');
         });
 
-        await prova('di nuovo in attesa, con l\'ora d\'inizio passata: i consigli di YouTube (non quelli di Azoto), niente quattro «00», carte in una colonna centrata', async () => {
+        await prova('di nuovo in attesa, con l\'ora d\'inizio passata: i consigli di YouTube (non quelli di Azoto), il conto alla rovescia a zero e «La diretta sta per iniziare», carte in una colonna centrata', async () => {
             await evYt.update({ stato: 'programmato', statoAggiornato: T.now(), videoId: '', onda: { secondi: 0, da: null } });
             await vistaE(py, 'attesa', 10000);
             await pausa(600);
@@ -2022,12 +2028,14 @@ function eventoIniziale(T) {
                     youtube: document.documentElement.classList.contains('modo-youtube'),
                     visibili: consigli.filter(vede).map(x => x.getAttribute('data-solo') || '-'),
                     conto: vede(document.getElementById('conto-alla-rovescia')), titolo: document.getElementById('attesa-titolo').textContent,
+                    cifre: ['conto-giorni', 'conto-ore', 'conto-minuti', 'conto-secondi'].map(id => document.getElementById(id).textContent).join(':'),
+                    imminente: document.getElementById('conto-alla-rovescia').classList.contains('imminente'),
                     centro: Math.round((carta.left + carta.right) / 2 - (eroe.left + eroe.right) / 2), larga: Math.round(carta.width),
                     allineamento: li ? getComputedStyle(li).textAlign : ''
                 };
             });
             vero(a.youtube && a.visibili.join() === 'youtube,-,-', 'consigli dell\'attesa: ' + JSON.stringify(a.visibili));
-            vero(!a.conto && a.titolo === 'La diretta sta per iniziare', 'ora d\'inizio passata: ' + JSON.stringify({ conto: a.conto, titolo: a.titolo }));
+            vero(a.conto && a.cifre === '00:00:00:00' && a.imminente && a.titolo === 'La diretta sta per iniziare', 'ora d\'inizio passata: il conto resta, a zero: ' + JSON.stringify({ conto: a.conto, cifre: a.cifre, titolo: a.titolo }));
             vero(Math.abs(a.centro) <= 1 && a.larga >= 600 && a.larga <= 900 && a.allineamento === 'left',
                 'la carta dei consigli e\' centrata nella pagina, larga come la colonna, testo a sinistra: ' + JSON.stringify(a));
             await foto(py, 'youtube-attesa-computer');
@@ -2266,7 +2274,14 @@ function eventoIniziale(T) {
             await videoVa(t, 30000, 'la diretta sul telefono');
             vero(await t.evaluate(() => document.querySelector('#video-player video').playsInline === true), 'il video non resta nella pagina (playsinline)');
             await aspetta(() => visibile(t, '#indicatore-live'), 10000, '«IN DIRETTA»');
-            await aspetta(() => visibile(t, '#sel-qualita'), 10000, 'la qualità');
+            // la qualita': su iPhone l'HLS lo legge il browser (come Safari) e la qualita' la sceglie lui, senza menu;
+            // se il browser delle prove non lo sa leggere, c'e' hls.js e il menu delle qualita'
+            if (await hlsDalBrowser(t)) {
+                await pausa(1500);
+                vero(!(await visibile(t, '#sel-qualita')), 'su iPhone (HLS letto dal browser) la qualità è automatica: niente menu delle qualità');
+            } else {
+                await aspetta(() => visibile(t, '#sel-qualita'), 10000, 'la qualità');
+            }
             vero(!(await visibile(t, '#volume')), 'cursore del volume visibile su iPhone');
             vero(await visibile(t, '#btn-muto'), 'manca il bottone del muto');
             const b = await t.locator('#btn-attiva-audio').boundingBox();
@@ -2294,13 +2309,14 @@ function eventoIniziale(T) {
 
         await prova('telefono: pulsanti di almeno 48 px, tutto dentro la barra, «Torna in diretta» ha il suo nome anche se si vede «Live»', async () => {
             // al punto live: «IN DIRETTA», la qualita' e lo schermo intero stanno nella barra
-            const barra = await t.evaluate(() => {
+            const nellaBarra = (await hlsDalBrowser(t)) ? ['indicatore-live', 'btn-schermo-intero'] : ['indicatore-live', 'sel-qualita', 'btn-schermo-intero'];
+            const barra = await t.evaluate(ids => {
                 const r = document.getElementById('barra-comandi').getBoundingClientRect();
-                return ['indicatore-live', 'sel-qualita', 'btn-schermo-intero'].map(id => {
+                return ids.map(id => {
                     const b = document.getElementById(id).getBoundingClientRect();
                     return { id, dentro: b.width > 0 && b.left >= r.left - 0.5 && b.right <= r.right + 0.5 };
                 });
-            });
+            }, nellaBarra);
             vero(barra.every(x => x.dentro), 'fuori dalla barra: ' + barra.filter(x => !x.dentro).map(x => x.id).join(', '));
             // «Torna in diretta» c'e' quando si e' indietro: qui, in pausa
             await t.tap('#btn-play');
