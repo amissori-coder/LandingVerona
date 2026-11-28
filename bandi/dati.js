@@ -201,6 +201,39 @@
             aggiornata: '2026-11-15'
         },
         {
+            id: 'mimit-accordi-innovazione-automotive',
+            titolo: 'Accordi per l\'innovazione - Filiera automotive',
+            ente: 'MIMIT',
+            regione: 'Nazionale',
+            tipologie: ['fondo-perduto', 'finanziamento'],
+            finalita: ['ricerca'],
+            beneficiari: 'Imprese industriali di ogni dimensione e centri di ricerca; ora solo progetti nel Mezzogiorno',
+            importo: 'Progetti da 5 a 40 milioni €, contributo dal 25% al 50%',
+            sintesi: 'Contributi e finanziamenti agevolati per progetti di ricerca industriale e sviluppo sperimentale nella filiera automotive: mobilità sostenibile, autonoma, connessa e sicura. Dal 26 novembre 2026 solo per progetti nel Mezzogiorno.',
+            apertura: '2026-11-25',
+            scadenza: 'Sportello dal 25 novembre 2026, fino a esaurimento risorse; dal 26 novembre solo progetti nel Mezzogiorno',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un\'agevolazione del Ministero delle Imprese e del Made in Italy, aperta con decreto direttoriale del 17 settembre 2026, che finanzia progetti di ricerca industriale e sviluppo sperimentale nella filiera automotive, orientati alla mobilità sostenibile, autonoma, connessa e sicura. La dotazione è di circa 631 milioni di euro, di cui il 40% (circa 252,4 milioni) riservato alle regioni del Mezzogiorno.', 'Attenzione: dal 26 novembre 2026 si possono presentare domande solo per progetti realizzati nel Mezzogiorno.'] },
+                { t: 'Beneficiari', p: ['Imprese industriali di qualsiasi dimensione, comprese le imprese artigiane, imprese che svolgono attività ausiliarie a loro favore e centri di ricerca. Servono almeno due bilanci approvati e la contabilità ordinaria. I progetti si presentano singolarmente o in forma congiunta, fino a cinque soggetti.', 'Sono escluse le imprese agricole e agroindustriali, quelle che si limitano a commercializzare, distribuire, noleggiare o rivendere veicoli, e le attività aerospaziali, ferroviarie e navali.'] },
+                { t: 'Importi', p: ['Costi ammissibili del progetto da 5 a 40 milioni di euro; durata da 18 a 36 mesi, con proroga motivata fino a 12 mesi.'], l: [
+                    'ricerca industriale: contributo pari al 50% dei costi;',
+                    'sviluppo sperimentale: contributo pari al 25% dei costi;',
+                    'collaborazione con organismi di ricerca: 10 punti in più per PMI e organismi di ricerca, 5 per le grandi imprese;',
+                    'finanziamento agevolato, facoltativo: fino al 20% dei costi ammissibili.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'personale, con tariffe orarie standard: 83 euro per i dirigenti, 47 per i quadri, 30 per impiegati e operai;',
+                    'strumenti e attrezzature, solo per le quote di ammortamento nel periodo del progetto (per il leasing, la quota capitale);',
+                    'servizi di consulenza, ricerca contrattuale, licenze, brevetti e know-how, a condizioni di mercato;',
+                    'spese generali e materiali, forfettarie al 20% dei costi di personale, attrezzature e servizi.'
+                ], p: ['Non sono ammessi: fatture sotto i 500 euro al netto dell\'IVA, pagamenti in contanti o con assegno, fatture prive di CUP, personale amministrativo e commerciale, amministratore unico, ricavi da prototipi non portati in detrazione.'] },
+                { t: 'Come e quando presentare domanda', p: ['Esclusivamente online sulla piattaforma fondocrescitasostenibile.mcc.it, intervento "Accordi per l\'innovazione nella filiera automotive". La compilazione è aperta dall\'11 novembre 2026 e l\'invio dal 25 novembre 2026, nei giorni lavorativi dalle 10:00 alle 18:00. Lo sportello non ha una scadenza finale e resta aperto fino a esaurimento delle risorse; le domande arrivate nello stesso giorno sono considerate presentate nello stesso istante. Serve una marca da bollo da 16 euro, annullata prima dell\'invio e con il numero indicato nel modulo.'] }
+            ],
+            pdf: 'mimit-accordi-innovazione-automotive.pdf',
+            aggiornata: '2026-11-28'
+        },
+        {
             id: 'mimit-voucher-cloud-cybersecurity',
             titolo: 'Voucher Cloud & Cybersecurity 2026',
             ente: 'MIMIT · piattaforma Invitalia',
@@ -284,6 +317,71 @@
             aggiornata: '2026-11-15'
         },
         {
+            id: 'calabria-accoglienza-turistica-extralberghiero',
+            titolo: 'Accoglienza turistica di qualità - Linea 2 extralberghiero',
+            ente: 'Regione Calabria · organismo intermedio Fincalabra',
+            regione: 'Calabria',
+            tipologie: ['fondo-perduto'],
+            finalita: ['turismo', 'investimenti'],
+            beneficiari: 'MPMI del comparto extralberghiero, tra cui B&B e affittacamere',
+            importo: 'Dal 50% al 60% dell\'investimento, fino a 150.000 €',
+            sintesi: 'Contributo a fondo perduto per realizzare nuove strutture ricettive extralberghiere e migliorare quelle esistenti: ristrutturazione, sostenibilità, accessibilità e digitalizzazione dei servizi.',
+            scadenza: 'Sportello aperto fino a esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Calabria, finanziato dal PR Calabria FESR-FSE+ 2021-2027 (Azione 1.3.1), che sostiene la realizzazione di nuove strutture ricettive e il miglioramento della qualità di quelle esistenti, anche con interventi di digitalizzazione e sostenibilità. La misura è gestita dal Dipartimento Turismo, con Fincalabra S.p.A. come organismo intermedio.', 'La dotazione complessiva è di 50 milioni di euro: la Linea 1 (alberghi e villaggi turistici) è già chiusa, mentre resta aperta la Linea 2 per l\'extralberghiero, con 10 milioni di euro.'] },
+                { t: 'Beneficiari', p: ['Micro, piccole e medie imprese del comparto extralberghiero, tra cui B&B e affittacamere, conformi alla L.R. 34/2018 e con una classificazione finale di almeno 3 sorrisi.'] },
+                { t: 'Importi', p: ['Contributo in conto capitale a fondo perduto: 60% per le micro e piccole imprese, 50% per le medie. Investimento ammissibile da 50.000 a 250.000 euro, contributo massimo 150.000 euro. Regime di aiuto: Reg. (UE) 651/2014 (GBER) e Carta degli aiuti a finalità regionale 2021-2027.', 'Le risorse non utilizzate su una linea possono passare all\'altra, e la dotazione può essere incrementata.'] },
+                { t: 'Interventi ammissibili', l: [
+                    'realizzazione di nuove strutture ricettive;',
+                    'ristrutturazione, ampliamento e ammodernamento;',
+                    'miglioramento della sostenibilità e dell\'accessibilità;',
+                    'digitalizzazione e innovazione dei servizi turistici.'
+                ], p: ['L\'elenco dettagliato delle spese ammissibili e non ammissibili, la durata dei progetti e gli obblighi di mantenimento sono nell\'Avviso.'] },
+                { t: 'Procedura e tempi', p: ['Procedura a sportello: le domande sono valutate in ordine cronologico secondo i criteri dell\'Allegato 4.6 dell\'Avviso, e servono almeno 60 punti per essere ammessi. La decisione finale spetta a una commissione di tre membri. Lo sportello resta aperto fino a esaurimento delle risorse.'] }
+            ],
+            pdf: 'calabria-accoglienza-turistica-extralberghiero.pdf',
+            aggiornata: '2026-11-28'
+        },
+        {
+            id: 'calabria-feeri',
+            titolo: 'FEERI - Fondo Efficienza Energetica e Rinnovabili per le Imprese',
+            ente: 'Regione Calabria · PR Calabria FESR-FSE+ 2021-2027',
+            regione: 'Calabria',
+            tipologie: ['finanziamento', 'fondo-perduto'],
+            finalita: ['energia'],
+            beneficiari: 'Imprese di ogni dimensione con unità operativa in Calabria',
+            importo: 'Investimenti da 80.000 € a 3 milioni €: finanziamento all\'1% e fondo perduto fino al 35%',
+            sintesi: 'Finanziamento agevolato all\'1% e contributo a fondo perduto per investimenti delle imprese in efficienza energetica e in impianti da fonti rinnovabili per l\'autoconsumo.',
+            apertura: '2025-06-09',
+            chiusura: '2026-12-30',
+            scadenza: 'Sportello aperto fino alle 16:00 del 30 dicembre 2026, salvo esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È uno strumento finanziario della Regione Calabria, a valere sul PR Calabria FESR-FSE+ 2021-2027 (Azioni 2.1.2 e 2.2.1), che combina un finanziamento agevolato e un contributo a fondo perduto per investimenti delle imprese in efficienza energetica e in impianti da fonti rinnovabili per l\'autoconsumo. La dotazione è di 45 milioni di euro (30 milioni per l\'efficienza energetica e 15 milioni per le rinnovabili), gestita come fondo rotativo.'] },
+                { t: 'Beneficiari', p: ['Imprese di qualsiasi dimensione (micro, piccole, medie e grandi), in forma di ditta individuale, società di persone o di capitali, comprese le cooperative, con unità operativa in Calabria, iscritte al Registro delle imprese e con una PEC.', 'Requisiti principali: bilanci o dichiarazioni dei redditi degli ultimi due esercizi; risultato economico ed EBITDA positivi e indici economico-finanziari minimi; assenza di difficoltà e di sofferenze bancarie; DURC regolare. Sono esclusi, tra gli altri, pesca e acquacoltura, produzione agricola primaria, combustibili fossili e attività ETS.'] },
+                { t: 'Importi e forma dell\'agevolazione', p: ['Investimento ammissibile da 80.000 a 3.000.000 di euro, IVA esclusa. La combinazione dipende dalla dimensione dell\'impresa:'], l: [
+                    'micro imprese: finanziamento agevolato fino al 65% e contributo a fondo perduto fino al 35%;',
+                    'piccole e medie imprese: finanziamento agevolato fino al 70% e contributo a fondo perduto fino al 30%;',
+                    'grandi imprese: finanziamento agevolato fino al 90%, senza contributo a fondo perduto.'
+                ] },
+                { t: 'Condizioni del finanziamento', p: ['Tasso fisso dell\'1% annuo; durata di 96 mesi, più un preammortamento fino a 12 mesi; garanzia con fideiussione dei soci pari a 1,5 volte l\'intervento. L\'importo finanziabile non può superare 5 volte il MOL, meno i debiti finanziari a medio-lungo termine. Regime di aiuto: Reg. (UE) 651/2014, artt. 38, 38-bis e 41.'] },
+                { t: 'Interventi ammissibili', l: [
+                    'Linea A.1: razionalizzazione dei cicli produttivi e processi innovativi per il risparmio energetico;',
+                    'Linea A.2: efficientamento energetico degli edifici (involucro, impianti, digitalizzazione dell\'edificio);',
+                    'Linea B: impianti da fonti rinnovabili per l\'autoproduzione (per esempio fotovoltaico, anche con pompe di calore) e sistemi di accumulo; va sempre abbinata a un intervento della Linea A.'
+                ], p: ['Spese ammissibili: spese tecniche (al massimo il 5% dell\'investimento e 20.000 euro), opere murarie connesse, macchinari, impianti e attrezzature nuovi di fabbrica. Non sono coperti: beni usati, leasing, interessi e oneri finanziari, manutenzione e gestione ordinaria, lavori in economia, spese sostenute prima della domanda, pagamenti in contanti, titoli di spesa sotto i 500 euro.'] },
+                { t: 'Vincoli', l: [
+                    'riduzione minima del 30% delle emissioni di gas serra (o, per gli edifici, dei consumi di energia primaria non rinnovabile);',
+                    'diagnosi energetica obbligatoria (D.Lgs. 102/2014, UNI CEI EN 16247), redatta non oltre 3 mesi prima della domanda;',
+                    'programma avviato dopo la domanda e concluso entro 24 mesi dalla notifica di ammissione.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['La domanda si compila online e si firma digitalmente sulla piattaforma accessibile da calabriaeuropa.regione.calabria.it e fincalabra.it. Lo sportello è aperto dal 9 giugno 2025 e chiude alle 16:00 del 30 dicembre 2026, salvo esaurimento anticipato delle risorse. Procedura a sportello, in ordine cronologico.'] }
+            ],
+            pdf: 'calabria-feeri.pdf',
+            aggiornata: '2026-11-28'
+        },
+        {
             id: 'emilia-romagna-fondo-energia',
             titolo: 'Fondo Energia 2021-2027',
             ente: 'Regione Emilia-Romagna',
@@ -348,6 +446,75 @@
             ],
             pdf: 'emilia-romagna-strutture-ricettive.pdf',
             aggiornata: '2026-11-22'
+        },
+        {
+            id: 'emilia-romagna-eureca',
+            titolo: 'EuReCa 2021-2027 - competitività, innovazione e sostenibilità delle imprese',
+            ente: 'Regione Emilia-Romagna · Piattaforma di garanzia EuReCa, con Cassa Depositi e Prestiti',
+            regione: 'Emilia-Romagna',
+            tipologie: ['conto-interessi', 'fondo-perduto'],
+            finalita: ['credito', 'investimenti'],
+            beneficiari: 'PMI con sede o unità locale in Emilia-Romagna, di quasi tutti i settori',
+            importo: 'Fino all\'80% degli interessi più 10.000 €, entro 150.000 €',
+            sintesi: 'Contributo che abbatte gli interessi dei finanziamenti bancari garantiti da un Confidi e controgarantiti dal Fondo EuReCa, per investimenti in innovazione, sostenibilità, digitalizzazione e crescita. Ora è aperto a tutti i settori.',
+            apertura: '2026-12-02',
+            chiusura: '2027-03-31',
+            scadenza: 'Domande dal 2 dicembre 2026 al 31 marzo 2027, salvo esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo in conto interessi della Regione Emilia-Romagna, legato alla Piattaforma di garanzia EuReCa 2021-2027 (istituita con Cassa Depositi e Prestiti), che sostiene gli investimenti delle PMI per competitività, innovazione, sostenibilità ambientale, digitalizzazione, crescita dimensionale e diversificazione produttiva.', 'La misura facilita l\'accesso al credito: l\'impresa ottiene un finanziamento bancario garantito da un Confidi e controgarantito dal Fondo EuReCa, e la Regione ne abbatte gli interessi. Prima riservato al settore turistico-ricettivo, il bando è ora esteso a tutti i settori (DGR 1687 del 12 ottobre 2026). La dotazione è di 7.630.000 euro.'] },
+                { t: 'Beneficiari', p: ['Micro, piccole e medie imprese, di qualsiasi forma giuridica, con sede legale o unità locale in Emilia-Romagna e beneficiarie della Piattaforma EuReCa 2021-2027, operative in una di queste sezioni ATECO 2025: B, C, D, E, F, G, H, I, J, K, L, M, N, P, Q, R, S. Sono escluse la produzione agricola primaria, la pesca e l\'acquacoltura.', 'Ogni impresa può presentare più domande, entro il tetto complessivo di agevolazione per beneficiario.'] },
+                { t: 'Importi', p: ['Il contributo in conto interessi è pari al minore tra l\'80% dei costi complessivi attualizzati del finanziamento concesso e l\'80% dei costi dello stesso finanziamento calcolati con un TAEG del 6%. Si aggiunge un contributo fisso di 10.000 euro. Contributo massimo: 150.000 euro per beneficiario.'] },
+                { t: 'Il finanziamento sottostante', l: [
+                    'finanziamento bancario da 100.000 a 1.400.000 euro, fino al 100% dell\'investimento;',
+                    'durata da 60 a 120 mesi, compresi fino a 24 mesi di preammortamento;',
+                    'garanzia di un Confidi sul 50% o sull\'80% del finanziamento;',
+                    'controgaranzia del Fondo EuReCa all\'80%.'
+                ], p: ['L\'agevolazione è concessa solo a fronte di un finanziamento effettivamente ottenuto, garantito da un Confidi aderente all\'ATI EuReCa e controgarantito dal Fondo EuReCa.'] },
+                { t: 'Investimenti ammissibili', p: ['Programmi di investimento realizzati in Emilia-Romagna per:'], l: [
+                    'creazione di un nuovo stabilimento;',
+                    'ampliamento della capacità produttiva di uno stabilimento esistente;',
+                    'diversificazione della produzione con prodotti o servizi nuovi per lo stabilimento;',
+                    'cambiamento sostanziale del processo di produzione o di erogazione dei servizi.'
+                ] },
+                { t: 'Obiettivi degli investimenti', p: ['Gli investimenti devono introdurre tecnologie e sistemi per innovazioni di processo, di prodotto, di servizio o organizzative, capaci di rendere i processi più produttivi, efficienti e sostenibili; rafforzare l\'impresa nelle sue filiere o portarla su nuovi mercati; contribuire alla neutralità carbonica; produrre ricadute negli ambiti della S3 regionale.'] },
+                { t: 'Come e quando presentare domanda', p: ['Le domande si presentano dal 2 dicembre 2026 al 31 marzo 2027, salvo esaurimento anticipato delle risorse. Procedura a sportello: le risorse sono assegnate in ordine cronologico di presentazione delle domande, fino a esaurimento.'] }
+            ],
+            pdf: 'emilia-romagna-eureca.pdf',
+            aggiornata: '2026-11-28'
+        },
+        {
+            id: 'friuli-venezia-giulia-economia-circolare',
+            titolo: 'Agenda FVG Manifattura 2030 - transizione verso l\'economia circolare',
+            ente: 'Regione Friuli Venezia Giulia · PR FESR 2021-2027',
+            regione: 'Friuli Venezia Giulia',
+            tipologie: ['fondo-perduto'],
+            finalita: ['energia', 'investimenti'],
+            beneficiari: 'PMI manifatturiere con attività in Friuli Venezia Giulia',
+            importo: 'Fino a 300.000 € per impresa',
+            sintesi: 'Contributo a fondo perduto per le PMI manifatturiere che investono per consumare meno risorse, allungare la vita dei prodotti e reimpiegare scarti e materiali riciclati nei processi produttivi.',
+            apertura: '2026-12-15',
+            chiusura: '2027-04-15',
+            scadenza: 'Domande dalle 10:00 del 15 dicembre 2026 alle 16:00 del 15 aprile 2027',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Friuli Venezia Giulia, finanziato dal PR FESR 2021-2027, che sostiene le PMI manifatturiere che investono per ridurre il consumo di risorse, allungare la vita dei prodotti e reimpiegare scarti e materiali riciclati nei processi produttivi. La dotazione iniziale è di 3,5 milioni di euro. Il bando è stato approvato dalla Giunta regionale il 21 novembre 2026.'] },
+                { t: 'Beneficiari', p: ['PMI del settore manifatturiero con attività in Friuli Venezia Giulia.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto fino a 300.000 euro per impresa. Spesa minima: 20.000 euro per le micro e piccole imprese, 50.000 euro per le medie. Dotazione iniziale: 3.500.000 euro.', 'L\'intensità percentuale del contributo e il regime di aiuto non sono ancora riportati nelle fonti pubbliche: vanno verificati sul testo del bando, quando sarà pubblicato.'] },
+                { t: 'Interventi ammissibili', l: [
+                    'uso più efficiente delle materie prime: minori consumi e imballaggi, utilizzo di sottoprodotti;',
+                    'allungamento della vita dei prodotti: riuso, rigenerazione, riparazione, contrasto all\'obsolescenza programmata;',
+                    'impiego di materie prime seconde e di materiali che hanno cessato la qualifica di rifiuto.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'impianti, macchinari, attrezzature e hardware, anche usati, ricondizionati o in leasing;',
+                    'licenze software e brevetti;',
+                    'opere edili strettamente necessarie all\'installazione;',
+                    'consulenze specialistiche e servizi connessi.'
+                ], p: ['Ogni progetto deve comprendere un investimento in beni materiali.'] },
+                { t: 'Come e quando presentare domanda', p: ['Le domande si presentano dalle 10:00 del 15 dicembre 2026 alle 16:00 del 15 aprile 2027. La procedura di valutazione, la documentazione richiesta e i tempi di realizzazione saranno definiti nel testo del bando.', 'Per informazioni: Agenzia Lavoro & SviluppoImpresa (tel. 040 3772491, lavoro.sviluppoimpresa@regione.fvg.it). La misura è gestita dal Servizio industria e artigianato della Direzione centrale attività produttive e turismo.'] }
+            ],
+            pdf: 'friuli-venezia-giulia-economia-circolare.pdf',
+            aggiornata: '2026-11-28'
         },
         {
             id: 'lazio-voucher-internazionalizzazione',
@@ -485,6 +652,57 @@
             aggiornata: '2026-11-22'
         },
         {
+            id: 'liguria-progetti-collaborativi-filiera',
+            titolo: 'Progetti collaborativi di filiera di ricerca e innovazione in ambito S3',
+            ente: 'Regione Liguria · gestito da FILSE',
+            regione: 'Liguria',
+            tipologie: ['fondo-perduto'],
+            finalita: ['ricerca'],
+            beneficiari: 'Partenariati di filiera: una grande impresa capofila e almeno 3 PMI',
+            importo: 'Progetti da 500.000 €, contributo fino a 2 milioni €',
+            sintesi: 'Contributo a fondo perduto per progetti di ricerca industriale e sviluppo sperimentale realizzati da filiere liguri: una grande impresa capofila insieme a PMI ed eventuali organismi di ricerca.',
+            apertura: '2027-01-19',
+            chiusura: '2027-02-01',
+            scadenza: 'Invio delle domande dal 19 gennaio al 1° febbraio 2027; compilazione dal 12 gennaio',
+            procedura: 'graduatoria',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Liguria, a valere sul PR FESR 2021-2027 (Azione 1.1.1) e gestito da FILSE, che sostiene progetti collaborativi di ricerca industriale e sviluppo sperimentale realizzati da filiere produttive regionali, guidate da una grande impresa insieme a PMI ed eventuali organismi di ricerca. L\'obiettivo è trasferire conoscenze e tecnologie dalla grande impresa alle PMI e portare i risultati della ricerca più vicino al mercato. La dotazione è di 10 milioni di euro. Il bando è stato approvato con decreto dirigenziale n. 8193 del 20 novembre 2026.'] },
+                { t: 'Beneficiari', p: ['Partenariati costituiti o da costituire in ATS (Associazione temporanea di scopo), composti da 4 a 8 soggetti:'], l: [
+                    'una grande impresa, obbligatoriamente capofila;',
+                    'almeno 3 PMI, sempre in numero maggiore rispetto agli altri partner;',
+                    'eventuali organismi di ricerca, pubblici o privati.'
+                ] },
+                { t: 'Regole del partenariato', p: ['I partner devono appartenere alla stessa filiera ed essere indipendenti tra loro. Le PMI, insieme, devono sostenere almeno il 30% dei costi ammissibili; ogni impresa tra il 5% e il 70%; gli organismi di ricerca, insieme, al massimo il 20%. Ogni impresa può partecipare a un solo progetto. Servono impresa attiva e non in difficoltà, DURC regolare e polizza catastrofale; sono esclusi pesca e acquacoltura, produzione agricola primaria e tabacco.'] },
+                { t: 'Importi', p: ['Costo minimo del progetto: 500.000 euro. Contributo massimo: 2.000.000 di euro per progetto. Regime di aiuto: Reg. (UE) 651/2014, art. 25 (non de minimis). Intensità del contributo:'], l: [
+                    'micro e piccole imprese: 70% per la ricerca industriale, 45% per lo sviluppo sperimentale;',
+                    'medie imprese: 60% e 35%;',
+                    'grandi imprese: 50% e 25%;',
+                    'organismi di ricerca: 50% e 25%.'
+                ] },
+                { t: 'Ambiti ammessi', p: ['I progetti devono essere coerenti con la S3 della Regione Liguria e rientrare in uno di questi ambiti:'], l: [
+                    'tecnologie marittime per la nave sostenibile e intelligente: efficienza energetica, elettrificazione e propulsione a basso impatto; tecnologie ecosostenibili per cantieristica e riparazione navale; digitalizzazione, IoT, automazione e cybersecurity di bordo; manutenzione predittiva e after sales. Escluse la progettazione e la costruzione di nuove unità navali;',
+                    'transizione energetica: prototipi e dimostratori di componenti e sistemi per la generazione e la conversione dell\'energia, soluzioni per il monitoraggio e la manutenzione avanzata degli impianti. Esclusi impianti, reti di distribuzione, smart grid, comunità energetiche e nuovi materiali;',
+                    'factories for the future: sensori e dispositivi per l\'Industrial IoT, fabbrica 4.0, automazione, robotica, simulatori, intelligenza artificiale, diagnostica e manutenzione predittiva applicate ai processi produttivi;',
+                    'diagnostica per immagini e dispositivi diagnostici avanzati: prototipi, sottosistemi, elettronica di acquisizione, software di elaborazione delle immagini, smart device e sensori. Esclusi ricerca clinica, interventi terapeutici o farmaceutici e nuovi materiali.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'personale, fino al 70% del costo del progetto;',
+                    'strumenti e attrezzature, per le quote di ammortamento nel periodo del progetto (beni di almeno 516 euro);',
+                    'ricerca contrattuale e consulenze, fino al 40% del costo del progetto, a condizioni di mercato;',
+                    'materiali per prototipi e dimostratori, senza limite;',
+                    'spese generali forfettarie, pari al 15% dei costi di personale.'
+                ], p: ['Non sono ammissibili: servizi tra partner e spese infragruppo, fatture di soci dei partner o di parenti fino al secondo grado, formazione, leasing, beni usati, oneri fiscali e finanziari accessori.'] },
+                { t: 'Vincoli', l: [
+                    'maturità tecnologica di partenza almeno TRL 5, da portare almeno a TRL 7 (TRL 8 solo per le attività finali di test e validazione);',
+                    'attività svolte in unità locali in Liguria; durata massima di 12 mesi, prorogabile una volta per non più di 3 mesi;',
+                    'progetto avviato dopo la domanda e comunque entro 45 giorni dalla concessione; ATS da costituire entro 45 giorni dalla concessione.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['La domanda è presentata dalla grande impresa capofila sul sistema "Bandi on line" di FILSE (filse.it o filseonline.regione.liguria.it). Compilazione offline dal 12 gennaio 2027; invio online dal 19 gennaio al 1° febbraio 2027. Valutazione a graduatoria su 100 punti, con soglia minima di 70; esito entro 90 giorni dalla scadenza.'] }
+            ],
+            pdf: 'liguria-progetti-collaborativi-filiera.pdf',
+            aggiornata: '2026-11-28'
+        },
+        {
             id: 'lombardia-parita-di-genere',
             titolo: 'Verso la certificazione della parità di genere',
             ente: 'Regione Lombardia · Unioncamere Lombardia',
@@ -548,6 +766,43 @@
             aggiornata: '2026-11-15'
         },
         {
+            id: 'marche-start-innova-giovani',
+            titolo: 'Start&Innova Giovani - start up innovative di giovani disoccupati',
+            ente: 'Regione Marche · PR Marche FSE+ 2021-2027',
+            regione: 'Marche',
+            tipologie: ['fondo-perduto'],
+            finalita: ['startup'],
+            beneficiari: 'Giovani disoccupati under 36: laureati, laureandi o diplomati ITS Academy',
+            importo: '40.000 € a fondo perduto per start up',
+            sintesi: 'Contributo forfettario a fondo perduto per la nascita di start up innovative, anche spin-off universitari, promosse da giovani disoccupati under 36 laureati, laureandi o diplomati ITS Academy.',
+            apertura: '2027-01-12',
+            chiusura: '2027-03-18',
+            scadenza: 'Seconda finestra: domande dal 12 gennaio al 18 marzo 2027',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Marche, finanziato dal PR Marche FSE+ 2021-2027, che sostiene la nascita di start up innovative, anche in forma di spin-off universitari, promosse da giovani disoccupati under 36 laureati, laureandi o diplomati ITS Academy. Serve a creare occupazione qualificata, a trattenere o far rientrare i giovani talenti nelle Marche e a valorizzare i risultati della ricerca. La dotazione è di 1.000.000 di euro: 480.000 euro per il 2026 e 520.000 euro per il 2027.'] },
+                { t: 'Beneficiari', p: ['I giovani che, al momento della domanda:'], l: [
+                    'non hanno ancora compiuto 36 anni;',
+                    'sono laureati, laureandi o diplomati ITS Academy;',
+                    'sono residenti o domiciliati nelle Marche;',
+                    'sono disoccupati e iscritti ai Centri per l\'Impiego della Regione Marche.'
+                ] },
+                { t: 'Requisiti della start up', p: ['Possono partecipare anche i giovani iscritti all\'AIRE: per loro la disoccupazione e la residenza nelle Marche devono sussistere al momento della costituzione dell\'impresa.', 'La start up va costituita dopo la pubblicazione dell\'avviso e dopo la presentazione della domanda, come start up innovativa con sede legale e operativa nelle Marche e con una compagine sociale composta almeno per il 51% da giovani con i requisiti richiesti. Ogni start up può ottenere un solo finanziamento.'] },
+                { t: 'Importi', p: ['Contributo forfettario a fondo perduto di 40.000 euro per start up, erogato in due tranche da 20.000 euro. Accompagna la nuova impresa dall\'avvio fino ai primi 24 mesi di attività.'] },
+                { t: 'Ambiti ammessi', p: ['La start up deve operare in uno degli ambiti della Strategia di Specializzazione Intelligente (S3) 2021-2027 delle Marche:'], l: [
+                    'casa e arredo, ambienti di vita;',
+                    'sistema moda e persona;',
+                    'engineering e meccanica;',
+                    'sistema agroalimentare;',
+                    'prodotti e servizi per la cultura e l\'educazione;',
+                    'prodotti e servizi per la salute;',
+                    'economia dei servizi e del turismo.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Sulla piattaforma regionale SIFORM2. La prima finestra (6 luglio - 9 ottobre 2026) è chiusa; resta la seconda, con la dotazione 2027, aperta dal 12 gennaio al 18 marzo 2027.'] }
+            ],
+            pdf: 'marche-start-innova-giovani.pdf',
+            aggiornata: '2026-11-28'
+        },
+        {
             id: 'molise-step',
             titolo: 'STEP - Strategic Technologies for Europe Platform',
             ente: 'Regione Molise · gestito da Sviluppo Italia Molise',
@@ -590,6 +845,48 @@
             ],
             pdf: 'molise-step.pdf',
             aggiornata: '2026-11-23'
+        },
+        {
+            id: 'molise-start-up-innovative',
+            titolo: 'Start Up Molise - sostegno alle start up innovative',
+            ente: 'Regione Molise · gestito da Sviluppo Italia Molise',
+            regione: 'Molise',
+            tipologie: ['fondo-perduto'],
+            finalita: ['startup', 'ricerca'],
+            beneficiari: 'Start up innovative costituite da non più di 36 mesi, o da costituire',
+            importo: 'Dal 50% al 70% delle spese, fino a 400.000 €',
+            sintesi: 'Contributo a fondo perduto per la nascita e lo sviluppo di start up innovative ad alta intensità di conoscenza: programmi di sviluppo sperimentale e di industrializzazione dei risultati.',
+            apertura: '2026-12-01',
+            chiusura: '2026-12-30',
+            scadenza: 'Sportello dalle 12:00 del 1° dicembre alle 12:00 del 30 dicembre 2026, salvo esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Molise, finanziato dal PR Molise FESR-FSE+ 2021-2027 (Azione 1.1.3) e gestito da Sviluppo Italia Molise S.p.A., che sostiene la nascita e lo sviluppo di start up innovative ad alta intensità di conoscenza. Finanzia programmi di sviluppo sperimentale e di industrializzazione dei risultati, coerenti con la Strategia di Specializzazione Intelligente (RIS3) regionale. La dotazione è di 4,5 milioni di euro.'] },
+                { t: 'Beneficiari', l: [
+                    'start up innovative micro o piccole, iscritte alla sezione speciale del Registro delle imprese (D.L. 179/2012), costituite da non più di 36 mesi e con sede operativa in Molise;',
+                    'persone fisiche che si impegnano a costituire e iscrivere la start up entro 90 giorni dalla comunicazione di ammissibilità.'
+                ], p: ['Aree RIS3 ammesse: agroalimentare; industrie culturali, turistiche e creative; scienze della vita; ICT; tecnologie per la transizione. Sono escluse le imprese in difficoltà, in liquidazione volontaria o in procedure concorsuali, o non in regola con contributi e assicurazioni obbligatorie.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto pari al 50% delle spese ammissibili, su un piano di spesa di almeno 75.000 euro e fino a un massimo di 400.000 euro. Regime di aiuto: Reg. (UE) 651/2014, art. 22 (aiuti alle start up). È possibile chiedere un anticipo del 40%, con garanzia. Ogni premialità aggiunge 10 punti, fino al 70%:'], l: [
+                    'progetto in un comune molisano con meno di 800 abitanti;',
+                    'soci tutti di età non superiore a 40 anni, oppure tutte donne;',
+                    'almeno un socio con dottorato di ricerca, o con tre anni di attività di ricerca.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'impianti, macchinari e attrezzature tecnologiche nuovi, anche in leasing con obbligo di riscatto;',
+                    'hardware e software, certificazioni, brevetti e know-how;',
+                    'consulenze specialistiche, fino al 50% delle voci precedenti;',
+                    'altri costi di esercizio (materiali, garanzia per l\'anticipo, affitto della sede), fino al 20% della stessa base;',
+                    'personale qualificato, solo per lo sviluppo sperimentale nella sede molisana;',
+                    'costi indiretti forfettari, fino al 7% dei costi diretti.'
+                ], p: ['Sono ammissibili solo le spese sostenute dal giorno di invio della domanda.'] },
+                { t: 'Vincoli', l: [
+                    'sede operativa o unità locale in Molise, alla domanda o entro 90 giorni dalla comunicazione di ammissibilità;',
+                    'programma concluso entro 24 mesi dalla concessione, prorogabili di 3 mesi su richiesta motivata; domanda di saldo entro 60 giorni dalla conclusione.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Via PEC a Sviluppo Italia Molise S.p.A. (sviluppoitaliamolise@legalmail.it), in un unico file .zip con i documenti firmati digitalmente e l\'oggetto "Candidatura a valere sull\'Avviso START UP MOLISE". Vanno allegati il piano di investimento, i preventivi dettagliati, la dichiarazione riepilogativa (Allegato 6) e le dichiarazioni DNSH, antiriciclaggio e sulla dimensione d\'impresa (Allegati 5, 8 e 9).', 'Con la disposizione n. 93/2026 lo sportello riapre dalle 12:00 del 1° dicembre 2026 alle 12:00 del 30 dicembre 2026. Le PEC inviate prima delle 12:00 del 1° dicembre ricadono nel periodo di sospensione e non sono valide. Procedura a sportello, in ordine cronologico, con chiusura anticipata se si esauriscono le risorse.'] }
+            ],
+            pdf: 'molise-start-up-innovative.pdf',
+            aggiornata: '2026-11-28'
         },
         {
             id: 'piemonte-energie-rinnovabili',
@@ -795,6 +1092,51 @@
             aggiornata: '2026-11-15'
         },
         {
+            id: 'umbria-fonti-rinnovabili',
+            titolo: 'Avviso Fonti Rinnovabili 2026',
+            ente: 'Regione Umbria · gestito da Gepafin',
+            regione: 'Umbria',
+            tipologie: ['finanziamento'],
+            finalita: ['energia'],
+            beneficiari: 'Imprese di ogni dimensione e professionisti, con il progetto in una sede in Umbria',
+            importo: 'Investimenti da 25.000 a 700.000 €: finanziamento all\'1% con debito abbuonato fino al 50%',
+            sintesi: 'Finanziamento all\'1% con parziale remissione del debito per nuovi impianti fotovoltaici e sistemi di accumulo destinati all\'autoconsumo. Non è un contributo a fondo perduto.',
+            apertura: '2026-09-04',
+            chiusura: '2026-12-31',
+            scadenza: 'Sportello aperto fino alle 12:00 del 31 dicembre 2026, salvo proroghe o esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un finanziamento agevolato con parziale remissione del debito della Regione Umbria, a valere sul PR FESR Umbria 2021-2027 (Priorità 2, Azione 2.2.1) e gestito da Gepafin S.p.A., che sostiene l\'autoproduzione di energia solare per l\'autoconsumo attraverso nuovi impianti fotovoltaici e/o sistemi di accumulo. La dotazione è di 17 milioni di euro, incrementabile fino a 20 milioni, con riserve per dimensione d\'impresa: micro 2,125 milioni, PMI 8,925 milioni, grandi imprese 5,95 milioni.'] },
+                { t: 'Beneficiari', p: ['Micro, piccole, medie e grandi imprese, liberi professionisti e lavoratori autonomi con partita IVA, con il progetto in una sede in Umbria. Requisiti principali:'], l: [
+                    'iscrizione e attività nel Registro delle imprese e codice ATECO ammissibile (escluse le sezioni A, D, K, L, O, T e U);',
+                    'utenza elettrica non domestica e dati storici di consumo per il dimensionamento dell\'impianto;',
+                    'DURC regolare, rispetto del principio DNSH, impresa non in difficoltà;',
+                    'polizza catastrofale, se dovuta, verificata prima della firma del contratto.'
+                ] },
+                { t: 'Importi e forma dell\'agevolazione', p: ['Non è un contributo a fondo perduto: è un finanziamento a tasso agevolato, con una quota di debito che viene abbuonata. Investimento minimo di 25.000 euro; massimo di 350.000 euro per le MPMI e di 700.000 euro per le grandi imprese.'], l: [
+                    'micro e piccole imprese: finanziamento dell\'80% (fotovoltaico e accumulo), remissione del debito fino al 50%;',
+                    'medie imprese: finanziamento del 65% per il fotovoltaico e del 60% per l\'accumulo, remissione del debito fino al 50%;',
+                    'grandi imprese: finanziamento del 50% (fotovoltaico e accumulo), remissione del debito fino al 40%.'
+                ] },
+                { t: 'Condizioni del finanziamento', p: ['Tasso dell\'1%; durata di 84 mesi, di cui 12 di preammortamento e 72 di ammortamento. Maggiorazione di 5 punti se l\'impresa costituisce una Comunità Energetica Rinnovabile o vi aderisce. Regime di aiuto: Reg. (UE) 651/2014, art. 41.'] },
+                { t: 'Spese ammissibili', l: [
+                    'nuovi impianti fotovoltaici, anche con accumulo, su tetti, pensiline o a terra;',
+                    'sistemi di accumulo abbinati a un impianto fotovoltaico esistente e funzionante;',
+                    'progettazione e direzione lavori, fino al 10% del costo dell\'impianto e comunque non oltre 15.000 euro.'
+                ], p: ['Costi unitari massimi: per il fotovoltaico 1.400 euro/kWp sotto i 50 kWp, 1.200 euro/kWp tra 50 e 200 kWp, 1.000 euro/kWp oltre i 200 kWp; per l\'accumulo da 800 euro/kWh (fino a 20 kWh) a 400 euro/kWh (oltre 100 kWh).', 'Non sono coperti: lavori avviati prima della domanda, leasing, beni usati o revisionati, manutenzione, formazione, veicoli, arredi, materiali di consumo, fatture sotto i 1.000 euro, lavori in economia e impianti obbligatori per legge.'] },
+                { t: 'Vincoli', l: [
+                    'la potenza dell\'impianto è dimensionata sui consumi in fascia F1 di un anno intero dal 2021 in poi, con un aumento massimo del 20%;',
+                    'procedura a sportello senza graduatoria, con un punteggio minimo di 30 su 75 (qualità tecnica, qualità economico-finanziaria, ISO 50001, giovani e donne, CER);',
+                    'lavori conclusi entro 15 mesi dall\'erogazione, con proroga di 3 mesi; rendicontazione entro 90 giorni dalla conclusione;',
+                    'beni mantenuti in Umbria e operazione mantenuta per 5 anni; non cumulabile con altri aiuti sugli stessi costi;',
+                    'disponibilità del sito (Allegato 5) obbligatoria già alla domanda, per tutta la durata del finanziamento.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Esclusivamente sul portale online di Gepafin, con SPID o CIE, PEC, firma digitale e marca da bollo da 16 euro. Lo sportello è aperto dal 4 settembre 2026 fino alle 12:00 del 31 dicembre 2026, salvo proroghe o esaurimento delle risorse.'] }
+            ],
+            pdf: 'umbria-fonti-rinnovabili.pdf',
+            aggiornata: '2026-11-28'
+        },
+        {
             id: 'veneto-fondo-competitivita-start-up',
             titolo: 'Fondo Veneto Competitività - sezione Start up',
             ente: 'Regione Veneto · PR Veneto FESR 2021-2027',
@@ -837,6 +1179,54 @@
             ],
             pdf: 'veneto-distretti-del-commercio.pdf',
             aggiornata: '2026-11-15'
+        },
+        {
+            id: 'veneto-vicenza-fiere-internazionali',
+            titolo: 'CCIAA Vicenza - Fiere internazionali 2026 (26FI)',
+            ente: 'Camera di Commercio di Vicenza',
+            regione: 'Veneto',
+            tipologie: ['fondo-perduto'],
+            finalita: ['export'],
+            beneficiari: 'Imprese con sede o unità locale in provincia di Vicenza, nei settori ammessi',
+            importo: 'Contributo fisso di 2.500 €, fino a 2.900 € con le premialità',
+            sintesi: 'Contributo a fondo perduto, in cifra fissa, per le imprese vicentine che partecipano a una fiera internazionale nel 2027, all\'estero o in Italia fuori dal Veneto.',
+            apertura: '2026-12-02',
+            chiusura: '2026-12-10',
+            scadenza: 'Domande dalle 15:00 del 2 dicembre alle 15:00 del 10 dicembre 2026, salvo esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Camera di Commercio di Vicenza che sostiene la partecipazione delle imprese vicentine a una fiera internazionale che si svolge nel 2027, all\'estero o in Italia fuori dal Veneto. Serve a rafforzare la presenza delle imprese sui mercati esteri, sia per trovare nuove opportunità nei mercati già serviti sia per esplorarne di nuovi. La dotazione è di 550.000 euro.'] },
+                { t: 'Beneficiari', p: ['Imprese con sede legale e/o unità locale nella circoscrizione della Camera di Commercio di Vicenza, che svolgono in quella sede una di queste attività (codice ATECO 2025 primario o secondario da visura, compresi i sotto-codici):'], l: [
+                    'C - attività manifatturiere;',
+                    'D - fornitura di energia elettrica, gas, vapore e aria condizionata;',
+                    'E - fornitura di acqua, reti fognarie, gestione dei rifiuti e risanamento;',
+                    'F - costruzioni;',
+                    'G - commercio all\'ingrosso e al dettaglio;',
+                    'H - trasporto e magazzinaggio;',
+                    'I - servizi di alloggio e ristorazione;',
+                    'J - attività editoriali, radiotelevisive e di produzione e distribuzione di contenuti;',
+                    'K - telecomunicazioni, programmazione e consulenza informatica, servizi d\'informazione;',
+                    'N - attività professionali, scientifiche e tecniche;',
+                    'O - attività amministrative e servizi di supporto;',
+                    'S - attività artistiche, sportive e di divertimento.'
+                ] },
+                { t: 'Importi', p: ['Il contributo è un importo fisso, non una percentuale della spesa: 2.500 euro, a fronte di una spesa minima ammissibile di 4.000 euro al netto dell\'IVA. Regime de minimis. Due premialità portano il contributo fino a 2.900 euro:'], l: [
+                    'rating di legalità: 200 euro in più;',
+                    'certificazione della parità di genere: 200 euro in più.'
+                ] },
+                { t: 'Spese ammissibili', p: ['Solo le spese, al netto dell\'IVA, per una sola fiera internazionale:'], l: [
+                    'quota di adesione alla fiera;',
+                    'spazi espositivi;',
+                    'allestimenti dello spazio espositivo acquistato.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'la fiera deve svolgersi nel 2027, all\'estero oppure in Italia ma fuori dal Veneto; per le fiere in Italia vale l\'elenco delle fiere internazionali del calendario fieristico nazionale 2027 della Conferenza delle Regioni;',
+                    'le spese vanno sostenute e pagate tra la data della domanda e il 31 dicembre 2027.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Esclusivamente online, con firma digitale, sul portale ReStart di InfoCamere (restart.infocamere.it), dalle 15:00 del 2 dicembre 2026 alle 15:00 del 10 dicembre 2026, salvo esaurimento anticipato delle risorse. Procedura a sportello, in ordine di arrivo.'] }
+            ],
+            pdf: 'veneto-vicenza-fiere-internazionali.pdf',
+            aggiornata: '2026-11-28'
         }
     ];
 
