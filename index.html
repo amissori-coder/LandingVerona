@@ -236,9 +236,46 @@
                         <details class="events-group" open>
                             <summary class="events-group-head">
                                 <span class="events-group-title">Prossimi eventi</span>
-                                <span class="events-group-count">1</span>
+                                <span class="events-group-count">2</span>
                             </summary>
                             <div class="events-group-body">
+                        <!-- Il webinar del 10 dicembre: la scheda c'e' (come gli altri
+                             eventi), ma la diretta resta senza popup ne' pillola in
+                             home (assets/diretta-stato.js, EVENTO.riservato). Dal
+                             giorno dopo passa da sola fra gli eventi passati
+                             (script.js). -->
+                        <a href="webinar_dicembre_2026/" class="event-card event-upcoming" data-event-date="2026-12-10" data-event-badge-upcoming="Prossimo evento" data-event-badge-past="Evento concluso" data-event-link-upcoming="Iscrizioni aperte" data-event-link-past="Vai alla pagina">
+                            <div class="event-date-col">
+                                <span class="event-day">10</span>
+                                <div class="event-date-meta">
+                                    <span class="event-month">Dicembre</span>
+                                    <span class="event-year">2026</span>
+                                </div>
+                            </div>
+                            <div class="event-info-col">
+                                <span class="event-badge">
+                                    <span class="event-badge-dot"></span>
+                                    <span class="event-badge-text">Prossimo evento</span>
+                                </span>
+                                <span class="event-city">Webinar</span>
+                                <h3 class="event-title">Come migliorare il merito creditizio</h3>
+                                <p class="event-venue">
+                                    <svg class="event-venue-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="2" y="4" width="20" height="13" rx="2"/>
+                                        <line x1="8" y1="21" x2="16" y2="21"/>
+                                        <line x1="12" y1="17" x2="12" y2="21"/>
+                                    </svg>
+                                    Online, dalle 15.00 alle 17.00
+                                </p>
+                                <span class="event-link">
+                                    <span class="event-link-text">Iscrizioni aperte</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        <polyline points="12 5 19 12 12 19"></polyline>
+                                    </svg>
+                                </span>
+                            </div>
+                        </a>
                         <a href="milano_febbraio_2027/" class="event-card event-upcoming" data-event-date="2027-02-26" data-event-badge-upcoming="Prossimo evento" data-event-badge-past="Evento concluso" data-event-link-upcoming="Iscrizioni aperte" data-event-link-past="Rivedi l'evento">
                             <div class="event-date-col">
                                 <span class="event-day">26</span>
@@ -1246,7 +1283,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=16"></script>
+    <script src="script.js?v=17"></script>
     <script src="assets/event-banner.js?v=8" defer></script>
     <!-- data-pillola: la pillola fissa "Diretta ..." in basso a sinistra, nella finestra dell'evento trasmesso (non per un evento su invito: EVENTO.riservato) -->
     <script src="/assets/diretta-stato.js?v=20261103a" data-pillola defer></script>

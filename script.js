@@ -156,6 +156,26 @@ document.addEventListener('DOMContentLoaded', () => {
             if (linkText) linkText.textContent = card.dataset.eventLinkPast || 'Rivedi l\u2019evento';
         });
 
+        // Un evento passato non resta fra i \u00abProssimi eventi\u00bb: dal giorno
+        // dopo la sua scheda va in testa agli \u00abEventi passati\u00bb (la piu'
+        // recente per prima) e i contatori dei due gruppi si aggiornano; il
+        // gruppo dei prossimi, se resta vuoto, non si mostra. Senza il gruppo
+        // dei passati la scheda resta dov'e', con le etichette cambiate.
+        const corpoPassati = document.querySelector('.events-group--passati .events-group-body');
+        if (corpoPassati) {
+            const concluse = Array.from(document.querySelectorAll('.events-group:not(.events-group--passati) .event-card.event-past'))
+                .sort((a, b) => String(b.dataset.eventDate || '').localeCompare(String(a.dataset.eventDate || '')));
+            for (let i = concluse.length - 1; i >= 0; i--) corpoPassati.insertBefore(concluse[i], corpoPassati.firstChild);
+            if (concluse.length) {
+                document.querySelectorAll('.events-group').forEach((gruppo) => {
+                    const quante = gruppo.querySelectorAll('.event-card').length;
+                    const conto = gruppo.querySelector('.events-group-count');
+                    if (conto) conto.textContent = String(quante);
+                    if (!quante && !gruppo.classList.contains('events-group--passati')) gruppo.style.display = 'none';
+                });
+            }
+        }
+
         // Il prossimo evento piu' vicino nel tempo viene messo in
         // evidenza; quando la data passa, il risalto scala da solo
         // all'evento successivo.
