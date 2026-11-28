@@ -1099,6 +1099,22 @@ sull'account e si mettono nell'email (o si mostrano una volta in gestione con
 "Nuova password da comunicare a voce"). Per questo **"Reinvia credenziali"
 genera una password nuova**: quella vecchia non la conosce più nessuno.
 
+**Nelle email solo il pulsante, mai il collegamento per esteso (dal 28
+novembre 2026).** Le email della diretta (credenziali, promemoria, email
+programmate, «Password dimenticata?», l'accesso dei gestori) e quella
+dell'area riservata per impostare la password portano il collegamento **solo
+nel pulsante** («Accedi alla diretta», «Scegli la nuova password», «Imposta la
+password») e nelle parole-collegamento («Password dimenticata?», «pagina
+dell'evento», «home del sito»): niente «Se il pulsante non funziona, copia
+questo indirizzo» e niente «vai su <indirizzo>», come nelle altre email del
+sito. Le credenziali dicono «Per entrare nella diretta: premi «Accedi alla
+diretta» qui sotto, scrivi la tua email … e questa password: …». Il
+collegamento scritto c'è solo nella **versione di solo testo** che accompagna
+ogni email (la mostrano i programmi di posta che non sanno mostrare i
+pulsanti), una volta, nella riga del pulsante. Anche l'anteprima delle email
+programmate nella gestione mostra il pulsante («[ Accedi alla diretta ]») e non
+l'indirizzo.
+
 **Quando partono le email con la password.** Mai da sole:
 - **i primi iscritti**: carichi il file in gestione e crei gli account (nessuna
   email parte); le credenziali partono **quando decidi tu**, con "Invia le
@@ -1213,8 +1229,8 @@ dal rinnovo del token, fino a un'ora).
 invito a sé: quando partono le credenziali di un evento («Invia le
 credenziali», «Invia ora», «Reinvia», il modulo del sito) partono **sempre con
 una password nuova** e con il collegamento alla **diretta di quell'evento**
-(`/diretta/?e=<evento>`, sia nella frase «Per entrare nella diretta: vai su …»
-sia nel pulsante «Accedi alla diretta»). Anche a chi una password l'aveva già:
+(`/diretta/?e=<evento>`, nel pulsante «Accedi alla diretta»). Anche a chi una
+password l'aveva già:
 le credenziali di un altro evento, una password detta a voce ("Nuova password
 da comunicare a voce"), una scelta con **"Password dimenticata?"**, o è già
 entrato. Con gli account distinti per evento (vedi «Ogni evento, i suoi
@@ -1510,7 +1526,7 @@ node e2e.prova.js              # solo il percorso completo
 |---|---|---|
 | `email-service/prove/diretta-email.prove.js` | la regola dell'email come accesso: maiuscole, spazi (anche invisibili, da Excel), `mailto:`, punti e `+` che restano; l'anteprima dell'import per email (nuovi, già registrati, già nell'evento, doppie nel file, email condivise da persone diverse, email mancanti o non valide); ogni evento le sue credenziali (tipoInvio sempre «credenziali», la nota giusta su quale password non vale più) | 59 verdi, 0 rossi |
 | `email-service/prove/diretta-password.prove.js` | 10 caratteri, niente 0/O/o/1/l/I/i, 20.000 password tutte diverse, nessuna password (né chiave dei link firmati) nei log o in Firestore | 9 verdi, 0 rossi |
-| `email-service/prove/diretta-mail.prove.js` | le email: HTML e testo, credenziali in carattere a spaziatura fissa, collegamenti, date, assistenza, niente trattini lunghi, niente HTML iniettato, promemoria mai con la password; l'email delle credenziali con l'email e la password (mai un nome utente), «Sei iscritto anche a…» (che non parte più) senza password, la frase dello Spam in ogni email; chi aveva già una password (anche scelta con «Password dimenticata?») legge che non vale più; **ogni evento, le sue credenziali**: anche chi ha ricevuto il collegamento di «Password dimenticata?», è già entrato o ha una password data a voce riceve le credenziali con una password nuova e la nota giusta, «vai su …/diretta/?e=<evento>»; le credenziali partite a un indirizzo poi corretto non contano | 267 verdi, 0 rossi |
+| `email-service/prove/diretta-mail.prove.js` | le email: HTML e testo, credenziali in carattere a spaziatura fissa, collegamenti (solo nel pulsante e nelle parole-collegamento: mai scritti per esteso nell'HTML; nel solo testo una volta, nella riga del pulsante), date, assistenza, niente trattini lunghi, niente HTML iniettato, promemoria mai con la password; l'email delle credenziali con l'email e la password (mai un nome utente), «Sei iscritto anche a…» (che non parte più) senza password, la frase dello Spam in ogni email; chi aveva già una password (anche scelta con «Password dimenticata?») legge che non vale più; **ogni evento, le sue credenziali**: anche chi ha ricevuto il collegamento di «Password dimenticata?», è già entrato o ha una password data a voce riceve le credenziali con una password nuova e la nota giusta, «vai su …/diretta/?e=<evento>»; le credenziali partite a un indirizzo poi corretto non contano | 285 verdi, 0 rossi |
 | `email-service/prove/diretta-accesso-tempi.prove.js` | "password dimenticata" e "primo accesso" dei gestori rispondono sempre in 2,5-2,9 s, anche con Brevo lento (il resto finisce dopo, con `waitUntil`); un token scaduto fa uscire, un intoppo di Google (rete, chiavi pubbliche non scaricate) no; il gancio del modulo del sito su Vercel **non aspetta mai** la diretta (stessa risposta per lavori brevi e lunghi), e nemmeno quello dell'annullamento dal sito; vince il percorso della pagina, l'etichetta solo senza; "Email o password non corretti." mai prima di 900 ms (+ fino a 300 a caso) | 50 verdi, 0 rossi |
 | `email-service/prove/diretta-video.prove.js` | il video: i link di YouTube (video, diretta, `youtu.be`, `shorts`, `embed`) diventano il player `youtube-nocookie.com`, canali e playlist rifiutati; il codice vero di Azoto (si prende solo l'indirizzo), codice malevolo (script, `onload`, `onerror`, `javascript:`, `data:`, iframe di altri siti, due iframe), solo `https://cdn.azotosolutions.com` (niente altri siti, sottodomini, porte, http); il flusso diretto HLS `.m3u8` (anche con token) e DASH `.mpd`; rifiutati con il motivo RTMP/RTSP/SRT, file video, link con credenziali, indirizzi interni, un `.m3u8` nel campo del player e viceversa; tipo di player e passaggio A↔B (`evento-player`), link principale e di riserva, sorgente scelta dalla regia, nessun link nel documento pubblico fuori onda; la copia del servizio è identica a quella del sito | 352 verdi, 0 rossi |
 | `email-service/prove/diretta-firma.prove.js` | i link firmati a tempo: nginx `secure_link` (con il vettore della documentazione di nginx) e Akamai EdgeAuth, durata, `validoSecondi`, acl non valide rifiutate, la chiave mai restituita | 64 verdi, 0 rossi |

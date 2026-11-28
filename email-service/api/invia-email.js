@@ -87,6 +87,9 @@ async function consumaGettone(email) {
     });
 }
 
+/* Il collegamento sta solo nel pulsante: mai scritto per esteso nell'HTML
+   (come nelle altre email del sito). Nella versione di solo testo, che non
+   ha pulsanti, c'e' una volta, nella sua riga. */
 function corpoEmail(link, tipo) {
     const intro = tipo === 'recupero'
         ? 'Hai richiesto di reimpostare la password per accedere all\'Area riservata incarichi di Revilaw S.p.A.'
@@ -116,7 +119,6 @@ Next Generation Business — nextgenerationbusiness.it`;
   <p style="text-align:center;margin:26px 0;">
     <a href="${link}" style="background:#164068;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:8px;font-weight:600;display:inline-block;">Imposta la password</a>
   </p>
-  <p style="font-size:13px;color:#475569;">Se il pulsante non funziona, copia e incolla questo indirizzo nel browser:<br><span style="word-break:break-all;">${link}</span></p>
   <p style="font-size:13px;color:#475569;">Il collegamento è valido per un'ora. Se non hai richiesto tu questa operazione, ignora pure questa email.</p>
   <hr style="border:none;border-top:1px solid #E2E8F0;margin:22px 0;">
   <p style="font-size:13px;color:#475569;margin:0;">Cordiali saluti,<br><strong>Revilaw S.p.A.</strong><br>Next Generation Business — <a href="https://nextgenerationbusiness.it" style="color:#164068;">nextgenerationbusiness.it</a></p>

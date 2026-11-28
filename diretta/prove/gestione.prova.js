@@ -2197,8 +2197,8 @@ async function sheetJSNode() {
         const prova = postaPer(EMAIL_GESTORE, 'prova-credenziali');
         vero(chiamate('email-prova').pop().dati.tipo === 'credenziali' && prova.length === 1 && /EMAIL DI PROVA/.test(prova[0].testo + prova[0].oggetto)
             && /scrivi la tua email .+ e questa password: /.test(prova[0].testo) && !/nome utente/i.test(prova[0].testo + prova[0].html)
-            && new RegExp('vai su \\S+/diretta/\\?e=' + ID + ', scrivi la tua email').test(prova[0].testo),
-            '«Invia email di prova a me»: nella casella del gestore arriva l\'email con la scritta EMAIL DI PROVA («vai su …/diretta/?e=' + ID + ', scrivi la tua email … e questa password: …»)');
+            && new RegExp('Accedi alla diretta: \\S+/diretta/\\?e=' + ID + '\\n').test(prova[0].testo) && prova[0].html.indexOf('/diretta/?e=' + ID + '"') >= 0,
+            '«Invia email di prova a me»: nella casella del gestore arriva l\'email con la scritta EMAIL DI PROVA («scrivi la tua email … e questa password: …», il pulsante per …/diretta/?e=' + ID + ')');
         vero(await $('#sel-tipo-prova option[value="iscritto-anche"]').count() === 0 && await $('#sel-tipo-prova option').count() === 3,
             'fra le email di prova non c\'è più «Sei iscritto anche a…» (non parte più: ogni evento manda le sue credenziali)');
 
@@ -2316,7 +2316,7 @@ async function sheetJSNode() {
         const credAvviso = postaPer(conAvviso, 'credenziali').pop();
         const pwAvviso = passwordDa(credAvviso);
         vero(RE_PASSWORD.test(pwAvviso) && pwAvviso !== pwAvvisoPrima && /non è più valida/.test(credAvviso.testo)
-            && new RegExp('vai su \\S+/diretta/\\?e=' + ID + ', scrivi la tua email').test(credAvviso.testo) && credAvviso.html.indexOf('/diretta/?e=' + ID + '"') >= 0,
+            && new RegExp('Accedi alla diretta: \\S+/diretta/\\?e=' + ID + '\\n').test(credAvviso.testo) && credAvviso.html.indexOf('/diretta/?e=' + ID + '"') >= 0,
             '«Invia loro le credenziali»: le credenziali di questo evento, con una password nuova, il collegamento alla sua diretta e la nota che quella di prima non vale più');
         await aspetta(async () => await $('#blocco-solo-avviso').isHidden(), 30000, 'riquadro dell\'avviso sparito');
         const vAvviso = ((await partecipante(conAvviso)).invii || {})[ID] || {};
@@ -2701,10 +2701,10 @@ async function sheetJSNode() {
         await aspetta(async () => await visibile('#anteprima-promemoria'), 10000, 'anteprima');
         const testoAnt = await $('#anteprima-promemoria-testo').textContent();
         vero(await testo('#anteprima-promemoria-oggetto') === 'Il link per venerdì - Next Generation Business 2026 · Napoli'
-            && testoAnt.indexOf('Gentile Mario Rossi,') >= 0 && testoAnt.indexOf(NOTA_P) >= 0 && /Accedi alla diretta: \S+\/diretta\/\?e=napoli-2027/.test(testoAnt)
+            && testoAnt.indexOf('Gentile Mario Rossi,') >= 0 && testoAnt.indexOf(NOTA_P) >= 0 && /\[ Accedi alla diretta \]/.test(testoAnt) && !/https?:\/\//.test(testoAnt)
             && /Non trovi la password\? Usa «Password dimenticata\?»/.test(testoAnt) && !/Password:\s*\S/.test(testoAnt)
             && await $('#anteprima-promemoria-testo *').count() === 0 && !(await $('#msg-form-promemoria').isVisible()),
-            'l\'anteprima nella pagina: oggetto con il nome dell\'evento, «Gentile Mario Rossi», la nota com\'è (& e virgolette comprese), il collegamento, «Password dimenticata?», nessuna password; solo testo');
+            'l\'anteprima nella pagina: oggetto con il nome dell\'evento, «Gentile Mario Rossi», la nota com\'è (& e virgolette comprese), il pulsante «[ Accedi alla diretta ]» (nessun collegamento per esteso), «Password dimenticata?», nessuna password; solo testo');
         const provePrima = postaPer(EMAIL_GESTORE, 'prova-promemoria-extra').length;
         await $('#btn-prova-promemoria').click();
         await aspetta(async () => /Email di prova inviata a gestore@prova\.it, con la scritta EMAIL DI PROVA/.test(await testo('#msg-prova-promemoria')), 15000, 'prova inviata');
