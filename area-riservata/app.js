@@ -1183,6 +1183,7 @@
     const CAMPI_TRACCIATI = [
         { chiave: 'cliente', nome: 'Cliente' },
         { chiave: 'tipo', nome: 'Tipo incarico' },
+        { chiave: 'ets', nome: 'Mandato per Ente del Terzo Settore' },
         { chiave: 'codiceFiscale', nome: 'Codice fiscale' },
         { chiave: 'area', nome: 'Area' },
         { chiave: 'regione', nome: 'Regione' },
@@ -3076,7 +3077,11 @@
        su Firestore a blocchi e usate per generare i PDF compilati)
     ========================================================= */
     const Modelli = {
-        TIPI: { triennale: 'Revisione legale triennale', volontaria: 'Revisione limitata volontaria annuale' },
+        TIPI: { triennale: 'Revisione legale triennale', triennaleEts: 'Revisione legale triennale ETS', volontaria: 'Revisione limitata volontaria annuale' },
+        // modelli di cui si puo' fare a meno: senza, il mandato lo compone l'area (vedi generaPdfMandatoEts)
+        FACOLTATIVI: {
+            triennaleEts: 'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) e vi accoda gli allegati del modello triennale qui sopra. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale.'
+        },
         _cache: {},
 
         _b64DaBytes(bytes) {
@@ -3545,6 +3550,27 @@
     }
     function badgeTipo(tipo) {
         return '<span class="badge ' + classeTipo(tipo) + '">' + esc(nomeTipo(tipo, true)) + '</span>';
+    }
+
+    /* REVISIONE LEGALE DEGLI ENTI DEL TERZO SETTORE (art. 31 D.Lgs. 117/2017).
+       E' la STESSA revisione legale triennale: stessa durata, stesso calcolo del compenso,
+       stessa fatturazione. Cambia solo il mandato, che parla di "Ente", "relazione di
+       missione", "Organo di Controllo". Per questo non e' un tipo a parte ma un segno
+       sull'incarico (ets: true su un incarico di tipo "legale"): tutto quello che ragiona
+       per tipo - durate, rate, report - continua a vederlo come revisione legale, e nessun
+       conto cambia. Nel wizard compare come una voce della tendina "Tipo". */
+    const TIPO_LEGALE_ETS = 'Revisione legale ETS (triennale)';
+    const VALORE_TIPO_ETS = 'legale:ets';
+    function eEts(inc) {
+        return !!inc && inc.tipo === 'legale' && inc.ets === true;
+    }
+    // nome e badge del tipo a partire dall'incarico: distinguono la revisione degli ETS
+    function nomeTipoInc(inc, breve) {
+        if (!eEts(inc)) return nomeTipo(inc && inc.tipo, breve);
+        return breve ? TIPO_LEGALE_ETS.split(' (')[0] : TIPO_LEGALE_ETS;
+    }
+    function badgeTipoInc(inc) {
+        return '<span class="badge ' + classeTipo(inc && inc.tipo) + '">' + esc(nomeTipoInc(inc, true)) + '</span>';
     }
 
     /* =========================================================
@@ -4936,7 +4962,7 @@
                 const compP = anniP && anniP.length ? anniP.reduce((s, a) => s + Incarichi.compensoAnno(i, a), 0) : 0;
                 return `<tr class="cliccabile riga-proposta" data-apri="${esc(i.id)}">
                         <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}</td>
-                        <td data-label="Tipo">${badgeTipo(i.tipo)}</td>
+                        <td data-label="Tipo">${badgeTipoInc(i)}</td>
                         <td data-label="Periodo">${esc(periodo)}</td>
                         <td class="num" data-label="Compenso proposto">${compP ? eurFmt.format(compP) : ''}</td>
                         ${puoRinnovare ? `<td data-label="" class="td-azioni" style="white-space:nowrap;"><button class="btn btn-sm btn-secondary" data-modifica="${esc(i.id)}">Modifica</button> <button class="btn btn-sm btn-secondary" data-non-accettato="${esc(i.id)}">Non accettato</button> <button class="btn btn-sm btn-primary" data-conferma="${esc(i.id)}">Conferma</button></td>` : ''}
@@ -5000,7 +5026,7 @@
             const s = Incarichi.statoScadenza(i);
             return `<tr class="cliccabile" data-apri="${esc(i.id)}">
                 <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}</td>
-                <td data-label="Tipo">${badgeTipo(i.tipo)}</td>
+                <td data-label="Tipo">${badgeTipoInc(i)}</td>
                 <td data-label="Scadenza">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                 <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
                 <td data-label="Qualità">${esc(i.qualita || '')}</td>
@@ -5046,7 +5072,7 @@
             </header>
             <div class="filtri">
                 <div class="campo ricerca"><label>Ricerca</label><input type="text" id="f-testo" placeholder="Cliente, codice fiscale, regione..." value="${esc(filtriIncarichi.testo)}"></div>
-                ${comboFiltro('f-tipo', 'Tipo', Object.keys(TIPI).map(t => TIPI[t]), filtriIncarichi.tipo)}
+                ${comboFiltro('f-tipo', 'Tipo', Object.keys(TIPI).reduce((voci, t) => voci.concat(t === 'legale' ? [TIPI[t], TIPO_LEGALE_ETS] : [TIPI[t]]), []), filtriIncarichi.tipo)}
                 ${comboFiltro('f-area', 'Area', listaAree, filtriIncarichi.area)}
                 ${comboFiltro('f-regione', 'Regione', valoriPresenti('regione', RV_ROSTER.regioni), filtriIncarichi.regione)}
                 ${comboFiltro('f-qualita', 'Qualità', listaQualita, filtriIncarichi.qualita)}
@@ -5087,7 +5113,7 @@
                 (i.team || '').toLowerCase().includes(t));
         }
         // i filtri sono "combinati": testo digitato o suggerimento scelto, confronto "contiene"
-        if (f.tipo) lista = lista.filter(i => filtroCorrisponde(TIPI[i.tipo] || i.tipo, f.tipo));
+        if (f.tipo) lista = lista.filter(i => filtroCorrisponde(nomeTipoInc(i), f.tipo));
         if (f.area) lista = lista.filter(i => filtroCorrisponde(i.area, f.area));
         if (f.regione) lista = lista.filter(i => filtroCorrisponde(i.regione, f.regione));
         if (f.qualita) lista = lista.filter(i => filtroCorrisponde(i.qualita, f.qualita));
@@ -5197,7 +5223,7 @@
                     const compP = anniP && anniP.length ? anniP.reduce((s, a) => s + Incarichi.compensoAnno(i, a), 0) : 0;
                     return `<tr class="cliccabile" data-apri="${esc(i.id)}">
                     <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
-                    <td data-label="Tipo">${badgeTipo(i.tipo)}</td>
+                    <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Periodo proposto">${esc(periodo)}</td>
                     <td class="num" data-label="Compenso proposto">${compP ? eurFmt.format(compP) : ''}</td>
                     <td data-label="Non accettato il">${i.nonAccettato ? esc(fmtDataOra(i.nonAccettato.il)) : ''}</td>
@@ -5215,7 +5241,7 @@
                 </tr></thead><tbody>` +
                 dismessi.map(i => `<tr class="cliccabile" data-apri="${esc(i.id)}">
                     <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
-                    <td data-label="Tipo">${badgeTipo(i.tipo)}</td>
+                    <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Regione">${esc(i.regione || '')}</td>
                     <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
                     <td data-label="Data dimissioni">${i.dimissioni && i.dimissioni.data ? esc(fmtData(i.dimissioni.data)) : ''}</td>
@@ -5232,7 +5258,7 @@
                 </tr></thead><tbody>` +
                 terminati.map(i => `<tr class="cliccabile" data-apri="${esc(i.id)}">
                     <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
-                    <td data-label="Tipo">${badgeTipo(i.tipo)}</td>
+                    <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Regione">${esc(i.regione || '')}</td>
                     <td data-label="Fine">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                     <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
@@ -5267,7 +5293,7 @@
                     const prop = inProposta(i);
                     return `<tr class="cliccabile${prop ? ' riga-proposta' : ''}" data-apri="${esc(i.id)}">
                         <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
-                        <td data-label="Tipo">${badgeTipo(i.tipo)}</td>
+                        <td data-label="Tipo">${badgeTipoInc(i)}</td>
                         <td data-label="Inizio">${i.dataInizio ? esc(fmtData(i.dataInizio)) : esc(i.dataInizioNote || '')}</td>
                         <td data-label="Fine">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                         <td data-label="Area">${esc(i.area || '')}</td>
@@ -5398,7 +5424,7 @@
         const righe = [['Cliente', 'Tipo', 'Codice fiscale', 'Data inizio', 'Data fine', 'Rinnovo', 'Area', 'Regione', 'Qualità', 'Resp. incarico', 'Referente', 'Team', 'Fatturazione', 'Stato'].concat(anni.map(String))];
         incarichiFiltrati(annoRiferimento()).forEach(i => {
             righe.push([
-                i.cliente, nomeTipo(i.tipo), i.codiceFiscale || '', i.dataInizio || i.dataInizioNote || '', i.dataFine || '',
+                i.cliente, nomeTipoInc(i), i.codiceFiscale || '', i.dataInizio || i.dataInizioNote || '', i.dataFine || '',
                 i.rinnovo || '', i.area || '', i.regione || '', i.qualita || '', i.respIncarico || '',
                 i.referente || '', i.team || '', i.fatturazione || '', i.stato || ''
             ].concat(anni.map(a => Incarichi.compensoAnno(i, a) || '')));
@@ -5440,7 +5466,7 @@
                     <a id="btn-torna-origine" style="display:inline-block;cursor:pointer;font-size:0.85rem;color:var(--blu-500);margin-bottom:4px;">&#8592; Torna a ${esc(tornaEt)}</a>
                     <h1>${esc(inc.cliente)}</h1>
                     <p class="descrizione">
-                        <span class="badge ${classeTipo(inc.tipo)}">${esc(nomeTipo(inc.tipo))}</span>
+                        <span class="badge ${classeTipo(inc.tipo)}">${esc(nomeTipoInc(inc))}</span>
                         <span class="badge ${s.classe}">${esc(s.testo)}</span>
                         ${inc.calcoloCongelato ? '<span class="badge ambra">' + ICO_LUCCHETTO + 'Calcolo congelato</span>' : ''}
                         ${inc.sbloccoRichiesto ? '<span class="badge rosso">Sblocco richiesto</span>' : ''}
@@ -5508,7 +5534,7 @@
                         </div>
                         <div class="riepilogo-blocco">
                             <h4>Durata</h4>
-                            ${rigaRiepilogo('Tipo', TIPI[inc.tipo] || inc.tipo)}
+                            ${rigaRiepilogo('Tipo', nomeTipoInc(inc))}
                             ${rigaRiepilogo('Presenza in MEF', inc.presenzaMef)}
                             ${rigaRiepilogo('Data inizio', inc.dataInizio ? fmtData(inc.dataInizio) : inc.dataInizioNote)}
                             ${rigaRiepilogo('Data fine', fmtData(inc.dataFine) || inc.dataFineNote)}
@@ -5578,7 +5604,7 @@
                                 const compS = primoS ? (Number((s.compensi || {})[primoS]) || 0) : 0;
                                 const scadS = s.rinnovo || s.dataFine;
                                 const azS = (inc.tipo === 'legale' || inc.tipo === 'volontaria') ? '<td><button class="btn btn-sm btn-secondary p-lettera-storica" data-periodo="' + i + '">Vedi lettera</button></td>' : '';
-                                return '<tr><td><strong>' + periodoS + '</strong>' + (s.calcoloCongelato ? ' <span class="badge ambra">' + ICO_LUCCHETTO + 'congelato</span>' : '') + '</td><td>' + (scadS ? fmtData(scadS) : '') + '</td><td class="num">' + eurFmt.format(compS) + '</td><td>' + (s.chiuso ? fmtDataOra(s.chiuso.il) : '') + '</td>' + azS + '</tr>';
+                                return '<tr><td><strong>' + periodoS + '</strong>' + (s.tipo === 'legale' && s.ets === true ? ' <span class="badge legale">ETS</span>' : '') + (s.calcoloCongelato ? ' <span class="badge ambra">' + ICO_LUCCHETTO + 'congelato</span>' : '') + '</td><td>' + (scadS ? fmtData(scadS) : '') + '</td><td class="num">' + eurFmt.format(compS) + '</td><td>' + (s.chiuso ? fmtDataOra(s.chiuso.il) : '') + '</td>' + azS + '</tr>';
                             }).join('') +
                         `</tbody></table></div>
                     </div>` : ''}
@@ -6096,7 +6122,7 @@
             <header>
                 <div>
                     <h1>${titoli[w.modalita]}${w.modalita !== 'nuovo' ? ': ' + esc(w.dati.cliente) : ''}</h1>
-                    <p class="descrizione">${w.modalita === 'rinnovo' ? 'La revisione legale si rinnova per un nuovo triennio con compenso annuale. La revisione volontaria si rinnova di anno in anno.' : 'Compila i passaggi. Il compenso viene proposto con il metodo della pagina sulla revisione legale (ore CNDCEC per tariffa oraria).'}</p>
+                    <p class="descrizione">${w.modalita === 'rinnovo' ? 'La revisione legale si rinnova per un nuovo triennio con compenso annuale. La revisione volontaria si rinnova di anno in anno.' + (w.dati.tipo === 'legale' ? ' Al passo <strong>Incarico e durata</strong> il rinnovo si può convertire in revisione triennale ETS, per gli Enti del Terzo Settore.' : '') : 'Compila i passaggi. Il compenso viene proposto con il metodo della pagina sulla revisione legale (ore CNDCEC per tariffa oraria).'}</p>
                 </div>
                 <div class="header-azioni"><button class="btn btn-ghost" id="btn-annulla-wizard">Annulla</button></div>
             </header>
@@ -6192,14 +6218,26 @@
             // se il calcolo e congelato, tipo ed esercizio non si spostano
             // (cambierebbero gli anni coperti dai compensi bloccati)
             const bloccaPeriodo = w.modalita === 'modifica' && d.calcoloCongelato;
+            /* Nel rinnovo il tipo non cambia, con una sola eccezione: la revisione legale
+               triennale puo' passare al mandato per gli Enti del Terzo Settore (e tornare
+               indietro). La tendina resta quindi aperta, ma offre solo quelle due voci:
+               durata, compenso e fatturazione sono gli stessi, cambia il testo del mandato. */
+            const convertibile = bloccaTipo && d.tipo === 'legale';
+            const vociTipo = [];
+            Object.keys(TIPI).forEach(t => {
+                if (!convertibile || t === 'legale') vociTipo.push([t, TIPI[t], d.tipo === t && !eEts(d)]);
+                if (t === 'legale') vociTipo.push([VALORE_TIPO_ETS, TIPO_LEGALE_ETS, eEts(d)]);
+            });
             corpo.innerHTML = `
                 <h2>Tipo di incarico e durata</h2>
                 <div class="griglia-2">
                     <div class="campo"><label>Tipo *</label>
-                        <select id="w-tipo" ${bloccaTipo || bloccaPeriodo ? 'disabled' : ''}>
-                            ${Object.keys(TIPI).map(t => `<option value="${t}" ${d.tipo === t ? 'selected' : ''}>${TIPI[t]}</option>`).join('')}
+                        <select id="w-tipo" ${(bloccaTipo && !convertibile) || bloccaPeriodo ? 'disabled' : ''}>
+                            ${vociTipo.map(v => `<option value="${v[0]}" ${v[2] ? 'selected' : ''}>${v[1]}</option>`).join('')}
                         </select>
-                        <div class="hint">${bloccaPeriodo ? 'Calcolo congelato: per cambiare tipo o periodo sblocca prima il calcolo dal dettaglio.' : 'La revisione legale dura tre esercizi con compenso annuale. La revisione volontaria dura un esercizio.'}</div>
+                        <div class="hint">${bloccaPeriodo ? 'Calcolo congelato: per cambiare tipo o periodo sblocca prima il calcolo dal dettaglio.'
+                    : convertibile ? 'Nel rinnovo il tipo non cambia. Per un Ente del Terzo Settore scegli <strong>' + TIPO_LEGALE_ETS + '</strong>: il rinnovo viene convertito e il mandato esce con il testo per gli ETS. Durata, compenso e fatturazione restano uguali.'
+                        : 'La revisione legale dura tre esercizi con compenso annuale; per gli Enti del Terzo Settore scegli la voce ETS (stesse regole, mandato ex art. 31 D.Lgs. 117/2017). La revisione volontaria dura un esercizio.'}</div>
                     </div>
                     <div class="campo"><label>${w.modalita === 'rinnovo' ? 'Primo esercizio del nuovo periodo' : 'Primo esercizio'} *</label>
                         <input id="w-esercizio" type="number" min="2000" max="2100" value="${w.esercizio}" ${bloccaPeriodo ? 'disabled' : ''}>
@@ -6209,7 +6247,7 @@
                     <div class="campo"><label>Data fine (approvazione ultimo bilancio)</label><input id="w-fine" type="date" value="${esc(d.dataFine || '')}"></div>
                 </div>`;
             const aggiornaHint = () => {
-                const tipo = document.getElementById('w-tipo').value;
+                const tipo = tipoDalWizard().tipo;
                 const e = Number(document.getElementById('w-esercizio').value) || annoCorrente();
                 const hint = document.getElementById('w-esercizi-hint');
                 if (tipo === 'legale') hint.textContent = 'Esercizi coperti: ' + e + ', ' + (e + 1) + ', ' + (e + 2) + '. Scadenza suggerita: 30/04/' + (e + 3) + '.';
@@ -6224,7 +6262,7 @@
             document.getElementById('w-tipo').addEventListener('change', () => {
                 aggiornaHint();
                 // se l'utente non ha scelto a mano la fatturazione, applica lo standard del tipo
-                if (!w.fatturazioneToccata) d.fatturazione = fatturazionePredefinita(document.getElementById('w-tipo').value);
+                if (!w.fatturazioneToccata) d.fatturazione = fatturazionePredefinita(tipoDalWizard().tipo);
             });
             document.getElementById('w-esercizio').addEventListener('input', aggiornaHint);
             document.getElementById('w-fine').addEventListener('input', e => { e.target.dataset.auto = '0'; });
@@ -6347,7 +6385,7 @@
                         <option value="mensile" ${d.fatturazione === 'mensile' ? 'selected' : ''}>Mensile (dodici rate l'anno)</option>
                         <option value="specifica" ${d.fatturazione === 'specifica' ? 'selected' : ''}>Ad una data specifica</option>
                     </select>
-                    <div class="hint">Predefinita per ${esc(nomeTipo(d.tipo))}: ${esc(fatturazionePredefinita(d.tipo))}.</div>
+                    <div class="hint">Predefinita per ${esc(nomeTipoInc(d))}: ${esc(fatturazionePredefinita(d.tipo))}.</div>
                 </div>
                 <div class="campo"><label>Gruppo di fatturazione</label>
                     <input id="w-gruppo-fatt" list="w-gruppi-fatt" value="${esc(d.gruppoFatturazione || '')}" placeholder="es. BC&amp; (facoltativo)" maxlength="40">
@@ -6407,7 +6445,15 @@
                     ${rigaRiepilogo('Regione', d.regione)}
                 </div>
                 <div class="riepilogo-blocco"><h4>Incarico</h4>
-                    ${rigaRiepilogo('Tipo', TIPI[d.tipo])}
+                    ${rigaRiepilogo('Tipo', nomeTipoInc(d))}
+                    ${(() => {
+                // in modifica o in rinnovo si dice chiaro se il mandato cambia natura
+                const salvato = w.idEsistente ? Incarichi.trova(w.idEsistente) : null;
+                if (!salvato || salvato.tipo !== 'legale' || d.tipo !== 'legale' || eEts(salvato) === eEts(d)) return '';
+                return rigaRiepilogo('Mandato', eEts(d)
+                    ? 'Convertito in revisione triennale ETS: la lettera esce con il testo per gli Enti del Terzo Settore'
+                    : 'Riportato alla revisione triennale delle società');
+            })()}
                     ${rigaRiepilogo('Esercizi', anni.join(', '))}
                     ${rigaRiepilogo('Periodo', (d.dataInizio ? fmtData(d.dataInizio) : '') + ' - ' + (d.dataFine ? fmtData(d.dataFine) : ''))}
                 </div>
@@ -6827,6 +6873,12 @@
         return Math.round(r.compensoAnno1);
     }
 
+    // la voce scelta nella tendina "Tipo" del passo 2: il tipo vero e il segno ETS
+    function tipoDalWizard() {
+        const v = document.getElementById('w-tipo').value;
+        return v === VALORE_TIPO_ETS ? { tipo: 'legale', ets: true } : { tipo: v, ets: false };
+    }
+
     function anniEsercizi() {
         const w = wizard;
         const e = Number(w.esercizio) || annoCorrente();
@@ -6871,7 +6923,12 @@
             d.area = document.getElementById('w-area').value;
             if (valida && !d.cliente) { toast('Inserisci la ragione sociale.', 'rosso'); return false; }
         } else if (w.passo === 2) {
-            d.tipo = document.getElementById('w-tipo').value;
+            const scelto = tipoDalWizard();
+            d.tipo = scelto.tipo;
+            // il segno ETS si scrive solo dove serve: su un incarico che non lo ha mai
+            // avuto il campo resta assente, cosi' il registro modifiche non si riempie di
+            // voci "vuoto -> false" al primo risalvataggio
+            if (scelto.ets) d.ets = true; else if ('ets' in d) d.ets = false;
             w.esercizio = Number(document.getElementById('w-esercizio').value) || annoCorrente();
             d.dataInizio = document.getElementById('w-inizio').value || null;
             d.dataFine = document.getElementById('w-fine').value || null;
@@ -7127,6 +7184,7 @@
                     chiuso: timbro(Auth.utenteCorrente),
                     esercizioPeriodo: prec.esercizioPeriodo || null,
                     tipo: prec.tipo,
+                    ets: eEts(prec),
                     dataInizio: prec.dataInizio || null,
                     rinnovo: prec.rinnovo || null,
                     dataFine: prec.dataFine || null,
@@ -7145,7 +7203,9 @@
             d.confermato = null;
             d.terminato = null;
             d.dimissioni = null;
-            const agg = Incarichi.aggiorna(w.idEsistente, d, Auth.utenteCorrente, 'Rinnovo incarico (proposta)');
+            const convertito = !!prec && eEts(prec) !== eEts(d);
+            const agg = Incarichi.aggiorna(w.idEsistente, d, Auth.utenteCorrente, 'Rinnovo incarico (proposta)'
+                + (convertito ? (eEts(d) ? ', convertito in revisione triennale ETS' : ', riportato alla revisione triennale delle società') : ''));
             toast(haLettera ? 'Rinnovo salvato come PROPOSTA. Stampa la nuova lettera; il nuovo periodo entra in fatturazione solo quando confermi l\'incarico.' : 'Rinnovo salvato come PROPOSTA: confermalo per farlo entrare in fatturazione e compensi.', 'ambra');
             naviga(haLettera ? 'lettera' : 'dettaglio', { id: agg.id });
         } else if (w.modalita === 'modifica') {
@@ -12695,7 +12755,7 @@
                 : (() => { const s = Incarichi.statoScadenza(i); return '<span class="badge ' + s.classe + '">' + esc(s.testo) + '</span>'; })();
             return `<tr class="cliccabile" data-apri="${esc(i.id)}">
                 <td>${esc(i.cliente || '')}</td>
-                <td>${badgeTipo(i.tipo)}</td>
+                <td>${badgeTipoInc(i)}</td>
                 <td>${esc(i.regione || '')}</td>
                 <td>${v.ruoli.map(r => '<span class="badge neutro">' + esc(r) + '</span>').join(' ')}</td>
                 <td>${esc(fmtData(i.rinnovo || i.dataFine))}</td>
@@ -12894,7 +12954,7 @@
             // i data-label servono su schermo stretto: la tabella diventa una scheda per riga
             return `<tr class="cliccabile" data-apri="${esc(i.id)}">
                 <td data-label="Cliente">${esc(i.cliente || '')}</td>
-                <td data-label="Tipo">${badgeTipo(i.tipo)}</td>
+                <td data-label="Tipo">${badgeTipoInc(i)}</td>
                 <td data-label="Regione">${esc(i.regione || '')}</td>
                 <td data-label="Resp. qualità">${i.qualita ? esc(i.qualita) : vuoto}</td>
                 <td data-label="Resp. incarico">${i.respIncarico ? esc(i.respIncarico) : vuoto}</td>
@@ -13743,7 +13803,7 @@
 
         const minutiTot = cqMinutiScheda(scheda);
         const tuttoVerde = cqTuttoVerde(scheda);
-        const badges = `<span class="badge ${classeTipo(inc.tipo)}">${esc(nomeTipo(inc.tipo))}</span><span class="badge legale">Controlli ${anno}</span>${completato ? '<span class="badge verde">' + ICO_SPUNTA + 'Controlli completati il ' + esc(fmtGiorno(completato.il)) + '</span>' : ''}${puoScrivere ? '' : '<span class="badge ambra">Sola visualizzazione</span>'}`;
+        const badges = `<span class="badge ${classeTipo(inc.tipo)}">${esc(nomeTipoInc(inc))}</span><span class="badge legale">Controlli ${anno}</span>${completato ? '<span class="badge verde">' + ICO_SPUNTA + 'Controlli completati il ' + esc(fmtGiorno(completato.il)) + '</span>' : ''}${puoScrivere ? '' : '<span class="badge ambra">Sola visualizzazione</span>'}`;
         $vista().innerHTML = `<div class="cq-pagina">
             <div class="cq-toolbar" id="cq-toolbar">
                 <button type="button" class="btn btn-secondary btn-sm cq-btn-torna" id="cq-torna" title="Torna all'elenco dei controlli qualità ${anno}">&#8592; Elenco ${anno}</button>
@@ -14312,7 +14372,7 @@
             const s = Incarichi.statoScadenza(i);
             return `<tr class="cliccabile" data-apri="${esc(i.id)}">
                 <td>${esc(i.cliente || '')}</td>
-                <td>${badgeTipo(i.tipo)}</td>
+                <td>${badgeTipoInc(i)}</td>
                 <td>${esc(i.regione || '')}</td>
                 <td>${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                 <td><span class="badge ${s.classe}">${esc(s.testo)}</span></td>
@@ -41225,7 +41285,7 @@
         else if (ent === 'fattura' && v.rif) incId = String(v.rif).split('|')[0]; // chiave rata: incId|anno|...
         const inc = incId ? Incarichi.trova(incId) : null;
         let rifHtml = esc(v.cliente || (ent === 'utente' ? (v.rif || '') : '') || '(nessuno)');
-        if (inc) rifHtml = esc(inc.cliente) + ' <span class="hint">(' + esc(nomeTipo(inc.tipo)) + ')</span>';
+        if (inc) rifHtml = esc(inc.cliente) + ' <span class="hint">(' + esc(nomeTipoInc(inc)) + ')</span>';
         const dettHtml = (Array.isArray(v.dettagli) && v.dettagli.length)
             ? '<div class="tabella-wrap"><table class="dati"><thead><tr><th>Campo</th><th>Prima</th><th>Dopo</th></tr></thead><tbody>'
                 + v.dettagli.map(d => '<tr><td><strong>' + esc(d.campo) + '</strong></td><td class="reg-da">' + esc(d.prima) + '</td><td class="reg-a">' + esc(d.dopo) + '</td></tr>').join('')
@@ -42529,7 +42589,8 @@
                 <h4>${esc(Modelli.TIPI[tipo])}</h4>
                 <p class="descrizione" style="margin-bottom:8px;">${meta
                     ? 'Caricato: ' + esc(meta.nome) + ' (' + Math.round((meta.dimensione || 0) / 1024) + ' KB)'
-                    : 'Non ancora caricato.'}</p>
+                    : (Modelli.FACOLTATIVI[tipo] ? 'Nessun modello caricato: il mandato lo compone l\'area.' : 'Non ancora caricato.')}</p>
+                ${Modelli.FACOLTATIVI[tipo] ? '<p class="hint" style="margin-bottom:8px;">' + esc(Modelli.FACOLTATIVI[tipo]) + '</p>' : ''}
                 <div class="campo" style="margin-bottom:8px;"><input type="file" id="m-file-${tipo}" accept="application/pdf"></div>
                 <button class="btn btn-sm btn-primary" data-carica="${tipo}">${meta ? 'Sostituisci modello' : 'Carica modello'}</button>
             </div>`);
@@ -42575,7 +42636,10 @@
         // se e richiesto un periodo storico, si costruisce un incarico "virtuale" con lo snapshot
         const idxPeriodo = (parametriVista && parametriVista.periodo != null) ? Number(parametriVista.periodo) : null;
         const snap = (idxPeriodo != null && inc.storico && inc.storico[idxPeriodo]) ? inc.storico[idxPeriodo] : null;
-        const incL = snap ? Object.assign({}, inc, snap) : inc;
+        // il segno ETS e' quello del periodo: i periodi archiviati prima che esistesse non lo
+        // hanno, e non devono ereditare quello di oggi (un incarico convertito al rinnovo
+        // ha i periodi precedenti con il mandato delle societa')
+        const incL = snap ? Object.assign({}, inc, snap, { ets: snap.ets === true }) : inc;
         if (incL.tipo !== 'legale' && incL.tipo !== 'volontaria') {
             toast('Il modello di lettera è disponibile solo per revisione legale e revisione volontaria.', 'rosso');
             naviga('dettaglio', { id: inc.id });
@@ -42592,7 +42656,7 @@
                 <button class="btn btn-ghost" id="btn-lettera-indietro">&larr; Torna al dettaglio</button>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     ${snap ? '<span class="badge neutro" style="align-self:center;">Periodo precedente' + (periodoLabel ? ' ' + periodoLabel : '') + '</span>' : ''}
-                    <span class="badge ${classeTipo(incL.tipo)}" style="align-self:center;">${esc(nomeTipo(incL.tipo))}</span>
+                    <span class="badge ${classeTipo(incL.tipo)}" style="align-self:center;">${esc(nomeTipoInc(incL))}</span>
                     ${incL.calcoloCongelato ? '<span class="badge ambra" style="align-self:center;">' + ICO_LUCCHETTO + 'Calcolo congelato</span>' : ''}
                     ${proposta ? '<span class="badge proposta" style="align-self:center;">' + ICO_PROPOSTA + 'Proposta</span>' : ''}
                 </div>
@@ -42606,8 +42670,9 @@
             </div>` : ''}
             <div class="card" style="max-width:760px; margin:0 auto; text-align:center; padding:36px 26px;">
                 <h2 style="margin-bottom:4px;">Mandato di ${esc(incL.cliente)}</h2>
-                <p class="descrizione" style="margin-bottom:16px;">${esc(nomeTipo(incL.tipo))}${periodoTesto ? ' &middot; esercizi ' + esc(periodoTesto) : ''}${incL.respIncarico ? ' &middot; responsabile ' + esc(Persone.nomeCompleto(incL.respIncarico)) : ''}</p>
+                <p class="descrizione" style="margin-bottom:16px;">${esc(nomeTipoInc(incL))}${periodoTesto ? ' &middot; esercizi ' + esc(periodoTesto) : ''}${incL.respIncarico ? ' &middot; responsabile ' + esc(Persone.nomeCompleto(incL.respIncarico)) : ''}</p>
                 <p class="descrizione" style="max-width:520px; margin:0 auto 22px;">Il PDF viene scaricato con i dati dell'incarico resi definitivi (non modificabili) e i campi riservati al cliente compilabili.${snap ? '' : ' Prima della generazione puoi caricare o cambiare la firma del responsabile.'}</p>
+                ${eEts(incL) ? '<p class="descrizione" style="max-width:520px; margin:-10px auto 22px;"><strong>Mandato per Ente del Terzo Settore</strong>: proposta di revisione legale ex art. 13 D.Lgs. 39/2010 e art. 31 D.Lgs. 117/2017, con il lessico degli ETS (Ente, relazione di missione, rendiconto gestionale, Organo di Controllo). In coda ci sono gli stessi allegati per il cliente degli altri mandati.</p>' : ''}
                 <button class="btn btn-primary" id="btn-pdf-ufficiale" style="font-size:1.08rem; padding:15px 34px; font-weight:700;">${snap ? 'Scarica il PDF del mandato' : 'Stampa il mandato (PDF)'}</button>
                 <div style="margin-top:16px;">
                     <button class="btn btn-secondary" id="btn-lettera-fine" title="Concludi e torna all'elenco incarichi">Fine</button>
@@ -42758,11 +42823,101 @@
         });
     }
 
+    /* Il modulo che compone il mandato degli Enti del Terzo Settore (mandato-ets.js):
+       testo e impaginazione stanno li'. Si scarica solo quando serve. */
+    function caricaMandatoEts() {
+        if (window.RV_MANDATO_ETS) return Promise.resolve(window.RV_MANDATO_ETS);
+        return new Promise((ok, ko) => {
+            const s = document.createElement('script');
+            s.src = 'mandato-ets.js?v=20261128a';
+            s.onload = () => window.RV_MANDATO_ETS ? ok(window.RV_MANDATO_ETS) : ko(new Error('Il mandato per gli ETS non si è caricato: ricarica la pagina.'));
+            s.onerror = () => ko(new Error('Mandato per gli ETS non raggiungibile: verifica la connessione.'));
+            document.head.appendChild(s);
+        });
+    }
+
+    // ore e corrispettivi della tabella della lettera: a) bilancio, b) verifiche
+    // periodiche e, nella triennale, c) dichiarazioni fiscali (60/30/10; 70/30 senza c)
+    function ripartoLettera(d, conFiscali) {
+        const rip = conFiscali ? [0.60, 0.30, 0.10] : [0.70, 0.30];
+        const oreTot = d.ore || 0, compTot = d.compenso || 0;
+        const oreParti = rip.map(q => Math.round(oreTot * q));
+        if (oreTot) oreParti[0] += oreTot - oreParti.reduce((s, v) => s + v, 0);
+        const compParti = rip.map(q => Math.round(compTot * q));
+        if (compTot) compParti[0] += compTot - compParti.reduce((s, v) => s + v, 0);
+        return { oreTot, compTot, oreParti, compParti };
+    }
+
+    /* Mandato di un Ente del Terzo Settore SENZA un modello PDF dedicato: la lettera la
+       compone mandato-ets.js con i dati dell'incarico, e gli allegati per il cliente
+       (scheda di identificazione, privacy, dati di fatturazione) si prendono dal modello
+       triennale, che e' gia' quello di tutti gli altri mandati. Se nemmeno quello e'
+       caricato esce la sola lettera, e chi stampa viene avvisato. */
+    async function generaPdfMandatoEts(inc, opzioni) {
+        const d = datiLettera(inc);
+        const r = ripartoLettera(d, true);
+        const PDFLib = await caricaPdfLib();
+        const ets = await caricaMandatoEts();
+        let allegati = null;
+        try { allegati = await Modelli.leggi('triennale'); }
+        catch (e) { console.warn('Modello triennale non leggibile: il mandato ETS esce senza allegati.', e); }
+        let logo = null;
+        try {
+            const risposta = await fetch('../zls_zes/img/logo-revilaw.png');
+            if (risposta.ok) logo = new Uint8Array(await risposta.arrayBuffer());
+        } catch (e) { /* senza logo resta il nome dello studio */ }
+        const firma = (opzioni && Object.prototype.hasOwnProperty.call(opzioni, 'firma'))
+            ? opzioni.firma : await Firme.leggi(inc.respIncarico);
+        const diverso = d.compensoPrimo && d.compenso && Math.abs(d.compensoPrimo - d.compenso) > 0.5;
+        const esito = await ets.componi(PDFLib, {
+            modello: allegati, logo, firma: firma || null,
+            dati: {
+                cliente: inc.cliente,
+                localita: inc.localita ? inc.localita + (inc.regione ? ' (' + inc.regione + ')' : '') : '',
+                codiceFiscale: inc.codiceFiscale, pec: inc.email1,
+                luogo: 'Verona', data: fmtData(oggiISO()),
+                primo: d.primo, ultimo: d.ultimo,
+                responsabile: Persone.nomeCompleto(inc.respIncarico),
+                ore: r.oreParti, oreTotale: r.oreTot, compensi: r.compParti, compensoTotale: r.compTot,
+                // primo esercizio piu' caro (attivita' non ricorrenti): la lettera lo dice
+                primoAnno: diverso ? { ore: d.orePrimo, compenso: d.compensoPrimo } : null,
+                spesePerc: spesePerc(inc),
+                fatturazione: inc.fatturazione || 'annuale',
+                fattData: inc.fattData ? fmtData(inc.fattData) : '',
+                allegati: '3'
+            }
+        });
+        if (!esito.pagineAllegati && !(opzioni && opzioni.restituisciBytes)) {
+            toast('Mandato ETS senza allegati per il cliente: per aggiungerli carica il modello "' + Modelli.TIPI.triennale + '" in Dati e backup > Modelli PDF.', 'ambra');
+        }
+        return esito.bytes;
+    }
+
+    // consegna il PDF: lo restituisce a chi lo ha chiesto oppure lo scarica, e lo registra
+    function consegnaPdfIncarico(inc, bytes, opzioni) {
+        if (opzioni && opzioni.restituisciBytes) return bytes;
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = nomeFilePdfIncarico(inc);
+        a.click();
+        URL.revokeObjectURL(a.href);
+        Audit.registra(Auth.utenteCorrente, 'Generato PDF lettera di incarico', 'incarico', inc.id, inc.cliente, null);
+    }
+
     async function generaPdfIncarico(inc, opzioni) {
         if (!inc) throw new Error('Incarico non trovato.');
         const tipo = inc.tipo === 'volontaria' ? 'volontaria' : 'triennale';
-        const modello = await Modelli.leggi(tipo);
-        if (!modello) throw new Error('Modello "' + Modelli.TIPI[tipo] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.');
+        let modello = null;
+        if (eEts(inc)) {
+            // Ente del Terzo Settore: se lo studio ha caricato un suo modello ETS si compila
+            // quello (ha gli stessi campi del triennale); altrimenti il mandato lo compone l'area
+            modello = await Modelli.leggi('triennaleEts');
+            if (!modello) return consegnaPdfIncarico(inc, await generaPdfMandatoEts(inc, opzioni), opzioni);
+        } else {
+            modello = await Modelli.leggi(tipo);
+            if (!modello) throw new Error('Modello "' + Modelli.TIPI[tipo] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.');
+        }
         const PDFLib = await caricaPdfLib();
         const pdf = await PDFLib.PDFDocument.load(modello.slice(0));
         const form = pdf.getForm();
@@ -42782,12 +42937,7 @@
         const num = v => v ? numFmt.format(v) : '';
         const respNome = Persone.nomeCompleto(inc.respIncarico); // nome completo se disponibile
         // stesso riparto ore/compensi della tabella della lettera
-        const rip = tipo === 'triennale' ? [0.60, 0.30, 0.10] : [0.70, 0.30];
-        const oreTot = d.ore || 0, compTot = d.compenso || 0;
-        const oreParti = rip.map(q => Math.round(oreTot * q));
-        if (oreTot) oreParti[0] += oreTot - oreParti.reduce((s, v) => s + v, 0);
-        const compParti = rip.map(q => Math.round(compTot * q));
-        if (compTot) compParti[0] += compTot - compParti.reduce((s, v) => s + v, 0);
+        const { oreTot, compTot, oreParti, compParti } = ripartoLettera(d, tipo === 'triennale');
 
         if (tipo === 'volontaria') {
             scrivi('t_p3_01', d.primo);                    // frontespizio: esercizio
@@ -42895,20 +43045,12 @@
         // della pagina: definitivi e non modificabili; il resto resta editabile
         appiattisciCampi(form, compilati.concat(daChiudere));
 
-        const bytes = await pdf.save();
-        if (opzioni && opzioni.restituisciBytes) return bytes;
-        const blob = new Blob([bytes], { type: 'application/pdf' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = nomeFilePdfIncarico(inc);
-        a.click();
-        URL.revokeObjectURL(a.href);
-        Audit.registra(Auth.utenteCorrente, 'Generato PDF lettera di incarico', 'incarico', inc.id, inc.cliente, null);
+        return consegnaPdfIncarico(inc, await pdf.save(), opzioni);
     }
 
     // nome del file scaricato: societa + tipologia di incarico + annualita
     function nomeFilePdfIncarico(inc) {
-        const tipo = inc.tipo === 'volontaria' ? 'volontaria' : 'triennale';
+        const tipo = inc.tipo === 'volontaria' ? 'volontaria' : (eEts(inc) ? 'triennaleEts' : 'triennale');
         const d = datiLettera(inc);
         // traslittera gli accenti (Societa, non Societ) prima di filtrare
         const base = (inc.cliente || 'societa').normalize('NFD').replace(/\p{M}+/gu, '')
