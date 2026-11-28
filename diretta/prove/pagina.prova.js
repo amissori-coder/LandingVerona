@@ -1632,7 +1632,10 @@ function eventoIniziale(T) {
                 vero((await ant.textContent('#btn-esci')).trim() === 'Chiudi l\'anteprima', 'pulsante: «' + (await ant.textContent('#btn-esci')).trim() + '»');
                 const chiusa = ant.waitForEvent('close', { timeout: 10000 }).then(() => 'chiusa', () => '');
                 const tornata = ant.waitForURL(/\/diretta\/gestione\//, { timeout: 10000 }).then(() => 'gestione', () => '');
-                await ant.click('#btn-esci');
+                /* il clic stesso chiude la scheda (window.close): a volte si chiude
+                   prima che Playwright abbia finito il clic, che allora lo da' come
+                   errore. Se la scheda e' chiusa il clic ha fatto il suo lavoro. */
+                await ant.click('#btn-esci').catch(e => { if (!ant.isClosed()) throw e; });
                 const come = await Promise.race([chiusa, tornata]);
                 vero(come, 'l\'anteprima non si e\' chiusa e non e\' tornata alla gestione');
                 // prima delle correzioni qui la gestione tornava al modulo di accesso
