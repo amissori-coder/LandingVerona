@@ -1184,6 +1184,7 @@
         { chiave: 'cliente', nome: 'Cliente' },
         { chiave: 'tipo', nome: 'Tipo incarico' },
         { chiave: 'ets', nome: 'Mandato per Ente del Terzo Settore' },
+        { chiave: 'modello231', nome: 'Il cliente ha un Modello 231' },
         { chiave: 'codiceFiscale', nome: 'Codice fiscale' },
         { chiave: 'area', nome: 'Area' },
         { chiave: 'regione', nome: 'Regione' },
@@ -3080,7 +3081,7 @@
         TIPI: { triennale: 'Revisione legale triennale', triennaleEts: 'Revisione legale triennale ETS', volontaria: 'Revisione limitata volontaria annuale' },
         // modelli di cui si puo' fare a meno: senza, il mandato lo compone l'area (vedi generaPdfMandatoEts)
         FACOLTATIVI: {
-            triennaleEts: 'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) e vi accoda gli allegati del modello triennale qui sopra. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale.'
+            triennaleEts: 'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) e vi accoda gli allegati del modello triennale qui sopra. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale, e il paragrafo sul Modello 231 resta quello scritto nel PDF (la risposta data nel wizard non lo cambia).'
         },
         _cache: {},
 
@@ -3571,6 +3572,18 @@
     }
     function badgeTipoInc(inc) {
         return '<span class="badge ' + classeTipo(inc && inc.tipo) + '">' + esc(nomeTipoInc(inc, true)) + '</span>';
+    }
+    /* Il mandato degli ETS dichiara, al paragrafo 15, se il cliente ha un Modello di
+       Organizzazione ex D.Lgs. 231/2001. E' un fatto del cliente, quindi non si presume:
+       il wizard lo chiede alla creazione e di nuovo a ogni rinnovo (nel frattempo l'ente
+       puo' averlo adottato). modello231: true = lo ha, false = non lo ha, assente = non
+       ancora chiesto. */
+    function risposta231(inc) {
+        return inc && inc.modello231 === true ? true : (inc && inc.modello231 === false ? false : null);
+    }
+    function testo231(inc) {
+        const r = risposta231(inc);
+        return r === true ? 'Sì' : (r === false ? 'No' : 'Da indicare');
     }
 
     /* =========================================================
@@ -5535,6 +5548,7 @@
                         <div class="riepilogo-blocco">
                             <h4>Durata</h4>
                             ${rigaRiepilogo('Tipo', nomeTipoInc(inc))}
+                            ${eEts(inc) ? rigaRiepilogo('Modello 231 del cliente', testo231(inc)) : ''}
                             ${rigaRiepilogo('Presenza in MEF', inc.presenzaMef)}
                             ${rigaRiepilogo('Data inizio', inc.dataInizio ? fmtData(inc.dataInizio) : inc.dataInizioNote)}
                             ${rigaRiepilogo('Data fine', fmtData(inc.dataFine) || inc.dataFineNote)}
@@ -6037,6 +6051,9 @@
             // il nuovo periodo e un accordo nuovo: il calcolo riparte sbloccato
             wizard.dati.calcoloCongelato = false;
             wizard.dati.congelamento = null;
+            // e la domanda sul Modello 231 si rifa': la risposta del periodo che si chiude
+            // resta nel suo archivio, quella del nuovo mandato va data adesso
+            if (wizard.dati.modello231 != null) wizard.dati.modello231 = null;
         } else if (modalita === 'modifica') {
             // una proposta in attesa di approvazione del cliente resta sempre
             // modificabile: un eventuale congelamento (da una stampa precedente
@@ -6122,7 +6139,7 @@
             <header>
                 <div>
                     <h1>${titoli[w.modalita]}${w.modalita !== 'nuovo' ? ': ' + esc(w.dati.cliente) : ''}</h1>
-                    <p class="descrizione">${w.modalita === 'rinnovo' ? 'La revisione legale si rinnova per un nuovo triennio con compenso annuale. La revisione volontaria si rinnova di anno in anno.' + (w.dati.tipo === 'legale' ? ' Al passo <strong>Incarico e durata</strong> il rinnovo si può convertire in revisione triennale ETS, per gli Enti del Terzo Settore.' : '') : 'Compila i passaggi. Il compenso viene proposto con il metodo della pagina sulla revisione legale (ore CNDCEC per tariffa oraria).'}</p>
+                    <p class="descrizione">${w.modalita === 'rinnovo' ? 'La revisione legale si rinnova per un nuovo triennio con compenso annuale. La revisione volontaria si rinnova di anno in anno.' + (w.dati.tipo === 'legale' ? ' Al passo <strong>Incarico e durata</strong> il rinnovo si può convertire in revisione triennale ETS, per gli Enti del Terzo Settore' + (eEts(w.dati) ? '; per un ETS va indicato di nuovo se il cliente ha un Modello 231.' : '.') : '') : 'Compila i passaggi. Il compenso viene proposto con il metodo della pagina sulla revisione legale (ore CNDCEC per tariffa oraria).'}</p>
                 </div>
                 <div class="header-azioni"><button class="btn btn-ghost" id="btn-annulla-wizard">Annulla</button></div>
             </header>
@@ -6245,6 +6262,14 @@
                     </div>
                     <div class="campo"><label>Data inizio (nomina)</label><input id="w-inizio" type="date" value="${esc(d.dataInizio || '')}"></div>
                     <div class="campo"><label>Data fine (approvazione ultimo bilancio)</label><input id="w-fine" type="date" value="${esc(d.dataFine || '')}"></div>
+                    <div class="campo ${eEts(d) ? '' : 'hidden'}" id="w-231-box"><label>Il cliente ha un Modello 231? *</label>
+                        <select id="w-231">
+                            <option value="">Seleziona</option>
+                            <option value="si" ${risposta231(d) === true ? 'selected' : ''}>Sì, ha un Modello 231</option>
+                            <option value="no" ${risposta231(d) === false ? 'selected' : ''}>No, non ha un Modello 231</option>
+                        </select>
+                        <div class="hint">Modello di Organizzazione, Gestione e Controllo ex D.Lgs. 231/2001: il mandato lo dichiara al paragrafo 15, quindi va chiesto al cliente.${w.modalita === 'rinnovo' ? ' Si indica di nuovo a ogni rinnovo.' : ''}</div>
+                    </div>
                 </div>`;
             const aggiornaHint = () => {
                 const tipo = tipoDalWizard().tipo;
@@ -6261,6 +6286,8 @@
             };
             document.getElementById('w-tipo').addEventListener('change', () => {
                 aggiornaHint();
+                // la domanda sul Modello 231 riguarda solo il mandato degli ETS
+                document.getElementById('w-231-box').classList.toggle('hidden', !tipoDalWizard().ets);
                 // se l'utente non ha scelto a mano la fatturazione, applica lo standard del tipo
                 if (!w.fatturazioneToccata) d.fatturazione = fatturazionePredefinita(tipoDalWizard().tipo);
             });
@@ -6446,6 +6473,7 @@
                 </div>
                 <div class="riepilogo-blocco"><h4>Incarico</h4>
                     ${rigaRiepilogo('Tipo', nomeTipoInc(d))}
+                    ${eEts(d) ? rigaRiepilogo('Modello 231 del cliente', testo231(d)) : ''}
                     ${(() => {
                 // in modifica o in rinnovo si dice chiaro se il mandato cambia natura
                 const salvato = w.idEsistente ? Incarichi.trova(w.idEsistente) : null;
@@ -6873,6 +6901,7 @@
         return Math.round(r.compensoAnno1);
     }
 
+    const MSG_MANCA_231 = 'Indica se il cliente ha un Modello 231 (D.Lgs. 231/2001): il mandato per gli ETS lo dichiara.';
     // la voce scelta nella tendina "Tipo" del passo 2: il tipo vero e il segno ETS
     function tipoDalWizard() {
         const v = document.getElementById('w-tipo').value;
@@ -6929,10 +6958,16 @@
             // avuto il campo resta assente, cosi' il registro modifiche non si riempie di
             // voci "vuoto -> false" al primo risalvataggio
             if (scelto.ets) d.ets = true; else if ('ets' in d) d.ets = false;
+            // Modello 231: la risposta vale solo per il mandato degli ETS
+            if (scelto.ets) {
+                const v231 = document.getElementById('w-231').value;
+                d.modello231 = v231 === 'si' ? true : (v231 === 'no' ? false : null);
+            } else if (d.modello231 != null) d.modello231 = null;
             w.esercizio = Number(document.getElementById('w-esercizio').value) || annoCorrente();
             d.dataInizio = document.getElementById('w-inizio').value || null;
             d.dataFine = document.getElementById('w-fine').value || null;
             if (valida && !w.esercizio) { toast('Indica il primo esercizio.', 'rosso'); return false; }
+            if (valida && scelto.ets && d.modello231 == null) { toast(MSG_MANCA_231, 'rosso'); return false; }
         } else if (w.passo === 3) {
             // calcolo congelato in modifica: nessuna lettura, i compensi restano
             if (!(w.modalita === 'modifica' && d.calcoloCongelato)) {
@@ -7047,6 +7082,9 @@
         const w = wizard, d = w.dati;
         if (!d.cliente) return { passo: 1, msg: 'Inserisci la ragione sociale.' };
         if (!w.esercizio) return { passo: 2, msg: 'Indica il primo esercizio.' };
+        // ETS: senza la risposta sul Modello 231 il mandato non si puo' scrivere. Vale anche
+        // quando al passo 2 non si e' passati (rinnovo fatto saltando da un passo all'altro)
+        if (eEts(d) && risposta231(d) === null) return { passo: 2, msg: MSG_MANCA_231 };
         // compenso: dal piano se e stato generato (passo 5), altrimenti dal calcolo (passo 3)
         const anni = anniEsercizi();
         const totalePianoAnni = anni.reduce((s, a) => s + totalePiano((w.piano || {})[a]), 0);
@@ -7185,6 +7223,7 @@
                     esercizioPeriodo: prec.esercizioPeriodo || null,
                     tipo: prec.tipo,
                     ets: eEts(prec),
+                    modello231: risposta231(prec),
                     dataInizio: prec.dataInizio || null,
                     rinnovo: prec.rinnovo || null,
                     dataFine: prec.dataFine || null,
@@ -42639,7 +42678,7 @@
         // il segno ETS e' quello del periodo: i periodi archiviati prima che esistesse non lo
         // hanno, e non devono ereditare quello di oggi (un incarico convertito al rinnovo
         // ha i periodi precedenti con il mandato delle societa')
-        const incL = snap ? Object.assign({}, inc, snap, { ets: snap.ets === true }) : inc;
+        const incL = snap ? Object.assign({}, inc, snap, { ets: snap.ets === true, modello231: risposta231(snap) }) : inc;
         if (incL.tipo !== 'legale' && incL.tipo !== 'volontaria') {
             toast('Il modello di lettera è disponibile solo per revisione legale e revisione volontaria.', 'rosso');
             naviga('dettaglio', { id: inc.id });
@@ -42672,7 +42711,7 @@
                 <h2 style="margin-bottom:4px;">Mandato di ${esc(incL.cliente)}</h2>
                 <p class="descrizione" style="margin-bottom:16px;">${esc(nomeTipoInc(incL))}${periodoTesto ? ' &middot; esercizi ' + esc(periodoTesto) : ''}${incL.respIncarico ? ' &middot; responsabile ' + esc(Persone.nomeCompleto(incL.respIncarico)) : ''}</p>
                 <p class="descrizione" style="max-width:520px; margin:0 auto 22px;">Il PDF viene scaricato con i dati dell'incarico resi definitivi (non modificabili) e i campi riservati al cliente compilabili.${snap ? '' : ' Prima della generazione puoi caricare o cambiare la firma del responsabile.'}</p>
-                ${eEts(incL) ? '<p class="descrizione" style="max-width:520px; margin:-10px auto 22px;"><strong>Mandato per Ente del Terzo Settore</strong>: proposta di revisione legale ex art. 13 D.Lgs. 39/2010 e art. 31 D.Lgs. 117/2017, con il lessico degli ETS (Ente, relazione di missione, rendiconto gestionale, Organo di Controllo). In coda ci sono gli stessi allegati per il cliente degli altri mandati.</p>' : ''}
+                ${eEts(incL) ? '<p class="descrizione" style="max-width:520px; margin:-10px auto 22px;"><strong>Mandato per Ente del Terzo Settore</strong>: proposta di revisione legale ex art. 13 D.Lgs. 39/2010 e art. 31 D.Lgs. 117/2017, con il lessico degli ETS (Ente, relazione di missione, rendiconto gestionale, Organo di Controllo). In coda ci sono gli stessi allegati per il cliente degli altri mandati.<br>Modello 231 del cliente: <strong>' + testo231(incL).toLowerCase() + '</strong>' + (risposta231(incL) === null ? ' (il paragrafo 15 esce in forma condizionale: indicalo da <strong>Modifica incarico</strong>)' : '') + '.</p>' : ''}
                 <button class="btn btn-primary" id="btn-pdf-ufficiale" style="font-size:1.08rem; padding:15px 34px; font-weight:700;">${snap ? 'Scarica il PDF del mandato' : 'Stampa il mandato (PDF)'}</button>
                 <div style="margin-top:16px;">
                     <button class="btn btn-secondary" id="btn-lettera-fine" title="Concludi e torna all'elenco incarichi">Fine</button>
@@ -42829,7 +42868,7 @@
         if (window.RV_MANDATO_ETS) return Promise.resolve(window.RV_MANDATO_ETS);
         return new Promise((ok, ko) => {
             const s = document.createElement('script');
-            s.src = 'mandato-ets.js?v=20261128a';
+            s.src = 'mandato-ets.js?v=20261128b';
             s.onload = () => window.RV_MANDATO_ETS ? ok(window.RV_MANDATO_ETS) : ko(new Error('Il mandato per gli ETS non si è caricato: ricarica la pagina.'));
             s.onerror = () => ko(new Error('Mandato per gli ETS non raggiungibile: verifica la connessione.'));
             document.head.appendChild(s);
@@ -42884,6 +42923,7 @@
                 spesePerc: spesePerc(inc),
                 fatturazione: inc.fatturazione || 'annuale',
                 fattData: inc.fattData ? fmtData(inc.fattData) : '',
+                modello231: risposta231(inc),
                 allegati: '3'
             }
         });

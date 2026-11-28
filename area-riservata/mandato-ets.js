@@ -82,6 +82,17 @@
                     : ' ')
                 + 'il corrispettivo è pari a euro ' + euro(d.primoAnno.compenso) + '.';
 
+        /* Paragrafo 15: il mandato dice se il cliente HA un Modello 231 oppure no, secondo
+           la risposta data nel wizard alla creazione o al rinnovo. Senza risposta (non
+           dovrebbe capitare: il wizard la pretende) la frase resta in forma condizionale,
+           cosi' il mandato non afferma una cosa che nessuno ha verificato. */
+        const mog = 'Modello di Organizzazione, Gestione e Controllo ai sensi del D.Lgs. n. 231/2001';
+        const modello231 = d.modello231 === true
+            ? 'Il cliente dispone di un ' + mog + ' e non richiede a ' + S + ' alcuna attestazione concernente il rispetto degli standard di condotta in esso contenuti.'
+            : d.modello231 === false
+                ? 'Il cliente non dispone di un ' + mog + '. Qualora il Modello venisse adottato nel corso dell\'incarico, il cliente ne darà comunicazione a ' + S + ', alla quale non è comunque richiesta alcuna attestazione concernente il rispetto degli standard di condotta in esso contenuti.'
+                : 'Qualora il cliente disponga di un ' + mog + ', non è richiesta a ' + S + ' alcuna attestazione concernente il rispetto degli standard di condotta in esso contenuti.';
+
         return [
             ['oggetto', 'Oggetto: Proposta di revisione legale ex art. 13 D.Lgs. n. 39/2010 e art. 31 D.Lgs. n. 117/2017'],
             ['p', 'Egregi Signori,'],
@@ -151,7 +162,7 @@
             ['li', 'esame degli eventi successivi.'],
             ['sub', 'Verifica della coerenza delle informazioni contenute nella relazione di missione con il bilancio'],
             ['p', 'In conformità alle previsioni contenute nel secondo comma, lettera e) dell\'art. 14 del D.Lgs. n. 39/2010, effettueremo le procedure indicate nel principio di revisione SA Italia n. 720 B.'],
-            ['p', 'È necessario sottolineare, anche ai fini di una corretta comprensione della portata dell\'attività di revisione legale, al fine del rilascio di un esplicito giudizio di coerenza della relazione di missione con il bilancio, che la relazione degli Amministratori sulla gestione correda il bilancio ma non è parte integrante dello stesso; pertanto, la responsabilità sul contenuto della relazione di missione nonché sulla conformità della stessa al dettato normativo, rimane in capo agli Amministratori.'],
+            ['p', 'È necessario sottolineare, anche ai fini di una corretta comprensione della portata dell\'attività di revisione legale, che la relazione di missione è parte integrante del bilancio d\'esercizio dell\'Ente, insieme allo stato patrimoniale e al rendiconto gestionale (art. 13, comma 1, del D.Lgs. n. 117/2017). Il giudizio di coerenza con il bilancio ha ad oggetto la parte della relazione di missione che illustra l\'andamento economico e finanziario dell\'Ente e le modalità di perseguimento delle finalità statutarie; la responsabilità sul contenuto della relazione di missione nonché sulla conformità della stessa al dettato normativo rimane in capo agli Amministratori.'],
             ['p', 'Con riguardo alle verifiche svolte dalla Società di revisione al fine del rilascio del giudizio in oggetto, esse comporteranno:'],
             ['li', 'con riferimento alle informazioni finanziarie contenute nella relazione di missione, la lettura della relazione di missione e la verifica delle stesse con il bilancio d\'esercizio;'],
             ['li', 'con riferimento alle altre informazioni contenute nella relazione di missione, la lettura d\'insieme delle stesse sulla base delle informazioni acquisite nel corso del lavoro di revisione, svolto secondo i principi di revisione soprarichiamati.'],
@@ -259,13 +270,13 @@
             ['p', 'Nel corso del nostro incarico provvederemo altresì ad effettuare le comunicazioni all\'Organo di Controllo in accordo con le disposizioni dell\'art. 17, comma 9 del D.Lgs. 39/2010.'],
 
             ['h', '8', 'Riservatezza dei dati'],
-            ['p', 'Ai sensi e per gli effetti dell\'art. 13 del D.Lgs. 196/2003 (codice in materia di protezione dei dati personali, di seguito anche “Codice”), ' + S + ', con sede in ' + CITTA + ', ' + SEDE + ', in qualità di Titolare del trattamento dei dati, è tenuta a fornire alcune informazioni riguardanti l\'utilizzo dei dati ottenuti durante lo svolgimento dell\'incarico.'],
+            ['p', 'Ai sensi e per gli effetti dell\'art. 13 del Regolamento (UE) 2016/679 (di seguito anche “GDPR”) e del D.Lgs. 196/2003, come modificato dal D.Lgs. 101/2018 (codice in materia di protezione dei dati personali, di seguito anche “Codice”), ' + S + ', con sede in ' + CITTA + ', ' + SEDE + ', in qualità di Titolare del trattamento dei dati, è tenuta a fornire alcune informazioni riguardanti l\'utilizzo dei dati ottenuti durante lo svolgimento dell\'incarico.'],
             ['p', 'I dati e le informazioni raccolte durante lo svolgimento dell\'incarico sono trattati per:'],
             ['li', 'finalità strettamente connesse alla gestione dell\'incarico oggetto della presente proposta;'],
             ['li', 'finalità connesse agli obblighi previsti da leggi, regolamenti e normativa comunitaria nonché da disposizioni impartite da autorità a ciò legittimate dalla legge;'],
             ['li', 'finalità connesse alla disciplina in tema di antiriciclaggio;'],
             ['li', 'finalità informative del servizio resoVi al fine di partecipare a gare ad evidenza pubblica ovvero quali referenze o credenziali in offerte presentate a soggetti terzi.'],
-            ['p', 'In relazione alle indicate finalità il trattamento dei dati avverrà in modo da garantire la sicurezza e la riservatezza e potrà essere effettuato attraverso strumenti manuali, informatici e telematici atti a memorizzare, gestire e trasmettere i dati stessi nel rispetto delle misure di sicurezza previste dal Codice. Tutti gli Amministratori e dipendenti di ' + S + ' sono tenuti al segreto previsto dall\'art. 2407 del codice civile.'],
+            ['p', 'In relazione alle indicate finalità il trattamento dei dati avverrà in modo da garantire la sicurezza e la riservatezza e potrà essere effettuato attraverso strumenti manuali, informatici e telematici atti a memorizzare, gestire e trasmettere i dati stessi nel rispetto delle misure di sicurezza previste dall\'art. 32 del GDPR. Tutti gli Amministratori e dipendenti di ' + S + ' sono tenuti al segreto previsto dall\'art. 2407 del codice civile.'],
             ['p', 'I dati in possesso di ' + S + ' vengono raccolti direttamente presso di Voi; il conferimento dei dati è obbligatorio; la mancata disponibilità di dati rilevanti ai fini del corretto e completo svolgimento dell\'attività di ' + S + ' in relazione all\'incarico conferitole può rendere più difficile, più costoso ed - in alcuni casi - impossibile l\'attività di ' + S],
             ['p', 'L\'accettazione della presente proposta comporta il Vostro consenso affinché da parte nostra si possa accedere ai - ed utilizzare i - dati che ci saranno necessari per lo svolgimento dell\'attività di revisione legale e di verifica della regolare tenuta della contabilità e della corretta rilevazione dei fatti di gestione nelle scritture contabili.'],
             ['p', 'Tutti i dati e le informazioni acquisite, in aggiunta alle comunicazioni previste nei confronti di soggetti e organi che hanno responsabilità di direzione, supervisione e controllo potranno essere comunicati esclusivamente a:'],
@@ -273,9 +284,9 @@
             ['li', 'autorità Amministrativa, giudiziaria e fiscale, nei casi e con le limitazioni previsti dalla Legge;'],
             ['li', 'altre Società di revisione, nei limiti previsti dalla normativa vigente e dai principi di revisione di riferimento e associazioni di categoria nell\'ambito dello svolgimento delle procedure di controllo della qualità.'],
             ['p', 'In questi casi provvederemo ad ottenere il Vostro preventivo consenso scritto, assicurandoci comunque che i destinatari della comunicazione assumano un obbligo di riservatezza e confidenzialità identico al nostro.'],
-            ['p', 'Nei casi in cui, per lo svolgimento della nostra attività fosse necessario trattare informazioni e dati personali di terzi, spetta a Voi garantire che la comunicazione a ' + S + ' di tali informazioni o dati personali di terzi avviene nel pieno e totale rispetto di quanto previsto dal Codice. Qualora tale comunicazione di informazioni e dati personali di terzi richieda il consenso degli interessati, sarà Vostra cura procurare tale consenso in modo da consentirci il corretto esercizio dell\'attività di revisione.'],
-            ['p', 'Vi informiamo che l\'art. 7 del D.Lgs. n. 196 del 30 giugno 2003 conferisce all\'interessato il potere di esercitare specifici diritti a propria tutela.'],
-            ['p', 'Vi informiamo infine che il responsabile del trattamento sarà il socio che assumerà la responsabilità dell\'incarico.'],
+            ['p', 'Nei casi in cui, per lo svolgimento della nostra attività fosse necessario trattare informazioni e dati personali di terzi, spetta a Voi garantire che la comunicazione a ' + S + ' di tali informazioni o dati personali di terzi avviene nel pieno e totale rispetto di quanto previsto dal GDPR e dal Codice. Qualora tale comunicazione di informazioni e dati personali di terzi richieda il consenso degli interessati, sarà Vostra cura procurare tale consenso in modo da consentirci il corretto esercizio dell\'attività di revisione.'],
+            ['p', 'Vi informiamo che gli artt. da 15 a 22 del GDPR conferiscono all\'interessato il potere di esercitare specifici diritti a propria tutela (accesso, rettifica, cancellazione, limitazione, portabilità e opposizione), e l\'art. 77 quello di proporre reclamo al Garante per la protezione dei dati personali.'],
+            ['p', 'Vi informiamo infine che il soggetto designato per il trattamento dei dati, ai sensi dell\'art. 2-quaterdecies del Codice, sarà il socio che assumerà la responsabilità dell\'incarico.'],
 
             ['h', '9', 'Carte di lavoro'],
             ['p', 'Le carte di lavoro, sia su formato cartaceo che elettronico, da noi preparate ovvero acquisite dall\'Ente o da terzi, a supporto dell\'attività di revisione oggetto del presente incarico, sono di proprietà di ' + S + ' e tutte le informazioni in esse contenute saranno da noi considerate strettamente riservate e confidenziali e trattate in conformità a quanto indicato nell\'informativa sulla riservatezza dei dati di cui al precedente paragrafo.'],
@@ -315,7 +326,7 @@
             ['p', 'Le eventuali dimissioni dall\'incarico, la risoluzione consensuale del contratto e la revoca per giusta causa sono disciplinate dalle disposizioni previste dall\'art. 13 del D.Lgs. n. 39/2010 nonché dal relativo Regolamento di attuazione approvato con Decreto del Ministero dell\'Economia e delle Finanze del 28 dicembre 2012, n. 261, pubblicato sulla Gazzetta Ufficiale n. 43 del 20 febbraio 2013. Si rimanda alla determina della Ragioneria Generale dello Stato del 2 aprile 2013, il cui art. 2 stabilisce le modalità ed i termini di comunicazione al MEF da parte della società di revisione e da parte dell\'ente e/o società sottoposta a revisione.'],
 
             ['h', '15', 'Modello Organizzativo ex D.Lgs. 231/2001'],
-            ['p', 'Il cliente dispone di un Modello di Organizzazione, Gestione e Controllo ai sensi del D.Lgs. n. 231/2001 e non richiede a ' + S + ' alcuna attestazione concernente il rispetto degli standard di condotta in esso contenuti.'],
+            ['p', modello231],
 
             ['h', '16', 'Legislazione applicabile e Foro Competente'],
             ['p', 'La presente Lettera, inclusi i rispettivi diritti e doveri delle parti e tutte le controversie che possono sorgere dalla, o in relazione alla, presente Lettera di Incarico o al suo oggetto, dovranno essere regolate e interpretate ai sensi della legge italiana, senza applicazione delle norme sui conflitti di leggi.'],
@@ -364,6 +375,8 @@
             spesePerc: Number(d.spesePerc) > 0 ? Number(d.spesePerc) : 0,
             fatturazione: dato(d.fatturazione, 'trimestrale'),
             fattData: dato(d.fattData),
+            // true = il cliente ha un Modello 231, false = non lo ha, null = non indicato
+            modello231: d.modello231 === true ? true : (d.modello231 === false ? false : null),
             allegati: dato(d.allegati, '3')
         };
     }
