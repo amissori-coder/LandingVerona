@@ -449,7 +449,7 @@
                la chiusura dell'altra). Si segna come vista per questa sessione,
                come se fosse stata chiusa: tornando in home non deve comparire
                al posto del popup.
-               E per tutta la FINESTRA DELLA DIRETTA (da 7 giorni prima alla
+               E per tutta la FINESTRA DELLA DIRETTA (da mostraDaGiorni giorni prima alla
                fine, assets/diretta-stato.js: fase 'prima' e 'oggi', quando in
                home ci sono popup e pillola) non si apre nemmeno se il popup non
                c'e' piu' (gia' visto, «Non mostrare più»): coprirebbe la pillola
