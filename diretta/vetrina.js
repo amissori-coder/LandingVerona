@@ -19,13 +19,14 @@
    frecce sotto il quadrante (con il numero della voce, «3 / 11»), con le
    voci vicine sull'anello, trascinando il quadrante (con il mouse in su e
    in giu' lungo l'arco; con il dito di lato), con lo scorrimento di lato
-   del touchpad e con i tasti freccia. Dopo un passo a mano il giro da
-   solo aspetta (20 secondi senza tocchi), cosi' si legge; aspetta anche
-   con il mouse sul titolo o sul disco e con il fuoco da tastiera dentro
-   il quadrante. Per chi chiede meno movimento il quadrante non gira da
-   solo (solo a mano) e non c'e' il video, come per chi chiede il
-   risparmio dei dati. Fuori dall'attesa (ferma()) tutto si ferma, anche
-   il video.
+   del touchpad e con i tasti freccia. Il giro e' SEMPRE automatico:
+   dopo un passo a mano riparte da li' (la voce scelta resta il tempo di
+   una voce), e non si ferma con il mouse sopra o con il fuoco dentro (se
+   il fuoco e' sul link di una voce che esce, passa al titolo: non si
+   perde). Si ferma solo mentre si trascina e fuori dall'attesa
+   (ferma()), anche il video. Per chi chiede meno movimento il giro c'e'
+   lo stesso, senza animazioni (diretta.css) e senza il video, come per
+   chi chiede il risparmio dei dati.
 
    Le voci sono quelle del sito (la home e le sue pagine, novembre 2026):
    se il sito cambia, si aggiornano qui, in VOCI. Le immagini e il video
@@ -36,8 +37,7 @@
 
    window.NGBVetrina = {
      crea(contenitore, opzioni) -> { mostra(evento), ferma(), distruggi(), vai(n), avanti(), voci() }
-       opzioni.secondiVoce   la durata di ogni voce (le prove la accorciano; anche l'attesa dopo
-                             un passo a mano: una volta e mezza)
+       opzioni.secondiVoce   la durata di ogni voce (le prove la accorciano)
      voci(evento)            le voci per l'evento (con Milano solo se viene prima)
    }
    ============================================================ */
@@ -125,7 +125,7 @@
         }
     ];
 
-    // meno movimento: il quadrante non gira da solo e non c'e' il video
+    // meno movimento: il giro c'e' lo stesso (senza animazioni), ma non il video
     function menoMovimento() {
         try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
     }
@@ -283,12 +283,11 @@
         var lista = [], firma = '', n = 0;
         var timer = null, scadenza = 0, restante = 0;
         var attiva = false;
-        var trattenuta = { mouse: false, fuoco: false, tocco: false, trascina: false };
-        var timerTocco = null;
-        var ATTESA_DOPO_TOCCO = secondiProva ? secondiProva * 1500 : 20000;
+        var trascinando = false;
         var video = null;
 
-        function fermo() { return !attiva || menoMovimento() || trattenuta.mouse || trattenuta.fuoco || trattenuta.tocco || trattenuta.trascina; }
+        // il giro e' sempre automatico: si ferma solo fuori dall'attesa e mentre si trascina il quadrante
+        function fermo() { return !attiva || trascinando; }
         function durataMs(v) { return secondiProva ? secondiProva * 1000 : (v.secondi || SECONDI_VOCE) * 1000; }
 
         function preparaVideo() {
@@ -312,11 +311,10 @@
         }
         function videoNo() { if (video) { try { video.pause(); } catch (e) { /* niente */ } } }
 
-        // il tempo della voce: aspetta (e riprende da dove era) dopo un passo a mano, con il mouse o con il fuoco
+        // il tempo della voce: si ferma (e riprende da dove era) solo mentre si trascina; fuori dall'attesa si ferma tutto
         function aggiornaStato() {
             var f = fermo();
             radice.classList.toggle('vetrina-ferma', f);
-            radice.classList.toggle('vetrina-a-mano', menoMovimento());
             var conVideo = !!(lista[n] && lista[n].tipo === 'video');
             radice.classList.toggle('vetrina-con-video', conVideo && attiva);
             if (f) {
@@ -364,6 +362,8 @@
         function cambia(dove, nuovo) {
             Array.prototype.slice.call(dove.children).forEach(function (x) {
                 if (x.classList.contains('vetrina-esce')) return;
+                // il fuoco sul link della voce che esce: passa al titolo (il contenitore), non si perde
+                if (x.contains(document.activeElement)) { try { titolo.focus({ preventScroll: true }); } catch (e) { titolo.focus(); } }
                 x.classList.remove('vetrina-entra');
                 x.classList.add('vetrina-esce');
                 x.setAttribute('aria-hidden', 'true');
@@ -398,12 +398,10 @@
             aggiornaStato();
         }
         function avanti() { timer = null; vai(n + 1); }
-        // un passo a mano (frecce, voci vicine, trascinamento, tasti): il giro da solo aspetta, la voce si annuncia
+        // un passo a mano (frecce, voci vicine, trascinamento, tasti): la voce scelta resta il tempo di una voce,
+        // poi il giro automatico continua da li'; la voce si annuncia ai lettori di schermo
         function aMano(i) {
             if (!lista.length) return;
-            trattenuta.tocco = true;
-            clearTimeout(timerTocco);
-            timerTocco = setTimeout(function () { trattenuta.tocco = false; aggiornaStato(); }, ATTESA_DOPO_TOCCO);
             vai(i);
             annuncio.textContent = (n + 1) + ' di ' + lista.length + ': ' + lista[n].nome;
         }
@@ -481,7 +479,7 @@
                 presa.mossa = true;
                 try { palco.setPointerCapture(e.pointerId); } catch (x) { /* niente */ }
                 radice.classList.add('vetrina-trascina');
-                trattenuta.trascina = true;
+                trascinando = true;
                 aggiornaStato();
             }
             // le voci seguono il puntatore: in su sui computer (le voci salgono), di lato sul telefono (seguono il dito)
@@ -498,7 +496,7 @@
             nienteClic = Date.now();
             radice.classList.remove('vetrina-trascina');
             quadrante.style.setProperty('--trascina', '0deg');
-            trattenuta.trascina = false;
+            trascinando = false;
             var passi = Math.round(gradi / PASSO);
             if (passi) aMano(n + passi); else aggiornaStato();
         }
@@ -508,22 +506,6 @@
         palco.addEventListener('click', function (e) {
             if (Date.now() - nienteClic < 350) { e.stopPropagation(); e.preventDefault(); }
         }, true);
-        // il mouse sul titolo o sul disco: il quadrante aspetta
-        [titolo, disco].forEach(function (x) {
-            x.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { trattenuta.mouse = true; aggiornaStato(); } });
-            x.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { trattenuta.mouse = false; aggiornaStato(); } });
-        });
-        // il fuoco da tastiera dentro il quadrante: aspetta (con il clic del mouse no: il giro continua)
-        radice.addEventListener('focusin', function (e) {
-            var daTastiera = true;
-            try { daTastiera = e.target.matches(':focus-visible'); } catch (x) { /* browser vecchio: come da tastiera */ }
-            if (e.target === indietro || e.target === poi) daTastiera = false;
-            trattenuta.fuoco = daTastiera;
-            aggiornaStato();
-        });
-        radice.addEventListener('focusout', function (e) {
-            if (!radice.contains(e.relatedTarget)) { trattenuta.fuoco = false; aggiornaStato(); }
-        });
         aggiornaStato();
 
         return {

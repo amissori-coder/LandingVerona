@@ -226,7 +226,7 @@ async function inJpeg(browser, sorgente, destinazione) {
             await page.waitForTimeout(300);
             await page.screenshot({ path: path.join(RIS, 'gestione-iscrizioni-' + nome + '.png') });
             await page.setViewportSize(vista);
-            await page.click('[data-scheda="partecipanti"]');
+            await page.click('[role="tab"][data-scheda="partecipanti"]');
             await page.locator('#file-partecipanti').setInputFiles(path.join(__dirname, 'esempio-partecipanti.csv'));
             // le righe ci sono tutte; con dei problemi si vedono solo quelle da controllare
             await page.waitForSelector('#tabella-anteprima tr[data-riga]', { state: 'attached', timeout: 20000 });

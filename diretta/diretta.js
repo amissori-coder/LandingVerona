@@ -1278,9 +1278,10 @@
         }
         const resto = inizio - Date.now();
         if (resto <= 0) {
-            // l'ora d'inizio e' passata e la regia non e' ancora in onda: niente quattro «00», solo il titolo
-            conto.hidden = true;
+            // l'ora d'inizio e' passata e la regia non e' ancora in onda: il conto resta a zero (le cifre pulsano), il titolo lo dice
+            conto.hidden = false;
             conto.classList.add('imminente');
+            ['conto-giorni', 'conto-ore', 'conto-minuti', 'conto-secondi'].forEach(id => cifra(id, '00'));
             if ($('attesa-titolo').textContent !== 'La diretta sta per iniziare') testo('attesa-titolo', 'La diretta sta per iniziare');
             return;
         }

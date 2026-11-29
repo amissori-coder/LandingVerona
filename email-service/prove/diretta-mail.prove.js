@@ -8,8 +8,9 @@
    COSA DIMOSTRANO. Che le quattro email (credenziali, «sei iscritto
    anche a», promemoria, reimpostazione) hanno sempre la versione HTML e
    quella in solo testo; che si entra con l'EMAIL: le credenziali dicono
-   «Per entrare nella diretta: vai su <indirizzo>, scrivi la tua email
-   <email> e questa password: <password>», con la password in carattere
+   «Per entrare nella diretta: premi «Accedi alla diretta» qui sotto,
+   scrivi la tua email <email> e questa password: <password>», con la
+   password in carattere
    a spaziatura fissa, e da nessuna parte compare un "nome utente"; che
    in ognuna c'e' «Non trovi l'email? Controlla nella cartella Spam o
    Promozioni e segna il mittente come sicuro.»; che c'e' il pulsante
@@ -24,8 +25,13 @@
    "domani" o "oggi" guardando l'ora vera; che chi aveva gia' una
    password legge che non vale piu' (anche quella scelta con «Password
    dimenticata?»); che l'email di prova si riconosce come prova; che i
-   collegamenti non si possono dirottare; che la frase «vai su ...»
-   porta alla diretta dell'evento (/diretta/?e=<id>). E le regole di
+   collegamenti non si possono dirottare; che il pulsante porta alla
+   diretta dell'evento (/diretta/?e=<id>); che nella parte che si vede
+   dell'HTML non c'e' MAI un collegamento scritto per esteso (niente
+   «Se il pulsante non funziona, copia questo indirizzo», niente
+   «vai su <indirizzo>»: solo il pulsante e le parole-collegamento),
+   mentre nella versione di solo testo, che non ha pulsanti, il
+   collegamento del pulsante c'e' una volta, nella sua riga. E le regole di
    OGNI EVENTO, LE SUE CREDENZIALI (lib/diretta-invio.js: tipoInvio,
    haPassword, sostituzione), con profili scritti a mano: parte sempre
    una password nuova, anche a chi ha gia' ricevuto il collegamento di
@@ -105,6 +111,10 @@ function comuni(nome, m) {
     vero(!/nome utente|nomeutente|username/i.test(m.oggetto + m.html + m.testo), nome + ': nessun "nome utente"');
     vero(!/[?&](amp;)?u=/.test(m.html + m.testo), nome + ': nessun parametro ?u= nei collegamenti');
     vero(m.testo.indexOf(FRASE_SPAM) >= 0 && m.html.indexOf(comeHtml(FRASE_SPAM)) >= 0, nome + ': «' + FRASE_SPAM + '» in HTML e testo');
+    // mai il collegamento per esteso: nella parte che si vede dell'HTML nessun indirizzo, solo il pulsante e le parole-collegamento
+    const visibile = m.html.replace(/<head[\s\S]*?<\/head>/i, '').replace(/<[^>]+>/g, ' ');
+    vero(!/https?:\/\/|www\.|\/diretta\/\?/i.test(visibile), nome + ': nessun collegamento scritto per esteso nell\'HTML: ' + ((/\S*(https?:\/\/|www\.|\/diretta\/\?)\S*/i.exec(visibile) || [''])[0]));
+    vero(!/pulsante non funziona|copia questo indirizzo|vai su /i.test(m.html + m.testo), nome + ': niente «Se il pulsante non funziona, copia questo indirizzo» né «vai su ...»');
 }
 
 /* ---------- le credenziali ---------- */
@@ -113,9 +123,9 @@ const cred = M.credenziali({
     paginaEvento: '/napoli_ottobre_2026/', assistenza: ASSISTENZA
 });
 comuni('credenziali', cred);
-const FRASE_ENTRA = 'Per entrare nella diretta: vai su ' + SITO + '/diretta/?e=napoli-2026, scrivi la tua email ' + EMAIL + ' e questa password: Esempio7Kq';
+const FRASE_ENTRA = 'Per entrare nella diretta: apri «Accedi alla diretta» qui sotto, scrivi la tua email ' + EMAIL + ' e questa password: Esempio7Kq';
 vero(cred.testo.indexOf(FRASE_ENTRA) >= 0, 'credenziali: «' + FRASE_ENTRA + '» nel testo');
-vero(/Per entrare nella diretta: vai su <a href="https:\/\/nextgenerationbusiness\.it\/diretta\/\?e=napoli-2026"[^>]*>https:\/\/nextgenerationbusiness\.it\/diretta\/\?e=napoli-2026<\/a>, scrivi la tua email <strong[^>]*>mario\.rossi@esempio\.it<\/strong> e questa password: <span style="font-family:'Courier New', Courier, monospace;[^"]*">Esempio7Kq<\/span>/.test(cred.html),
+vero(/Per entrare nella diretta: premi «Accedi alla diretta» qui sotto, scrivi la tua email <strong[^>]*>mario\.rossi@esempio\.it<\/strong> e questa password: <span style="font-family:'Courier New', Courier, monospace;[^"]*">Esempio7Kq<\/span>/.test(cred.html),
     'credenziali: la stessa frase nell\'HTML, con l\'indirizzo della diretta dell\'evento cliccabile, l\'email in evidenza e la password a spaziatura fissa');
 vero(inMonospace(cred.html, 'Esempio7Kq'), 'credenziali: password in carattere a spaziatura fissa (anche nel riquadro)');
 vero(/Courier New/.test(cred.html) && /letter-spacing:3px/.test(cred.html), 'credenziali: Courier New con le lettere spaziate');
@@ -125,7 +135,11 @@ vero(/>Accedi alla diretta<\/a>/.test(cred.html), 'credenziali: pulsante "Accedi
 vero(cred.html.indexOf(ACCEDI_HTML) >= 0, 'credenziali: il pulsante porta a /diretta/?e=napoli-2026');
 vero(cred.testo.indexOf('Accedi alla diretta: ' + ACCEDI_TESTO) >= 0, 'credenziali: il collegamento con ?e= anche nel testo');
 vero((cred.html + cred.testo).indexOf('?e=napoli-2026&') < 0 && !/diretta\/\?[^"\s]*@/.test(cred.html + cred.testo), 'credenziali: l\'email non entra in nessun collegamento');
-vero(cred.html.indexOf('href="' + SITO + '/napoli_ottobre_2026/"') >= 0 && cred.testo.indexOf(SITO + '/napoli_ottobre_2026/') >= 0, 'credenziali: pagina dell\'evento (collegamento assoluto)');
+vero(cred.html.indexOf('href="' + SITO + '/napoli_ottobre_2026/"') >= 0 && />pagina dell&#39;evento<\/a>/.test(cred.html), 'credenziali: pagina dell\'evento (collegamento assoluto, sulla parola)');
+vero(cred.testo.indexOf('La diretta si raggiunge anche dalla pagina dell\'evento, con il pulsante «Diretta» nel menu, e dalla home del sito nextgenerationbusiness.it.') >= 0
+    && cred.testo.indexOf(SITO + '/napoli_ottobre_2026/') < 0, 'credenziali: nel testo la pagina dell\'evento e la home dette a parole, senza indirizzi');
+vero(cred.testo.split(ACCEDI_TESTO).length - 1 === 1 && cred.html.split(ACCEDI_HTML).length - 1 === 1,
+    'credenziali: il collegamento della diretta una volta sola: il pulsante (nel testo, la sua riga)');
 vero(cred.html.indexOf('href="' + SITO + '/"') >= 0 && /home del sito/.test(cred.html) && /home del sito/.test(cred.testo), 'credenziali: home del sito');
 vero(cred.html.indexOf('Next Generation Business 2026 · Napoli') >= 0 && cred.oggetto.indexOf('Next Generation Business 2026 · Napoli') >= 0, 'credenziali: titolo dell\'evento (e nell\'oggetto)');
 vero(/venerdì 2 ottobre 2026/.test(cred.html) && /venerdì 2 ottobre 2026/.test(cred.testo), 'credenziali: la data scritta per esteso');
@@ -284,7 +298,8 @@ comuni('promemoria dell\'ora prima', promOra);
     const dimenticata = SITO + '/diretta/?dimenticata=1&e=napoli-2026';
     vero(m.html.indexOf('Non trovi la password? Usa <a href="' + dimenticata.replace('&', '&amp;') + '"') >= 0
         && /«Password dimenticata\?»<\/a> nella pagina di accesso/.test(m.html), 'promemoria ' + t + ': "Non trovi la password? Usa «Password dimenticata?» nella pagina di accesso" con il collegamento');
-    vero(m.testo.indexOf('Non trovi la password? Usa «Password dimenticata?» nella pagina di accesso: ' + dimenticata) >= 0, 'promemoria ' + t + ': la stessa frase, con il collegamento, nel testo');
+    vero(m.testo.indexOf('Non trovi la password? Usa «Password dimenticata?» nella pagina di accesso: ti mandiamo un collegamento per sceglierne una nuova.') >= 0
+        && m.testo.indexOf(dimenticata) < 0, 'promemoria ' + t + ': la stessa frase nel testo, senza l\'indirizzo per esteso');
     vero(/\(ora italiana\)/.test(m.testo) && /\(ora italiana\)/.test(m.html), 'promemoria ' + t + ': "(ora italiana)" accanto agli orari');
 });
 vero(/^Domani la diretta - /.test(promGiorno.oggetto) && /domani alle 9\.00 \(ora italiana\) comincia la diretta/.test(promGiorno.testo), 'promemoria del giorno prima: "domani alle 9.00 (ora italiana)"');
@@ -393,9 +408,9 @@ vero(!/<script|<b>123/.test(assistenzaCattiva.html) && assistenzaCattiva.html.in
     const codice = C.eventoNelLink('prova-youtube');
     vero(/^c\.[A-Za-z0-9_-]+$/.test(codice) && !/you|tube/i.test(codice) && C.eventoDalLink(codice) === 'prova-youtube',
         'un identificativo con il nome della piattaforma (prova-youtube) nel link diventa un codice neutro (' + codice + '), e il servizio lo rilegge');
-    vero(credYt.html.indexOf(SITO + '/diretta/?e=' + codice) >= 0 && credYt.testo.indexOf('vai su ' + SITO + '/diretta/?e=' + codice + ',') >= 0
+    vero(credYt.html.indexOf(SITO + '/diretta/?e=' + codice) >= 0 && credYt.testo.indexOf('Accedi alla diretta: ' + SITO + '/diretta/?e=' + codice) >= 0
         && !/youtube/i.test(credYt.html + credYt.testo),
-        'nelle credenziali di quell\'evento: il pulsante e la frase «vai su…» con il codice; «youtube» non compare da nessuna parte');
+        'nelle credenziali di quell\'evento: il pulsante (e la sua riga nel testo) con il codice; «youtube» non compare da nessuna parte');
     const promYt = M.promemoria({ evento: evYt, nome: 'Mario', cognome: 'Rossi', email: EMAIL, paginaEvento: '/napoli_ottobre_2026/', assistenza: ASSISTENZA, quando: 'oraPrima', adesso: Date.parse('2026-10-02T06:30:00Z') });
     vero(M.linkDimenticata('prova-youtube') === SITO + '/diretta/?dimenticata=1&e=' + codice && !/youtube/i.test(promYt.html + promYt.testo) && (promYt.html + promYt.testo).indexOf('e=' + codice) >= 0,
         'anche nel promemoria e in «Password dimenticata?» (&e=' + codice + '): niente «youtube»');
@@ -412,7 +427,7 @@ vero(!/<script|<b>123/.test(assistenzaCattiva.html) && assistenzaCattiva.html.in
 process.env.APP_BASE_URL = 'http://127.0.0.1:8090/';
 const locale = M.credenziali({ evento: EVENTO, email: EMAIL, password: 'Esempio7Kq', paginaEvento: '/napoli_ottobre_2026/', assistenza: ASSISTENZA });
 vero(locale.html.indexOf('href="http://127.0.0.1:8090/diretta/?e=napoli-2026"') >= 0, 'con APP_BASE_URL i collegamenti puntano a quel sito');
-vero(locale.testo.indexOf('vai su http://127.0.0.1:8090/diretta/?e=napoli-2026, scrivi la tua email') >= 0, '...anche nella frase «vai su ...», con la diretta dell\'evento');
+vero(locale.testo.indexOf('Accedi alla diretta: http://127.0.0.1:8090/diretta/?e=napoli-2026') >= 0, '...anche nella riga del pulsante nel testo, con la diretta dell\'evento');
 vero(locale.html.indexOf(SITO + '/assets/logo-revilaw-bianco.png') >= 0, '...ma le immagini restano quelle del sito pubblico');
 delete process.env.APP_BASE_URL;
 

@@ -12,21 +12,24 @@
 
    L'evento in diretta e' il webinar del 10 dicembre 2026, dalle 15.00
    alle 17.00 (ora solare: +01:00), configurato in assets/diretta-stato.js:
-   la finestra sul sito si apre 7 giorni prima, il 3 dicembre alle 15.00;
+   la finestra sul sito si apre 14 giorni prima, il 26 novembre alle 15.00
+   (nella pagina del webinar l'accesso alla diretta c'e' da allora);
    lo stato si legge dalle 12.00 alle 20.00 del 10 dicembre.
-   Il webinar e' SU INVITO (EVENTO.riservato: true): la sua pagina si
-   raggiunge solo dal collegamento mandato per email e il sito non la
-   annuncia da nessuna parte. In home niente popup ne' pillola, a nessuna
-   ora; la pagina del webinar, per chi la apre, ha voce di menu, pillola e
-   fascia «Segui il webinar in diretta» come prima.
+   Il webinar e' SU INVITO (EVENTO.riservato: true): l'invito parte per
+   email e, dal 28 novembre 2026, la sua pagina ha la scheda nella home fra
+   i prossimi eventi; per il resto il sito non lo annuncia. In home niente
+   popup ne' pillola della diretta, a nessuna ora; la pagina del webinar,
+   per chi la apre, ha voce di menu, pillola e fascia «Segui il webinar in
+   diretta» come prima.
 
    COSA DIMOSTRANO.
    0. I file: l'ordine degli script della home, le novita' nel riquadro
       «Sotto la lente» (nessuna finestra all'entrata), i testi della
       diretta senza trattini lunghi ne' "nome utente"; e l'invito:
       riservato: true in EVENTO (letto da diretta-stato.js, diretta-popup.js
-      ed event-banner.js), nessuna scheda ne' collegamento al webinar nella
-      home, in event-banner.js, nella sitemap e nel percorso di Milano
+      ed event-banner.js), nella home la scheda del webinar fra i prossimi
+      eventi (prima di Milano, unico collegamento alla sua pagina), nessun
+      collegamento in event-banner.js, nella sitemap e nel percorso di Milano
       (nei contatti solo la voce nella tendina degli eventi, senza
       collegamento), Disallow in robots.txt e un solo meta
       robots nella pagina (noindex, nofollow), iscrizione vuoto in
@@ -39,7 +42,8 @@
       una sola richiesta in volo, cache di 60 secondi, lettura fallita =
       null, lettura chiusa dopo 'terminato'. Niente di questo cambia con
       l'evento su invito: la pagina del webinar ne ha bisogno.
-   2. Home: l'evento su invito non si annuncia. diretta-stato.js (con
+   2. Home: la diretta dell'evento su invito non si annuncia (la pagina ha
+      solo la sua scheda fra gli eventi). diretta-stato.js (con
       data-pillola) e diretta-popup.js sono caricati come prima, ma con
       EVENTO.riservato non costruiscono niente, e la home non ha agganci:
       non chiede mai lo stato.
@@ -48,8 +52,9 @@
         alle 17.15 sforando, alle 18.30 e alle 21: nessun popup (#dirPromo,
         e nemmeno quelli di una volta), nessuna pillola (#dirPillola),
         nemmeno i loro fogli di stile, niente window.__dirPromoPlanned ne'
-        dirPromoSeen, <html> senza data-diretta, la parola "webinar" e il
-        collegamento alla sua pagina assenti; nessuna richiesta allo stato,
+        dirPromoSeen, <html> senza data-diretta, nessuna frase della diretta
+        («Segui il webinar», «Diretta Webinar», «è in corso») e, verso la
+        pagina del webinar, solo la scheda; nessuna richiesta allo stato,
         nemmeno dopo due minuti il giorno dell'evento con il servizio che
         direbbe "in onda" (NGBDiretta sa la fase, ma la condizione viene dal
         solo orologio); la finestra del prossimo evento (Milano,
@@ -63,13 +68,18 @@
         nessun banner d'angolo) chiusa con ESC si segna come vista e non
         torna ricaricando, torna in una nuova scheda (nuova sessione) e la
         X la chiude; le novita' restano nel riquadro «Sotto la lente»;
-      - la finestra della diretta che si apre a pagina aperta (3 dicembre,
+      - la finestra della diretta che si apre a pagina aperta (26 novembre,
         14.58 -> 15.01): la fase passa a 'prima' ma in home non cambia
         niente, nemmeno ricaricando o in una nuova sessione;
       - telefono (5 dicembre e 10 dicembre in onda): niente della diretta,
         la finestra di Milano sta nello schermo, niente scorrimento
         orizzontale, la X la chiude;
-      - nessun errore JavaScript, in ogni scenario.
+      - nessun errore JavaScript, in ogni scenario;
+      - le schede degli eventi nel tempo (script.js): fino al 10 dicembre
+        il webinar e' il primo dei prossimi eventi, in evidenza; dal giorno
+        dopo e' in testa agli eventi passati (concluso, «Vai alla pagina»)
+        e in evidenza c'e' Milano; dopo Milano i prossimi eventi non si
+        mostrano e i passati sono 5, con i contatori giusti.
    3. Pagina del webinar (/webinar_dicembre_2026/, costruita sulla pagina
       di Milano): voce "Diretta" per ultima nel menu, dopo "Iscrizioni"
       (anche su telefono, a menu aperto), pillola "Diretta" accanto
@@ -336,8 +346,9 @@ async function finestraMilano(page) {
 /* Quello che della diretta NON deve esserci in home, in un colpo solo:
    popup e pillola (nemmeno i loro fogli di stile), la prenotazione del
    popup (window.__dirPromoPlanned), il "visto" di sessione, data-diretta
-   su <html> (la home non ha agganci), la parola webinar e il collegamento
-   alla sua pagina; e come NGBDiretta vede il momento (fase) e cosa
+   su <html> (la home non ha agganci), le frasi della diretta; verso la
+   pagina del webinar solo la sua scheda fra gli eventi (nient'altro: ne'
+   il popup ne' la pillola); e come NGBDiretta vede il momento (fase) e cosa
    deciderebbe con quello che ha letto (condizione): la home non chiede mai
    niente, quindi la condizione viene dal solo orologio. Si confronta con
    nienteAtteso(fase, condizione). */
@@ -352,17 +363,26 @@ async function nienteDiretta(page) {
             prenotato: window.__dirPromoPlanned !== undefined,
             visto: sessionStorage.getItem('dirPromoSeen'),
             attributo: document.documentElement.getAttribute('data-diretta'),
-            webinarNelTesto: /webinar/i.test(document.body.innerText),
-            linkWebinar: document.querySelectorAll('a[href*="webinar_dicembre_2026"]').length,
+            frasiDiretta: /segui il webinar|webinar è in corso|diretta webinar/i.test(document.body.innerText),
+            linkWebinar: Array.from(document.querySelectorAll('a[href*="webinar_dicembre_2026"]')).map(a => a.classList.contains('event-card') ? 'scheda' : (a.className || a.textContent.trim())),
             riservato: !!(D && D.EVENTO && D.EVENTO.riservato),
             fase: D ? D.fase() : '',
             condizione: D ? D.condizione(D.ultimo()) : ''
         };
     }, POPUP);
 }
+/* Le schede degli eventi della home, gruppo per gruppo: titolo, contatore,
+   se il gruppo si vede, e le schede in ordine (con * quella in evidenza). */
+async function schedeEventi(page) {
+    return page.evaluate(() => Array.from(document.querySelectorAll('.events-group')).map(g => {
+        const conto = g.querySelector('.events-group-count');
+        return [g.querySelector('.events-group-title').textContent.trim(), conto ? conto.textContent.trim() : '', getComputedStyle(g).display !== 'none',
+            Array.from(g.querySelectorAll('.event-card')).map(c => c.getAttribute('href') + (c.classList.contains('event-card--in-evidenza') ? '*' : ''))];
+    }));
+}
 function nienteAtteso(fase, condizione) {
     return { popup: [], stilePopup: false, pillola: false, stilePillola: false, prenotato: false, visto: null, attributo: null,
-        webinarNelTesto: false, linkWebinar: 0, riservato: true, fase, condizione };
+        frasiDiretta: false, linkWebinar: ['scheda'], riservato: true, fase, condizione };
 }
 
 /* ============================================================ */
@@ -416,7 +436,8 @@ async function provaFile() {
     vero(/#dirPillola\{[^}]*z-index:9990;/.test(stato), 'pillola: z-index 9990, sotto gli avvisi del sito (9998-9999) e sopra la barra (1000)');
     const webinar = fs.readFileSync(path.join(RADICE, 'webinar_dicembre_2026/index.html'), 'utf8');
     vero(/<section class="diretta-fascia" id="diretta"[^>]*\bdata-diretta-pubblica hidden>/.test(webinar)
-        && /id="navDirettaPillola" data-diretta-aperta hidden>/.test(webinar) && /<a href="\/diretta\/" class="nav-diretta" id="navDiretta" data-diretta-aperta hidden>/.test(webinar),
+        && /id="navDirettaPillola" data-diretta-aperta hidden>/.test(webinar) && /<a href="\/diretta\/\?e=webinar-2026-12-10" class="nav-diretta" id="navDiretta" data-diretta-aperta hidden>/.test(webinar)
+        && /<a href="\/diretta\/\?e=webinar-2026-12-10" class="nav-pillola-diretta" id="navDirettaPillola"/.test(webinar) && /<a href="\/diretta\/\?e=webinar-2026-12-10" class="btn-diretta" id="btnDiretta">/.test(webinar),
         'webinar: sezione della diretta e le due voci "Diretta" del menu scritte con hidden (nascoste finche\' diretta-stato.js non le mostra)');
     vero(/<script src="\/assets\/diretta-stato\.js(\?v=\w+)?" defer><\/script>\s*<script src="script\.js(\?v=\w+)?"><\/script>\s*<\/body>/.test(webinar),
         'webinar: diretta-stato.js (defer) in fondo alla pagina, subito prima di script.js');
@@ -463,8 +484,11 @@ async function provaFile() {
     vero(/!EVENTO\.riservato/.test(stato) && /if \(EVENTO\.riservato\) return;/.test(popup) && /!D\.EVENTO\.riservato/.test(banner),
         'riservato lo leggono tutti e tre: diretta-stato.js (niente pillola), diretta-popup.js (esce subito) ed event-banner.js (la finestra di Milano si apre come sempre)');
     const schede = (home.match(/<a href="([^"]+)" class="event-card[^"]*"/g) || []).map(s => /href="([^"]+)"/.exec(s)[1]);
-    vero(!/webinar/i.test(home) && schede.includes('milano_febbraio_2027/'),
-        'home: nessuna scheda ne\' collegamento al webinar (la parola non compare nel file); fra gli eventi c\'e\' Milano (' + schede.join(', ') + ')');
+    vero(schede[0] === 'webinar_dicembre_2026/' && schede[1] === 'milano_febbraio_2027/' && (home.match(/href="[^"]*webinar_dicembre_2026/g) || []).length === 1,
+        'home: la scheda del webinar e\' il primo dei prossimi eventi, prima di Milano, ed e\' l\'unico collegamento alla sua pagina (' + schede.join(', ') + ')');
+    vero(/<a href="webinar_dicembre_2026\/" class="event-card event-upcoming" data-event-date="2026-12-10"[^>]*data-event-badge-past="Evento concluso"[^>]*data-event-link-past="Vai alla pagina">/.test(home)
+        && /<span class="events-group-title">Prossimi eventi<\/span>\s*<span class="events-group-count">2<\/span>/.test(home),
+        'home: la scheda del webinar porta la sua data (dal giorno dopo passa da sola fra gli eventi passati) e «Prossimi eventi» conta 2');
     const elenco = banner.slice(banner.indexOf('const NGB_EVENTS = ['), banner.indexOf('];', banner.indexOf('const NGB_EVENTS = [')));
     vero(elenco.length > 0 && !/webinar/i.test(elenco) && /city: 'Milano'/.test(elenco) && /finestra: \{/.test(elenco),
         'event-banner.js: nell\'elenco degli eventi c\'e\' Milano (con la finestra della home), il webinar no');
@@ -496,7 +520,7 @@ async function provaNGBDiretta() {
         return {
             evento: D.EVENTO,
             servizio: D.SERVIZIO,
-            fasi: [f('2026-11-20T10:00:00+01:00'), f('2026-12-03T14:59:59+01:00'), f('2026-12-03T15:00:00+01:00'),
+            fasi: [f('2026-11-20T10:00:00+01:00'), f('2026-11-26T14:59:59+01:00'), f('2026-11-26T15:00:00+01:00'),
                 f('2026-12-09T23:59:59+01:00'), f('2026-12-10T00:00:00+01:00'), f('2026-12-10T16:59:59+01:00'),
                 f('2026-12-10T17:00:00+01:00'), f('2026-12-11T10:00:00+01:00')],
             giorno: [g('2026-12-10T11:59:59+01:00'), g('2026-12-10T12:00:00+01:00'), g('2026-12-10T19:59:59+01:00'),
@@ -529,11 +553,11 @@ async function provaNGBDiretta() {
     });
     const e = esiti.evento;
     uguale([e.id, e.citta, e.cosa, e.invito, e.soloOnline, e.mostraDaGiorni, e.urlDiretta, e.pagina, e.urlIscrizione].join('|'),
-        'webinar-2026-12-10|Webinar|Il webinar|Segui il webinar in diretta|true|7|/diretta/|/webinar_dicembre_2026/|/webinar_dicembre_2026/#iscrizioni',
-        'EVENTO configurato in cima al file (id, parola corta, come si chiama nelle frasi, invito, solo online, giorni, indirizzi)');
+        'webinar-2026-12-10|Webinar|Il webinar|Segui il webinar in diretta|true|14|/diretta/?e=webinar-2026-12-10|/webinar_dicembre_2026/|/webinar_dicembre_2026/#iscrizioni',
+        'EVENTO configurato in cima al file (id, parola corta, come si chiama nelle frasi, invito, solo online, 14 giorni, la diretta di questo evento con ?e=, indirizzi)');
     uguale(esiti.servizio, 'https://revilaw-email.vercel.app/api/diretta-stato', 'SERVIZIO: l\'endpoint pubblico con cache');
     uguale(esiti.fasi, ['fuori', 'fuori', 'prima', 'prima', 'oggi', 'oggi', 'dopo', 'dopo'],
-        'fase(): fuori fino a 7 giorni prima delle 15.00, prima, oggi dalla mezzanotte di Roma, dopo dalle 17.00');
+        'fase(): fuori fino a 14 giorni prima delle 15.00, prima, oggi dalla mezzanotte di Roma, dopo dalle 17.00');
     uguale(esiti.giorno, [false, true, true, false], 'eGiorno(): lettura da 3 ore prima dell\'inizio (12.00) a 3 ore dopo la fine prevista (20.00)');
     uguale(esiti.utc, 'oggi/prima', 'il giorno dell\'evento comincia alla mezzanotte di Roma');
     uguale(esiti.giorniRoma, ['2026-12-09', '2026-12-10', '2026-10-01', '2026-10-02'], 'giornoRoma(): mezzanotte di Roma d\'inverno e con l\'ora legale (Intl)');
@@ -651,12 +675,44 @@ async function provaHome() {
         await p.goto(HOME);
         await quiete(p);
         uguale(await nienteDiretta(p), nienteAtteso(fase, condizione),
-            'niente della diretta: nessun popup ne\' pillola (nemmeno i fogli di stile), niente prenotazione, la pagina non nomina il webinar; NGBDiretta sa la fase ("' + fase + '") ma la condizione viene dal solo orologio ("' + condizione + '")');
+            'niente della diretta: nessun popup ne\' pillola (nemmeno i fogli di stile), niente prenotazione, nessuna frase della diretta, verso il webinar solo la sua scheda; NGBDiretta sa la fase ("' + fase + '") ma la condizione viene dal solo orologio ("' + condizione + '")');
         const f = await finestraMilano(p);
         uguale([f.aperta, f.citta, f.dialoghi], [true, 'Milano', 1], 'la finestra del prossimo evento (Milano) si apre come sempre, unico dialogo della pagina');
         if (nome.indexOf('15.30') > 0) await scatta(p, 'home-computer-in-diretta');
         await passa(p, 2 * MINUTO);
         uguale(v.richieste.length, 0, 'nessuna richiesta allo stato della diretta, nemmeno dopo due minuti (il servizio direbbe "' + stato + '")');
+        vero(v.errori.length === 0, 'nessun errore JavaScript' + (v.errori.length ? ': ' + v.errori.join(' | ') : ''));
+        await v.ctx.close();
+    }
+
+    /* Le schede degli eventi nel tempo (script.js): il webinar resta fra i
+       prossimi eventi fino al suo giorno compreso, poi passa da solo in
+       testa agli eventi passati, con i contatori; dopo Milano i prossimi
+       eventi non si mostrano. */
+    console.log('\n[home: le schede degli eventi nel tempo]');
+    const PASSATI = ['napoli_ottobre_2026/', 'roma_aprile_2026/', 'verona_marzo_2026/'];
+    const prima = [['Prossimi eventi', '2', true, ['webinar_dicembre_2026/*', 'milano_febbraio_2027/']], ['Eventi passati', '3', true, PASSATI]];
+    const schedeNelTempo = [
+        ['29 novembre: il webinar e\' il primo dei prossimi eventi, in evidenza, poi Milano', '2026-11-29T10:00:00+01:00', prima],
+        ['10 dicembre alle 16, il giorno del webinar: ancora fra i prossimi eventi', '2026-12-10T16:00:00+01:00', prima],
+        ['11 dicembre, il giorno dopo: il webinar in testa agli eventi passati, in evidenza Milano', '2026-12-11T09:00:00+01:00',
+            [['Prossimi eventi', '1', true, ['milano_febbraio_2027/*']], ['Eventi passati', '4', true, ['webinar_dicembre_2026/'].concat(PASSATI)]]],
+        ['27 febbraio 2027, dopo Milano: i prossimi eventi non si mostrano, i passati sono 5', '2027-02-27T09:00:00+01:00',
+            [['Prossimi eventi', '0', false, []], ['Eventi passati', '5', true, ['milano_febbraio_2027/', 'webinar_dicembre_2026/'].concat(PASSATI)]]]
+    ];
+    for (const [nome, quando, atteso] of schedeNelTempo) {
+        const v = await visitatore(COMPUTER, 'programmato');
+        const p = await v.scheda(quando);
+        await p.goto(HOME);
+        await quiete(p);
+        uguale(await schedeEventi(p), atteso, nome);
+        if (quando.startsWith('2026-12-11')) {
+            const w = await p.evaluate(() => {
+                const c = document.querySelector('.event-card[href="webinar_dicembre_2026/"]');
+                return [c.classList.contains('event-past'), c.querySelector('.event-badge-text').textContent, c.querySelector('.event-link-text').textContent];
+            });
+            uguale(w, [true, 'Evento concluso', 'Vai alla pagina'], '...la scheda del webinar dice «Evento concluso» e «Vai alla pagina»');
+        }
         vero(v.errori.length === 0, 'nessun errore JavaScript' + (v.errori.length ? ': ' + v.errori.join(' | ') : ''));
         await v.ctx.close();
     }
@@ -715,13 +771,13 @@ async function provaHome() {
         await v.ctx.close();
     }
 
-    /* La finestra della diretta si apre il 3 dicembre alle 15.00, a pagina
+    /* La finestra della diretta si apre il 26 novembre alle 15.00, a pagina
        aperta: con un evento pubblico comparirebbe la pillola e, tornando
        sulla home, il popup. Su invito non cambia niente. */
-    console.log('\n[home: la finestra della diretta si apre a pagina aperta (3 dicembre, 14.58 -> 15.01)]');
+    console.log('\n[home: la finestra della diretta si apre a pagina aperta (26 novembre, 14.58 -> 15.01)]');
     {
         const v = await visitatore(COMPUTER);
-        const p = await v.scheda('2026-12-03T14:58:00+01:00');
+        const p = await v.scheda('2026-11-26T14:58:00+01:00');
         await p.goto(HOME);
         await quiete(p);
         uguale([await p.evaluate(() => window.NGBDiretta.fase()), await nelDom(p), (await pillola(p)).presente], ['fuori', [], false],
@@ -846,7 +902,7 @@ async function barra(page) {
 }
 
 async function provaWebinar() {
-    /* Prima della finestra (da 7 giorni prima) la pagina spiega gia' come si
+    /* Prima della finestra (da 14 giorni prima) la pagina spiega gia' come si
        partecipa: sezione, voce di menu e pillola restano nascoste anche con
        la diretta accesa sul sito, e compaiono da sole all'apertura. */
     console.log('\n[webinar: 20 novembre, fuori finestra (computer e telefono)]');
@@ -866,10 +922,10 @@ async function provaWebinar() {
         await v.ctx.close();
     }
 
-    console.log('\n[webinar: la finestra si apre a pagina aperta (3 dicembre, 14.58 -> 15.01)]');
+    console.log('\n[webinar: la finestra si apre a pagina aperta (26 novembre, 14.58 -> 15.01)]');
     {
         const v = await visitatore(COMPUTER, 'programmato');
-        const p = await v.scheda('2026-12-03T14:58:00+01:00');
+        const p = await v.scheda('2026-11-26T14:58:00+01:00');
         await p.goto(WEBINAR);
         await p.waitForTimeout(600);
         let s = await statoWebinar(p);
@@ -917,7 +973,7 @@ async function provaWebinar() {
                 nascosti: Array.from(document.querySelectorAll('.indicatore-live, .indicatore-pausa')).every(el => el.hidden && getComputedStyle(el).display === 'none')
             };
         });
-        uguale(s.nav, '/diretta/|nav-diretta|Diretta', 'voce di menu "Diretta" verso /diretta/ (a.nav-diretta#navDiretta)');
+        uguale(s.nav, '/diretta/?e=webinar-2026-12-10|nav-diretta|Diretta', 'voce di menu "Diretta" verso la diretta di questo evento (a.nav-diretta#navDiretta, /diretta/?e=webinar-2026-12-10)');
         vero(s.navVisibile, 'la voce Diretta si vede nel menu esteso');
         uguale(s.voci, ['Il webinar', 'Programma', 'Come partecipare', 'Iscrizioni', 'Diretta'], 'il menu: Il webinar, Programma, Come partecipare, Iscrizioni e Diretta');
         vero(s.ultima, 'la voce Diretta e\' l\'ultima del menu, subito dopo "Iscrizioni"');
@@ -935,7 +991,7 @@ async function provaWebinar() {
         uguale(s.posta, ['mailto:info@nextgenerationbusiness.it'], 'l\'indirizzo dell\'assistenza e\' un collegamento email');
         uguale(s.iscriviti, '#iscrizioni|Iscriviti al webinar', 'la nota "Non ti sei ancora iscritto?" porta alle iscrizioni della pagina (#iscrizioni)');
         vero(!/si è concluso/.test(s.testo), 'nessuna traccia del testo di fine webinar');
-        uguale(s.btn, '/diretta/|Accedi alla diretta|true', 'pulsante #btnDiretta "Accedi alla diretta" verso /diretta/');
+        uguale(s.btn, '/diretta/?e=webinar-2026-12-10|Accedi alla diretta|true', 'pulsante #btnDiretta "Accedi alla diretta" verso la diretta di questo evento (/diretta/?e=webinar-2026-12-10)');
         vero(s.btnVisibile, 'il pulsante si vede');
         uguale([s.indicatori, s.pause], [3, 3], 'tre indicatori IN DIRETTA e tre "in pausa": nel menu, sulla pillola e sul pulsante');
         vero(s.nascosti, 'indicatori spenti fuori dal giorno dell\'evento');
@@ -951,8 +1007,8 @@ async function provaWebinar() {
         await scatta(p, 'webinar-sezione-computer');
         // gli errori si contano prima di uscire: la pagina /diretta/ non e' oggetto di questa prova
         vero(v.errori.length === 0, 'nessun errore JavaScript' + (v.errori.length ? ': ' + v.errori.join(' | ') : ''));
-        await Promise.all([p.waitForURL(/\/diretta\/$/), p.click('#btnDiretta')]);
-        vero(new URL(p.url()).pathname === '/diretta/', 'il pulsante porta davvero a /diretta/');
+        await Promise.all([p.waitForURL(/\/diretta\/\?e=webinar-2026-12-10$/), p.click('#btnDiretta')]);
+        vero(new URL(p.url()).pathname === '/diretta/' && new URL(p.url()).search === '?e=webinar-2026-12-10', 'il pulsante porta davvero alla diretta di questo evento');
         await v.ctx.close();
     }
 
@@ -1152,7 +1208,7 @@ async function provaWebinar() {
         await p.goto(WEBINAR);
         await p.waitForTimeout(900);
         const b = await barra(p);
-        vero(b.visibile && b.fuoriDalMenu && b.menuChiuso && b.href === '/diretta/', 'a menu chiuso la pillola "Diretta" e\' nella barra, fuori dal menu a scomparsa, verso /diretta/');
+        vero(b.visibile && b.fuoriDalMenu && b.menuChiuso && b.href === '/diretta/?e=webinar-2026-12-10', 'a menu chiuso la pillola "Diretta" e\' nella barra, fuori dal menu a scomparsa, verso la diretta di questo evento');
         vero(b.accanto && b.staccataDalMarchio && b.dentro, 'accanto all\'hamburger, allineata, senza toccare il marchio');
         // innerText conta anche "Diretta" nascosto per i soli lettori di schermo in pausa
         vero(b.testo.endsWith(scritta), 'la pillola dice ' + scritta + ' (' + b.testo + ')');
@@ -1185,8 +1241,8 @@ async function provaWebinar() {
         vero(v.errori.length === 0, 'nessun errore JavaScript' + (v.errori.length ? ': ' + v.errori.join(' | ') : ''));
         if (stato === 'programmato') {
             await inCima(p);
-            await Promise.all([p.waitForURL(/\/diretta\/$/), p.tap('#navDirettaPillola')]);
-            vero(new URL(p.url()).pathname === '/diretta/', 'un tocco sulla pillola porta a /diretta/');
+            await Promise.all([p.waitForURL(/\/diretta\/\?e=webinar-2026-12-10$/), p.tap('#navDirettaPillola')]);
+            vero(new URL(p.url()).pathname === '/diretta/' && new URL(p.url()).search === '?e=webinar-2026-12-10', 'un tocco sulla pillola porta alla diretta di questo evento');
         }
         await v.ctx.close();
     }

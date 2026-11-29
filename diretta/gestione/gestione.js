@@ -5916,7 +5916,8 @@
     function numeroIt(n, decimali) {
         if (n == null || n === '' || !isFinite(Number(n))) return '–';
         const d = decimali || 0;
-        return Number(n).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+        // il punto anche sulle migliaia di quattro cifre (1.612,0): i browser recenti, per l'italiano, lo toglierebbero
+        return Number(n).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
     }
     // 42 -> [[42, 'min']]; 252 -> [[4, 'h'], [12, 'min']]
     function partiDurata(minuti) {

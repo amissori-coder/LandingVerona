@@ -538,6 +538,10 @@ body[data-vista="caricamento"] .testata { box-shadow: none; }
     color: var(--su-scuro);
 }
 .conto.imminente .conto-voce { border-color: rgba(125, 211, 160, .6); }
+/* l'ora d'inizio e' passata e la regia non e' ancora in onda: gli zeri restano e pulsano piano */
+.conto.imminente .conto-numero { animation: contoImminente 2.4s ease-in-out infinite; }
+@keyframes contoImminente { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .conto.imminente .conto-numero { animation: none; } }
 .dettagli-evento {
     list-style: none;
     margin: 0 0 18px;
@@ -732,10 +736,8 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
 .vetrina-progresso circle { fill: none; stroke: #7DD3A0; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .vetrina-progresso-va { animation: vetrinaProgresso 8s linear forwards; }
 @keyframes vetrinaProgresso { to { stroke-dashoffset: 0; } }
-/* fermo (dopo un passo a mano, il mouse sul titolo o sul disco, il fuoco da tastiera, fuori dall'attesa): l'anello aspetta;
-   con «meno movimento» il quadrante non gira da solo: niente anello che si riempie */
+/* fermo (mentre si trascina il quadrante, fuori dall'attesa): l'anello aspetta */
 .vetrina-ferma .vetrina-progresso circle, .vetrina-ferma .vetrina-anello-fuori { animation-play-state: paused; }
-.vetrina-a-mano .vetrina-progresso { display: none; }
 
 /* il titolo della voce in primo piano */
 .vetrina-titolo { display: grid; z-index: 2; pointer-events: auto; outline: none; }
@@ -1470,14 +1472,16 @@ html.modo-azoto.telefono:not(.modo-youtube) .riquadro-video > .aiuto-intero-tele
     stroke-linejoin: round;
 }
 /* telefono girato in orizzontale: il video riempie l'altezza dello schermo
-   (diretta.js lo porta in vista), le righe sotto il video si tolgono */
+   (diretta.js lo porta in vista), le righe sotto il video si tolgono.
+   L'indicazione con lo stesso selettore che la mostra (con :not): uno meno
+   specifico qui non basta, e la riga restava sotto il video. */
 @media (orientation: landscape) and (max-height: 520px) {
     html.modo-azoto.telefono .riquadro-video {
         max-width: calc(100vh * 16 / 9);
         max-width: calc(100dvh * 16 / 9);
     }
     html.modo-azoto.telefono .riquadro-video > .nota-azoto,
-    html.modo-azoto.telefono .riquadro-video > .aiuto-intero-telefono { display: none; }
+    html.modo-azoto.telefono:not(.modo-youtube) .riquadro-video > .aiuto-intero-telefono { display: none; }
     /* ai lati del video il nero del televisore, non il fondo della pagina */
     html.modo-azoto.telefono .fascia-video { background: #000; }
 }
