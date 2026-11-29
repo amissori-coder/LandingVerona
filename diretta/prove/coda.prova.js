@@ -29,8 +29,8 @@
      G. "Reinvia a chi non l'ha ricevuta": solo respinte ed errori di
         chi non e' mai entrato; mai gli incerti.
      H. conti finali: ogni persona ha ricevuto AL MASSIMO una email di
-        credenziali (con «scrivi la tua email <email> e questa
-        password», mai un nome utente), e 20 password prese dalla posta
+        credenziali (con «La tua email: <email>» e la password, mai un
+        nome utente), e 20 password prese dalla posta
         funzionano davvero (Identity Toolkit REST sull'emulatore); due
         "Reinvia" premuti insieme = una email sola; il reinvio dice che
         la password di prima non vale piu'. OGNI EVENTO, LE SUE
@@ -581,8 +581,8 @@ async function prova() {
     vero(primaEmail.html.indexOf('/diretta/?e=' + EVENTO + '"') >= 0 && primaEmail.testo.indexOf('/diretta/?e=' + EVENTO) >= 0,
         'il collegamento porta l\'evento, e mai l\'email: /diretta/?e=' + EVENTO + ' (R4)');
     const primaDati = (await ctx.db.collection('partecipanti').doc(uidDi(primaEmail)).get()).data();
-    vero(primaEmail.testo.indexOf('scrivi la tua email ' + primaDati.emailNorm + ' e questa password: ' + passwordDi(primaEmail)) >= 0,
-        'le credenziali dicono «scrivi la tua email ' + primaDati.emailNorm + ' e questa password: ...»');
+    vero(primaEmail.testo.indexOf('La tua email: ' + primaDati.emailNorm + '\nPassword: ' + passwordDi(primaEmail)) >= 0,
+        'le credenziali dicono «La tua email: ' + primaDati.emailNorm + '» e la password');
     const conNomeUtente = leggiPosta().filter(m => /nome utente|nomeutente|[?&](amp;)?u=/i.test(m.oggetto + m.html + m.testo));
     vero(conNomeUtente.length === 0, 'in nessuna email della coda compare un "nome utente" (' + leggiPosta().length + ' email controllate)');
     vero((perStato.inviata || []).every(d => !/sostituisce le precedenti|altro evento/.test(posta[d.id][0].testo)), 'al primo invio nessuna email dice "sostituisce le precedenti"');

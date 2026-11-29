@@ -8,9 +8,9 @@
    email mario.rossi@esempio.it, password Esempio7Kq), cosi' come le
    compone il servizio (email-service/lib/diretta-mail.js). Si entra
    con l'email: nessun nome utente.
-     credenziali.html            le credenziali (primo invio): «vai su
-                                 .../diretta/?e=<evento>, scrivi la tua email ...
-                                 e questa password: ...»
+     credenziali.html            le credenziali (primo invio): il riquadro
+                                 con l'email e la password, e il pulsante
+                                 «Accedi alla diretta»
      iscritto-anche.html         «Sei iscritto anche a...» (niente password): non
                                  parte piu' dal 25 novembre 2026, ogni evento
                                  manda le sue credenziali; resta per vederla
