@@ -79,11 +79,17 @@
     riservato: true,
     inizio: "2026-12-10T15:00:00+01:00",
     fine: "2026-12-10T17:00:00+01:00",
-    // il popup e la pillola della home compaiono da tanti giorni prima
-    // dell'inizio fino alla fine dell'evento, poi si spengono da soli
-    mostraDaGiorni: 7,
+    // il popup e la pillola della home e, nella pagina dell'evento,
+    // l'accesso alla diretta (sezione e voci "Diretta" del menu) compaiono
+    // da tanti giorni prima dell'inizio fino alla fine dell'evento, poi si
+    // spengono da soli. Per il webinar 14: l'accesso nella sua pagina c'e'
+    // dal 26 novembre (in home popup e pillola non ci sono comunque: e' su
+    // invito, riservato qui sotto)
+    mostraDaGiorni: 14,
     pagina: "/webinar_dicembre_2026/",
-    urlDiretta: "/diretta/",
+    // la diretta DI QUESTO EVENTO (?e=, come il collegamento delle email):
+    // chi ha un account anche per un altro evento entra in questo
+    urlDiretta: "/diretta/?e=webinar-2026-12-10",
     // il modulo per iscriversi alla diretta (il popup lo indica a chi non si
     // e' ancora iscritto; a un convegno, a chi e' iscritto in presenza ma
     // non potra' venire)

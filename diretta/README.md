@@ -1999,8 +1999,11 @@ chiavi dei servizi.
    pagina (`Webinar 10 Dicembre 2026 - Iscrizione`, che il servizio
    riconosce in `lib/iscrizione-verificata.js`). Finché in gestione l'evento
    non c'è, il sito mostra lo stesso voce di menu, pillola e fascia «Segui il
-   webinar» dal 3 dicembre (7 giorni prima), ma non sa mai se si è in onda e
-   le credenziali non partono: crealo per tempo. La pagina di Napoli non
+   webinar» dal 26 novembre (14 giorni prima: `mostraDaGiorni` in `EVENTO`;
+   prima erano 7), con «Accedi alla diretta» che porta alla diretta di questo
+   evento (`/diretta/?e=webinar-2026-12-10`, come il collegamento delle
+   email: chi ha un account anche per un altro evento entra in questo), ma
+   non sa mai se si è in onda e le credenziali non partono: crealo per tempo. La pagina di Napoli non
    legge più lo stato (ha `data-diretta="conclusa"` scritto a mano), come ai
    passi 1 e 14. Il webinar è **su invito** (`riservato: true` in `EVENTO`):
    in home niente popup né pillola, nella pagina di accesso alla diretta
