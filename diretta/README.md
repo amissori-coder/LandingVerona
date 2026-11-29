@@ -1117,8 +1117,9 @@ nel pulsante** («Accedi alla diretta», «Scegli la nuova password», «Imposta
 password») e nelle parole-collegamento («Password dimenticata?», «pagina
 dell'evento», «home del sito»): niente «Se il pulsante non funziona, copia
 questo indirizzo» e niente «vai su <indirizzo>», come nelle altre email del
-sito. Le credenziali dicono «Per entrare nella diretta: premi «Accedi alla
-diretta» qui sotto, scrivi la tua email … e questa password: …». Il
+sito. Le credenziali hanno solo il riquadro «Le tue credenziali» (l'email con
+cui si entra e la password) e il pulsante, senza una frase prima che le
+ripeta. Il
 collegamento scritto c'è solo nella **versione di solo testo** che accompagna
 ogni email (la mostrano i programmi di posta che non sanno mostrare i
 pulsanti), una volta, nella riga del pulsante. Anche l'anteprima delle email

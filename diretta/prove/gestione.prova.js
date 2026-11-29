@@ -1407,9 +1407,9 @@ async function sheetJSNode() {
         vero(/stato-inviata/.test(await (await rp(IVAN)).locator('.stato-email').getAttribute('class')), '«Invia ora»: stato email della persona «inviata», con il colore giusto');
         const letteraIvan = postaPer(IVAN, 'credenziali');
         const pwIvanPrima = letteraIvan.length ? passwordDa(letteraIvan[0]) : '';
-        vero(letteraIvan.length === 1 && RE_PASSWORD.test(pwIvanPrima) && letteraIvan[0].testo.indexOf('scrivi la tua email ' + IVAN + ' e questa password: ' + pwIvanPrima) >= 0
+        vero(letteraIvan.length === 1 && RE_PASSWORD.test(pwIvanPrima) && letteraIvan[0].testo.indexOf('La tua email: ' + IVAN + '\nPassword: ' + pwIvanPrima) >= 0
             && !/nome utente/i.test(letteraIvan[0].testo + letteraIvan[0].html),
-            'nella casella di Ivan: «… scrivi la tua email ' + IVAN + ' e questa password: …» (10 caratteri senza lettere ambigue), nessun nome utente');
+            'nella casella di Ivan: «La tua email: ' + IVAN + '» e la password (10 caratteri senza lettere ambigue), nessun nome utente');
         const elenchiPrimaDel409 = chiamate('partecipanti').length;
         await (await rp(IVAN)).locator('button[data-op="reinvia"]').click();
         const avvisoReinvio = await confermaDialogo(/Reinviare le credenziali/);
@@ -1499,7 +1499,7 @@ async function sheetJSNode() {
         await aspetta(async () => (await (await rp(IVAN2)).locator('.stato-email').textContent()) === 'inviata', 10000, 'credenziali al nuovo indirizzo');
         const letteraNuova = postaPer(IVAN2, 'credenziali');
         const pwIvanNuova = letteraNuova.length ? passwordDa(letteraNuova[0]) : '';
-        vero(letteraNuova.length === 1 && RE_PASSWORD.test(pwIvanNuova) && letteraNuova[0].testo.indexOf('scrivi la tua email ' + IVAN2 + ' e questa password: ' + pwIvanNuova) >= 0
+        vero(letteraNuova.length === 1 && RE_PASSWORD.test(pwIvanNuova) && letteraNuova[0].testo.indexOf('La tua email: ' + IVAN2 + '\nPassword: ' + pwIvanNuova) >= 0
             && postaPer(IVAN, 'credenziali').length === 1,
             '«Reinvia»: le credenziali partono al nuovo indirizzo, con la nuova email e una password nuova; al vecchio indirizzo niente di più');
         // un'email che e' gia' di un'altra persona: 409 mostrato nella finestra
@@ -2196,9 +2196,9 @@ async function sheetJSNode() {
         await aspetta(async () => /Email di prova inviata a gestore@prova\.it/.test(await testo('#msg-email-prova')), 10000, 'prova');
         const prova = postaPer(EMAIL_GESTORE, 'prova-credenziali');
         vero(chiamate('email-prova').pop().dati.tipo === 'credenziali' && prova.length === 1 && /EMAIL DI PROVA/.test(prova[0].testo + prova[0].oggetto)
-            && /scrivi la tua email .+ e questa password: /.test(prova[0].testo) && !/nome utente/i.test(prova[0].testo + prova[0].html)
+            && /La tua email: .+\nPassword: \S+/.test(prova[0].testo) && !/scrivi la tua email/.test(prova[0].testo + prova[0].html) && !/nome utente/i.test(prova[0].testo + prova[0].html)
             && new RegExp('Accedi alla diretta: \\S+/diretta/\\?e=' + ID + '\\n').test(prova[0].testo) && prova[0].html.indexOf('/diretta/?e=' + ID + '"') >= 0,
-            '«Invia email di prova a me»: nella casella del gestore arriva l\'email con la scritta EMAIL DI PROVA («scrivi la tua email … e questa password: …», il pulsante per …/diretta/?e=' + ID + ')');
+            '«Invia email di prova a me»: nella casella del gestore arriva l\'email con la scritta EMAIL DI PROVA («La tua email: …» e la password, il pulsante per …/diretta/?e=' + ID + ')');
         vero(await $('#sel-tipo-prova option[value="iscritto-anche"]').count() === 0 && await $('#sel-tipo-prova option').count() === 3,
             'fra le email di prova non c\'è più «Sei iscritto anche a…» (non parte più: ogni evento manda le sue credenziali)');
 
@@ -2454,7 +2454,7 @@ async function sheetJSNode() {
         await aspetta(async () => (await (await rp(CHLOE2)).locator('.stato-email').textContent()) === 'inviata', 20000, 'credenziali a Chloé');
         const letteraChloe = postaPer(CHLOE2, 'credenziali');
         const pwChloe = letteraChloe.length ? passwordDa(letteraChloe[0]) : '';
-        vero(letteraChloe.length === 1 && letteraChloe[0].testo.indexOf('scrivi la tua email ' + CHLOE2 + ' e questa password: ' + pwChloe) >= 0,
+        vero(letteraChloe.length === 1 && letteraChloe[0].testo.indexOf('La tua email: ' + CHLOE2 + '\nPassword: ' + pwChloe) >= 0,
             '«Invia ora»: le credenziali partono al nuovo indirizzo, con la nuova email');
         const entraChloe = await api('diretta-accesso', { azione: 'entra', email: 'Chloe.Dupont@Dupont.example', password: pwChloe });
         vero(entraChloe.stato === 200 && entraChloe.dati.email === CHLOE2, 'e con l\'email nuova e la password dell\'email Chloé entra davvero');

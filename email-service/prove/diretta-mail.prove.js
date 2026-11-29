@@ -7,10 +7,9 @@
 
    COSA DIMOSTRANO. Che le quattro email (credenziali, «sei iscritto
    anche a», promemoria, reimpostazione) hanno sempre la versione HTML e
-   quella in solo testo; che si entra con l'EMAIL: le credenziali dicono
-   «Per entrare nella diretta: premi «Accedi alla diretta» qui sotto,
-   scrivi la tua email <email> e questa password: <password>», con la
-   password in carattere
+   quella in solo testo; che si entra con l'EMAIL: le credenziali hanno il
+   riquadro «Le tue credenziali» con l'email e la password (e nessuna
+   frase che le ripete prima: basta il riquadro), con la password in carattere
    a spaziatura fissa, e da nessuna parte compare un "nome utente"; che
    in ognuna c'e' «Non trovi l'email? Controlla nella cartella Spam o
    Promozioni e segna il mittente come sicuro.»; che c'e' il pulsante
@@ -123,10 +122,11 @@ const cred = M.credenziali({
     paginaEvento: '/napoli_ottobre_2026/', assistenza: ASSISTENZA
 });
 comuni('credenziali', cred);
-const FRASE_ENTRA = 'Per entrare nella diretta: apri «Accedi alla diretta» qui sotto, scrivi la tua email ' + EMAIL + ' e questa password: Esempio7Kq';
-vero(cred.testo.indexOf(FRASE_ENTRA) >= 0, 'credenziali: «' + FRASE_ENTRA + '» nel testo');
-vero(/Per entrare nella diretta: premi «Accedi alla diretta» qui sotto, scrivi la tua email <strong[^>]*>mario\.rossi@esempio\.it<\/strong> e questa password: <span style="font-family:'Courier New', Courier, monospace;[^"]*">Esempio7Kq<\/span>/.test(cred.html),
-    'credenziali: la stessa frase nell\'HTML, con l\'indirizzo della diretta dell\'evento cliccabile, l\'email in evidenza e la password a spaziatura fissa');
+// basta il riquadro: nessuna frase prima che ripeta email e password («Per entrare nella diretta: ... scrivi la tua email ... e questa password: ...»)
+vero(!/scrivi la tua email|e questa password|Per entrare nella diretta:/.test(cred.html + cred.testo),
+    'credenziali: nessuna frase che ripete email e password prima del riquadro');
+vero(cred.html.indexOf('>Le tue credenziali<') > cred.html.indexOf('>Evento<') && cred.testo.indexOf('La tua email: ' + EMAIL + '\nPassword: Esempio7Kq') > cred.testo.indexOf('Evento: '),
+    'credenziali: dopo il riquadro dell\'evento viene subito quello delle credenziali (HTML e testo)');
 vero(inMonospace(cred.html, 'Esempio7Kq'), 'credenziali: password in carattere a spaziatura fissa (anche nel riquadro)');
 vero(/Courier New/.test(cred.html) && /letter-spacing:3px/.test(cred.html), 'credenziali: Courier New con le lettere spaziate');
 vero(/>La tua email</.test(cred.html) && />Password</.test(cred.html) && cred.html.indexOf('>' + EMAIL + '</td>') >= 0, 'credenziali: riquadro con «La tua email» e «Password»');
@@ -162,7 +162,7 @@ const credTesto = M.credenziali({ evento: { titolo: EVENTO.titolo, data: '2026-1
 vero(/venerdì 2 ottobre 2026/.test(credTesto.testo) && /dalle 9\.00 alle 17\.30/.test(credTesto.testo), 'credenziali: data e ore ricavate anche da data/oraInizio/oraFine');
 vero(credTesto.testo.indexOf('Accedi alla diretta: ' + SITO + '/diretta/\n') >= 0, 'credenziali senza evento noto: collegamento a /diretta/ (niente ?e= vuoto)');
 // l'email arriva gia' normalizzata dal servizio; qui resta su una riga, minuscola
-vero(M.credenziali({ evento: EVENTO, email: '  Mario.Rossi@Esempio.IT\n', password: 'X', assistenza: ASSISTENZA }).testo.indexOf('scrivi la tua email mario.rossi@esempio.it e questa') >= 0,
+vero(M.credenziali({ evento: EVENTO, email: '  Mario.Rossi@Esempio.IT\n', password: 'X', assistenza: ASSISTENZA }).testo.indexOf('La tua email: mario.rossi@esempio.it\nPassword: X') >= 0,
     'credenziali: l\'email si scrive minuscola e senza spazi');
 
 /* ---------- chi aveva gia' una password (D14) ---------- */
