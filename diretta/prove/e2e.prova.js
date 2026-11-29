@@ -498,8 +498,8 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
                 const m = posta().filter(x => aIndirizzo(x, email)).find(x => /Password:/.test(x.testo || ''));
                 vero(m, 'nessuna email di credenziali per ' + p.email);
                 const pw = passwordDa(m);
-                vero(m.testo.indexOf('scrivi la tua email ' + email + ' e questa password: ' + pw) >= 0 && /La tua email: /.test(m.testo) && !/nome utente/i.test(m.testo + m.html),
-                    'l\'email delle credenziali di ' + email + ' non dice «scrivi la tua email … e questa password: …»');
+                vero(m.testo.indexOf('La tua email: ' + email + '\nPassword: ' + pw) >= 0 && !/scrivi la tua email/.test(m.testo + m.html) && !/nome utente/i.test(m.testo + m.html),
+                    'l\'email delle credenziali di ' + email + ' non dice «La tua email: …» e la password (o ripete la frase «scrivi la tua email … e questa password»)');
                 // il link della diretta: nel testo e' nella riga del pulsante («Accedi alla diretta: <link>»), mai scritto per esteso nell'HTML
                 credenziali[email] = { password: pw, link: linkDa(m.testo, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?[^\s"<>,]+/) };
             });
@@ -571,8 +571,8 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
             const arrivate = posta().slice(prima).filter(x => aIndirizzo(x, LUCA));
             vero(arrivate.length === 1 && arrivate[0].tipo === 'credenziali', 'email a Luca: ' + JSON.stringify(arrivate.map(x => x.tipo)));
             pwLuca = passwordDa(arrivate[0]);
-            vero(/^[A-HJ-NP-Za-km-np-z2-9]{10}$/.test(pwLuca) && arrivate[0].testo.indexOf('scrivi la tua email ' + LUCA + ' e questa password: ' + pwLuca) >= 0,
-                'l\'email non dice «scrivi la tua email ' + LUCA + ' e questa password: …»');
+            vero(/^[A-HJ-NP-Za-km-np-z2-9]{10}$/.test(pwLuca) && arrivate[0].testo.indexOf('La tua email: ' + LUCA + '\nPassword: ' + pwLuca) >= 0,
+                'l\'email non dice «La tua email: ' + LUCA + '» e la password');
             vero(/Non trovi l'email\? Controlla nella cartella Spam o Promozioni/.test(arrivate[0].testo), 'manca la frase dello Spam');
             const ind = await db.doc('indirizzi/' + LUCA).get();
             // ogni evento ha i suoi account: quello di Luca per questo evento (perEvento)

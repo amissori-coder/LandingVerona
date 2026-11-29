@@ -24,8 +24,8 @@
       maiuscolo e con spazi) ha subito l'account, ma le credenziali
       restano «da confermare» e non parte niente; al clic su «Conferma
       il tuo indirizzo email» (l'azione vera "conferma-email", con la
-      firma vera) arriva l'email con la password, «scrivi la tua email
-      <email> e questa password»; la password funziona con l'accesso vero
+      firma vera) arriva l'email con la password («La tua email: <email>»
+      e la password); la password funziona con l'accesso vero
       della diretta (entra), con l'email scritta in qualunque modo; la
       risposta del modulo resta { ok: true } e arriva in pochi secondi.
       Da qui in avanti "si iscrive e conferma" vuol dire: il modulo, poi
@@ -420,8 +420,8 @@ const passwordDi = m => ((/\nPassword: (\S+)\n/.exec(m.testo || '')) || [])[1] |
         const pwLuca = credLuca.length ? passwordDi(credLuca[0]) : '';
         passwordViste.push(pwLuca);
         vero(credLuca.length === 1 && /^[A-HJ-NP-Za-km-np-z2-9]{10}$/.test(pwLuca), 'UNA email con la password (10 caratteri, niente caratteri che si confondono)');
-        vero(credLuca.length === 1 && credLuca[0].testo.indexOf('scrivi la tua email luca.nuovo@esempio.it e questa password: ' + pwLuca) >= 0,
-            'l\'email dice «Per entrare nella diretta: premi «Accedi alla diretta» qui sotto, scrivi la tua email luca.nuovo@esempio.it e questa password: ...»');
+        vero(credLuca.length === 1 && credLuca[0].testo.indexOf('La tua email: luca.nuovo@esempio.it\nPassword: ' + pwLuca) >= 0,
+            'l\'email dice «La tua email: luca.nuovo@esempio.it» e la password');
         const entraLuca = await entra('  LUCA.NUOVO@esempio.IT ', pwLuca);
         vero(entraLuca.stato === 200 && entraLuca.idEvento === 'napoli-2026' && entraLuca.email === 'luca.nuovo@esempio.it', 'con quella password si entra nella diretta, con l\'email scritta in maiuscolo e con spazi');
 
@@ -469,7 +469,7 @@ const passwordDi = m => ((/\nPassword: (\S+)\n/.exec(m.testo || '')) || [])[1] |
         vero(credAnnaNapoli.length === 1 && /^Le tue credenziali per la diretta - Next Generation Business 2026 · Napoli$/.test(credAnnaNapoli[0].oggetto)
             && !!pwAnnaNapoli && pwAnnaNapoli !== pwAnna && credAnnaNapoli[0].testo.indexOf('Avevi già ricevuto') < 0 && credAnnaNapoli[0].testo.indexOf('sostituisce') < 0
             && credAnnaNapoli[0].testo.indexOf('Accedi alla diretta: ' + C.linkDiretta() + '?e=napoli-2026') >= 0
-            && credAnnaNapoli[0].testo.indexOf('scrivi la tua email anna.bianchi@esempio.it') >= 0,
+            && credAnnaNapoli[0].testo.indexOf('La tua email: anna.bianchi@esempio.it\nPassword: ') >= 0,
         '«Le tue credenziali per la diretta - <Napoli>»: la password del suo account di Napoli, il pulsante per /diretta/?e=napoli-2026, nessuna nota su altre password');
         vero(pAnna.invii['napoli-2026'].stato === 'inviata' && pAnna.invii['napoli-2026'].tipo === 'credenziali', 'sulla voce di Napoli: inviata, tipo "credenziali"');
         const entraMilanoAnna = await entra('anna.bianchi@esempio.it', pwAnna);

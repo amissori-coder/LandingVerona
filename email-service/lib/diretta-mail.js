@@ -4,10 +4,9 @@
    Quattro email, tutte composte QUI dal servizio e mai dal browser.
    Nella diretta non esiste un nome utente: si entra con la PROPRIA
    EMAIL e la password che generiamo noi.
-     - credenziali: «Per entrare nella diretta: premi «Accedi alla
-       diretta» qui sotto, scrivi la tua email <email> e questa password:
-       <password>», il riquadro con email e password e il pulsante per
-       entrare;
+     - credenziali: il riquadro «Le tue credenziali» con l'email con cui
+       si entra e la password, e il pulsante «Accedi alla diretta» (niente
+       frase che le ripete prima del riquadro: basta il riquadro);
      - iscritto anche: «Sei iscritto anche a <evento>: entra con la tua
        email e la password che hai già; se non la ricordi usa "Password
        dimenticata?"». Per chi ha gia' una password (un solo account per
@@ -469,28 +468,16 @@ function annoDi(adesso) {
 const FRASE_SOSTITUISCE = 'Questa email sostituisce le precedenti: la password che avevi ricevuto prima non è più valida.';
 const FRASE_ALTRO_EVENTO = 'Avevi già ricevuto le credenziali per un altro evento: l\'email per entrare è la stessa, '
     + 'la password è nuova e quella di prima non è più valida. Da adesso usa questa, per tutti gli eventi.';
+/* (non «per tutti gli eventi»: ogni evento ha i suoi account e le sue
+   credenziali, e la password nuova vale per quello di questo evento) */
 const FRASE_PRECEDENTE = 'Questa password sostituisce quella che usavi finora (anche se l\'avevi scelta tu con «Password dimenticata?»): '
-    + 'quella di prima non è più valida. Da adesso usa questa, per tutti gli eventi.';
+    + 'quella di prima non è più valida. Da adesso usa questa.';
 function fraseSostituzione(v) {
     if (v === true || v === 'evento') return FRASE_SOSTITUISCE;
     if (v === 'altro-evento') return FRASE_ALTRO_EVENTO;
     if (v === 'precedente') return FRASE_PRECEDENTE;
     return '';
 }
-/* «Per entrare nella diretta: premi «Accedi alla diretta» qui sotto,
-   scrivi la tua email <email> e questa password: <password>». Il
-   collegamento sta nel pulsante (nel solo testo, nella riga «Accedi alla
-   diretta: ...»), mai scritto per esteso nella frase. Nell'HTML l'email
-   e' in evidenza e la password sta a spaziatura fissa. */
-function frasePerEntrare(email, password) {
-    return {
-        testo: 'Per entrare nella diretta: apri «Accedi alla diretta» qui sotto, scrivi la tua email ' + email + ' e questa password: ' + password,
-        html: paragrafoHtml(esc('Per entrare nella diretta: premi «Accedi alla diretta» qui sotto, scrivi la tua email ')
-            + '<strong style="word-break:break-all;">' + esc(email) + '</strong>' + esc(' e questa password: ')
-            + '<span style="font-family:' + MONO + ';font-size:18px;font-weight:bold;letter-spacing:1.5px;color:' + COLORE.scuro + ';">' + esc(password) + '</span>')
-    };
-}
-
 function credenziali(opz) {
     const o = opz || {};
     const ev = datiEvento(o.evento);
@@ -504,7 +491,6 @@ function credenziali(opz) {
     const sommario = saluto(o.nome, o.cognome) + ' ecco come entrare nella diretta di ' + ev.titolo
         + (ev.giorno ? ', ' + ev.giorno + (ev.dalle ? ' dalle ' + ev.dalle + ORA_ITALIANA : '') : '') + ': la tua email e la password qui sotto.';
     const fraseSostituisce = fraseSostituzione(o.sostituisce);
-    const perEntrare = frasePerEntrare(email, password);
     // (non «e' la stessa per tutti gli eventi»: ogni evento ha i suoi account e le sue credenziali)
     const fraseCopia = 'La password va scritta così com\'è: maiuscole e minuscole contano.';
     const frasePersonali = 'Le credenziali sono personali: ti chiediamo di non inoltrare questa email.';
@@ -521,8 +507,6 @@ function credenziali(opz) {
                 + rigaBox('In diretta da', ev.luogo)
             )
             + spazio(26)
-            + perEntrare.html
-            + spazio(22)
             + occhiello('Le tue credenziali')
             + spazio(12)
             + riquadroCredenziali(email, password)
@@ -551,7 +535,6 @@ function credenziali(opz) {
         sommario,
         fraseSostituisce,
         'Evento: ' + ev.titolo + (quando ? '\nQuando: ' + quando : '') + (ev.luogo ? '\nIn diretta da: ' + ev.luogo : ''),
-        perEntrare.testo,
         'La tua email: ' + email + '\nPassword: ' + password,
         fraseCopia,
         'Accedi alla diretta: ' + accedi,

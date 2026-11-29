@@ -565,15 +565,21 @@
                 () => location.reload());
             return;
         }
-        /* L'app ha il nome predefinito, come nella pagina della diretta: la
-           sessione salvata nel browser e' la stessa, ed e' quello che fa
-           funzionare "Vedi come un partecipante" (la pagina /diretta/ trova
-           il gestore gia' collegato e apre l'anteprima).
+        /* L'app si chiama "gestione": la sessione del gestore e' SEPARATA da
+           quella dei partecipanti (l'app predefinita della pagina della
+           diretta e di quella del relatore). Prima era una sola, e chi aveva
+           la gestione aperta e nello stesso browser entrava nella diretta
+           come partecipante veniva buttato fuori («La sessione è scaduta»):
+           qui si vedeva un utente che non era un gestore e si chiudeva la
+           sessione, che era anche quella della diretta. La sessione
+           "gestione" la leggono anche l'anteprima (/diretta/?anteprima=,
+           «Vedi come un partecipante») e la pagina del relatore aperta dalla
+           regia (/diretta/relatore/?regia=1).
            initializeAuth invece di getAuth: niente gestione di popup e
            redirect (qui non servono), quindi nessun iframe nascosto verso
            il dominio di Firebase. La sessione resta sul dispositivo:
            ricaricando la pagina durante la diretta non si rifa' l'accesso. */
-        const app = appMod.initializeApp(cfg.firebase);
+        const app = appMod.initializeApp(cfg.firebase, 'gestione');
         const auth = authMod.initializeAuth(app, {
             persistence: [authMod.indexedDBLocalPersistence, authMod.browserLocalPersistence]
         });

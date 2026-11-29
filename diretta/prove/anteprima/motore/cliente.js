@@ -120,7 +120,11 @@ function utenteDi(dispositivo) {
 }
 
 function creaAuth(app) {
-    const dispositivo = (app && app._dispositivo) || 'questo';
+    /* Una sessione per app, come Firebase (che la salva con il nome
+       dell'app): la gestione (app "gestione") ha la sua, e non tocca quella
+       dei partecipanti (l'app predefinita) dello stesso dispositivo. */
+    const base = (app && app._dispositivo) || 'questo';
+    const dispositivo = app && app.name && app.name !== '[DEFAULT]' ? base + '#' + app.name : base;
     const auth = {
         app: app, name: app && app.name, languageCode: 'it', _dispositivo: dispositivo,
         get currentUser() { return utenteDi(dispositivo); },

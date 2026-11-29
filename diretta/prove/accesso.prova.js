@@ -953,9 +953,9 @@ async function provaVideoWebTv(tokG, P, segrete) {
             const postaPrimaReinvio = leggiPosta().length;
             const re = await gestione({ azione: 'partecipante', uid: P.luigiverdi.uid, idEvento: EVENTO, operazione: 'reinvia' }, tokG);
             const cred = leggiPosta().slice(postaPrimaReinvio).filter(m => /luigi\.verdi@esempio\.it/i.test(String(m.a)));
-            vero(re.stato === 200 && re.dati.invio && re.dati.invio.stato === 'inviata' && cred.length === 1 && /scrivi la tua email luigi\.verdi@esempio\.it e questa password: /.test(String(cred[0].testo))
+            vero(re.stato === 200 && re.dati.invio && re.dati.invio.stato === 'inviata' && cred.length === 1 && /La tua email: luigi\.verdi@esempio\.it\nPassword: \S+/.test(String(cred[0].testo))
                 && !/nome utente/i.test(String(cred[0].testo) + String(cred[0].html)),
-                'reinvia credenziali: email all\'indirizzo vero, «scrivi la tua email luigi.verdi@esempio.it e questa password» (' + (re.dati.invio && re.dati.invio.stato) + ')', re.testo.slice(0, 200));
+                'reinvia credenziali: email all\'indirizzo vero, «La tua email: luigi.verdi@esempio.it» e la password (' + (re.dati.invio && re.dati.invio.stato) + ')', re.testo.slice(0, 200));
             const pwReinvio = cred.length ? ((/\nPassword: (\S+)\n/.exec(cred[0].testo)) || [])[1] : '';
             if (pwReinvio) segrete.push(pwReinvio);
             vero(cred.length === 1 && String(cred[0].testo).indexOf('Questa password sostituisce quella che usavi finora (anche se l\'avevi scelta tu con «Password dimenticata?»): quella di prima non è più valida.') >= 0,
