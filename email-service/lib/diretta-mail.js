@@ -469,8 +469,10 @@ function annoDi(adesso) {
 const FRASE_SOSTITUISCE = 'Questa email sostituisce le precedenti: la password che avevi ricevuto prima non è più valida.';
 const FRASE_ALTRO_EVENTO = 'Avevi già ricevuto le credenziali per un altro evento: l\'email per entrare è la stessa, '
     + 'la password è nuova e quella di prima non è più valida. Da adesso usa questa, per tutti gli eventi.';
+/* (non «per tutti gli eventi»: ogni evento ha i suoi account e le sue
+   credenziali, e la password nuova vale per quello di questo evento) */
 const FRASE_PRECEDENTE = 'Questa password sostituisce quella che usavi finora (anche se l\'avevi scelta tu con «Password dimenticata?»): '
-    + 'quella di prima non è più valida. Da adesso usa questa, per tutti gli eventi.';
+    + 'quella di prima non è più valida. Da adesso usa questa.';
 function fraseSostituzione(v) {
     if (v === true || v === 'evento') return FRASE_SOSTITUISCE;
     if (v === 'altro-evento') return FRASE_ALTRO_EVENTO;
