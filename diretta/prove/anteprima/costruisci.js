@@ -147,7 +147,10 @@ const RITOCCHI_GESTIONE = [
 const RITOCCHI_RELATORE = [
     ["import('https://www.gstatic.com/firebasejs/' + V + '/firebase-app.js')", "import(new URL('anteprima/sdk/firebase-app.js', document.baseURI).href)"],
     ["import('https://www.gstatic.com/firebasejs/' + V + '/firebase-auth.js')", "import(new URL('anteprima/sdk/firebase-auth.js', document.baseURI).href)"],
-    ['new URLSearchParams(location.search)', 'new URLSearchParams(NGBA_RICERCA())']
+    // due volte: l'evento del collegamento (?e=) e la regia (?regia=1, la sessione della gestione)
+    ['new URLSearchParams(location.search)', 'new URLSearchParams(NGBA_RICERCA())', 2],
+    // «Chiudi» della regia, se la scheda non si chiude: si torna alla gestione dentro l'anteprima
+    ["location.href = '/diretta/gestione/';", "NGBA_VAI('/diretta/gestione/');"]
 ];
 
 /* I riferimenti di script, fogli di stile e immagini diventano relativi

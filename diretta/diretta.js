@@ -252,7 +252,18 @@
         const appMod = moduli[0];
         const A = moduli[1];
         fb.A = A;
-        fb.app = appMod.initializeApp(CFG.firebase);
+        /* DUE SESSIONI SEPARATE, come due app di Firebase (ognuna salva la
+           sua nel browser): quella dei partecipanti, l'app predefinita (anche
+           della pagina del relatore), e quella dei gestori, l'app "gestione"
+           (gestione.js). Qui si usa la seconda solo per l'anteprima del
+           gestore (?anteprima=, «Vedi come un partecipante»). Con una
+           sessione sola, chi aveva la gestione aperta e nello stesso browser
+           entrava qui come partecipante veniva buttato fuori («La sessione è
+           scaduta»): la gestione vedeva un utente che non era un gestore e
+           chiudeva la sessione, che era anche questa. */
+        fb.app = ID_EVENTO_VALIDO.test(parametro('anteprima'))
+            ? appMod.initializeApp(CFG.firebase, 'gestione')
+            : appMod.initializeApp(CFG.firebase);
         /* initializeAuth e non getAuth: getAuth porta con se' il codice per gli
            accessi con finestra (Google, ecc.) che su telefono scarica script di
            apis.google.com, inutili qui e vietati dalla CSP. La persistenza e'
@@ -447,7 +458,7 @@
         },
         'anteprima-negata': {
             titolo: 'Anteprima non disponibile',
-            testo: 'Non è stato possibile aprire l\'anteprima di questo evento. Riprova dalla gestione.'
+            testo: 'Non è stato possibile aprire l\'anteprima di questo evento: entra nella gestione con questo browser e riprova da «Vedi come un partecipante».'
         }
     };
     function mostraMessaggio(tipo) {
@@ -808,6 +819,8 @@
                 return;
             }
             stato.sessioneIniziata = false;
+            // l'anteprima e' del gestore entrato nella gestione (la sua sessione): senza, qui non si entra come partecipante
+            if (ID_EVENTO_VALIDO.test(parametro('anteprima'))) { mostraMessaggio('anteprima-negata'); return; }
             if (parametro('dimenticata') === '1') mostraDimenticata();
             else mostraAccesso();
             return;
@@ -3734,10 +3747,11 @@
         preparaDomande();
         $('btn-esci').addEventListener('click', async () => {
             if (stato.anteprima) { chiudiAnteprima(); return; }
-            // il gestore entrato qui (vista 'gestore') condivide la sessione con la gestione
+            // un gestore entrato qui (vista 'gestore': la sessione di prima, nell'app dei partecipanti) esce solo da qui:
+            // la gestione ha la sua sessione (app "gestione") e resta collegata
             const si = await chiediConferma(vista === 'gestore' ? {
                 titolo: 'Vuoi uscire?',
-                testo: 'Uscirai anche dalla gestione della diretta, anche se è aperta in altre schede di questo browser.',
+                testo: 'Uscirai solo da questa pagina: la gestione, se è aperta, resta collegata.',
                 si: 'Esci', no: 'Resta'
             } : {
                 titolo: 'Vuoi uscire dalla diretta?',

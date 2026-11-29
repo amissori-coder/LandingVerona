@@ -573,6 +573,19 @@ function eventoIniziale(T) {
                 }
             }, Object.assign({ firestore: PORTE.firestore, auth: PORTE.auth, api: API, ritardoPresenzaMs: 400, intervalloPresenzaMs: 1500, vetrinaSecondi: 4 }, extra.prove || {}));
             if (extra.initScript) await context.addInitScript(extra.initScript);
+            if (extra.conHlsJs) {
+                /* Il Chromium delle prove legge l'HLS da solo (canPlayType «maybe») e
+                   con la scritta di un iPhone il player lascia fare al browser
+                   (player-webtv.js, hlsNativo), come con Safari; ma il suo lettore
+                   non e' quello di Safari, e con la pausa e il ritorno a «Live» a
+                   volte si pianta. Per i nostri comandi del video il telefono usa
+                   hls.js, come con il Chromium di prima; il percorso di Safari
+                   (il video va, qualita' automatica) ha la sua prova. */
+                await context.addInitScript(() => {
+                    const via = HTMLMediaElement.prototype.canPlayType;
+                    HTMLMediaElement.prototype.canPlayType = function (tipo) { return /mpegurl/i.test(String(tipo)) ? '' : via.call(this, tipo); };
+                });
+            }
             if (senzaSchermoIntero) {
                 // come su iPhone: Safari non manda a schermo intero un riquadro qualsiasi
                 await context.addInitScript(() => {
@@ -1489,10 +1502,31 @@ function eventoIniziale(T) {
         };
         await q.goto(SITO + '/diretta/?emulatori=1');
 
-        await prova('gestore: vista con il collegamento alla gestione, poi anteprima senza presenze', async () => {
+        // la gestione in un'altra scheda dello stesso browser, con il gestore dentro (la sua sessione: app "gestione")
+        const entraNellaGestione = async g => {
+            await g.goto(SITO + '/diretta/gestione/?emulatori=1');
+            // gia' dentro (la sessione della gestione resta nel browser) oppure il modulo di accesso
+            await g.waitForFunction(() => document.body.getAttribute('data-vista') === 'app'
+                || (!!document.getElementById('gestore-email') && document.getElementById('gestore-email').offsetParent !== null), null, { timeout: 30000 });
+            if (await vistaDi(g) === 'app') return;
+            await g.fill('#gestore-email', 'gestore@prova.it');
+            await g.fill('#gestore-password', passwordIniziale);
+            await g.click('#btn-gestore-entra');
+            await g.waitForSelector('body[data-vista="app"]', { timeout: 30000 });
+        };
+
+        await prova('gestore: vista con il collegamento alla gestione; l\'anteprima con la sessione della gestione, senza presenze; «Esci» da qui non scollega la gestione', async () => {
+            // un gestore nella sessione dei partecipanti (come prima, quando la sessione era una sola): la vista del gestore
             await entraCome('gestore@prova.it', passwordIniziale);
             await vistaE(q, 'gestore', 20000);
             vero((await q.textContent('#nome-persona')).trim() === 'gestore@prova.it', 'nome nella testata');
+            // l'anteprima usa la sessione della gestione: senza, il messaggio (non l'accesso dei partecipanti)
+            await q.goto(SITO + '/diretta/?anteprima=' + EVENTO);
+            await vistaE(q, 'messaggio', 20000);
+            vero(/Anteprima non disponibile/.test(await q.textContent('#messaggio-titolo')) && /entra nella gestione/.test(await q.textContent('#messaggio-testo')),
+                'anteprima senza la sessione della gestione: «' + (await q.textContent('#messaggio-titolo')) + '»');
+            const g = await cp.context.newPage();
+            await entraNellaGestione(g);
             await q.goto(SITO + '/diretta/?anteprima=' + EVENTO);
             await vistaE(q, 'diretta', 20000);
             await videoVa(q, 30000, 'il video nell\'anteprima');
@@ -1503,15 +1537,42 @@ function eventoIniziale(T) {
             vero((await q.textContent('#btn-esci')).trim() === 'Chiudi l\'anteprima', 'pulsante in anteprima: «' + (await q.textContent('#btn-esci')).trim() + '»');
             await pausa(3000);
             vero(!(await db.doc('presenze/' + EVENTO + '_' + uidGestore).get()).exists, 'l\'anteprima ha scritto una presenza');
-            // dalla vista del gestore "Esci" scollega: la conferma dice che esce anche dalla gestione
+            // dalla vista del gestore «Esci» esce solo da qui: la gestione ha la sua sessione e resta collegata
             await q.goto(SITO + '/diretta/');
             await vistaE(q, 'gestore', 20000);
             vero((await q.textContent('#btn-esci')).trim() === 'Esci', 'pulsante nella vista del gestore');
             await q.click('#btn-esci');
             await q.waitForSelector('#dialogo-conferma', { state: 'visible' });
-            vero(/anche dalla gestione/.test(await q.textContent('#dialogo-testo')), 'conferma: ' + await q.textContent('#dialogo-testo'));
+            vero(/solo da questa pagina: la gestione, se è aperta, resta collegata/.test(await q.textContent('#dialogo-testo')), 'conferma: ' + await q.textContent('#dialogo-testo'));
             await q.click('#btn-conferma-si');
             await vistaE(q, 'accesso', 10000);
+            await pausa(2000);
+            vero(await vistaDi(g) === 'app' && !(await g.locator('#form-gestore').isVisible()), 'la gestione e\' stata scollegata: vista ' + await vistaDi(g));
+            await g.close();
+        });
+
+        await prova('la gestione aperta in un\'altra scheda e un partecipante che entra nella diretta: nessuno dei due viene buttato fuori («La sessione è scaduta»)', async () => {
+            const g = await cp.context.newPage();
+            await entraNellaGestione(g);
+            await q.goto(SITO + '/diretta/?e=' + EVENTO);
+            await entraCome('mario.rossi@esempio.it', passwordIniziale);
+            await q.waitForSelector('body[data-vista="diretta"], body[data-vista="attesa"]', { timeout: 20000 });
+            // prima la gestione vedeva un utente che non era un gestore e chiudeva la sessione, che era anche quella della diretta
+            await pausa(5000);
+            const v = await vistaDi(q);
+            vero(v === 'diretta' || v === 'attesa', 'il partecipante e\' stato buttato fuori: vista ' + v + ' «' + (await q.textContent('#msg-accesso')).trim() + '»');
+            vero(await vistaDi(g) === 'app' && !(await g.locator('#form-gestore').isVisible()), 'la gestione e\' stata scollegata: vista ' + await vistaDi(g));
+            // ricaricando la gestione: ancora il gestore, non il partecipante
+            await g.reload();
+            await g.waitForSelector('body[data-vista="app"]', { timeout: 30000 });
+            await pausa(1500);
+            const v2 = await vistaDi(q);
+            vero(v2 === 'diretta' || v2 === 'attesa', 'dopo aver ricaricato la gestione il partecipante e\' fuori: vista ' + v2);
+            // e il partecipante che esce non scollega la gestione
+            await esciDa(q);
+            await pausa(1500);
+            vero(await vistaDi(g) === 'app' && !(await g.locator('#form-gestore').isVisible()), 'uscendo dalla diretta si e\' scollegata la gestione');
+            await g.close();
         });
 
         await prova('accesso di chi non è iscritto a nessun evento (403 nessun-evento): il messaggio giusto, non «errore del servizio»', async () => {
@@ -2188,7 +2249,7 @@ function eventoIniziale(T) {
         const tel = await nuovoContesto({
             viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
             userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
-        }, true);
+        }, true, { conHlsJs: true });
         const t = tel.page;
         await t.goto(SITO + '/diretta/?emulatori=1');
 
@@ -2430,6 +2491,32 @@ function eventoIniziale(T) {
             vero(larghezza <= 820, 'la pagina scorre in orizzontale: ' + larghezza);
             await foto(tab.page, 'diretta-tablet', true);
             await tab.context.close();
+        });
+
+        /* =================== IPHONE CON L'HLS DEL BROWSER (come Safari) =================== */
+        await prova('iPhone con l\'HLS letto dal browser (come Safari): il video va, la qualità è automatica (niente menu)', async () => {
+            const nat = await nuovoContesto({
+                viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+                userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+            }, true);
+            try {
+                const n = nat.page;
+                await n.goto(SITO + '/diretta/?emulatori=1');
+                await vistaE(n, 'accesso', 30000);
+                await n.fill('#email', 'mario.rossi@esempio.it');
+                await n.fill('#campo-password', passwordIniziale);
+                await n.tap('#btn-entra');
+                await vistaE(n, 'diretta', 20000);
+                await videoVa(n, 30000, 'la diretta con l\'HLS del browser');
+                if (await hlsDalBrowser(n)) {
+                    await pausa(1500);
+                    vero(!(await visibile(n, '#sel-qualita')), 'con l\'HLS letto dal browser la qualità è automatica: niente menu delle qualità');
+                    vero(await n.evaluate(() => { const v = document.querySelector('#video-player video'); return !!v && !!v.src && !/^blob:/.test(v.src); }),
+                        'il video non e\' quello del browser (src diretto, non hls.js)');
+                } else console.log('       (il browser delle prove non legge l\'HLS da solo: niente da provare qui)');
+            } finally {
+                await nat.context.close();
+            }
         });
 
         /* =================== L'ESITO DELLE PROVE LUNGHE =================== */
