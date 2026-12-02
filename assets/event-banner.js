@@ -29,7 +29,10 @@
     //            centred window instead of the corner banner. Fields:
     //            titolo, giorno (weekday + date), luogo, punti (short
     //            facts), nota, pdf (save the date, relative to the site),
-    //            anteprima (immagine del save the date, mostrata a sinistra).
+    //            anteprima (immagine del save the date, mostrata a sinistra),
+    //            patrocinio (ente, dizione, marchio: il blocco «Con il
+    //            Patrocinio di» sotto il titolo; regole del marchio in
+    //            assets/README.md).
     //            The window opens once per browser session.
     /* Il webinar del 10 dicembre 2026 (webinar_dicembre_2026/) NON e' qui:
        e' su invito, la pagina si raggiunge solo dal collegamento mandato per
@@ -50,7 +53,13 @@
                 punti: ['Convegno al mattino', 'Incontri B2B al pomeriggio', 'Partecipazione gratuita', 'Solo in presenza'],
                 nota: 'Le iscrizioni sono aperte: il modulo è sulla pagina dell\'evento.',
                 pdf: 'milano_febbraio_2027/save-the-date-milano-2027.pdf?v=3',
-                anteprima: 'milano_febbraio_2027/assets/save-the-date-anteprima.jpg?v=3'
+                anteprima: 'milano_febbraio_2027/assets/save-the-date-anteprima.jpg?v=3',
+                // concesso per questa sola giornata: non copiarlo su altri eventi
+                patrocinio: {
+                    ente: 'Regione Lombardia',
+                    dizione: 'assets/dizione-con-il-patrocinio-di.svg',
+                    marchio: 'assets/logo-regione-lombardia.png'
+                }
             }
         },
         {
@@ -313,6 +322,15 @@
             '.ngb-fin-corpo{padding:26px 36px 30px;}',
             '.ngb-fin-tit{margin:0;font-family:Montserrat,sans-serif;font-size:1.3rem;font-weight:800;line-height:1.25;',
             '  letter-spacing:-.01em;color:#08213A;text-align:left;}',
+            /* Il patrocinio: dizione sopra, marchio sotto, allineati al titolo.
+               Il marchio e' il file della Regione solo scalato (alto 48 px,
+               largo 166, sopra la base minima di 76), senza filtri ne' effetti;
+               l'area di rispetto (1/4 dell'altezza, 12 px) resta libera:
+               fra dizione e marchio e intorno al blocco. */
+            '.ngb-fin-patr{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:18px 0 0;padding:12px 12px 12px 0;}',
+            '.ngb-fin-patr img{display:block;width:auto;max-width:100%;border:0;border-radius:0;box-shadow:none;filter:none;opacity:1;}',
+            '.ngb-fin-patr .ngb-fin-diz{height:12px;}',
+            '.ngb-fin-patr .ngb-fin-marchio{height:48px;}',
             '.ngb-fin-dati{margin:16px 0 0;padding:0;list-style:none;border-top:1px solid #DCE3EC;}',
             '.ngb-fin-dati li{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid #DCE3EC;font-size:.92rem;text-align:left !important;}',
             '.ngb-fin-dati span{flex:0 0 74px;font-size:.66rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#7A8596;padding-top:3px;}',
@@ -392,6 +410,12 @@
                 '</div>' +
                 '<div class="ngb-fin-corpo">' +
                     '<h2 class="ngb-fin-tit" id="ngb-fin-tit">' + escapeHtml(f.titolo || ev.title) + '</h2>' +
+                    (f.patrocinio
+                        ? '<div class="ngb-fin-patr">' +
+                            '<img class="ngb-fin-diz" src="' + escapeAttr(resolveUrl(f.patrocinio.dizione)) + '" alt="Con il Patrocinio di" width="155" height="12">' +
+                            '<img class="ngb-fin-marchio" src="' + escapeAttr(resolveUrl(f.patrocinio.marchio)) + '" alt="' + escapeAttr(f.patrocinio.ente) + '" width="166" height="48">' +
+                          '</div>'
+                        : '') +
                     '<ul class="ngb-fin-dati">' +
                         (f.giorno ? '<li><span>Quando</span>' + escapeHtml(f.giorno) + '</li>' : '') +
                         (f.luogo ? '<li><span>Dove</span>' + escapeHtml(f.luogo) + '</li>' : '') +

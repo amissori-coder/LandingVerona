@@ -68,8 +68,9 @@ ovunque compaia il marchio:
 
 Dove compare oggi:
 
-- pagina `milano_febbraio_2027/` (fascia sotto l'apertura) e scheda
-  dell'evento di Milano nella home;
+- pagina `milano_febbraio_2027/` (fascia sotto l'apertura), scheda
+  dell'evento di Milano nella home e finestra che si apre sulla home
+  (`event-banner.js`, campo `finestra.patrocinio`);
 - immagine di anteprima della pagina di Milano (`og/milano_febbraio_2027.jpg`,
   quella che si vede condividendo il link su WhatsApp, LinkedIn, Facebook):
   riquadro bianco a destra, marchio largo 400 punti su 1200 perche' si legga
