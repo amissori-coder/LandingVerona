@@ -17,6 +17,8 @@
 const { pdfDaFlusso, inLatin1, Foglio, A4, LATO, DENTRO, C } = require('./pdf-prenotazione');
 // il logo dello studio e le larghezze vere dei caratteri (testo giustificato, allineamento a destra)
 const { LOGO, larghezzaEsatta } = require('./pdf-grafica');
+// il patrocinio di Regione Lombardia, solo per Milano 2027 (vedi lib/patrocinio.js)
+const PATROCINIO = require('./patrocinio');
 
 /* L'impaginato e' quello di un documento dello studio: testata bianca con il
    logo Revilaw, filetti sottili invece di fondi pieni, i dati in tabella e
@@ -47,6 +49,26 @@ function contenutoPagina(dati) {
     f.testo('Next Generation Business', { alto: 176, corpo: 24, grassetto: true, colore: C.scuro });
     f.y = 198;
     if (ev.tema) f.paragrafo(ev.tema, { corpo: 12.5, colore: C.accento, passo: 17, giustifica: true });
+
+    /* --- il patrocinio (solo Milano 2027): a destra del titolo, sotto il
+       filetto che chiude la testata, cioe' staccato dal logo Revilaw. «Con
+       il Patrocinio di» sopra, il marchio sotto, fra i due l'area di
+       rispetto (1/4 del marchio, che e' alto quanto il suo quadrato). Il
+       marchio e' alto 26 pt: base 90 pt, 32 mm, sopra il minimo di 20.
+       Finisce a 185 pt con l'area di rispetto, prima delle lettere del tema
+       (da 189 pt); in larghezza il titolo arriva a meta' pagina. */
+    const patrocinio = PATROCINIO.patrocinioDi(ev.titolo);
+    if (patrocinio) {
+        const alto = 26;
+        const largo = alto * patrocinio.pdf.marchio.larghezza / patrocinio.pdf.marchio.altezza;
+        const rispetto = alto / 4;
+        const largoDiz = largo * 0.94;
+        const altoDiz = largoDiz * patrocinio.pdf.dizione.altezza / patrocinio.pdf.dizione.larghezza;
+        const x = DESTRA - largo;
+        const cima = 140;
+        f.immagine('Dizione', x + (largo - largoDiz) / 2, cima, largoDiz, altoDiz);
+        f.immagine('Patrocinio', x, cima + altoDiz + rispetto, largo, alto);
+    }
 
     // --- a chi e' intestato ---
     f.scendi(18);
@@ -120,7 +142,11 @@ function contenutoPagina(dati) {
 
 function pdfInvito(dati) {
     const titolo = 'Invito Next Generation Business - ' + inLatin1((dati && dati.nome) || '');
-    return pdfDaFlusso(contenutoPagina(dati), titolo, { Logo: LOGO });
+    const patrocinio = PATROCINIO.patrocinioDi(((dati && dati.evento) || {}).titolo);
+    const immagini = patrocinio
+        ? { Logo: LOGO, Dizione: patrocinio.pdf.dizione, Patrocinio: patrocinio.pdf.marchio }
+        : { Logo: LOGO };
+    return pdfDaFlusso(contenutoPagina(dati), titolo, immagini);
 }
 // il nome del file allegato: solo lettere e numeri, che ogni client di posta apre
 function nomeFileInvito(nome) {

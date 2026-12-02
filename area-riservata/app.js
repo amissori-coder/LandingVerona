@@ -29890,6 +29890,25 @@
             + 'font-weight:700;color:#ffffff;text-decoration:none;">' + esc(etichetta) + '</a>'
             + '</td></tr></table>');
     }
+    /* IL PATROCINIO IN CIMA ALL'INVITO. Lo aggiunge il servizio al momento
+       di spedire (email-service/lib/patrocinio.js), e solo agli inviti di
+       Milano 2027, l'unica giornata patrocinata da Regione Lombardia: non e'
+       nel testo, cosi' vale anche per le lettere ricordate e per gli invii
+       gia' programmati. Qui lo si disegna uguale nell'anteprima, perche' chi
+       spedisce veda la lettera come arriva. Le regole del marchio (misure,
+       area di rispetto, niente filtri) sono in assets/README.md. */
+    function invPatrocinioAnteprima(ev, campagna) {
+        const id = String((ev && ev.id) || '');
+        if (campagnaDef(campagna || _invCampagna).id !== 'invito') return '';
+        if (!/milano/i.test(id) || !/2027/.test(id) || /webinar/i.test(id)) return '';
+        const img = (file, larg, alt) => '<img src="' + SITO_PUBBLICO + '/assets/' + file + '" width="' + larg + '" alt="' + alt + '" '
+            + 'style="display:block;width:' + larg + 'px;height:auto;border:0;margin:0 auto;">';
+        return '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px;">'
+            + '<tr><td align="center" style="padding:6px 0 20px;border-bottom:1px solid #E2E8F0;text-align:center;">'
+            + '<div style="padding:0 0 12px;">' + img('dizione-con-il-patrocinio-di.png', 156, 'Con il Patrocinio di') + '</div>'
+            + img('logo-regione-lombardia.png', 166, 'Regione Lombardia')
+            + '</td></tr></table>';
+    }
     function invTestoInHtml(t) {
         const capoversi = String(t || '').replace(/\r\n/g, '\n').split(/\n{2,}/)
             .map(p => p.trim()).filter(Boolean);
@@ -33322,7 +33341,7 @@
                 + 'line-height:1.6;color:#1E293B;text-align:justify;background:#fff;">'
                 + '<p style="margin:0 0 14px;color:#64748B;font-size:12px;">Anteprima del solo testo, con i dati di '
                 + esc(a.ragioneSociale || 'una delle aziende scelte') + ': intestazione, firma e piede con la '
-                + 'disiscrizione le aggiunge il servizio.</p>' + html + '</body></html>';
+                + 'disiscrizione le aggiunge il servizio.</p>' + invPatrocinioAnteprima(ev) + html + '</body></html>';
         }));
 
         if (usaModulo) collegaDestinatari('ii');
