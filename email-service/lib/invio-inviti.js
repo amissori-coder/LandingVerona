@@ -57,6 +57,7 @@
    ============================================================ */
 
 const CANALI = require('./canali-invito');
+const PATROCINIO = require('./patrocinio');
 const CODICI = require('./codici-invito');
 const LETTORE = require('./lettore-pec');
 const CAMPAGNE = require('./campagne-invito');
@@ -259,6 +260,11 @@ async function inviaSchede(db, opz) {
     const scadenza = Number(opz.scadenza) || (Date.now() + 45000);
     const raccogliEsiti = opz.esiti !== false;
     const etichettaInvio = CAMPAGNE.etichetta(campagna, evento);
+    /* Il patrocinio dell'evento, in cima alla lettera (vedi lib/patrocinio.js).
+       Solo sugli inviti: la richiesta di sponsorizzazione chiede denaro, e il
+       marchio di un ente pubblico su una richiesta di denaro non ce lo
+       mettiamo senza che la Regione l'abbia visto e detto si'. */
+    const patrocinio = campagna === 'invito' ? PATROCINIO.patrocinioDi(evento) : null;
     // come si riconosce un'iscrizione a questo evento (null: non si controlla)
     const dellEvento = iscrizioneDellEvento(evento, opz.pagina);
 
@@ -492,7 +498,8 @@ async function inviaSchede(db, opz) {
                     await LETTORE.registraRiferimento(db, riferimento, { scheda: id, evento: evento, destinatario: dest });
                 }
                 const info = await trans.sendMail(CANALI.messaggio(canale, a, { oggetto: oggetto, html: html }, {
-                    campagna: etichettaInvio, rispondiA: String(opz.rispondiA || email), riferimento: riferimento
+                    campagna: etichettaInvio, rispondiA: String(opz.rispondiA || email), riferimento: riferimento,
+                    patrocinio: patrocinio
                 }));
                 const invio = {
                     quando: Date.now(), da: email, collab: collab, canale: canale, destinatario: dest,

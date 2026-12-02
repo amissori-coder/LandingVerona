@@ -19,6 +19,8 @@
 
 // gli orari letti dalla frase: servono a mettere gli incontri in fila
 const ORARI = require('./orari-b2b');
+// il patrocinio di Regione Lombardia, solo per Milano 2027 (vedi lib/patrocinio.js)
+const PATROCINIO = require('./patrocinio');
 
 const C = {
     // chiaroBlu schiarito per il contrasto sul fondo scuro (gemello di newsletter-format.js)
@@ -162,6 +164,36 @@ function piedeEvento(t, motivo) {
         )
         + '</td></tr>';
 }
+/* IL PATROCINIO, in fondo al corpo bianco e prima del piede: «Con il
+   Patrocinio di» e il marchio di Regione Lombardia, centrati, sopra un
+   filetto che li stacca dal testo. Solo per le mail di Milano 2027
+   (patrocinioDi risponde solo per quelle pagine); per le altre, niente.
+   In fondo e non in cima: in cima c'e' il logo Revilaw della testata, e il
+   marchio regionale deve stare ben separato da quelli dei privati; e in
+   cima, nella richiesta di conferma, c'e' il pulsante da premere, che non
+   deve scendere. Sotto il marchio i 36 px del piede bastano all'area di
+   rispetto (12 px). */
+function patrocinioPer(pagina) {
+    const p = PATROCINIO.patrocinioDi(pagina);
+    if (!p) return '';
+    return '<tr><td class="px" style="padding:32px ' + LATO + 'px 0;">'
+        + tabella('<tr><td height="1" bgcolor="' + C.bordo + '" style="mso-line-height-rule:exactly;font-size:1px;line-height:1px;height:1px;background-color:' + C.bordo + ';">&nbsp;</td></tr>')
+        + '</td></tr>'
+        + '<tr><td class="px" align="center" bgcolor="' + C.bianco + '" style="padding:24px ' + LATO + 'px 0;text-align:center;background-color:' + C.bianco + ';">'
+        + PATROCINIO.bloccoMail(p, FONT)
+        + '</td></tr>';
+}
+// la stessa cosa nella versione in solo testo ('' se l'evento non e' patrocinato)
+function testoPatrocinio(pagina) {
+    return PATROCINIO.rigaTesto(PATROCINIO.patrocinioDi(pagina));
+}
+/* Gli incontri B2B non hanno sempre la pagina del modulo: l'evento si
+   riconosce anche dal titolo e dalla data ("Milano", "26 febbraio 2027"). */
+function paginaB2B(d) {
+    const ev = (d && d.evento) || {};
+    return String((d && d.pagina) || '') + ' ' + [ev.titolo, ev.quando].filter(Boolean).join(' ');
+}
+
 // la testata e il piede giusti per la pagina: quelli dell'evento quando ce l'ha
 function testataPer(pagina, titolo, sommario) {
     const t = temaEvento(pagina);
@@ -494,6 +526,7 @@ function confermaSito(dati, link, linkConferma) {
             + '<tr><td class="par" style="' + FONTE + 'font-size:14px;line-height:22px;color:' + C.tenue + ';text-align:justify;-webkit-hyphens:auto;hyphens:auto;">Il collegamento è personale e vale solo per questa iscrizione: ti chiediamo di non inoltrarlo. '
             + (online ? 'Ci colleghiamo insieme.' : 'Ti aspettiamo a ' + esc(evento.split(' ')[0]) + '.') + '</td></tr>'
         )
+        + patrocinioPer(dati.pagina)
         + piedePer(dati.pagina, MOTIVO));
     const testo = [linkConferma ? 'RICHIESTA DI CONFERMA' : 'ISCRIZIONE RICEVUTA', sommario,
         // nella versione testo il collegamento di conferma sta sulla prima riga utile
@@ -505,6 +538,7 @@ function confermaSito(dati, link, linkConferma) {
         + (dati.azienda ? '\nAzienda: ' + dati.azienda : ''),
         'Modifica o annulla l\'iscrizione: ' + link,
         'Il collegamento è personale e vale solo per questa iscrizione: ti chiediamo di non inoltrarlo.',
+        testoPatrocinio(dati.pagina),
         '--', MITTENTE.nome + ' - ' + MITTENTE.indirizzo + ' - ' + MITTENTE.cf, MOTIVO,
         'Informativa privacy: ' + PRIVACY].filter(Boolean).join('\n\n');
     return { oggetto: oggetto, html: html, testo: testo };
@@ -550,6 +584,7 @@ function invitoIngresso(dati, link) {
             + '<tr><td class="par" style="' + FONTE + 'font-size:14px;line-height:22px;color:' + C.tenue + ';text-align:justify;-webkit-hyphens:auto;hyphens:auto;">Il collegamento è personale e vale solo per questa iscrizione: ti chiediamo di non inoltrarlo. '
             + (online ? 'Ci colleghiamo insieme.' : 'Ti aspettiamo a ' + esc(evento.split(' ')[0]) + '.') + '</td></tr>'
         )
+        + patrocinioPer(dati.pagina)
         + piedePer(dati.pagina, MOTIVO));
     const testo = [online ? 'INDIRIZZO CONFERMATO' : 'IL TUO INVITO', sommario, apertura,
         'Evento: Next Generation Business - ' + evento
@@ -559,6 +594,7 @@ function invitoIngresso(dati, link) {
         dati.agenda ? 'Aggiungi la giornata al calendario:\nGoogle Calendar: ' + dati.agenda.google + '\nOutlook: ' + dati.agenda.outlook
             + '\nApple Calendar e altre agende: apri il file .ics in allegato.' : '',
         'Modifica o annulla l\'iscrizione: ' + link,
+        testoPatrocinio(dati.pagina),
         '--', MITTENTE.nome + ' - ' + MITTENTE.indirizzo + ' - ' + MITTENTE.cf, MOTIVO,
         'Informativa privacy: ' + PRIVACY].filter(Boolean).join('\n\n');
     return { oggetto: oggetto, html: html, testo: testo };
@@ -606,6 +642,7 @@ function confermaVariazioni(dati, link) {
             + spazio(24)
             + bottone('Modifica o annulla', link)
         )
+        + patrocinioPer(dati.pagina)
         + piedePer(dati.pagina, MOTIVO));
     const testo = ['ISCRIZIONE AGGIORNATA', sommario,
         'Posti attivi: ' + dati.postiAttivi + '\n'
@@ -613,8 +650,9 @@ function confermaVariazioni(dati, link) {
         + (dati.senzaNome > 0 ? '\nDa nominare: ' + dati.senzaNome : '')
         + (dati.annullati > 0 ? '\nAnnullati: ' + dati.annullati : ''),
         'Modifica o annulla: ' + link,
+        testoPatrocinio(dati.pagina),
         '--', MITTENTE.nome + ' - ' + MITTENTE.indirizzo + ' - ' + MITTENTE.cf, MOTIVO,
-        'Informativa privacy: ' + PRIVACY].join('\n\n');
+        'Informativa privacy: ' + PRIVACY].filter(Boolean).join('\n\n');
     return { oggetto: oggetto, html: html, testo: testo };
 }
 
@@ -697,6 +735,7 @@ function confermaB2B(dati, link) {
             + spazio(24)
             + '<tr><td class="par" style="' + FONTE + 'font-size:14px;line-height:22px;color:' + C.tenue + ';text-align:justify;-webkit-hyphens:auto;hyphens:auto;">Il collegamento è personale e vale solo per la Sua iscrizione: Le chiediamo di non inoltrarlo.</td></tr>'
         )
+        + patrocinioPer(paginaB2B(d))
         + piede(MOTIVO_B2B));
     const testo = ['PRENOTAZIONE CONFERMATA', sommario,
         'Convegno: Next Generation Business' + (ev.titolo ? ' - ' + ev.titolo : (evNome ? ' - ' + evNome : ''))
@@ -707,8 +746,9 @@ function confermaB2B(dati, link) {
         fraseDesk,
         'Modifica la prenotazione: ' + link,
         'Il collegamento è personale e vale solo per la Sua iscrizione: Le chiediamo di non inoltrarlo.',
+        testoPatrocinio(paginaB2B(d)),
         '--', MITTENTE.nome + ' - ' + MITTENTE.indirizzo + ' - ' + MITTENTE.cf, MOTIVO_B2B,
-        'Informativa privacy: ' + PRIVACY].join('\n\n');
+        'Informativa privacy: ' + PRIVACY].filter(Boolean).join('\n\n');
     return { oggetto: oggetto, html: html, testo: testo };
 }
 
@@ -876,6 +916,7 @@ function confermaB2BAzienda(dati, link) {
             + esc(azienda || 'azienda') + ': può essere utilizzato anche da un Vostro collega, e le scelte sono '
             + 'le stesse per tutti. Vi chiediamo di non diffonderlo all\'esterno.</td></tr>'
         )
+        + patrocinioPer(paginaB2B(d))
         + piede(MOTIVO_B2B));
     const testo = [titolo.toUpperCase(), sommario,
         'Convegno: Next Generation Business' + (ev.titolo ? ' - ' + ev.titolo : (evNome ? ' - ' + evNome : ''))
@@ -901,6 +942,7 @@ function confermaB2BAzienda(dati, link) {
         etichettaPulsante + ': ' + link,
         'Il collegamento vale per l\'intera ' + (azienda || 'azienda') + ': può essere utilizzato anche da un '
         + 'Vostro collega. Vi chiediamo di non diffonderlo all\'esterno.',
+        testoPatrocinio(paginaB2B(d)),
         '--', MITTENTE.nome + ' - ' + MITTENTE.indirizzo + ' - ' + MITTENTE.cf, MOTIVO_B2B,
         'Informativa privacy: ' + PRIVACY].filter(Boolean).join('\n\n');
     return { oggetto: oggetto, html: html, testo: testo };

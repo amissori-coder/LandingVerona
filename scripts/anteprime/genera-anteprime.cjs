@@ -77,6 +77,24 @@ const ETICHETTE = {
     'approfondimenti': 'Approfondimenti per argomento',
 };
 
+// Le pagine di un evento con il patrocinio di un ente pubblico: l'anteprima
+// lo porta, e deve leggersi anche dove l'immagine si vede piccola. WhatsApp la
+// mostra larga circa 300 punti, cioè a un quarto del modello: per questo il
+// marchio è largo 400 punti (le due righe "Regione / Lombardia" arrivano a
+// circa 9 punti sul telefono) e la dizione quasi altrettanto.
+// Regole del marchio (assets/README.md): il file della Regione solo scalato in
+// proporzione, su fondo bianco, preceduto da «Con il Patrocinio di», con
+// l'area di rispetto libera (1/4 dell'altezza) e lontano dal logo Revilaw.
+// Solo la pagina dell'evento patrocinato: non gli aderenti (la cena è
+// un'altra cosa) né il webinar.
+const PATROCINI = {
+    'milano_febbraio_2027/index.html': {
+        ente: 'Regione Lombardia',
+        dizione: 'assets/dizione-con-il-patrocinio-di.svg',
+        marchio: 'assets/logo-regione-lombardia.png',
+    },
+};
+
 // ---------------------------------------------------------------- pagine
 
 function trovaPagine(filtro) {
@@ -151,6 +169,7 @@ function leggiPagina(rel) {
         titolo: pulisciTitolo(decodifica(titolo)),
         descrizione: decodifica(descrizione),
         etichetta,
+        patrocinio: PATROCINI[rel] || null,
     };
 }
 
@@ -161,13 +180,37 @@ function logoDataUri() {
     return `data:image/png;base64,${png.toString('base64')}`;
 }
 
+function fileDataUri(rel, tipo) {
+    return `data:${tipo};base64,${fs.readFileSync(path.join(radice, rel)).toString('base64')}`;
+}
+
+// Il riquadro bianco del patrocinio, a destra: dizione, area di rispetto,
+// marchio. Il marchio è alto 400 x 232/801 = 116 punti, l'area di rispetto è
+// 1/4 di quell'altezza (29 punti) e resta libera su ogni lato.
+const PATROCINIO_LARGO = 400;
+function riquadroPatrocinio(pat) {
+    if (!pat) return '';
+    const rispetto = Math.round(PATROCINIO_LARGO * 232 / 801 / 4);
+    return `<div class="patrocinio">
+    <img class="dizione" src="${fileDataUri(pat.dizione, 'image/svg+xml')}" alt="Con il Patrocinio di" style="margin-bottom:${rispetto}px">
+    <img class="marchio" src="${fileDataUri(pat.marchio, 'image/png')}" alt="${escapeHtml(pat.ente)}">
+  </div>`;
+}
+
 function modello(p, logo) {
     // Solo titolo, grande: LinkedIn e Facebook mostrano gia' titolo e
     // descrizione sotto l'immagine, e in anteprima piccola un testo lungo
     // diventa illeggibile. Titoli lunghi: si scala il carattere invece di
     // tagliare il testo.
     const n = p.titolo.length;
-    const corpo = n <= 30 ? 92 : n <= 45 ? 84 : n <= 65 ? 76 : n <= 85 ? 68 : n <= 115 ? 58 : 50;
+    const pat = p.patrocinio;
+    // con il patrocinio il titolo ha poco più di metà larghezza: carattere più piccolo
+    const corpo = pat
+        ? (n <= 30 ? 72 : n <= 45 ? 64 : n <= 65 ? 58 : n <= 85 ? 52 : 46)
+        : (n <= 30 ? 92 : n <= 45 ? 84 : n <= 65 ? 76 : n <= 85 ? 68 : n <= 115 ? 58 : 50);
+    // il riquadro bianco: 40 punti dai bordi, largo il marchio più l'area di rispetto abbondante
+    const riquadro = pat ? PATROCINIO_LARGO + 2 * 36 : 0;
+    const destra = pat ? 40 + riquadro + 56 : 80;
     return `<!doctype html><html lang="it"><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=block" rel="stylesheet">
@@ -182,12 +225,16 @@ function modello(p, logo) {
   }
   .anelli { position: absolute; right: -220px; bottom: -260px; width: 620px; height: 620px; border-radius: 50%;
     border: 2px solid rgba(255,255,255,.07); box-shadow: 0 0 0 80px rgba(255,255,255,.022), 0 0 0 160px rgba(255,255,255,.014); }
-  .contenuto { position: absolute; left: 80px; right: 80px; top: 64px; bottom: 56px; display: flex; flex-direction: column; }
+  .contenuto { position: absolute; left: 80px; right: ${destra}px; top: 64px; bottom: 56px; display: flex; flex-direction: column; }
+  .patrocinio { position: absolute; top: 40px; right: 40px; bottom: 40px; width: ${riquadro}px; background: #fff; border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .patrocinio .dizione { display: block; width: ${Math.round(PATROCINIO_LARGO * 0.94)}px; height: auto; }
+  .patrocinio .marchio { display: block; width: ${PATROCINIO_LARGO}px; height: auto; }
   .etichetta { display: inline-flex; align-self: flex-start; align-items: center; gap: 14px;
     font-size: 22px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #BFD3E8; }
   .etichetta::before { content: ''; width: 40px; height: 4px; background: #6E9CCB; border-radius: 2px; }
   .centro { flex: 1; display: flex; align-items: center; }
-  h1 { font-size: ${corpo}px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; max-width: 1040px;
+  h1 { font-size: ${corpo}px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; max-width: ${1200 - 80 - destra}px;
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
   .piede { display: flex; align-items: center; justify-content: space-between; }
   .piede img { height: 62px; }
@@ -199,6 +246,7 @@ function modello(p, logo) {
     <div class="centro"><h1>${escapeHtml(p.titolo)}</h1></div>
     <div class="piede"><img src="${logo}" alt=""><span class="sito">nextgenerationbusiness.it</span></div>
   </div>
+  ${riquadroPatrocinio(pat)}
 </body></html>`;
 }
 
@@ -296,7 +344,9 @@ async function main() {
     for (const p of pagine) {
         if (p.saltata) { console.log(`  = ${p.rel} (${p.saltata})`); continue; }
         p.impronta = crypto.createHash('sha1')
-            .update(JSON.stringify([VERSIONE_GRAFICA, p.titolo, p.descrizione, p.etichetta]))
+            // il patrocinio entra nell'impronta solo dove c'è: le altre pagine non cambiano
+            .update(JSON.stringify([VERSIONE_GRAFICA, p.titolo, p.descrizione, p.etichetta]
+                .concat(p.patrocinio ? [p.patrocinio.ente, p.patrocinio.marchio] : [])))
             .digest('hex').slice(0, 10);
         p.url = `${SITO}/assets/og/${p.nome}.jpg?v=${p.impronta}`;
         const giaFatta = manifest[p.nome] && manifest[p.nome].impronta === p.impronta

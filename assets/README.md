@@ -45,6 +45,7 @@ altri eventi o pagine.
 |-------------------------------------|----------------------------------------------------------------------------|
 | `logo-regione-lombardia.png`        | Marchio "a bandiera" in positivo, sfondo trasparente: il file fornito dalla Regione, non modificato (801 × 232 px) |
 | `dizione-con-il-patrocinio-di.svg`  | La dizione «Con il Patrocinio di» nel carattere SF Old Republic, convertita in tracciati (il carattere non consente l'incorporamento, quindi non lo pubblichiamo come webfont) |
+| `dizione-con-il-patrocinio-di.png`  | La stessa dizione in PNG trasparente (621 × 48 px), per le mail: i programmi di posta non leggono gli SVG |
 
 Regole (lettera di concessione e Brandbook regionale 2018), da rispettare
 ovunque compaia il marchio:
@@ -65,5 +66,16 @@ ovunque compaia il marchio:
   locandine, social, newsletter) va **sottoposto in bozza alla Regione e
   autorizzato** sulla piattaforma Bandi online prima di essere diffuso.
 
-Oggi il marchio compare nella pagina `milano_febbraio_2027/` (fascia sotto
-l'apertura) e nella scheda dell'evento di Milano nella home.
+Dove compare oggi:
+
+- pagina `milano_febbraio_2027/` (fascia sotto l'apertura) e scheda
+  dell'evento di Milano nella home;
+- immagine di anteprima della pagina di Milano (`og/milano_febbraio_2027.jpg`,
+  quella che si vede condividendo il link su WhatsApp, LinkedIn, Facebook):
+  riquadro bianco a destra, marchio largo 400 punti su 1200 perche' si legga
+  anche nell'anteprima piccola del telefono. La disegna
+  `scripts/anteprime/genera-anteprime.cjs` (elenco `PATROCINI`);
+- save the date in PDF e sue anteprime (fascia bianca in basso);
+- mail del sito per Milano 2027 (conferma, invito d'ingresso, variazioni,
+  conferme B2B), PDF dell'invito d'ingresso e lettere d'invito alle aziende:
+  tutto passa da `email-service/lib/patrocinio.js`.
