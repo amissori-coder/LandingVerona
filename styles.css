@@ -794,6 +794,31 @@ ul {
     height: 54px;
 }
 
+/* Regione Lombardia (patrocinio, Milano 2027). Il marchio regionale non si
+   altera: niente opacita', scala di grigi, fusione o ingrandimento al
+   passaggio del mouse, che invece valgono per gli altri loghi. Alto 44 px
+   (base 152 px, sopra il minimo di 76): l'area di rispetto e' 1/4 del
+   quadrato, 11 px, ed e' anche la distanza dalla dizione "Con il Patrocinio
+   di", in SF Old Republic convertito in tracciati. */
+.event-collab--patrocinio .event-collab-item {
+    gap: 11px;
+}
+.event-collab-dizione {
+    display: block;
+    height: 11px;
+    width: auto;
+}
+.event-collab-logo.event-collab-logo--rl,
+.event-card:hover .event-collab-logo.event-collab-logo--rl {
+    height: 44px;
+    width: auto;
+    max-width: 100%;
+    opacity: 1;
+    filter: none;
+    mix-blend-mode: normal;
+    transform: none;
+}
+
 .event-collab-label {
     font-family: var(--font-display);
     font-size: 0.58rem;
