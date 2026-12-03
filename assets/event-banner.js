@@ -52,8 +52,8 @@
                 luogo: 'Excelsior Hotel Gallia, Milano',
                 punti: ['Convegno al mattino', 'Incontri B2B al pomeriggio', 'Partecipazione gratuita', 'Solo in presenza'],
                 nota: 'Le iscrizioni sono aperte: il modulo è sulla pagina dell\'evento.',
-                pdf: 'milano_febbraio_2027/save-the-date-milano-2027.pdf?v=3',
-                anteprima: 'milano_febbraio_2027/assets/save-the-date-anteprima.jpg?v=3',
+                pdf: 'milano_febbraio_2027/save-the-date-milano-2027.pdf?v=4',
+                anteprima: 'milano_febbraio_2027/assets/save-the-date-anteprima.jpg?v=4',
                 // concesso per questa sola giornata: non copiarlo su altri eventi
                 patrocinio: {
                     ente: 'Regione Lombardia',
