@@ -16278,7 +16278,8 @@
                         + 'relatori, i professionisti presenti e gli altri imprenditori.',
                     'Il pomeriggio, dalle 14:30 alle 18:00, è dedicato agli incontri individuali sui temi del convegno e su '
                         + 'ulteriori ambiti: finanza agevolata, internazionalizzazione, intelligenza artificiale, sicurezza '
-                        + 'informatica, sostenibilità e certificazioni. Nelle prossime settimane riceverete, all\'indirizzo email '
+                        + 'informatica, sostenibilità e certificazioni, nonché marchi, brevetti e tutela della proprietà industriale. '
+                        + 'Nelle prossime settimane riceverete, all\'indirizzo email '
                         + 'indicato in fase di registrazione, il programma dei lavori e l\'invito agli incontri individuali. '
                         + 'L\'iniziativa è promossa da Revilaw S.p.A., con il contributo di professionisti e partner specializzati '
                         + 'nelle diverse aree della consulenza d\'impresa.',
