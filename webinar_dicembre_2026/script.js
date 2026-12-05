@@ -1051,8 +1051,6 @@ document.addEventListener('DOMContentLoaded', () => {
             nome: valore('nome'), cognome: valore('cognome'), email: valore('email'),
             telefono: valore('telefono'), smsToken: verificato.token,
             azienda: valore('azienda'), ruolo: ruoloScelto(),
-            // la domanda per i relatori, se scritta
-            messaggio: valore('messaggio').slice(0, 600),
             profilo: valore('profilo'), settore: valore('settore'), dimensione: valore('dimensione'),
             interessi: interessi,
             codiceInvito: codice,
