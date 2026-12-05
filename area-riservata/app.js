@@ -3081,7 +3081,7 @@
         TIPI: { triennale: 'Revisione legale triennale', triennaleEts: 'Revisione legale triennale ETS', volontaria: 'Revisione limitata volontaria annuale' },
         // modelli di cui si puo' fare a meno: senza, il mandato lo compone l'area (vedi generaPdfMandatoEts)
         FACOLTATIVI: {
-            triennaleEts: 'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) e vi accoda gli allegati del modello triennale qui sopra. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale, e il paragrafo sul Modello 231 resta quello scritto nel PDF (la risposta data nel wizard non lo cambia).'
+            triennaleEts: 'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) con la stessa impaginazione del triennale, e prende dal modello triennale qui sopra le due pagine di presentazione e gli allegati. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale, e il paragrafo sul Modello 231 resta quello scritto nel PDF (la risposta data nel wizard non lo cambia).'
         },
         _cache: {},
 
@@ -3573,7 +3573,7 @@
     function badgeTipoInc(inc) {
         return '<span class="badge ' + classeTipo(inc && inc.tipo) + '">' + esc(nomeTipoInc(inc, true)) + '</span>';
     }
-    /* Il mandato degli ETS dichiara, al paragrafo 15, se il cliente ha un Modello di
+    /* Il mandato degli ETS dichiara, al paragrafo 16, se il cliente ha un Modello di
        Organizzazione ex D.Lgs. 231/2001. E' un fatto del cliente, quindi non si presume:
        il wizard lo chiede alla creazione e di nuovo a ogni rinnovo (nel frattempo l'ente
        puo' averlo adottato). modello231: true = lo ha, false = non lo ha, assente = non
@@ -6268,7 +6268,7 @@
                             <option value="si" ${risposta231(d) === true ? 'selected' : ''}>Sì, ha un Modello 231</option>
                             <option value="no" ${risposta231(d) === false ? 'selected' : ''}>No, non ha un Modello 231</option>
                         </select>
-                        <div class="hint">Modello di Organizzazione, Gestione e Controllo ex D.Lgs. 231/2001: il mandato lo dichiara al paragrafo 15, quindi va chiesto al cliente.${w.modalita === 'rinnovo' ? ' Si indica di nuovo a ogni rinnovo.' : ''}</div>
+                        <div class="hint">Modello di Organizzazione, Gestione e Controllo ex D.Lgs. 231/2001: il mandato lo dichiara al paragrafo 16, quindi va chiesto al cliente.${w.modalita === 'rinnovo' ? ' Si indica di nuovo a ogni rinnovo.' : ''}</div>
                     </div>
                 </div>`;
             const aggiornaHint = () => {
@@ -16278,7 +16278,8 @@
                         + 'relatori, i professionisti presenti e gli altri imprenditori.',
                     'Il pomeriggio, dalle 14:30 alle 18:00, è dedicato agli incontri individuali sui temi del convegno e su '
                         + 'ulteriori ambiti: finanza agevolata, internazionalizzazione, intelligenza artificiale, sicurezza '
-                        + 'informatica, sostenibilità e certificazioni. Nelle prossime settimane riceverete, all\'indirizzo email '
+                        + 'informatica, sostenibilità e certificazioni, nonché marchi, brevetti e tutela della proprietà industriale. '
+                        + 'Nelle prossime settimane riceverete, all\'indirizzo email '
                         + 'indicato in fase di registrazione, il programma dei lavori e l\'invito agli incontri individuali. '
                         + 'L\'iniziativa è promossa da Revilaw S.p.A., con il contributo di professionisti e partner specializzati '
                         + 'nelle diverse aree della consulenza d\'impresa.',
@@ -29890,6 +29891,25 @@
             + 'font-weight:700;color:#ffffff;text-decoration:none;">' + esc(etichetta) + '</a>'
             + '</td></tr></table>');
     }
+    /* IL PATROCINIO IN CIMA ALL'INVITO. Lo aggiunge il servizio al momento
+       di spedire (email-service/lib/patrocinio.js), e solo agli inviti di
+       Milano 2027, l'unica giornata patrocinata da Regione Lombardia: non e'
+       nel testo, cosi' vale anche per le lettere ricordate e per gli invii
+       gia' programmati. Qui lo si disegna uguale nell'anteprima, perche' chi
+       spedisce veda la lettera come arriva. Le regole del marchio (misure,
+       area di rispetto, niente filtri) sono in assets/README.md. */
+    function invPatrocinioAnteprima(ev, campagna) {
+        const id = String((ev && ev.id) || '');
+        if (campagnaDef(campagna || _invCampagna).id !== 'invito') return '';
+        if (!/milano/i.test(id) || !/2027/.test(id) || /webinar/i.test(id)) return '';
+        const img = (file, larg, alt) => '<img src="' + SITO_PUBBLICO + '/assets/' + file + '" width="' + larg + '" alt="' + alt + '" '
+            + 'style="display:block;width:' + larg + 'px;height:auto;border:0;margin:0 auto;">';
+        return '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px;">'
+            + '<tr><td align="center" style="padding:6px 0 20px;border-bottom:1px solid #E2E8F0;text-align:center;">'
+            + '<div style="padding:0 0 12px;">' + img('dizione-con-il-patrocinio-di.png', 156, 'Con il Patrocinio di') + '</div>'
+            + img('logo-regione-lombardia.png', 166, 'Regione Lombardia')
+            + '</td></tr></table>';
+    }
     function invTestoInHtml(t) {
         const capoversi = String(t || '').replace(/\r\n/g, '\n').split(/\n{2,}/)
             .map(p => p.trim()).filter(Boolean);
@@ -33322,7 +33342,7 @@
                 + 'line-height:1.6;color:#1E293B;text-align:justify;background:#fff;">'
                 + '<p style="margin:0 0 14px;color:#64748B;font-size:12px;">Anteprima del solo testo, con i dati di '
                 + esc(a.ragioneSociale || 'una delle aziende scelte') + ': intestazione, firma e piede con la '
-                + 'disiscrizione le aggiunge il servizio.</p>' + html + '</body></html>';
+                + 'disiscrizione le aggiunge il servizio.</p>' + invPatrocinioAnteprima(ev) + html + '</body></html>';
         }));
 
         if (usaModulo) collegaDestinatari('ii');
@@ -42711,7 +42731,7 @@
                 <h2 style="margin-bottom:4px;">Mandato di ${esc(incL.cliente)}</h2>
                 <p class="descrizione" style="margin-bottom:16px;">${esc(nomeTipoInc(incL))}${periodoTesto ? ' &middot; esercizi ' + esc(periodoTesto) : ''}${incL.respIncarico ? ' &middot; responsabile ' + esc(Persone.nomeCompleto(incL.respIncarico)) : ''}</p>
                 <p class="descrizione" style="max-width:520px; margin:0 auto 22px;">Il PDF viene scaricato con i dati dell'incarico resi definitivi (non modificabili) e i campi riservati al cliente compilabili.${snap ? '' : ' Prima della generazione puoi caricare o cambiare la firma del responsabile.'}</p>
-                ${eEts(incL) ? '<p class="descrizione" style="max-width:520px; margin:-10px auto 22px;"><strong>Mandato per Ente del Terzo Settore</strong>: proposta di revisione legale ex art. 13 D.Lgs. 39/2010 e art. 31 D.Lgs. 117/2017, con il lessico degli ETS (Ente, relazione di missione, rendiconto gestionale, Organo di Controllo). In coda ci sono gli stessi allegati per il cliente degli altri mandati.<br>Modello 231 del cliente: <strong>' + testo231(incL).toLowerCase() + '</strong>' + (risposta231(incL) === null ? ' (il paragrafo 15 esce in forma condizionale: indicalo da <strong>Modifica incarico</strong>)' : '') + '.</p>' : ''}
+                ${eEts(incL) ? '<p class="descrizione" style="max-width:520px; margin:-10px auto 22px;"><strong>Mandato per Ente del Terzo Settore</strong>: proposta di revisione legale ex art. 13 D.Lgs. 39/2010 e art. 31 D.Lgs. 117/2017, con il lessico degli ETS (Ente, relazione di missione, rendiconto gestionale, Organo di Controllo). Stessa impaginazione del mandato triennale, con le stesse pagine di presentazione in testa e gli stessi allegati per il cliente in coda.<br>Modello 231 del cliente: <strong>' + testo231(incL).toLowerCase() + '</strong>' + (risposta231(incL) === null ? ' (il paragrafo 16 esce in forma condizionale: indicalo da <strong>Modifica incarico</strong>)' : '') + '.</p>' : ''}
                 <button class="btn btn-primary" id="btn-pdf-ufficiale" style="font-size:1.08rem; padding:15px 34px; font-weight:700;">${snap ? 'Scarica il PDF del mandato' : 'Stampa il mandato (PDF)'}</button>
                 <div style="margin-top:16px;">
                     <button class="btn btn-secondary" id="btn-lettera-fine" title="Concludi e torna all'elenco incarichi">Fine</button>
@@ -42868,7 +42888,7 @@
         if (window.RV_MANDATO_ETS) return Promise.resolve(window.RV_MANDATO_ETS);
         return new Promise((ok, ko) => {
             const s = document.createElement('script');
-            s.src = 'mandato-ets.js?v=20261128b';
+            s.src = 'mandato-ets.js?v=20261129a';
             s.onload = () => window.RV_MANDATO_ETS ? ok(window.RV_MANDATO_ETS) : ko(new Error('Il mandato per gli ETS non si è caricato: ricarica la pagina.'));
             s.onerror = () => ko(new Error('Mandato per gli ETS non raggiungibile: verifica la connessione.'));
             document.head.appendChild(s);
@@ -42888,10 +42908,12 @@
     }
 
     /* Mandato di un Ente del Terzo Settore SENZA un modello PDF dedicato: la lettera la
-       compone mandato-ets.js con i dati dell'incarico, e gli allegati per il cliente
-       (scheda di identificazione, privacy, dati di fatturazione) si prendono dal modello
-       triennale, che e' gia' quello di tutti gli altri mandati. Se nemmeno quello e'
-       caricato esce la sola lettera, e chi stampa viene avvisato. */
+       compone mandato-ets.js con i dati dell'incarico e con la stessa impaginazione del
+       mandato triennale. Dal modello triennale, che e' gia' quello di tutti gli altri
+       mandati, si prendono cosi' come sono le due pagine di presentazione con le immagini
+       (in testa) e gli allegati per il cliente (in coda: scheda di identificazione,
+       privacy, dati di fatturazione). Se quel modello non e' caricato esce la sola
+       lettera, e chi stampa viene avvisato. */
     async function generaPdfMandatoEts(inc, opzioni) {
         const d = datiLettera(inc);
         const r = ripartoLettera(d, true);
@@ -42900,19 +42922,21 @@
         let allegati = null;
         try { allegati = await Modelli.leggi('triennale'); }
         catch (e) { console.warn('Modello triennale non leggibile: il mandato ETS esce senza allegati.', e); }
-        let logo = null;
-        try {
-            const risposta = await fetch('../zls_zes/img/logo-revilaw.png');
-            if (risposta.ok) logo = new Uint8Array(await risposta.arrayBuffer());
-        } catch (e) { /* senza logo resta il nome dello studio */ }
+        // i due loghi del mandato: quello in cima a ogni pagina e quello del frontespizio
+        const logo = async nome => {
+            try {
+                const risposta = await fetch('mandato/' + nome + '.png');
+                return risposta.ok ? new Uint8Array(await risposta.arrayBuffer()) : null;
+            } catch (e) { return null; }   // senza logo resta il nome dello studio
+        };
+        const loghi = { testata: await logo('logo-testata'), frontespizio: await logo('logo-frontespizio') };
         const firma = (opzioni && Object.prototype.hasOwnProperty.call(opzioni, 'firma'))
             ? opzioni.firma : await Firme.leggi(inc.respIncarico);
         const diverso = d.compensoPrimo && d.compenso && Math.abs(d.compensoPrimo - d.compenso) > 0.5;
         const esito = await ets.componi(PDFLib, {
-            modello: allegati, logo, firma: firma || null,
+            modello: allegati, loghi, firma: firma || null,
             dati: {
                 cliente: inc.cliente,
-                localita: inc.localita ? inc.localita + (inc.regione ? ' (' + inc.regione + ')' : '') : '',
                 codiceFiscale: inc.codiceFiscale, pec: inc.email1,
                 luogo: 'Verona', data: fmtData(oggiISO()),
                 primo: d.primo, ultimo: d.ultimo,
@@ -42928,7 +42952,7 @@
             }
         });
         if (!esito.pagineAllegati && !(opzioni && opzioni.restituisciBytes)) {
-            toast('Mandato ETS senza allegati per il cliente: per aggiungerli carica il modello "' + Modelli.TIPI.triennale + '" in Dati e backup > Modelli PDF.', 'ambra');
+            toast('Mandato ETS senza le pagine di presentazione e senza gli allegati per il cliente: per averli carica il modello "' + Modelli.TIPI.triennale + '" in Dati e backup > Modelli PDF.', 'ambra');
         }
         return esito.bytes;
     }
