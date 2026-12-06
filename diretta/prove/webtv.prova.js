@@ -516,7 +516,7 @@ function contaAscolti(page) {
         browser = await chromium.launch(LANCIO);
         browserIphone = await chromium.launch(LANCIO_IPHONE);
         // senzaSchermoIntero: l'iPhone (niente API di schermo intero, e l'iframe nel processo della pagina, come su Safari)
-        async function contesto(opzioni, senzaSchermoIntero) {
+        async function contesto(opzioni, senzaSchermoIntero, conHlsJs) {
             const context = await (senzaSchermoIntero ? browserIphone : browser).newContext(Object.assign({ locale: 'it-IT', timezoneId: 'Europe/Rome' }, opzioni));
             await preparaContesto(context, {});
             // registrate dopo preparaContesto: vincono loro
@@ -542,6 +542,19 @@ function contaAscolti(page) {
                     via(Element.prototype, 'webkitRequestFullscreen');
                     try { Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false, configurable: true }); } catch (e) { /* niente */ }
                     try { Object.defineProperty(Document.prototype, 'webkitFullscreenEnabled', { get: () => false, configurable: true }); } catch (e) { /* niente */ }
+                });
+            }
+            if (conHlsJs) {
+                /* Il Chromium delle prove ora sa leggere l'HLS da solo (canPlayType «maybe»), e con
+                   la scritta di un iPhone il player lascia fare al browser (player-webtv.js,
+                   hlsNativo), come con Safari. Ma non tutti i flussi: quello pubblico di Shaka gli da'
+                   un errore di decodifica dopo un secondo, che Safari non da'. Il percorso di Safari
+                   (HLS letto dal browser, qualita' automatica) lo prova pagina.prova.js con la
+                   diretta di ffmpeg; qui il telefono usa hls.js, come con il Chromium di prima, per
+                   provare i nostri comandi (qualita', barra, «Live») sullo schermo piccolo. */
+                await context.addInitScript(() => {
+                    const via = HTMLMediaElement.prototype.canPlayType;
+                    HTMLMediaElement.prototype.canPlayType = function (tipo) { return /mpegurl/i.test(String(tipo)) ? '' : via.call(this, tipo); };
                 });
             }
             const page = await context.newPage();
@@ -863,10 +876,10 @@ function contaAscolti(page) {
             vero(!(await visibile(p, '#avviso-lento')) && !(await visibile(i, '#avviso-lento')), 'l\'avviso e\' tornato');
         });
 
-        await prova('modalità A: nessuna violazione della CSP (frame-src solo i player di YouTube e di Azoto), nessun errore nella pagina né in console', async () => {
+        await prova('modalità A: nessuna violazione della CSP (frame-src solo i player di YouTube, di Castr e di Azoto), nessun errore nella pagina né in console', async () => {
             const csp = await p.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
             const frameSrc = (/(?:^|;)\s*frame-src ([^;]*)/.exec(csp) || [])[1];
-            vero(frameSrc && frameSrc.trim() === 'https://www.youtube-nocookie.com https://cdn.azotosolutions.com', 'frame-src: «' + frameSrc + '»');
+            vero(frameSrc && frameSrc.trim() === 'https://www.youtube-nocookie.com https://player.castr.com https://cdn.azotosolutions.com', 'frame-src: «' + frameSrc + '»');
             vero(!/azotosolutions/.test((/(?:^|;)\s*script-src ([^;]*)/.exec(csp) || [])[1] || ''), 'script di Azoto ammessi nella CSP');
             for (const [c, nome] of [[pc, 'computer'], [ip, 'iPhone']]) {
                 const v = await c.page.evaluate(() => window.__violazioniCsp || []);
@@ -1123,7 +1136,7 @@ function contaAscolti(page) {
 
         /* =================== TELEFONO (modalita' B) =================== */
         console.log('\nModalità B, telefono 390x844 (iPhone, senza API di schermo intero)');
-        const tel = await contesto({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE }, true);
+        const tel = await contesto({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE }, true, true);
         const t = tel.page;
         // ogni comando visibile della barra sta dentro lo schermo, senza scorrere di lato
         async function dentroLoSchermo(cosa) {

@@ -25,8 +25,15 @@
    eventi, se sono gia' entrati nella gestione con lo stesso browser.
 
    LA STESSA SESSIONE DELLA DIRETTA. L'app di Firebase e' quella
-   predefinita, come nella diretta e nella gestione: chi e' entrato nella
-   diretta con questo browser qui e' gia' dentro, e viceversa; l'
+   predefinita, come nella pagina della diretta: chi e' entrato nella
+   diretta con questo browser qui e' gia' dentro, e viceversa. LA REGIA
+   (un gestore) apre questa pagina dalla gestione con ?regia=1 e qui si
+   usa la sessione della gestione (app "gestione", separata da quella dei
+   partecipanti: vedi gestione.js); senza, chi e' entrato nella gestione
+   non ha la sua sessione qui, e la pagina lo dice. Un partecipante che
+   non e' relatore non viene fatto uscire (la sessione e' anche quella
+   della sua diretta, magari aperta in un'altra scheda): resta
+   l'accesso, con il messaggio. L'
    identificativo del dispositivo (localStorage, ngbDirettaSessione) e'
    lo stesso, cosi' per «un solo dispositivo» le due pagine sono un
    dispositivo solo. «Esci» fa uscire anche dalla diretta.
@@ -239,8 +246,8 @@
                 () => location.reload());
             return;
         }
-        // l'app predefinita: la stessa sessione della diretta e della gestione (vedi in cima)
-        const app = appMod.initializeApp(cfg.firebase);
+        // l'app predefinita: la stessa sessione della diretta; dalla regia (?regia=1) quella della gestione (vedi in cima)
+        const app = regia() ? appMod.initializeApp(cfg.firebase, 'gestione') : appMod.initializeApp(cfg.firebase);
         const auth = authMod.initializeAuth(app, {
             persistence: [authMod.indexedDBLocalPersistence, authMod.browserLocalPersistence, authMod.browserSessionPersistence]
         });
@@ -251,10 +258,20 @@
         authMod.onAuthStateChanged(auth, u => { gestisciUtente(u); });
     }
 
+    // aperta dalla regia (il pulsante «Pagina del relatore» della gestione): la sessione del gestore
+    function regia() {
+        try { return new URLSearchParams(location.search).get('regia') === '1'; } catch (e) { return false; }
+    }
     async function gestisciUtente(u) {
         if (!u) {
             stato.utente = null;
             fermaTutto();
+            // dalla regia si entra solo con la sessione della gestione: qui non c'e' un accesso per i gestori
+            if (regia()) {
+                mostraMessaggio('Entra prima nella gestione',
+                    'La regia apre questa pagina dalla gestione: entra nella gestione con questo browser e premi «Pagina del relatore» nella scheda Regia.');
+                return;
+            }
             mostraAccesso();
             return;
         }
@@ -264,10 +281,19 @@
         try {
             r = await chiama('eventi');
         } catch (e) {
+            if (e.stato === 403 && e.codice !== 'disattivato') {
+                /* Un partecipante che non e' relatore: niente uscita, la sessione
+                   e' anche quella della sua diretta (magari aperta in un'altra
+                   scheda). Resta l'accesso, con il messaggio: con le credenziali
+                   di un relatore si entra. */
+                stato.messaggioAccesso = regia() ? 'Questo account non è tra i gestori della diretta.' : 'Questo account non è fra i relatori di una diretta.';
+                mostraAccesso();
+                return;
+            }
             if (e.stato === 401 || e.stato === 403) {
                 stato.messaggioAccesso = e.codice === 'disattivato'
                     ? 'Il tuo accesso è stato disattivato. Scrivi all\'assistenza.'
-                    : (e.stato === 403 ? 'Questo account non è fra i relatori di una diretta.' : 'La sessione è scaduta: accedi di nuovo.');
+                    : 'La sessione è scaduta: accedi di nuovo.';
                 try { await stato.fb.signOut(stato.auth); } catch (e2) { mostraAccesso(); }
                 return;
             }
@@ -354,7 +380,17 @@
             b.setAttribute('aria-pressed', String(vedi));
             b.setAttribute('aria-label', vedi ? 'Nascondi la password' : 'Mostra la password');
         });
+        /* «Esci»: esce dalla sessione dei partecipanti (anche dalla diretta,
+           vedi in cima). Dalla regia la sessione e' quella della gestione:
+           il pulsante dice «Chiudi» e chiude solo questa pagina, la gestione
+           resta collegata. */
+        if (regia()) testo('btn-esci', 'Chiudi');
         $('btn-esci').addEventListener('click', async () => {
+            if (regia()) {
+                try { window.close(); } catch (e) { /* non chiudibile: sotto */ }
+                setTimeout(() => { if (!window.closed) location.href = '/diretta/gestione/'; }, 300);
+                return;
+            }
             fermaTutto();
             archivio.togli(CHIAVE_EVENTO);
             try { await stato.fb.signOut(stato.auth); } catch (e) { mostraAccesso(); }
@@ -486,7 +522,7 @@
     }
     function eventoNelLink(id) {
         const s = String(id || '');
-        if (!/you-?tu|azoto/.test(s)) return s;
+        if (!/you-?tu|azoto|(?:^|-)castr(?:-|$)/.test(s)) return s;
         return 'c.' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
     // il preferito: quello del collegamento (?e=), poi l'ultimo scelto, poi in onda > il prossimo > il piu' recente
@@ -535,8 +571,12 @@
         }
         stato.evento = stato.eventi.find(e => e.id === id) || null;
         $('sel-evento').value = id;
-        // «Guarda la diretta»: lo stesso evento, e la diretta non rimanda qui (?vista=diretta)
-        $('link-guarda-diretta').setAttribute('href', '/diretta/?vista=diretta' + (ID_EVENTO_VALIDO.test(String(id || '')) ? '&e=' + encodeURIComponent(eventoNelLink(id)) : ''));
+        // «Guarda la diretta»: lo stesso evento, e la diretta non rimanda qui (?vista=diretta);
+        // per la regia l'anteprima del gestore (la sua sessione, come «Vedi come un partecipante»)
+        const valido = ID_EVENTO_VALIDO.test(String(id || ''));
+        $('link-guarda-diretta').setAttribute('href', regia() && valido
+            ? '/diretta/?anteprima=' + encodeURIComponent(id)
+            : '/diretta/?vista=diretta' + (valido ? '&e=' + encodeURIComponent(eventoNelLink(id)) : ''));
         archivio.scrivi(CHIAVE_EVENTO, id);
         aggiornaTestata();
         if (!stesso) { leggiDomande(); leggiPartecipanti(); }

@@ -32,6 +32,7 @@
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const { avvolgi, senzaTrattiniLunghi } = require('./mail-layout');
+const PATROCINIO = require('./patrocinio');
 const NL = require('./newsletter');
 
 const s = v => String(v == null ? '' : v).trim();
@@ -278,12 +279,17 @@ function messaggio(canale, azienda, mail, opz) {
     const oggetto = (applica(senzaTrattiniLunghi(mail.oggetto || ''), a) || 'Invito').replace(/[\r\n]/g, ' ').slice(0, 250);
     const corpo = senzaTrattiniLunghi(String(mail.html || ''));
     const piede = piedeDisiscrizione(destinatario, opz.campagna || '');
+    /* Il patrocinio (oggi Regione Lombardia per Milano 2027): lo decide chi
+       spedisce, dall'evento, e qui si mette in cima alla lettera. Non sta
+       nel testo scritto in finestra, cosi' vale anche per le lettere
+       ricordate e per gli invii gia' programmati. */
+    const pat = opz.patrocinio || null;
     const m = {
         from: '"' + c.nome + '" <' + c.mittente + '>',
         to: destinatario,
         subject: oggetto,
-        text: htmlInTesto(applica(corpo, a)) + piede.testo,
-        html: avvolgi(applicaHtml(corpo, a) + piede.html)
+        text: (pat ? PATROCINIO.rigaTesto(pat) + '\n\n' : '') + htmlInTesto(applica(corpo, a)) + piede.testo,
+        html: avvolgi(PATROCINIO.testataLettera(pat) + applicaHtml(corpo, a) + piede.html)
     };
     /* DOVE VANNO A FINIRE LE RISPOSTE. Non e' un dettaglio di forma: decide
        se si potranno leggere o no dall'area riservata.

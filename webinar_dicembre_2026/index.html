@@ -3,15 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-    <!-- Pagina SU INVITO: si raggiunge SOLO dal collegamento che si manda per
-         email a chi e' invitato. Non va indicizzata, non e' nella sitemap, non
-         ha link dal resto del sito (home, banner degli eventi, percorso di
-         Milano; nei contatti c'e' solo la voce nella tendina degli eventi,
-         senza collegamento) ed e' esclusa in robots.txt, come le
-         pagine riservate di Milano. Anche la diretta non la annuncia: in home
-         niente popup ne' pillola (assets/diretta-stato.js, EVENTO.riservato) e
-         nella pagina di accesso alla diretta niente «Iscriviti qui»
-         (diretta/config.js, iscrizione vuoto). -->
+    <!-- Pagina SU INVITO: l'invito parte per email, e dal 28 novembre 2026
+         la pagina ha anche la sua scheda nella home, fra i prossimi eventi
+         (index.html). Per il resto il sito non la annuncia: non va
+         indicizzata, non e' nella sitemap, non ha altri link (banner degli
+         eventi, percorso di Milano; nei contatti c'e' solo la voce nella
+         tendina degli eventi, senza collegamento) ed e' esclusa in
+         robots.txt, come le pagine riservate di Milano. Anche la diretta non
+         la annuncia: in home niente popup ne' pillola
+         (assets/diretta-stato.js, EVENTO.riservato) e nella pagina di accesso
+         alla diretta niente «Iscriviti qui» (diretta/config.js, iscrizione
+         vuoto). -->
     <meta name="robots" content="noindex, nofollow">
 
     <!-- Primary Meta Tags -->
@@ -141,7 +143,7 @@
                  un tocco. Stato e visibilita' da /assets/diretta-stato.js:
                  parte nascosta (hidden) e compare solo nella finestra del
                  webinar, con la diretta accesa sul sito. -->
-            <a href="/diretta/" class="nav-pillola-diretta" id="navDirettaPillola" data-diretta-aperta hidden><span class="indicatore-live" hidden><span class="indicatore-live-punto" aria-hidden="true"></span>IN DIRETTA</span><span class="nav-diretta-testo">Diretta</span><span class="indicatore-pausa" hidden>in pausa</span></a>
+            <a href="/diretta/?e=webinar-2026-12-10" class="nav-pillola-diretta" id="navDirettaPillola" data-diretta-aperta hidden><span class="indicatore-live" hidden><span class="indicatore-live-punto" aria-hidden="true"></span>IN DIRETTA</span><span class="nav-diretta-testo">Diretta</span><span class="indicatore-pausa" hidden>in pausa</span></a>
             <button class="nav-toggle" id="navToggle" aria-label="Apri il menu" aria-expanded="false" aria-controls="navMenu">
                 <span></span><span></span><span></span>
             </button>
@@ -150,7 +152,7 @@
                 <a href="#programma">Programma</a>
                 <a href="#partecipare">Come partecipare</a>
                 <a href="#iscrizioni">Iscrizioni</a>
-                <a href="/diretta/" class="nav-diretta" id="navDiretta" data-diretta-aperta hidden><span class="indicatore-live" hidden><span class="indicatore-live-punto" aria-hidden="true"></span>IN DIRETTA</span><span class="nav-diretta-testo">Diretta</span><span class="indicatore-pausa" hidden>in pausa</span></a>
+                <a href="/diretta/?e=webinar-2026-12-10" class="nav-diretta" id="navDiretta" data-diretta-aperta hidden><span class="indicatore-live" hidden><span class="indicatore-live-punto" aria-hidden="true"></span>IN DIRETTA</span><span class="nav-diretta-testo">Diretta</span><span class="indicatore-pausa" hidden>in pausa</span></a>
             </nav>
         </div>
     </header>
@@ -193,7 +195,9 @@
     </section>
 
     <!-- Segui il webinar in diretta: l'accesso all'area della diretta
-         (/diretta/), come nella pagina di Napoli. Si entra con la propria
+         di questo evento (/diretta/?e=webinar-2026-12-10, come il
+         collegamento delle email: chi ha un account anche per un altro
+         evento entra in questo), come nella pagina di Napoli. Si entra con la propria
          email e la password che il servizio manda via email agli iscritti.
          Quello che cambia con lo stato lo decide /assets/diretta-stato.js
          (lettura solo il giorno del webinar): l'indicatore rosso IN DIRETTA
@@ -202,7 +206,8 @@
          webinar si e' concluso" ([data-diretta-conclusa]) al posto
          dell'invito e del pulsante ([data-diretta-aperta]). La sezione e le
          due voci "Diretta" del menu partono nascoste (hidden) e le mostra
-         diretta-stato.js solo nella finestra del webinar (da 7 giorni prima)
+         diretta-stato.js solo nella finestra del webinar (da 14 giorni prima:
+         dal 26 novembre, EVENTO.mostraDaGiorni)
          con la diretta accesa sul sito (PUBBLICA, o ?diretta=prova in un
          browser di prova): fino ad allora non compaiono nemmeno per un
          istante. -->
@@ -225,7 +230,7 @@
                     </div>
                 </div>
                 <div class="diretta-azione" data-diretta-aperta>
-                    <a href="/diretta/" class="btn-diretta" id="btnDiretta">
+                    <a href="/diretta/?e=webinar-2026-12-10" class="btn-diretta" id="btnDiretta">
                         <span class="indicatore-live" hidden><span class="indicatore-live-punto" aria-hidden="true"></span>IN DIRETTA</span>
                         <span class="indicatore-pausa" hidden>In pausa</span>
                         <span class="btn-diretta-testo">Accedi alla diretta</span>
@@ -273,7 +278,7 @@
             <header class="testata testata-programma">
                 <span class="etichetta">Programma preliminare</span>
                 <h2 class="titolo">Un dialogo in tre domande</h2>
-                <p class="testata-sotto">Gioved&igrave; 10 dicembre, dalle 15.00 alle 17.00, in diretta. Non una successione di relazioni: un conduttore pone le domande e i relatori rispondono con esempi presi dalle imprese. Le domande dei partecipanti arrivano con l'iscrizione e per email, e trovano risposta nella parte finale. Conduttore e relatori saranno comunicati agli iscritti.</p>
+                <p class="testata-sotto">Gioved&igrave; 10 dicembre, dalle 15.00 alle 17.00, in diretta. Non una successione di relazioni: un conduttore pone le domande e i relatori rispondono con esempi presi dalle imprese. Conduttore e relatori saranno comunicati agli iscritti.</p>
             </header>
 
             <div class="programma-griglia">
@@ -354,16 +359,16 @@
                             <span class="scaletta-num" aria-hidden="true">03</span>
                             <div>
                                 <span class="scaletta-fascia">16.35 &ndash; 17.00</span>
-                                <h3>Le vostre domande, e il passo successivo</h3>
-                                <p>La parte finale &egrave; dei partecipanti; poi il filo che porta a Milano.</p>
+                                <h3>Le ultime domande, e il passo successivo</h3>
+                                <p>Le ultime domande del conduttore; poi il filo che porta a Milano.</p>
                             </div>
                         </div>
                         <ol class="scaletta-voci">
                             <li>
                                 <span class="scaletta-ora">16.35</span>
                                 <div>
-                                    <strong>Domande e risposte</strong>
-                                    <span class="scaletta-desc">I relatori rispondono alle domande arrivate con l'iscrizione e per email durante la diretta.</span>
+                                    <strong>Le ultime domande</strong>
+                                    <span class="scaletta-desc">Il conduttore chiude il dialogo con i relatori.</span>
                                 </div>
                             </li>
                             <li>
@@ -391,11 +396,6 @@
                             <li>Quali domande rivolgere al revisore e all'organo di controllo</li>
                             <li>Come prepararsi alla scadenza dell'incarico di revisione</li>
                         </ul>
-                    </div>
-                    <div class="lato-blocco">
-                        <span class="etichetta">Le domande</span>
-                        <p>Scrivile gi&agrave; nel modulo di iscrizione, nel campo dedicato: hanno la precedenza nella parte finale. Oppure mandale per email, prima e durante la diretta, a questo indirizzo:</p>
-                        <a class="lato-mail" href="mailto:info@nextgenerationbusiness.it?subject=Webinar%2010%20dicembre%202026%20-%20domanda">info@nextgenerationbusiness.it</a>
                     </div>
                     <div class="lato-blocco">
                         <span class="etichetta">Il filo con Milano</span>
@@ -666,17 +666,6 @@
                         </div>
                     </fieldset>
 
-                    <!-- LA DOMANDA PER I RELATORI (facoltativa): va nel campo `messaggio`
-                         dell'iscrizione, che il servizio salva con la scheda (2000
-                         caratteri al massimo) e l'area riservata mostra nell'elenco. -->
-                    <fieldset class="modulo-blocco">
-                        <legend>Una domanda per i relatori <span class="facoltativo">(facoltativa)</span></legend>
-                        <div class="campo campo-largo">
-                            <label for="messaggio">Che cosa vorresti chiedere?</label>
-                            <textarea id="messaggio" name="messaggio" rows="3" maxlength="600" placeholder="Per esempio: la mia azienda &egrave; in utile, ma la banca chiede garanzie in pi&ugrave;. Che cosa guarda?"></textarea>
-                            <span class="campo-nota">Le domande arrivate con l'iscrizione hanno la precedenza nella parte finale del webinar. Al massimo 600 caratteri.</span>
-                        </div>
-                    </fieldset>
 
                     <div class="modulo-consensi">
                         <label class="spunta">
@@ -792,7 +781,7 @@
                 <span class="iscrizioni-avviso-etichetta">Per informazioni</span>
                 <a class="iscrizioni-avviso-link" href="../contatti/?tema=eventi&amp;evento=webinar-2026">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    Modulo delle domande
+                    Modulo dei contatti
                 </a>
                 <a class="iscrizioni-avviso-link" href="mailto:info@nextgenerationbusiness.it?subject=Webinar%2010%20dicembre%202026%20-%20iscrizioni">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
@@ -860,7 +849,7 @@
 
     <!-- Stato della diretta (voce di menu, pillola, fascia "Segui il webinar"):
          un file solo per tutto il sito, con le date del webinar dentro. -->
-    <script src="/assets/diretta-stato.js?v=20261103a" defer></script>
-    <script src="script.js?v=3"></script>
+    <script src="/assets/diretta-stato.js?v=20261129a" defer></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>

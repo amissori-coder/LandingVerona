@@ -384,9 +384,10 @@ async function prova() {
         && m1.testo.indexOf('Ciao a tutti & benvenuti, "ospiti" di Napoli.\nSecondo paragrafo: portate le domande!') >= 0,
         'il titolo del gestore, il saluto con il nome, la nota riga per riga');
     vero(/Accedi alla diretta: \S+\/diretta\/\?e=napoli-2026/.test(m1.testo) && /href="[^"]*\/diretta\/\?e=napoli-2026"/.test(m1.html) && m1.html.indexOf('Accedi alla diretta') >= 0,
-        'il pulsante «Accedi alla diretta» con il collegamento dell\'evento (anche per esteso nel testo)');
-    vero(/Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: \S+dimenticata=1/.test(m1.testo) && /La tua email: bruno\.napoli@programmate\.prova/.test(m1.testo),
-        '«Non trovi la password? Usa «Password dimenticata?»» con il collegamento, e la sua email');
+        'il pulsante «Accedi alla diretta» con il collegamento dell\'evento (nel solo testo, nella riga del pulsante)');
+    vero(/Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: ti mandiamo un collegamento per sceglierne una nuova\./.test(m1.testo) && /href="[^"]*dimenticata=1[^"]*"[^>]*>«Password dimenticata\?»<\/a>/.test(m1.html)
+        && /La tua email: bruno\.napoli@programmate\.prova/.test(m1.testo),
+        '«Non trovi la password? Usa «Password dimenticata?»» (il collegamento sulla parola, mai per esteso), e la sua email');
     vero(m1.html.indexOf('Ciao a tutti &amp; benvenuti, &quot;ospiti&quot; di Napoli.') >= 0, 'nell\'HTML la nota e\' testo (& e " come &amp; e &quot;)');
     vero(posta1.every(m => !/Password:\s*\S/.test(m.testo) && !/password: \S{8,}/i.test(m.testo)), 'nessuna email contiene una password');
     vero(/Spam|spam/.test(m1.testo) && /assistenza|Assistenza|scrivi/.test(m1.testo), 'l\'assistenza e la frase dello Spam');
@@ -496,8 +497,8 @@ async function prova() {
     portaOra(roma('2026-09-30', '12:00'));
     const ant = await P.anteprima(ctx, Object.assign({}, base, { data: '2026-09-30', ora: '18:00' }));
     vero(ant.oggetto === 'Il link della diretta - NGB Napoli 2026' && ant.testo.indexOf('Gentile Mario Rossi,') >= 0 && ant.testo.indexOf('Secondo paragrafo') >= 0
-        && /Accedi alla diretta: \S+\/diretta\/\?e=napoli-2026/.test(ant.testo) && /Password dimenticata\?/.test(ant.testo) && !/Password:\s*\S/.test(ant.testo) && ant.html === undefined,
-        'l\'anteprima: oggetto, «Gentile Mario Rossi», la nota, il pulsante, «Password dimenticata?», nessuna password, solo testo');
+        && /\n\[ Accedi alla diretta \]\n/.test(ant.testo) && !/https?:\/\//.test(ant.testo) && /Password dimenticata\?/.test(ant.testo) && !/Password:\s*\S/.test(ant.testo) && ant.html === undefined,
+        'l\'anteprima: oggetto, «Gentile Mario Rossi», la nota, il pulsante «[ Accedi alla diretta ]» (nessun collegamento per esteso, come nell\'email), «Password dimenticata?», nessuna password, solo testo');
     e = await errore(P.anteprima(ctx, Object.assign({}, base, { nota: '<img src=x onerror=alert(1)>' })));
     vero(e && e.codice === 'nota', 'l\'anteprima con HTML nella nota: 400');
     const primaProva = leggiPosta().length;

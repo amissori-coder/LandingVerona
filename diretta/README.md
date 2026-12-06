@@ -699,8 +699,10 @@ provano a mano, con Azoto che trasmette una prova:
    lo stesso scritto in `assets/diretta-stato.js`; si vede nel link che
    ricevono i partecipanti, `/diretta/?e=<identificativo>`, che la gestione
    mostra sotto il campo: per gli eventi nuovi la gestione e il servizio non
-   accettano il nome della piattaforma del video, come `prova-youtube`, e dal
-   titolo la proposta lo toglie da sola; negli eventi di prima che ce l'hanno
+   accettano il nome della piattaforma del video, come `prova-youtube`
+   (youtube, you-tube, azoto e la parola castr fra trattini: `castrocaro`
+   va bene), e dal titolo la proposta lo toglie da sola; negli eventi di
+   prima che ce l'hanno
    nel link e nelle email c'è al suo posto un **codice neutro**,
    `?e=c.<base64url dell'identificativo>`, per esempio `prova-youtube` →
    `?e=c.cHJvdmEteW91dHViZQ`: lo fanno da soli il servizio,
@@ -767,6 +769,16 @@ provano a mano, con Azoto che trasmette una prova:
 - Prova il link: *Regia* → **"Vedi come un partecipante"** (si apre in una
   scheda nuova, senza registrare presenze; "Chiudi l'anteprima" non ti fa uscire
   dalla gestione).
+- Puoi anche entrare nella diretta **come un partecipante vero**, con le sue
+  credenziali, nello stesso browser della gestione: dal 29 novembre 2026 la
+  gestione ha una **sessione sua** (l'app di Firebase «gestione»), separata da
+  quella dei partecipanti. Prima la sessione era una sola: con la gestione
+  aperta in un'altra scheda, il partecipante veniva buttato fuori con «La
+  sessione è scaduta» (la gestione vedeva un utente che non era un gestore e
+  chiudeva la sessione, che era anche quella della diretta). La sessione della
+  gestione la usano solo l'anteprima e la pagina del relatore aperta dalla
+  regia (*Regia* → «Pagina del relatore», `/diretta/relatore/?regia=1`, dove il
+  pulsante dice «Chiudi» e non ti fa uscire dalla gestione).
 - Se nei giorni prima hai fatto una prova con **"Vai in onda"** sull'evento vero,
   *Regia* → **«Torna alla fase iniziale»** (§6.8): la riga sopra il pulsante
   deve dire **«Nessuna diretta ancora iniziata»**. Un evento lasciato
@@ -1097,6 +1109,23 @@ sull'account e si mettono nell'email (o si mostrano una volta in gestione con
 "Nuova password da comunicare a voce"). Per questo **"Reinvia credenziali"
 genera una password nuova**: quella vecchia non la conosce più nessuno.
 
+**Nelle email solo il pulsante, mai il collegamento per esteso (dal 28
+novembre 2026).** Le email della diretta (credenziali, promemoria, email
+programmate, «Password dimenticata?», l'accesso dei gestori) e quella
+dell'area riservata per impostare la password portano il collegamento **solo
+nel pulsante** («Accedi alla diretta», «Scegli la nuova password», «Imposta la
+password») e nelle parole-collegamento («Password dimenticata?», «pagina
+dell'evento», «home del sito»): niente «Se il pulsante non funziona, copia
+questo indirizzo» e niente «vai su <indirizzo>», come nelle altre email del
+sito. Le credenziali hanno solo il riquadro «Le tue credenziali» (l'email con
+cui si entra e la password) e il pulsante, senza una frase prima che le
+ripeta. Il
+collegamento scritto c'è solo nella **versione di solo testo** che accompagna
+ogni email (la mostrano i programmi di posta che non sanno mostrare i
+pulsanti), una volta, nella riga del pulsante. Anche l'anteprima delle email
+programmate nella gestione mostra il pulsante («[ Accedi alla diretta ]») e non
+l'indirizzo.
+
 **Quando partono le email con la password.** Mai da sole:
 - **i primi iscritti**: carichi il file in gestione e crei gli account (nessuna
   email parte); le credenziali partono **quando decidi tu**, con "Invia le
@@ -1211,8 +1240,8 @@ dal rinnovo del token, fino a un'ora).
 invito a sé: quando partono le credenziali di un evento («Invia le
 credenziali», «Invia ora», «Reinvia», il modulo del sito) partono **sempre con
 una password nuova** e con il collegamento alla **diretta di quell'evento**
-(`/diretta/?e=<evento>`, sia nella frase «Per entrare nella diretta: vai su …»
-sia nel pulsante «Accedi alla diretta»). Anche a chi una password l'aveva già:
+(`/diretta/?e=<evento>`, nel pulsante «Accedi alla diretta»). Anche a chi una
+password l'aveva già:
 le credenziali di un altro evento, una password detta a voce ("Nuova password
 da comunicare a voce"), una scelta con **"Password dimenticata?"**, o è già
 entrato. Con gli account distinti per evento (vedi «Ogni evento, i suoi
@@ -1508,30 +1537,52 @@ node e2e.prova.js              # solo il percorso completo
 |---|---|---|
 | `email-service/prove/diretta-email.prove.js` | la regola dell'email come accesso: maiuscole, spazi (anche invisibili, da Excel), `mailto:`, punti e `+` che restano; l'anteprima dell'import per email (nuovi, già registrati, già nell'evento, doppie nel file, email condivise da persone diverse, email mancanti o non valide); ogni evento le sue credenziali (tipoInvio sempre «credenziali», la nota giusta su quale password non vale più) | 59 verdi, 0 rossi |
 | `email-service/prove/diretta-password.prove.js` | 10 caratteri, niente 0/O/o/1/l/I/i, 20.000 password tutte diverse, nessuna password (né chiave dei link firmati) nei log o in Firestore | 9 verdi, 0 rossi |
-| `email-service/prove/diretta-mail.prove.js` | le email: HTML e testo, credenziali in carattere a spaziatura fissa, collegamenti, date, assistenza, niente trattini lunghi, niente HTML iniettato, promemoria mai con la password; l'email delle credenziali con l'email e la password (mai un nome utente), «Sei iscritto anche a…» (che non parte più) senza password, la frase dello Spam in ogni email; chi aveva già una password (anche scelta con «Password dimenticata?») legge che non vale più; **ogni evento, le sue credenziali**: anche chi ha ricevuto il collegamento di «Password dimenticata?», è già entrato o ha una password data a voce riceve le credenziali con una password nuova e la nota giusta, «vai su …/diretta/?e=<evento>»; le credenziali partite a un indirizzo poi corretto non contano | 240 verdi, 0 rossi |
+| `email-service/prove/diretta-mail.prove.js` | le email: HTML e testo, credenziali in carattere a spaziatura fissa, collegamenti (solo nel pulsante e nelle parole-collegamento: mai scritti per esteso nell'HTML; nel solo testo una volta, nella riga del pulsante), date, assistenza, niente trattini lunghi, niente HTML iniettato, promemoria mai con la password; l'email delle credenziali con l'email e la password (mai un nome utente), «Sei iscritto anche a…» (che non parte più) senza password, la frase dello Spam in ogni email; chi aveva già una password (anche scelta con «Password dimenticata?») legge che non vale più; **ogni evento, le sue credenziali**: anche chi ha ricevuto il collegamento di «Password dimenticata?», è già entrato o ha una password data a voce riceve le credenziali con una password nuova e la nota giusta, «vai su …/diretta/?e=<evento>»; le credenziali partite a un indirizzo poi corretto non contano | 285 verdi, 0 rossi |
 | `email-service/prove/diretta-accesso-tempi.prove.js` | "password dimenticata" e "primo accesso" dei gestori rispondono sempre in 2,5-2,9 s, anche con Brevo lento (il resto finisce dopo, con `waitUntil`); un token scaduto fa uscire, un intoppo di Google (rete, chiavi pubbliche non scaricate) no; il gancio del modulo del sito su Vercel **non aspetta mai** la diretta (stessa risposta per lavori brevi e lunghi), e nemmeno quello dell'annullamento dal sito; vince il percorso della pagina, l'etichetta solo senza; "Email o password non corretti." mai prima di 900 ms (+ fino a 300 a caso) | 50 verdi, 0 rossi |
-| `email-service/prove/diretta-video.prove.js` | il video: i link di YouTube (video, diretta, `youtu.be`, `shorts`, `embed`) diventano il player `youtube-nocookie.com`, canali e playlist rifiutati; il codice vero di Azoto (si prende solo l'indirizzo), codice malevolo (script, `onload`, `onerror`, `javascript:`, `data:`, iframe di altri siti, due iframe), solo `https://cdn.azotosolutions.com` (niente altri siti, sottodomini, porte, http); il flusso diretto HLS `.m3u8` (anche con token) e DASH `.mpd`; rifiutati con il motivo RTMP/RTSP/SRT, file video, link con credenziali, indirizzi interni, un `.m3u8` nel campo del player e viceversa; tipo di player e passaggio A↔B (`evento-player`), link principale e di riserva, sorgente scelta dalla regia, nessun link nel documento pubblico fuori onda; la copia del servizio è identica a quella del sito | 303 verdi, 0 rossi |
+| `email-service/prove/diretta-video.prove.js` | il video: i link di YouTube (video, diretta, `youtu.be`, `shorts`, `embed`) diventano il player `youtube-nocookie.com`, canali e playlist rifiutati; il codice vero di Azoto (si prende solo l'indirizzo), codice malevolo (script, `onload`, `onerror`, `javascript:`, `data:`, iframe di altri siti, due iframe), solo `https://cdn.azotosolutions.com` (niente altri siti, sottodomini, porte, http); il flusso diretto HLS `.m3u8` (anche con token) e DASH `.mpd`; rifiutati con il motivo RTMP/RTSP/SRT, file video, link con credenziali, indirizzi interni, un `.m3u8` nel campo del player e viceversa; tipo di player e passaggio A↔B (`evento-player`), link principale e di riserva, sorgente scelta dalla regia, nessun link nel documento pubblico fuori onda; la copia del servizio è identica a quella del sito | 352 verdi, 0 rossi |
 | `email-service/prove/diretta-firma.prove.js` | i link firmati a tempo: nginx `secure_link` (con il vettore della documentazione di nginx) e Akamai EdgeAuth, durata, `validoSecondi`, acl non valide rifiutate, la chiave mai restituita | 64 verdi, 0 rossi |
-| `email-service/prove/diretta-prova-link.prove.js` | la prova del link: il player di Azoto (si può incorporare? non risponde? rimanda altrove?), un indirizzo che non è di Azoto rifiutato senza nemmeno provarlo; per il flusso diretto playlist HLS principale e di una qualità, diretta o registrazione, qualità, DVR, codec, CORS su playlist e segmento, DASH, pagine incorporabili o no (`X-Frame-Options`, `frame-ancestors`), indirizzi interni rifiutati anche dopo un redirect o con il DNS che cambia, tempi e dimensioni massime; il video di YouTube (oEmbed: esiste? si può incorporare?) | 128 verdi, 0 rossi |
-| `email-service/prove/diretta-domande.prove.js` | **le domande al relatore**, dalla porta vera (`api/diretta-domande.js`) con Firestore e Auth finti: testo ripulito, troppo corto, lungo o con troppe righe, una ogni 8 secondi; non iscritto, disattivato, altro dispositivo; chiuse dopo «Termina» e con l'interruttore spento; «mie» solo le proprie (e se chi chiama è relatore); i relatori sono partecipanti segnati dalla regia (`relatore-segna`: solo iscritti all'evento, più d'uno, al massimo 10); il relatore vede le domande del suo evento (senza email), non quelle di un altro; un partecipante non segnato, un account qualsiasi con email e password: 403; account disattivato, tolto dall'evento, segno tolto: 403 da subito; «Risposta data» messa e tolta, da relatore e regia; i partecipanti con chi è collegato e chi è relatore; il segno anche nel profilo (`relatoreDi`), rimesso in pari da «mie» e da «Segna come relatore» | 68 verdi, 0 rossi |
+| `email-service/prove/diretta-prova-link.prove.js` | la prova del link: il player di Azoto (si può incorporare? non risponde? rimanda altrove?), un indirizzo che non è di Azoto rifiutato senza nemmeno provarlo; per il flusso diretto playlist HLS principale e di una qualità, diretta o registrazione, qualità, DVR, codec, CORS su playlist e segmento, DASH, pagine incorporabili o no (`X-Frame-Options`, `frame-ancestors`), indirizzi interni rifiutati anche dopo un redirect o con il DNS che cambia, tempi e dimensioni massime; il video di YouTube (oEmbed: esiste? si può incorporare?) | 140 verdi, 0 rossi |
+| `email-service/prove/diretta-domande.prove.js` | **le domande al relatore**, dalla porta vera (`api/diretta-domande.js`) con Firestore e Auth finti: testo ripulito, troppo corto, lungo o con troppe righe, una ogni 8 secondi; non iscritto, disattivato, altro dispositivo; chiuse dopo «Termina» e con l'interruttore spento; «mie» solo le proprie (e se chi chiama è relatore); i relatori sono partecipanti segnati dalla regia (`relatore-segna`: solo iscritti all'evento, più d'uno, al massimo 10); il relatore vede le domande del suo evento (senza email), non quelle di un altro; un partecipante non segnato, un account qualsiasi con email e password: 403; account disattivato, tolto dall'evento, segno tolto: 403 da subito; «Risposta data» messa e tolta, da relatore e regia; i partecipanti con chi è collegato e chi è relatore; il segno anche nel profilo (`relatoreDi`), rimesso in pari da «mie» e da «Segna come relatore» | 73 verdi, 0 rossi |
 | `regole.prova.js` | le regole di Firestore: un partecipante legge solo il suo evento e il suo profilo; presenze solo nelle forme e nei tempi previsti; account disattivato o secondo dispositivo; un evento **tolto** (annullato dal sito, tolto dal gestore) non si legge e non riceve segnali, anche con il token di prima, e la controprova; **gli ascolti** (`ascolti`, `ascoltiCache`) e il registro di «Torna alla fase iniziale» (`azzeramenti`) chiusi a tutti i browser, anche al gestore; presenze e registro non si cancellano dal browser; **i promemoria programmati** (`programmate`) né letti né scritti dal browser, nemmeno dal gestore | 111 verdi, 0 rossi |
 | `separazione.prova.js` | nessun collegamento con l'area riservata; un token della diretta è rifiutato dal progetto dello studio; l'unico ponte (`lib/sito-iscrizioni.js`, per la riconciliazione) è in sola lettura: un'app con un nome suo, la sola raccolta `iscrizioni`, filtri solo su `ricevuto` ed `emailConfermata.quando`, nessuna scrittura, nessun account, e lo carica solo la riconciliazione | 20 verdi, 0 rossi |
 | `doppioni.prova.js` | stesso file due volte, stessa email scritta in modi diversi, **tre caricamenti contemporanei** con le stesse persone, email condivise da persone diverse dello stesso evento, correzioni: **zero account doppi, in ogni evento un account per email**; **ogni evento i suoi partecipanti**: le stesse persone in un secondo evento hanno account loro (uid diversi, claims del solo evento, gli altri intatti), l'email di un account di un altro evento non è mai «condivisa», la correzione dell'email verso un indirizzo usato solo in un altro evento si può; **l'aggiunta a mano** con le stesse regole (email normalizzata, l'email di un'altra persona dello stesso evento rifiutata con il suo nome, errori sul campo, account disattivato, due aggiunte insieme = un account, una persona di un altro evento: un account nuovo per questo, origine «manuale» con chi e quando), mai un'email | 104 verdi, 0 rossi |
 | `accesso.prova.js` | accesso con l'email (anche in maiuscolo o con spazi), 5 errori e attesa crescente, 20 tentativi contemporanei (ne arrivano 5), 100 password sbagliate insieme dalla stessa rete (ne arrivano alla verifica al massimo 40), raffiche di "password dimenticata" (mai più di 20 email l'ora per rete, e sul profilo resta quando è partita), risposte e tempi uguali (mai prima di 900 ms), un account riattivato entra subito anche dalla rete da cui aveva sbagliato, il "Reinvia" a chi aveva scelto la sua password dice che non vale più, gestori (anche chi si registra da solo con l'email di un gestore), stato pubblico; link della web TV salvati come indirizzo, http e RTMP rifiutati; `link-video` solo a chi è iscritto, in onda, dal dispositivo ammesso e solo con il flusso diretto; lo stato pubblico non dice mai niente del player; **la stessa email in due eventi**: entra l'account di cui è la password (prima quello del link), con le credenziali di un altro evento sul link di questa diretta 403 «altro-evento» con il titolo di quell'evento, «Password dimenticata?» dalla pagina di un evento reimposta solo il suo account (oggetto con il titolo, collegamento con `&e=`) e la password dell'altro resta | 210 verdi, 0 rossi |
-| `coda.prova.js` | 1000 credenziali con rifiuti, errori, un processo ucciso a metà, blocco di Brevo, tetto giornaliero, due giri insieme: **nessuna email doppia**; promemoria una volta sola e mai con la password; ogni evento le sue credenziali (chi ha già le credenziali di un altro evento riceve quelle nuove, con il collegamento alla diretta del nuovo evento, e la password di prima non vale più); il modulo del sito al massimo al 60 % del tetto giornaliero, le credenziali del gestore passano anche dietro un lotto tutto fermo | 164 verdi, 0 rossi |
+| `coda.prova.js` | 1000 credenziali con rifiuti, errori, un processo ucciso a metà, blocco di Brevo, tetto giornaliero, due giri insieme: **nessuna email doppia**; promemoria una volta sola e mai con la password; ogni evento le sue credenziali (chi ha già le credenziali di un altro evento riceve quelle nuove, con il collegamento alla diretta del nuovo evento, e la password di prima non vale più); il modulo del sito al massimo al 60 % del tetto giornaliero, le credenziali del gestore passano anche dietro un lotto tutto fermo | 169 verdi, 0 rossi |
 | `programmate.prova.js` | **le email programmate, lato servizio**, con gli emulatori e l'orologio spostato: i testi del gestore (obbligatori, lunghezze, 12 righe, niente HTML né collegamenti; nell'email la nota è testo), orari non validi, nel passato o dopo la fine, destinatari; chi lo riceve (credenziali «inviata» prima dell'ora, account attivo, ancora nell'evento; mai «da confermare», «da inviare», «respinta», «incerto»; «Solo chi non è ancora mai entrato»); modifica e annullamento con chi e quando, al massimo 10; il cron: niente prima dell'ora, **una email per persona anche con due giri insieme**, il collegamento dell'evento, «Password dimenticata?», mai la password; il tetto al 70 % con le credenziali che passano ancora; «in corso» si può solo fermare, e un giro in corso si ferma al lotto dopo; evento terminato o finito; anteprima e prova al gestore; le azioni della gestione (401, 403, 200, 400); nei log solo numeri | 88 verdi, 0 rossi |
 | `iscrizioni.prova.js` | **le iscrizioni dal modulo del sito**, con il modulo vero (`api/iscrizione-nuova.js`), **la conferma dell'indirizzo vera** (l'azione `conferma-email`, con la firma vera) e i due progetti Firebase separati: interruttore spento (nessun account, nessuna email), acceso (account subito, «da confermare», nessuna email; la password al clic sulla conferma), due clic insieme (una email), il clic che arriva prima dell'account (lo crea il clic), il clic a interruttore spento o a evento terminato (niente), «Invia le credenziali» che non li raggiunge e «Invia anche a loro» che sì, il gestore che corregge l'email di chi aspetta la conferma, iscrizione ripetuta (una sola password), email già con un account per un altro evento (per questo evento un account suo, con le sue credenziali e il suo collegamento; quello dell'altro evento e la sua password restano; la stessa email di un'altra persona in un altro evento non è «da verificare»), pagina che non corrisponde a nessun evento, diretta non configurata (il modulo risponde come sempre), Brevo fermo (resta in coda); su Vercel il modulo risponde **nello stesso tempo** per un indirizzo nuovo e per uno già iscritto; vince il percorso della pagina; «Password dimenticata?» prima delle credenziali (la password scelta resta: «anche»); email corretta dal gestore (niente seconda password); **email di un'altra persona** e **email non accettata** (nessun account toccato, righe «da verificare»); limiti per rete, orario e 60 % del tetto (contati al clic); la conferma del sito per chi segue online (con il pulsante chiede prima il clic); su Vercel anche la pagina della conferma non aspetta l'invio; **la riconciliazione**: il servizio della diretta che fallisce durante l'iscrizione e durante il clic (la scheda del sito c'è, l'account no) e il giro del cron che crea l'account e manda la password **una volta** a chi aveva confermato, «da confermare» a chi no; il clic perso di chi aveva già l'account ritrovato dalla seconda passata (le schede confermate); la conferma d'ufficio (pregresso) che non manda niente; la scheda di prima dell'accensione che non parte nemmeno al clic; le schede di un altro evento, in sala o annullate lasciate stare, il limite orario (si aspetta l'ora dopo) e il 60 % del tetto, un secondo giro che non fa niente, la chiave del sito che manca o la lettura che fallisce; **l'annullamento dal sito**: account senza l'evento, credenziali non partite cancellate, riga «da verificare», con il token di prima le regole vere non fanno più leggere l'evento, il cron non manda niente e la riconciliazione non lo rimette dentro, chi ha un'altra scheda attiva resta, un altro posto dell'ordine esce, chi annulla prima di cliccare (credenziali «da confermare» cancellate, e il clic sulla scheda annullata non manda niente), la riattivazione con l'interruttore acceso («anche» subito se la scheda era confermata, altrimenti «da confermare» e la password al clic) e spento (solo la riga) | 174 verdi, 0 rossi |
-| `pagina.prova.js` | la pagina della diretta su computer e iPhone (senza schermo intero, come Safari): accesso con l'email, senza «Non sei ancora iscritto? Iscriviti qui.» (`iscrizione` vuoto in `diretta/config.js`: il webinar è su invito; con un evento pubblico la frase torna, sotto «Entra» e sotto la risposta di «Password dimenticata?»), «Password dimenticata?» con la risposta sempre uguale e lo Spam; attesa, messa in onda, pausa dell'evento, fine e ritorno in onda, reimpostazione; **player Azoto**: un evento vecchio senza tipo di player che passa da solo alla modalità A, in onda senza indirizzo («Il video sta per arrivare»), indirizzo non ammesso (`javascript:`, http, un sito che imita Azoto: «Video non disponibile», nessun iframe, nessuna richiesta, e la CSP blocca davvero un iframe di un altro sito), player che non risponde con l'avviso a 15 secondi e «Ricarica il video»; **flusso diretto** con la web TV di prova: avvio muto con il grande «Attiva l'audio», il nostro `<video>` (niente comandi del browser, niente "scarica", niente picture-in-picture, tasto destro annullato), «IN DIRETTA», qualità, pausa e «Torna in diretta», scorciatoie, schermo intero, cambio del link senza ricaricare e senza aprire altri ascolti di Firestore, link non valido, connessione persa; e i casi difficili: un solo dispositivo con due browser veri, due schede e una congelata, localStorage bloccato, hls.js che arriva tardi, avvio automatico bloccato, anteprima del gestore, componenti di Firebase che non si scaricano; l'iscrizione **annullata dal sito con la pagina aperta** (il servizio vero): la pagina dice «Non sei più iscritto a questa diretta», anche rientrando; l'attesa con le carte staccate dalla fascia del titolo, **«Mentre aspetti»** (lo schermo accanto al conto alla rovescia, le immagini che girano da sole, i puntini, «Ferma»/«Riprendi», ferme fuori dall'attesa; sul telefono sotto e quadrato) e **«Mettiti alla prova»** (risposta giusta e sbagliata, spiegazione, punteggio annunciato, «Ricomincia»); il link con il **codice neutro** (`?e=c.…`) per un identificativo con il nome della piattaforma | 61 verdi, 0 rossi |
+| `pagina.prova.js` | la pagina della diretta su computer e iPhone (senza schermo intero, come Safari): accesso con l'email, senza «Non sei ancora iscritto? Iscriviti qui.» (`iscrizione` vuoto in `diretta/config.js`: il webinar è su invito; con un evento pubblico la frase torna, sotto «Entra» e sotto la risposta di «Password dimenticata?»), «Password dimenticata?» con la risposta sempre uguale e lo Spam; attesa, messa in onda, pausa dell'evento, fine e ritorno in onda, reimpostazione; **player Azoto**: un evento vecchio senza tipo di player che passa da solo alla modalità A, in onda senza indirizzo («Il video sta per arrivare»), indirizzo non ammesso (`javascript:`, http, un sito che imita Azoto: «Video non disponibile», nessun iframe, nessuna richiesta, e la CSP blocca davvero un iframe di un altro sito), player che non risponde con l'avviso a 15 secondi e «Ricarica il video»; **flusso diretto** con la web TV di prova: avvio muto con il grande «Attiva l'audio», il nostro `<video>` (niente comandi del browser, niente "scarica", niente picture-in-picture, tasto destro annullato), «IN DIRETTA», qualità, pausa e «Torna in diretta», scorciatoie, schermo intero, cambio del link senza ricaricare e senza aprire altri ascolti di Firestore, link non valido, connessione persa; e i casi difficili: un solo dispositivo con due browser veri, due schede e una congelata, localStorage bloccato, hls.js che arriva tardi, avvio automatico bloccato, anteprima del gestore, componenti di Firebase che non si scaricano; l'iscrizione **annullata dal sito con la pagina aperta** (il servizio vero): la pagina dice «Non sei più iscritto a questa diretta», anche rientrando; l'attesa con le carte staccate dalla fascia del titolo e **il quadrante del sito** nella fascia (niente riquadro né domande; il mezzo disco dal bordo destro, i testi a sinistra, il titolo della voce fra il suo punto e il disco; Milano in primo piano con il link alla sua pagina in un'altra scheda; le pagine del sito dei link che esistono; la voce vicina premuta; il video della home dietro la fascia, senza audio, che scorre e si ferma fuori dalla sua voce; l'anello che si riempie; il giro da solo; niente «Ferma»: le frecce con il numero della voce e l'annuncio, il giro che riparte da solo dopo un passo a mano, i tasti freccia, il trascinamento con il mouse di due passi, lo scorrimento di lato, tutte le voci fino a tornare alla prima; il giro che continua con il mouse sul disco e con il fuoco sul link di una voce (il fuoco passa al titolo); le voci lontane fuori dal tasto Tab; le cifre del conto che scendono e, passata l'ora con la regia non ancora in onda, il conto fermo a zero con «La diretta sta per iniziare»; niente video con «meno movimento»; tutto fermo fuori dall'attesa; sul telefono il disco dal bordo in basso sotto i testi e il titolo, le frecce grandi, la voce vicina che si preme, l'altezza della fascia che non cambia e il quadrante che gira con il dito di lato); il link con il **codice neutro** (`?e=c.…`) per un identificativo con il nome della piattaforma; il **player di Castr** (finto): a «Vai in onda» la sigla e sotto nessun iframe, poi il player con autoplay, nessuna sigla per chi entra dopo, nessuna violazione della CSP ; **le due sessioni**: la gestione aperta in un'altra scheda e un partecipante che entra nella diretta restano collegati tutti e due (prima il partecipante usciva con «La sessione è scaduta»), l'anteprima con la sessione della gestione (senza, il messaggio e non l'accesso dei partecipanti), «Esci» dalla vista del gestore che non scollega la gestione; sul telefono i comandi del video con hls.js e, a parte, l'iPhone con l'HLS letto dal browser (come Safari: il video va, niente menu delle qualità) | 77 verdi, 0 rossi |
 | `ascolti.prova.js` | **gli ascolti, lato servizio**, con gli emulatori e l'orologio spostato a mano: una curva nota (attesa, in onda, pausa, rientri), un buco del cron di 2 minuti (i tratti continuano) e uno di 6 (la linea si interrompe, ma chi c'era prima e dopo resta: niente finti rientri), il cron doppio o in ritardo (niente doppioni), gli eventi fuori finestra (nessuna lettura oltre agli eventi); controlli **esatti** di picco (a parità il primo), minimo in onda (senza i primi e gli ultimi 5 minuti), media, cali, ascolto per voce del programma (ore di Roma), ingressi ogni 5 minuti, dispositivi per persona, persone e linee del tempo; la cache di 60 s (poi 10 minuti) compressa; 404 e 400; la funzione del cron con e senza `CRON_SECRET`; **1000 persone**: fotografia in 75-110 ms con 1003 letture, documento degli ascolti di 120-243 KB, risultato di 793 KB che in cache diventa 111 KB | 85 verdi, 0 rossi |
 | `ascolti-pagina.prova.js` | **la scheda *Ascolti* della gestione**, con un risultato realistico (380 persone, 8 ore, pausa pranzo, 13 voci del programma) che coincide voce per voce con quello che calcola il servizio: le tessere del riepilogo, picco e minimo nel grafico nel punto giusto, le pause, le voci del programma, il riquadro con ora e numero al passaggio, al tocco e con le frecce, «Vedi i dati del grafico», la voce più seguita, l'istogramma degli ingressi, i dispositivi, l'elenco delle persone (ricerca, filtri, ordinamento, «Mostra altre», linea del tempo), i non collegati con «Copia gli indirizzi», l'Excel con i sei fogli, la stampa (solo la scheda), l'aggiornamento ogni minuto solo con la scheda aperta, l'evento senza dati, il telefono senza scorrimento di lato; e la risposta vera del servizio per un evento vuoto | 107 verdi, 0 rossi |
-| `gestione.prova.js` | la gestione contro il servizio vero, su computer, tablet e telefono: anteprima di un file CSV ed Excel controllata per **email** (nuovi, già registrati, doppie, email condivise da persone diverse, email sbagliate, correzioni ed esclusioni), creazione a gruppi con "Riprendi" **senza nessuna email** (partono solo con «Invia le credenziali»), l'interruttore «Invia la password a chi si iscrive dal modulo del sito, dopo che ha confermato l'indirizzo» (con i suoi errori), chi non ha ancora confermato («da confermare» nell'elenco e nel filtro, il conteggio e il riquadro della scheda Email, «Copia gli indirizzi», «Invia anche a loro»), ricerca e azioni sul partecipante, cambio dell'email; **il tipo di player**: Azoto predefinito, flusso diretto sceglibile solo con un `.m3u8`; il **codice vero di Azoto** (si salva solo l'indirizzo, controllato nella richiesta e in Firestore); **codice malevolo** (script, `onload`, `onerror`, `srcdoc`, secondo iframe, `javascript:`): nessuno script eseguito, nessuna richiesta ad altri siti; 9 indirizzi non ammessi rifiutati dalla pagina e dal servizio; «Prova il player» (si può usare, non si lascia incorporare, rimanda altrove, non risponde); regia in onda: A→B→A per tutti, cambio del player per tutti, il flusso in uso che non si può togliere; il documento pubblico dell'evento seguito per tutta la prova (mai indirizzi fuori onda, mai HTML, mai la chiave); il flusso diretto come prima (riserva, CORS, link firmati: la chiave non esce mai); regia (in onda, pausa, termina, connessi, vedi come un partecipante), email (prova, invio, reinvio), esportazione Excel riletta; il riquadro **«Iscrizioni dal modulo da verificare»** (righe, testo mai HTML, «Segna come vista», azioni protette; anche le righe **annullata dal sito** e **annullamento ritirato**); accanto all'interruttore acceso, da quando; **le email programmate**: l'elenco di quello che partirà da solo (con il collegamento alla casella della scheda *Evento*), «Programma un promemoria» (oggetto e titolo già scritti, quante persone per ogni scelta, gli errori di orario prima della conferma, HTML e collegamenti nella nota rifiutati, l'anteprima solo testo, la prova al gestore, la conferma con l'ora e il numero), modifica, annullamento, un promemoria che parte con il cron vero, uno a metà che si può solo fermare, il telefono senza scorrimento di lato; **«Aggiungi un partecipante»**: campi vuoti, email non valida (con Invio), l'email di un'altra persona, una persona nuova senza email, il doppio clic (una richiesta), «Invia ora le credenziali» (la password, nuova anche per chi ne aveva già una, che non vale più), «aggiunto a mano» nell'elenco e la colonna *Origine* nell'Excel, 401 senza accesso, il telefono | 458 verdi, 0 rossi |
+| `gestione.prova.js` | la gestione contro il servizio vero, su computer, tablet e telefono: anteprima di un file CSV ed Excel controllata per **email** (nuovi, già registrati, doppie, email condivise da persone diverse, email sbagliate, correzioni ed esclusioni), creazione a gruppi con "Riprendi" **senza nessuna email** (partono solo con «Invia le credenziali»), l'interruttore «Invia la password a chi si iscrive dal modulo del sito, dopo che ha confermato l'indirizzo» (con i suoi errori), chi non ha ancora confermato («da confermare» nell'elenco e nel filtro, il conteggio e il riquadro della scheda Email, «Copia gli indirizzi», «Invia anche a loro»), ricerca e azioni sul partecipante, cambio dell'email; **il tipo di player**: Azoto predefinito, flusso diretto sceglibile solo con un `.m3u8`; il **codice vero di Azoto** (si salva solo l'indirizzo, controllato nella richiesta e in Firestore); **codice malevolo** (script, `onload`, `onerror`, `srcdoc`, secondo iframe, `javascript:`): nessuno script eseguito, nessuna richiesta ad altri siti; 9 indirizzi non ammessi rifiutati dalla pagina e dal servizio; «Prova il player» (si può usare, non si lascia incorporare, rimanda altrove, non risponde); regia in onda: A→B→A per tutti, cambio del player per tutti, il flusso in uso che non si può togliere; il documento pubblico dell'evento seguito per tutta la prova (mai indirizzi fuori onda, mai HTML, mai la chiave); il flusso diretto come prima (riserva, CORS, link firmati: la chiave non esce mai); regia (in onda, pausa, termina, connessi, vedi come un partecipante), email (prova, invio, reinvio), esportazione Excel riletta; il riquadro **«Iscrizioni dal modulo da verificare»** (righe, testo mai HTML, «Segna come vista», azioni protette; anche le righe **annullata dal sito** e **annullamento ritirato**); accanto all'interruttore acceso, da quando; **le email programmate**: l'elenco di quello che partirà da solo (con il collegamento alla casella della scheda *Evento*), «Programma un promemoria» (oggetto e titolo già scritti, quante persone per ogni scelta, gli errori di orario prima della conferma, HTML e collegamenti nella nota rifiutati, l'anteprima solo testo, la prova al gestore, la conferma con l'ora e il numero), modifica, annullamento, un promemoria che parte con il cron vero, uno a metà che si può solo fermare, il telefono senza scorrimento di lato; **«Aggiungi un partecipante»**: campi vuoti, email non valida (con Invio), l'email di un'altra persona, una persona nuova senza email, il doppio clic (una richiesta), «Invia ora le credenziali» (la password, nuova anche per chi ne aveva già una, che non vale più), «aggiunto a mano» nell'elenco e la colonna *Origine* nell'Excel, 401 senza accesso, il telefono | 487 verdi, 0 rossi |
 | `modulo.prova.js` | **il modulo di Napoli e la diretta**: una chiamata al servizio con il corpo del sito principale (main, f26e12e) byte per byte più il solo `percorso`, la conferma a video, nessuna richiesta al foglio Google; 503, rete che cade e 400 con messaggio: l'errore a video, il modulo resta, nessun tentativo automatico | 11 verdi, 0 rossi |
-| `sito.prova.js` | **il webinar su invito** (`riservato: true` in `EVENTO` di `assets/diretta-stato.js`): i file (nessuna scheda né collegamento al webinar nella home, in `event-banner.js`, nella sitemap, e nel percorso di Milano; nei contatti solo la voce nella tendina degli eventi, senza collegamento; `Disallow` in `robots.txt` e un solo meta robots, `noindex, nofollow`; `iscrizione` vuoto in `diretta/config.js`); **la home** il 20 novembre, il 5 dicembre e il 10 dicembre (8, 13, 15.30 in onda, 16 in pausa, 17.15 sforando, 18.30, 21), su computer e telefono: nessun popup né pillola (nemmeno i fogli di stile), niente `__dirPromoPlanned`, `<html>` senza `data-diretta`, la parola webinar assente, nessuna richiesta allo stato nemmeno dopo 2 minuti; niente cambia quando la finestra della diretta si apre a pagina aperta, ricaricando o in una nuova sessione; **la finestra del prossimo evento** di `assets/event-banner.js` (Milano) si apre come sempre, anche nella settimana del webinar, unico dialogo della pagina, una volta per sessione (ESC e X la chiudono, non torna ricaricando, torna in una nuova scheda), nello schermo del telefono; `NGBDiretta` risponde come sempre (fasi, finestre, condizioni, cache: la pagina del webinar ne ha bisogno); **la pagina del webinar** (voce Diretta per ultima nel menu, pillola accanto all'hamburger fino a 960px, sezione, IN DIRETTA solo in onda; tutto nascosto prima della finestra, che si apre da sola a pagina aperta, e dopo la fine), **Napoli conclusa a mano** (nessun aggancio, nessuna richiesta, `NGBDiretta` assente), nessuna chiamata fuori dalla finestra di lettura (12.00-20.00 del 10 dicembre); **la diretta nascosta** (`PUBBLICA = false`): niente voce di menu e sezione, nessuna richiesta nemmeno il giorno dell'evento in onda; `?diretta=prova` la mostra solo a quel browser e `?diretta=pubblico` la toglie; con `PUBBLICA = true` tutto compare senza prova, e in home niente in ogni modo; **la controprova**: `diretta-stato.js` servito con `riservato: false` fa tornare popup e pillola in home, e la finestra di Milano cede loro la precedenza | 287 verdi, 0 rossi |
+| `sito.prova.js` | **il webinar su invito** (`riservato: true` in `EVENTO` di `assets/diretta-stato.js`): i file (nella home la scheda del webinar fra i prossimi eventi, prima di Milano, unico collegamento alla sua pagina; nessun collegamento in `event-banner.js`, nella sitemap e nel percorso di Milano; nei contatti solo la voce nella tendina degli eventi, senza collegamento; `Disallow` in `robots.txt` e un solo meta robots, `noindex, nofollow`; `iscrizione` vuoto in `diretta/config.js`); **la home** il 20 novembre, il 5 dicembre e il 10 dicembre (8, 13, 15.30 in onda, 16 in pausa, 17.15 sforando, 18.30, 21), su computer e telefono: nessun popup né pillola (nemmeno i fogli di stile), niente `__dirPromoPlanned`, `<html>` senza `data-diretta`, nessuna frase della diretta e verso il webinar solo la sua scheda, nessuna richiesta allo stato nemmeno dopo 2 minuti; niente cambia quando la finestra della diretta si apre a pagina aperta, ricaricando o in una nuova sessione; **la finestra del prossimo evento** di `assets/event-banner.js` (Milano) si apre come sempre, anche nella settimana del webinar, unico dialogo della pagina, una volta per sessione (ESC e X la chiudono, non torna ricaricando, torna in una nuova scheda), nello schermo del telefono; `NGBDiretta` risponde come sempre (fasi, finestre, condizioni, cache: la pagina del webinar ne ha bisogno); **la pagina del webinar** (voce Diretta per ultima nel menu, pillola accanto all'hamburger fino a 960px, sezione, IN DIRETTA solo in onda; tutto nascosto prima della finestra, che si apre da sola a pagina aperta, e dopo la fine), **Napoli conclusa a mano** (nessun aggancio, nessuna richiesta, `NGBDiretta` assente), nessuna chiamata fuori dalla finestra di lettura (12.00-20.00 del 10 dicembre); **la diretta nascosta** (`PUBBLICA = false`): niente voce di menu e sezione, nessuna richiesta nemmeno il giorno dell'evento in onda; `?diretta=prova` la mostra solo a quel browser e `?diretta=pubblico` la toglie; con `PUBBLICA = true` tutto compare senza prova, e in home niente in ogni modo; **la controprova**: `diretta-stato.js` servito con `riservato: false` fa tornare popup e pillola in home, e la finestra di Milano cede loro la precedenza; **le schede degli eventi nel tempo**: fino al 10 dicembre il webinar è il primo dei prossimi eventi, in evidenza, dal giorno dopo è in testa ai passati («Evento concluso», «Vai alla pagina») con Milano in evidenza, dopo Milano i prossimi eventi non si mostrano | 297 verdi, 0 rossi |
 | `e2e.prova.js` | **il percorso completo con tutto vero** (il player di Azoto è quello finto): il gestore si attiva dall'email, crea l'evento **incollando il codice di Azoto** (si salva solo l'indirizzo) e i partecipanti (nessuna email parte finché non preme «Invia le credenziali»), manda le credenziali; Mario le legge dalla posta, entra dal telefono **con la sua email**; il gestore accende l'interruttore e Luca, che si iscrive dal modulo del sito, ha l'account «da confermare» e nessuna email, apre la pagina vera della conferma dell'indirizzo, riceve la password ed entra; aspetta (nessun player), va in onda e compare il player di Azoto (chi non ha fatto l'accesso non riceve l'indirizzo: né nella pagina, né nello stato pubblico, né da Firestore), schermo intero (vero sul computer; sull'iPhone l'indicazione per il ⛶ del player e il video che riempie lo schermo girando il telefono), cambio del player senza ricaricare, connessione persa, pagina riaperta, pausa e fine (il player sparisce, restano le nostre schermate), un minuto di presenza e la fotografia degli ascolti, esce, «Password dimenticata?» (a chi non è iscritto non parte niente), accesso automatico; esportazione; **«Torna alla fase iniziale»** con tre pagine vere aperte (e una di loro che trova la chiusura) e un avviso a tutti: la conferma con i numeri che si abilita solo con AZZERA, le pagine che tornano da sole all'attesa, via minuti, collegamenti, accessi, grafico e cache degli ascolti, tutto il resto identico (partecipanti, indirizzi, credenziali, dati dell'evento, interruttore delle iscrizioni), annotato chi e quando, esportazione senza i minuti della prova, «Nessuna diretta ancora iniziata», le password che valgono ancora, di nuovo in onda la presenza che riparte da zero, un secondo azzeramento che tiene gli accessi; rifiutato senza la parola (400), senza accesso (401), da un partecipante (403) e dopo l'orario di inizio (409, con la regia che lascia solo «Riporta in attesa»); **un promemoria in più** programmato dalla scheda *Email* per chi non è ancora mai entrato, fra un minuto o due (ora vera): prima dell'ora non parte, dopo arriva solo a quelle 3 persone, con il collegamento dell'evento e «Password dimenticata?», mai la password; dall'email l'altro Mario sceglie una password nuova ed entra | 49 verdi, 0 rossi |
 | `webtv.prova.js` | **le due modalità con la regia vera** (emulatori e servizio vero), su computer e iPhone. **Player Azoto**: prima dell'accesso nessuna richiesta ad Azoto; l'iframe con gli attributi e il titolo giusti, mai `azoto-player.js`; sotto il video solo «Schermo intero» e la nota; **niente sopra l'iframe** (un clic e un tocco veri sul play di Azoto arrivano); 16:9 senza bande né barre a 1440×900, 390×844, 360×740 e iPhone orizzontale; schermo intero vero sul computer; sul telefono niente nostro pulsante (né vista ruotata), l'indicazione per il ⛶ del player e, girando il telefono, il video che riempie l'altezza senza ricaricare l'iframe; cambio del player e A→B→A senza ricaricare la pagina e senza altri ascolti di Firestore; player fermo: avviso a 15 secondi sotto il riquadro, «Ricarica il video» ricrea solo l'iframe; CSP. **Flusso diretto**: principale che cade → "Stiamo ricollegando la diretta…" e riserva; la regia sposta tutti; **flusso pubblico HLS di Shaka** (DVR, «Torna in diretta», qualità) e DASH; link firmati | 32 verdi, 0 rossi |
 | `player.prova.js` | **il player del flusso diretto da solo**, con i flussi pubblici HLS e DASH di Shaka e la diretta ffmpeg: avvio, attributi del `<video>`, qualità senza doppioni, DVR, `cerca` e `vaiAlLive`, segnale fermo, **playlist ferma**, link firmati e rinnovo della firma **senza ricaricare**, link firmato molto lungo, pezzo di DASH perso, un indirizzo di pagina rifiutato ('link'), 404, link che non risponde, avvio bloccato, pagina nascosta | 73 verdi, 0 rossi |
-| `anteprima/anteprima.prova.js` | l'anteprima con accessi di prova (vedi sotto), aperta come la apre claude.ai: iframe con sandbox e CSP stretta; accesso, regia che manda in onda (il video di YouTube dell'evento di prova), **una domanda dal partecipante, la relatrice (una partecipante segnata) che entra con le sue credenziali e la vede con le due già arrivate e i partecipanti collegati, «Segna come risposta», il segno «relatore» nella scheda Partecipanti e i relatori nella scheda Evento, la regia che vede lo stesso segno con le email, il partecipante che legge «Il relatore ha risposto», la relatrice che entra dalla diretta e va da sola alla sua pagina**, la pagina del relatore sul telefono, posta, file di esempio, «Vedi come un partecipante», esportazione, password dimenticata | 50 verdi, 0 rossi |
+| `anteprima/anteprima.prova.js` | l'anteprima con accessi di prova (vedi sotto), aperta come la apre claude.ai: iframe con sandbox e CSP stretta; accesso, regia che manda in onda (il video di YouTube dell'evento di prova), **una domanda dal partecipante, la relatrice (una partecipante segnata) che entra con le sue credenziali e la vede con le due già arrivate e i partecipanti collegati, «Segna come risposta», il segno «relatore» nella scheda Partecipanti e i relatori nella scheda Evento, la regia che vede lo stesso segno con le email, il partecipante che legge «Il relatore ha risposto», la relatrice che entra dalla diretta e va da sola alla sua pagina**, la pagina del relatore sul telefono, posta, file di esempio, «Vedi come un partecipante», esportazione, password dimenticata | 57 verdi, 0 rossi |
 | `carico.sh` | 1000 accessi in 2 minuti (§9) | nessun errore |
+
+Con **il quadrante dell'attesa sempre in giro e il conto alla rovescia sempre
+visibile** (28 novembre 2026) il giro completo (`node esegui-tutte.js`) ha dato
+**3147 verdi e 6 rossi**, in tre prove, nessuno dal quadrante. Prima del giro
+erano già stati spostati avanti di 52 settimane gli eventi di prova del 2
+ottobre 2026 di `gestione`, `e2e` e `coda`, ormai passati (per un evento finito
+il servizio non programma promemoria e non crea account), con un avviso quando
+le date si avvicinano. I rossi: in `coda` uno degli eventi del 20-24 novembre
+2026, passati anche loro (per un evento finito i destinatari dei promemoria
+sono zero), spostati come gli altri; in `pagina` il clic su «Chiudi
+l'anteprima», che chiude la scheda prima che Playwright abbia finito il clic;
+in `webtv` uno vero, nella pagina: sul telefono girato in orizzontale con il
+player di Azoto la riga «Schermo intero: tocca nel player…» restava sotto il
+video (la regola che la toglie era meno specifica di quella che la mostra).
+Gli altri tre della `webtv` venivano dalle prove: il frame-src con anche
+Castr, e il Chromium delle prove che ora legge l'HLS da solo, come Safari, ma
+non il flusso pubblico di Shaka (errore di decodifica dopo un secondo): il
+telefono della modalità B usa hls.js, e il percorso di Safari, con la qualità
+automatica, lo prova `pagina` con la diretta di ffmpeg. Corretti e rifatti:
+`coda` 169, `pagina` 75, `webtv` 32, `anteprima` 57, tutti con 0 rossi; in
+tutto **3153 controlli verdi, 0 rossi**, più le prove del servizio
+(`email-service/prove`, 63 file, tutte verdi).
 
 Con **la password dopo la conferma dell'indirizzo** (27 settembre 2026, nel
 pomeriggio) il giro completo (`node esegui-tutte.js`) ha dato 2681 verdi e 13
@@ -1959,14 +2010,21 @@ chiavi dei servizi.
    pagina (`Webinar 10 Dicembre 2026 - Iscrizione`, che il servizio
    riconosce in `lib/iscrizione-verificata.js`). Finché in gestione l'evento
    non c'è, il sito mostra lo stesso voce di menu, pillola e fascia «Segui il
-   webinar» dal 3 dicembre (7 giorni prima), ma non sa mai se si è in onda e
-   le credenziali non partono: crealo per tempo. La pagina di Napoli non
+   webinar» dal 26 novembre (14 giorni prima: `mostraDaGiorni` in `EVENTO`;
+   prima erano 7), con «Accedi alla diretta» che porta alla diretta di questo
+   evento (`/diretta/?e=webinar-2026-12-10`, come il collegamento delle
+   email: chi ha un account anche per un altro evento entra in questo), ma
+   non sa mai se si è in onda e le credenziali non partono: crealo per tempo. La pagina di Napoli non
    legge più lo stato (ha `data-diretta="conclusa"` scritto a mano), come ai
    passi 1 e 14. Il webinar è **su invito** (`riservato: true` in `EVENTO`):
    in home niente popup né pillola, nella pagina di accesso alla diretta
    niente «Iscriviti qui» (`iscrizione` vuoto in `diretta/config.js`); gli
-   agganci della diretta restano nella pagina del webinar, che si raggiunge
-   solo dal collegamento mandato per email.
+   agganci della diretta restano nella pagina del webinar. Dal 28 novembre
+   2026 la pagina del webinar ha la sua **scheda nella home**, fra i prossimi
+   eventi (prima di Milano, in evidenza); dal giorno dopo il webinar la
+   scheda passa da sola in testa agli eventi passati (`script.js`). Per il
+   resto il sito non la annuncia: niente sitemap, `noindex`, `Disallow` in
+   `robots.txt`, nessun collegamento nel banner degli eventi.
 10. [ ] **Prova generale la settimana prima**: 300-500 accessi veri
     (dipendenti, soci) con la diretta accesa da Zoom via Azoto, possibilmente
     con un gruppo di 20-30 persone dalla stessa rete aziendale; guarda nei log
@@ -2087,33 +2145,52 @@ YouTube il player è `diretta/player-youtube.js` (al posto di
   consigli hanno un segno di spunta e il testo delle carte è allineato a
   sinistra (il giustificato del sito, `assets/testo.css`, nelle carte strette
   apriva buchi fra le parole). Se l'ora d'inizio è passata e la regia non è
-  ancora in onda, al posto del conto alla rovescia a zero resta solo «La
-  diretta sta per iniziare». Con YouTube, nell'attesa e nella pausa, i
+  ancora in onda, il conto alla rovescia resta a zero (le cifre pulsano
+  piano) e il titolo dice «La diretta sta per iniziare» (dal 28 novembre
+  2026: prima il conto spariva e sembrava che mancasse). Con YouTube, nell'attesa e nella pausa, i
   consigli sono quelli del nostro player (non quelli di Azoto): lo dice
   `videoYouTube` dell'evento. Negli eventi salvati prima del 26 novembre 2026
   il servizio lo scrive da solo la prima volta che la gestione apre l'elenco
   degli eventi (`segnaYouTubeDiPrima`). Dal 27 novembre 2026 le carte
   dell'attesa stanno sotto la fascia del titolo, staccate (prima la prima carta
   vi stava attaccata).
-- **Mentre aspetti** (`sigla.js`, `creaGiostra` e `creaGioco`; `diretta.js`,
-  `mostraMentreAspetti`). Nell'attesa, con ogni tipo di video, la fascia del
-  titolo ha uno schermo con le immagini Revilaw a rotazione (9 secondi
-  l'una), le stesse della sigla d'apertura e in più il percorso di Next
-  Generation Business e «Il prossimo appuntamento» (Milano, 26 febbraio 2027,
-  per gli eventi che vengono prima); per il webinar del 10 dicembre anche
-  «Che cosa porti a casa», «Per chi è» e «Hai una domanda?» (dalla sua
-  pagina). Sul computer lo schermo sta accanto al conto alla rovescia e tutto
-  si vede senza scorrere; sul telefono sotto, quadrato. Sotto lo schermo un
-  puntino per immagine (premuto, va a quell'immagine) e «Ferma»/«Riprendi»;
-  fuori dall'attesa le immagini non girano. Fra le carte, **«Mettiti alla
-  prova»**: tre domande sul merito creditizio (l'azienda in utile e la banca
-  prudente, il bilancio revisionato che non garantisce un finanziamento, gli
-  adeguati assetti), con le risposte prese dalla pagina del webinar: chi
-  risponde vede subito se è giusto, con la spiegazione (per il webinar anche
-  l'ora del programma in cui se ne parla), e alla fine il punteggio e
-  «Ricomincia»; niente si salva. Le domande sono in `sigla.js` (`GIOCO`); per
-  un evento su un altro tema si scrivono le sue in `GIOCO_PER_TEMA`, con
-  l'identificativo dell'evento (una lista vuota toglie il gioco).
+- **Mentre aspetti: il quadrante del sito** (`vetrina.js`,
+  `vetrina-sedi-chiara.svg`; `diretta.js`, `mostraMentreAspetti`; dal 27
+  novembre 2026, al posto delle immagini della sigla, delle domande «Mettiti
+  alla prova» e poi del riquadro con le scene). Niente riquadro: è la fascia
+  blu del titolo che si anima, con il disegno dell'orbita della home. Sui
+  computer (da 1200 px) un mezzo disco chiaro sorge dal bordo destro della
+  fascia, con due anelli, e i testi (titolo, conto alla rovescia, data)
+  stanno nello spazio a sinistra; sul tablet e sul telefono il disco sorge
+  dal bordo in basso, sotto i testi. Sull'anello girano le voci del sito,
+  come le lancette di un quadrante: il prossimo evento (Milano, 26 febbraio
+  2027, solo per gli eventi che vengono prima), il video della home, le 20
+  interviste di Verona, le 63 sedi, la revisione legale e sei approfondimenti.
+  Ogni 8 secondi circa (il video 14, gli approfondimenti 9) il quadrante
+  ruota di un passo e porta in primo piano la voce dopo: accanto al suo
+  punto il titolo, con il link alla pagina del sito (in un'altra scheda),
+  nel disco il segno grande (la data, il numero, la mappa, la categoria).
+  Con il video della home, il video sfocato e velato dietro tutta la fascia
+  (luce che si muove, senza audio; il link porta al video nella home). Un
+  anello attorno al punto in primo piano si riempie fino al passo dopo.
+  **Si scorre a mano fra tutte le voci** (dal 28 novembre 2026, al posto di
+  «Ferma»): con le frecce sotto il quadrante, accanto al numero della voce
+  («3 / 11»); premendo le voci vicine sull'anello; trascinando il quadrante
+  (con il mouse in su e in giù lungo l'arco; con il dito di lato, mentre in
+  su e in giù resta lo scorrimento della pagina); con lo scorrimento di lato
+  del touchpad e con i tasti freccia. **Il giro è sempre automatico**: dopo
+  un passo a mano riparte da lì (la voce scelta resta il tempo di una voce),
+  e non si ferma con il mouse sopra o con il fuoco dentro (se il fuoco è sul
+  link di una voce che esce, passa al titolo: non si perde); si ferma solo
+  mentre si trascina il quadrante. La voce scelta a mano si annuncia ai
+  lettori di schermo. Per chi chiede meno movimento il giro c'è lo stesso,
+  senza animazioni e senza il video, come per chi chiede il risparmio dei
+  dati. Fuori dall'attesa tutto si ferma, anche il video. Sul telefono l'altezza della fascia non cambia da
+  una voce all'altra (la pagina sotto non salta). Il conto alla
+  rovescia resta quello grande, a sinistra: le cifre che cambiano scendono al
+  loro posto. Le voci sono quelle del sito di novembre 2026, scritte in
+  `vetrina.js` (`VOCI`): se il sito cambia, si aggiornano lì. La sigla di
+  «Vai in onda» (`sigla.js`) resta com'era.
 
 Su YouTube il video va caricato **«Non in elenco»** (non «Privato», che non si
 può incorporare) e con **«Consenti incorporamento»** acceso. «Prova il player»
@@ -2122,6 +2199,53 @@ incorporare, e ne mostra titolo e canale; l'anteprima della gestione è il
 player di YouTube con i suoi comandi (la vede solo la regia). Il link resta nel
 documento pubblico dell'evento solo mentre si è in onda, come quello di Azoto;
 un video «Non in elenco» non è protetto da password (vedi §5.5).
+
+### 13.1.1 Il player di Castr (dal 27 novembre 2026)
+
+Nel campo **«Player YouTube, Castr o Azoto»** va bene anche il player di
+**Castr**: l'indirizzo `https://player.castr.com/live_…` oppure il codice
+«Embed» (`<iframe src="https://player.castr.com/…">`) copiato da Castr. Si
+salva solo il player, ricostruito da `sorgente-video.js`:
+`https://player.castr.com/<id>?autoplay=on` (con `&muted=on` solo se c'era nel
+link incollato); il resto del codice si scarta. La CSP delle pagine ammette
+negli iframe `https://player.castr.com`. Un link di castr.com che non è il
+player (il pannello, il sito) si rifiuta con il motivo. Il link HLS di Castr
+(`…/index.m3u8`, se Castr lo dà) è un flusso diretto: va nel campo «Flusso
+diretto (.m3u8)» e si vede con il nostro player, i nostri comandi e senza il
+player di Castr.
+
+- **Una diretta vera, con i comandi di Castr.** La diretta di Castr (anche
+  quella «pre-registrata» programmata in Castr) va avanti da sola: tutti
+  vedono lo stesso punto, senza i nostri conti di YouTube. Play, audio e
+  schermo intero sono quelli del player di Castr: senza un modo pubblico per
+  comandarlo dalla nostra pagina (l'interfaccia per gli sviluppatori di Castr
+  c'è solo con alcuni abbonamenti), i nostri pulsanti dell'audio qui non ci
+  sono, come con Azoto, e i consigli della pagina lo dicono. Il link non
+  compare nella pagina; come per YouTube e Azoto, chi usa gli strumenti per
+  sviluppatori del browser lo trova nell'iframe mentre si è in onda.
+- **La sigla.** A «Vai in onda» parte la sigla d'apertura (§13.1) e sotto
+  **non c'è** il player: la diretta di Castr va avanti e si sentirebbe.
+  Finita la sigla si crea l'iframe di Castr, e la sigla resta finché la sua
+  pagina non arriva (al massimo 8 secondi). Per non perdere l'inizio, **premi
+  «Vai in onda» tanti secondi prima della partenza della diretta su Castr
+  quanti ne dura la sigla**: lo dice la Regia («Premi «Vai in onda» 42
+  secondi prima che parta la diretta su Castr»; durante la sigla «il player
+  di Castr compare tra … s»). Chi entra a sigla finita vede subito il player.
+- **«Prova il player»** scarica la pagina del player come la scaricherebbe
+  l'iframe: deve rispondere, essere una pagina HTML, lasciarsi incorporare dal
+  nostro sito (se in Castr l'incorporamento è limitato ad alcuni domini, va
+  aggiunto nextgenerationbusiness.it) e non rimandare a un altro sito. Se
+  nella pagina trova un link .m3u8 lo segnala: forse è il flusso HLS di
+  Castr, da provare nel campo del flusso diretto.
+- **Partenza e audio.** Il player parte da solo (`autoplay=on`). Se il
+  browser non lascia partire l'audio da solo (iPhone, o chi non ha ancora
+  toccato la pagina), decide il player di Castr: di solito aspetta un tocco
+  su play. Con `?muted=on` nel link incollato il video parte sempre, ma senza
+  audio (lo si accende dal player).
+- **Da provare con il link vero**: il nostro ambiente di prova non raggiunge
+  Castr (le prove usano un player finto). Prima del webinar: un evento di
+  prova con il player di Castr, «Vai in onda» e la diretta di Castr che
+  parte alla fine della sigla, da un computer e da un telefono.
 
 ### 13.2 Le domande: chi vede che cosa
 
@@ -2175,9 +2299,14 @@ sparisce subito dalla pagina di chi è collegato). Se un giorno serviranno:
   il servizio controlla che l'account sia attivo, iscritto all'evento chiesto
   e fra i suoi relatori (`relatoriEventi`). I gestori passano su ogni evento,
   con il loro accesso della gestione.
-- La pagina del relatore usa la **stessa sessione** della diretta e della
-  gestione (l'app predefinita di Firebase, lo stesso identificativo del
-  dispositivo): «Esci» fa uscire anche dalla diretta in quel browser.
+- La pagina del relatore usa la **stessa sessione** della diretta (l'app
+  predefinita di Firebase, lo stesso identificativo del dispositivo): «Esci»
+  fa uscire anche dalla diretta in quel browser. La regia la apre dalla
+  gestione con `?regia=1`, e lì usa la sessione della gestione (l'app
+  «gestione», separata da quella dei partecipanti dal 29 novembre 2026):
+  «Guarda la diretta» apre l'anteprima e «Chiudi» chiude solo la pagina. Un
+  partecipante che non è relatore non viene fatto uscire (la sessione è anche
+  quella della sua diretta): resta l'accesso, con il messaggio.
 - Domande e nomi si scrivono nelle pagine solo come testo (`textContent`).
 
 ### 13.5 Quanto pesa con 1.000 partecipanti

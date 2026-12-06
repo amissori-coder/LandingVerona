@@ -29,8 +29,8 @@
      G. "Reinvia a chi non l'ha ricevuta": solo respinte ed errori di
         chi non e' mai entrato; mai gli incerti.
      H. conti finali: ogni persona ha ricevuto AL MASSIMO una email di
-        credenziali (con «scrivi la tua email <email> e questa
-        password», mai un nome utente), e 20 password prese dalla posta
+        credenziali (con «La tua email: <email>» e la password, mai un
+        nome utente), e 20 password prese dalla posta
         funzionano davvero (Identity Toolkit REST sull'emulatore); due
         "Reinvia" premuti insieme = una email sola; il reinvio dice che
         la password di prima non vale piu'. OGNI EVENTO, LE SUE
@@ -161,6 +161,15 @@ function vero(cond, descrizione, dettaglio) {
 function titolo(t) { console.log('\n== ' + t); }
 
 // l'orologio della prova: il servizio legge l'ora da ctx.adesso()
+/* Gli eventi di prova (venerdi' 1 ottobre 2027, e dal 19 al 23 novembre
+   2027 quelli delle sezioni da M in poi) devono stare nel futuro: i
+   destinatari dei promemoria si contano rispetto all'ora vera, prima di
+   spostare l'orologio, e per un evento finito sono zero. Quando si
+   avvicinano, spostali tutti avanti di 52 settimane (stessi giorni della
+   settimana e stessa ora legale). */
+if (Date.now() > Date.parse('2027-09-20T00:00:00+02:00')) {
+    console.error('ATTENZIONE: le date degli eventi di prova (1 ottobre 2027) sono passate o vicine: spostale avanti di 52 settimane in coda.prova.js');
+}
 let spostamento = 0;
 const ctx = contesto();
 ctx.adesso = () => Date.now() + spostamento;
@@ -342,7 +351,7 @@ function provaClassifica() {
     vero(k(collegamento).stato === 'in coda', 'connessione mai aperta (Connection timeout): in coda');
     vero(I.mascheraEmail('550 <mario.rossi@gmail.com>: rifiutata') === '550 <***@gmail.com>: rifiutata', 'nei log l\'indirizzo si maschera (resta il dominio)');
     // le finestre dei promemoria
-    const inizio = C.istanteRoma('2026-10-02', '09:00'), fine = C.istanteRoma('2026-10-02', '17:30');
+    const inizio = C.istanteRoma('2027-10-01', '09:00'), fine = C.istanteRoma('2027-10-01', '17:30');
     const ev = p => ({ inizio: ctx.Timestamp.fromMillis(inizio), fine: ctx.Timestamp.fromMillis(fine), stato: 'programmato', promemoria: p });
     const H = 3600e3;
     vero(I.promemoriaDovuti(ev({ giornoPrima: true, oraPrima: true }), inizio - 25 * H).length === 0, 'promemoria: 25 ore prima, niente');
@@ -368,8 +377,8 @@ async function prova() {
     /* ---------- A ---------- */
     titolo('A. ' + PERSONE + ' partecipanti, "Invia a tutti"');
     let t = Date.now();
-    await creaEvento(EVENTO, 'Next Generation Business 2026 · Napoli', '2026-10-02', { giornoPrima: false, oraPrima: false });
-    await creaEvento(EVENTO_SENZA, 'Next Generation Business 2026 · Roma', '2026-10-02', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO, 'Next Generation Business 2026 · Napoli', '2027-10-01', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_SENZA, 'Next Generation Business 2026 · Roma', '2027-10-01', { giornoPrima: false, oraPrima: false });
     const DISATTIVATI = [5, 55, 555, 600, 999].filter(i => i < PERSONE);
     const SENZA_ACCOUNT = [7, 70, 700].filter(i => i < PERSONE);
     const persone = await creaPersone(EVENTO, 0, PERSONE, { disattivati: DISATTIVATI, senzaAccount: SENZA_ACCOUNT });
@@ -572,8 +581,8 @@ async function prova() {
     vero(primaEmail.html.indexOf('/diretta/?e=' + EVENTO + '"') >= 0 && primaEmail.testo.indexOf('/diretta/?e=' + EVENTO) >= 0,
         'il collegamento porta l\'evento, e mai l\'email: /diretta/?e=' + EVENTO + ' (R4)');
     const primaDati = (await ctx.db.collection('partecipanti').doc(uidDi(primaEmail)).get()).data();
-    vero(primaEmail.testo.indexOf('scrivi la tua email ' + primaDati.emailNorm + ' e questa password: ' + passwordDi(primaEmail)) >= 0,
-        'le credenziali dicono «scrivi la tua email ' + primaDati.emailNorm + ' e questa password: ...»');
+    vero(primaEmail.testo.indexOf('La tua email: ' + primaDati.emailNorm + '\nPassword: ' + passwordDi(primaEmail)) >= 0,
+        'le credenziali dicono «La tua email: ' + primaDati.emailNorm + '» e la password');
     const conNomeUtente = leggiPosta().filter(m => /nome utente|nomeutente|[?&](amp;)?u=/i.test(m.oggetto + m.html + m.testo));
     vero(conNomeUtente.length === 0, 'in nessuna email della coda compare un "nome utente" (' + leggiPosta().length + ' email controllate)');
     vero((perStato.inviata || []).every(d => !/sostituisce le precedenti|altro evento/.test(posta[d.id][0].testo)), 'al primo invio nessuna email dice "sostituisce le precedenti"');
@@ -656,9 +665,9 @@ async function prova() {
     const pwRoma = postaMulti.length ? passwordDi(postaMulti[0]) : '';
     vero(/^[A-HJ-NP-Za-km-np-z2-9]{10}$/.test(pwRoma) && pwRoma !== passwordViste[1] && postaMulti[0].testo.indexOf(FRASE_ALTRO_EVENTO) >= 0 && postaMulti[0].testo.indexOf(FRASE_D14) < 0,
         '...con la nota «' + FRASE_ALTRO_EVENTO + '»');
-    vero(postaMulti.length === 1 && postaMulti[0].testo.indexOf('vai su ' + C.linkDiretta() + '?e=' + EVENTO_SENZA + ', scrivi la tua email') >= 0
+    vero(postaMulti.length === 1 && postaMulti[0].testo.indexOf('Accedi alla diretta: ' + C.linkDiretta() + '?e=' + EVENTO_SENZA) >= 0
         && postaMulti[0].html.indexOf('/diretta/?e=' + EVENTO_SENZA + '"') >= 0 && postaMulti[0].html.indexOf('/diretta/?e=' + EVENTO + '"') < 0,
-        '...e «vai su ...» e il pulsante portano alla diretta di Roma (?e=' + EVENTO_SENZA + '), non a quella di Napoli');
+        '...e il pulsante (nel testo, la sua riga) porta alla diretta di Roma (?e=' + EVENTO_SENZA + '), non a quella di Napoli');
     vero(!(await accedi2(multi.id, passwordViste[1])) && await accedi2(multi.id, pwRoma), '...la password di Napoli non vale piu\', quella nuova si\' (per tutti e due gli eventi)');
     const vMulti = (await multi.ref.get()).data().invii[EVENTO_SENZA];
     vero(vMulti.stato === 'inviata' && vMulti.tipo === 'credenziali', 'sulla voce di Roma: inviata, tipo "credenziali"');
@@ -695,7 +704,7 @@ async function prova() {
 
     /* ---------- I ---------- */
     titolo('I. Tetto giornaliero e rimbalzi letti da Brevo');
-    await creaEvento(EVENTO_TETTO, 'Prova del tetto', '2026-11-20', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_TETTO, 'Prova del tetto', '2027-11-19', { giornoPrima: false, oraPrima: false });
     await creaPersone(EVENTO_TETTO, 200000, 6);
     await invio.accoda(ctx, { idEvento: EVENTO_TETTO, chi: 'da-inviare' });
     process.env.DIRETTA_MAX_GIORNO = '3';
@@ -719,7 +728,7 @@ async function prova() {
     vero(resetCattivo.ok === false, 'reimpostazione con un collegamento estraneo: non parte');
 
     // la connessione che cade DOPO che il messaggio e' partito: incerto, e il lotto si ferma
-    await creaEvento(EVENTO_INCERTO, 'Prova incerto', '2026-11-21', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_INCERTO, 'Prova incerto', '2027-11-20', { giornoPrima: false, oraPrima: false });
     const quattro = await creaPersone(EVENTO_INCERTO, 300000, 4);
     process.env.DIRETTA_POSTA_INCERTA = indirizzo(quattro[1].i);
     await invio.accoda(ctx, { idEvento: EVENTO_INCERTO, chi: 'da-inviare' });
@@ -800,7 +809,7 @@ async function prova() {
     const EVENTO_INDIRIZZI = 'indirizzi-2026';
     const SCRITTI = ['Zeta.Invisibile@Coda.Prova​', 'luigi.verdi @coda.prova', 'n.d\'angelo@coda.prova', '﻿o⁠brien@coda.prova '];
     const GIUSTI = ['zeta.invisibile@coda.prova', 'luigi.verdi@coda.prova', 'n.d\'angelo@coda.prova', 'obrien@coda.prova'];
-    await creaEvento(EVENTO_INDIRIZZI, 'Prova degli indirizzi', '2026-11-22', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_INDIRIZZI, 'Prova degli indirizzi', '2027-11-21', { giornoPrima: false, oraPrima: false });
     const strani = await creaPersone(EVENTO_INDIRIZZI, 500000, SCRITTI.length, { email: k => SCRITTI[k] });
     vero(strani.every((p, k) => p.email === SCRITTI[k]), 'profili con l\'email come era scritta nel file (U+200B compreso)');
     const accInd = await invio.accoda(ctx, { idEvento: EVENTO_INDIRIZZI, chi: 'da-inviare' });
@@ -823,7 +832,7 @@ async function prova() {
     /* ---------- M ---------- */
     titolo('M. L\'invio subito (le iscrizioni dal modulo del sito): una volta sola, e il cron come rete di sicurezza');
     const EVENTO_SUBITO = 'subito-2026';
-    await creaEvento(EVENTO_SUBITO, 'Prova dell\'invio subito', '2026-11-23', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_SUBITO, 'Prova dell\'invio subito', '2027-11-22', { giornoPrima: false, oraPrima: false });
     const [s1, s2] = await creaPersone(EVENTO_SUBITO, 600000, 2);
     const mettiInCoda = p => ctx.db.collection('partecipanti').doc(p.uid).update(new ctx.FieldPath('invii', EVENTO_SUBITO, 'stato'), 'in coda');
     await mettiInCoda(s1);
@@ -856,7 +865,7 @@ async function prova() {
     titolo('N. Il modulo del sito non si prende tutto il tetto del giorno: al massimo il 60%, il resto e\' del gestore');
     avanti(24 * 60 * 60 * 1000);   // un giorno nuovo: il contatore del giorno riparte da zero
     const EVENTO_QUOTA = 'quota-2026';
-    await creaEvento(EVENTO_QUOTA, 'Prova della quota del modulo', '2026-11-24', { giornoPrima: false, oraPrima: false });
+    await creaEvento(EVENTO_QUOTA, 'Prova della quota del modulo', '2027-11-23', { giornoPrima: false, oraPrima: false });
     /* in ordine di id, come le legge la coda: prima 9 voci del modulo (tre lotti da 3: il terzo resta
        tutto fermo), poi 3 del gestore, poi una del modulo rimasta "da inviare" che il gestore mette in coda */
     const pq = (await creaPersone(EVENTO_QUOTA, 700000, 13)).sort((a, b) => (a.uid < b.uid ? -1 : 1));
@@ -921,18 +930,18 @@ async function prova() {
     vero(dpRoma.giorno === 21 && dpRoma.ora === 21, 'Roma: anche con i promemoria spenti la gestione vede quanti li riceverebbero (21)');
     // un giro del giorno prima rimasto a meta': tre persone l'hanno gia' avuto (segno sul profilo)
     const giaAvuto = idoneiDocs.slice(0, 3);
-    const quandoVecchio = ctx.Timestamp.fromMillis(C.istanteRoma('2026-10-01', '09:00'));
+    const quandoVecchio = ctx.Timestamp.fromMillis(C.istanteRoma('2027-09-30', '09:00'));
     for (const d of giaAvuto) await d.ref.update(new ctx.FieldPath('promemoria', EVENTO, 'giorno'), quandoVecchio);
     await ctx.db.collection('code').doc(EVENTO).set({ promemoria: { giorno: { cominciato: quandoVecchio.toMillis(), quando: quandoVecchio.toMillis(), finito: false, inviate: 3 } } }, { merge: true });
     dp = (await invio.statoCoda(ctx, { idEvento: EVENTO })).destinatariPromemoria;
     vero(dp.giorno === idonei - 3 && dp.ora === idonei, 'con un giro a meta\' si contano le persone una per una: giorno ' + dp.giorno + ' (attesi ' + (idonei - 3) + '), ora ' + dp.ora);
 
-    portaOra(C.istanteRoma('2026-10-01', '09:30'));
+    portaOra(C.istanteRoma('2027-09-30', '09:30'));
     let t0 = Date.now();
     const cg = await invio.giroCron(ctx, { budgetMs: 200000 });
     numeri.secondiPromemoriaGiorno = (Date.now() - t0) / 1000;
     const pg = cg.promemoria.filter(p => p.idEvento === EVENTO && p.tipo === 'giorno');
-    vero(pg.length === 1 && pg[0].inviate === idonei - 3 && pg[0].finito, '1 ottobre 9.30: promemoria del giorno prima a ' + (pg[0] && pg[0].inviate) + ' persone (idonee: ' + idonei + ', 3 l\'avevano gia\') in ' + numeri.secondiPromemoriaGiorno.toFixed(1) + ' s');
+    vero(pg.length === 1 && pg[0].inviate === idonei - 3 && pg[0].finito, '30 settembre 9.30: promemoria del giorno prima a ' + (pg[0] && pg[0].inviate) + ' persone (idonee: ' + idonei + ', 3 l\'avevano gia\') in ' + numeri.secondiPromemoriaGiorno.toFixed(1) + ' s');
     vero(!cg.promemoria.some(p => p.idEvento === EVENTO_SENZA), 'Roma (promemoria spenti): nessun promemoria');
     const statoDopoGiorno = await invio.statoCoda(ctx, { idEvento: EVENTO });
     dp = statoDopoGiorno.destinatariPromemoria;
@@ -941,12 +950,12 @@ async function prova() {
     vero(pgCoda.finito === true && pgCoda.inviate === idonei && pgCoda.cominciato > 0, 'code/' + EVENTO + '.promemoria.giorno: finito, inviate ' + pgCoda.inviate + ' (3 + ' + (idonei - 3) + ')');
     const cg2 = await invio.giroCron(ctx, { budgetMs: 60000 });
     vero(cg2.promemoria.length === 0, 'il giro dopo non riparte (finito): nessuna rilettura, nessuna email');
-    portaOra(C.istanteRoma('2026-10-02', '08:10'));
+    portaOra(C.istanteRoma('2027-10-01', '08:10'));
     t0 = Date.now();
     const co = await invio.giroCron(ctx, { budgetMs: 200000 });
     numeri.secondiPromemoriaOra = (Date.now() - t0) / 1000;
     const po = co.promemoria.filter(p => p.idEvento === EVENTO);
-    vero(po.length === 1 && po[0].tipo === 'ora' && po[0].inviate === idonei && po[0].finito, '2 ottobre 8.10: promemoria dell\'ora prima a ' + (po[0] && po[0].inviate) + ' persone (e niente di quello del giorno)');
+    vero(po.length === 1 && po[0].tipo === 'ora' && po[0].inviate === idonei && po[0].finito, '1 ottobre 8.10: promemoria dell\'ora prima a ' + (po[0] && po[0].inviate) + ' persone (e niente di quello del giorno)');
     const co2 = await invio.giroCron(ctx, { budgetMs: 60000 });
     vero(co2.promemoria.length === 0, 'il giro dopo non riparte');
     dp = (await invio.statoCoda(ctx, { idEvento: EVENTO })).destinatariPromemoria;
@@ -972,7 +981,7 @@ async function prova() {
     const esempio = tuttiProm.find(m => m.tipo === 'promemoria-giorno');
     vero(/^Domani la diretta - /.test(esempio.oggetto) && /\/diretta\/\?e=napoli-2026"/.test(esempio.html), 'promemoria del giorno prima: "Domani la diretta" con il collegamento all\'evento (?e=)');
     vero(/La tua email: \S+@\S+/.test(esempio.testo), 'promemoria: ricorda l\'email con cui si entra');
-    vero(/domani alle 9\.00 \(ora italiana\)/.test(esempio.testo) && /Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: \S+dimenticata=1/.test(esempio.testo),
+    vero(/domani alle 9\.00 \(ora italiana\)/.test(esempio.testo) && /Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: ti mandiamo un collegamento per sceglierne una nuova\./.test(esempio.testo) && /href="[^"]*dimenticata=1[^"]*"/.test(esempio.html),
         'promemoria: "domani alle 9.00 (ora italiana)" e "Non trovi la password? Usa «Password dimenticata?»" con il collegamento');
     const esempioOra = tuttiProm.find(m => m.tipo === 'promemoria-ora');
     vero(/^Tra poco in diretta - /.test(esempioOra.oggetto) && /comincia oggi alle 9\.00 \(ora italiana\)/.test(esempioOra.testo), 'promemoria dell\'ora prima: "Tra poco in diretta", "oggi alle 9.00 (ora italiana)"');

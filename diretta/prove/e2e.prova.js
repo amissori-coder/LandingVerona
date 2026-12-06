@@ -106,6 +106,15 @@ const { spawn } = require('child_process');
 const PORTE = { firestore: 8880, auth: 9880, api: 3880, statico: 8890 };
 const PROGETTO = 'demo-ngb-eventi';
 const EVENTO = 'napoli-2026';
+/* «Non sei ancora iscritto? Iscriviti qui.»: c'e' solo con un modulo
+   d'iscrizione in diretta/config.js (iscrizione). Con iscrizione vuoto (il
+   webinar su invito) la frase non c'e', sotto «Entra» ne' sotto la risposta
+   di «Password dimenticata?». */
+const CON_ISCRIZIONE = !/\biscrizione:\s*''/.test(fs.readFileSync(path.join(__dirname, '../config.js'), 'utf8'));
+/* L'evento di prova e' venerdi' 1 ottobre 2027: deve stare nel futuro (il
+   servizio non programma promemoria dopo la fine di un evento, e chi si
+   iscrive dal sito a un evento finito non riceve l'account). Quando si
+   avvicina, spostalo avanti di 52 settimane (364 giorni). */
 // l'account di un'email per EVENTO (indirizzi/{email}.perEvento: ogni evento ha i suoi partecipanti)
 const uidEvento = d => (d && ((d.perEvento || {})[EVENTO] || d.uid)) || '-';
 const SITO = 'http://127.0.0.1:' + PORTE.statico;
@@ -436,7 +445,7 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
         await prova('crea l\'evento di Napoli incollando il codice di Azoto: si salva solo l\'indirizzo, il player predefinito è Azoto', async () => {
             const r = await g({ azione: 'evento-salva', evento: {
                 id: EVENTO, nuovo: true, titolo: TITOLO, luogo: 'Napoli · Hotel Eurostars Excelsior',
-                data: '2026-10-02', oraInizio: '09:00', oraFine: '17:30', azotoUrl: CODICE_AZOTO,
+                data: '2027-10-01', oraInizio: '09:00', oraFine: '17:30', azotoUrl: CODICE_AZOTO,
                 programma: '09.00 Accoglienza e registrazione\n09.30 Apertura dei lavori\n10.00 Adeguati assetti e governance\n13.00 Pausa pranzo\n17.30 Chiusura',
                 paginaEvento: '/napoli_ottobre_2026/', unSoloDispositivo: false, promemoria: { giornoPrima: true, oraPrima: true }
             } });
@@ -489,9 +498,10 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
                 const m = posta().filter(x => aIndirizzo(x, email)).find(x => /Password:/.test(x.testo || ''));
                 vero(m, 'nessuna email di credenziali per ' + p.email);
                 const pw = passwordDa(m);
-                vero(m.testo.indexOf('scrivi la tua email ' + email + ' e questa password: ' + pw) >= 0 && /La tua email: /.test(m.testo) && !/nome utente/i.test(m.testo + m.html),
-                    'l\'email delle credenziali di ' + email + ' non dice «scrivi la tua email … e questa password: …»');
-                credenziali[email] = { password: pw, link: linkDa(m.testo, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?[^\s"<>]+/) };
+                vero(m.testo.indexOf('La tua email: ' + email + '\nPassword: ' + pw) >= 0 && !/scrivi la tua email/.test(m.testo + m.html) && !/nome utente/i.test(m.testo + m.html),
+                    'l\'email delle credenziali di ' + email + ' non dice «La tua email: …» e la password (o ripete la frase «scrivi la tua email … e questa password»)');
+                // il link della diretta: nel testo e' nella riga del pulsante («Accedi alla diretta: <link>»), mai scritto per esteso nell'HTML
+                credenziali[email] = { password: pw, link: linkDa(m.testo, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?[^\s"<>,]+/) };
             });
             vero(posta().filter(x => /Password:/.test(x.testo || '') && !/prova/i.test(x.oggetto || '')).length === 5, 'email di credenziali doppie o mancanti');
             const nessunaInChiaro = (await db.collection('partecipanti').get()).docs.every(d => JSON.stringify(d.data()).indexOf(credenziali['mario.rossi@esempio.it'].password) < 0);
@@ -561,8 +571,8 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
             const arrivate = posta().slice(prima).filter(x => aIndirizzo(x, LUCA));
             vero(arrivate.length === 1 && arrivate[0].tipo === 'credenziali', 'email a Luca: ' + JSON.stringify(arrivate.map(x => x.tipo)));
             pwLuca = passwordDa(arrivate[0]);
-            vero(/^[A-HJ-NP-Za-km-np-z2-9]{10}$/.test(pwLuca) && arrivate[0].testo.indexOf('scrivi la tua email ' + LUCA + ' e questa password: ' + pwLuca) >= 0,
-                'l\'email non dice «scrivi la tua email ' + LUCA + ' e questa password: …»');
+            vero(/^[A-HJ-NP-Za-km-np-z2-9]{10}$/.test(pwLuca) && arrivate[0].testo.indexOf('La tua email: ' + LUCA + '\nPassword: ' + pwLuca) >= 0,
+                'l\'email non dice «La tua email: ' + LUCA + '» e la password');
             vero(/Non trovi l'email\? Controlla nella cartella Spam o Promozioni/.test(arrivate[0].testo), 'manca la frase dello Spam');
             const ind = await db.doc('indirizzi/' + LUCA).get();
             // ogni evento ha i suoi account: quello di Luca per questo evento (perEvento)
@@ -588,7 +598,7 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
         });
         await prova('nella gestione Luca compare «dal modulo del sito», con le credenziali «inviata»', async () => {
             const gp = gestione.page;
-            await gp.click('[data-scheda="partecipanti"]');
+            await gp.click('[role="tab"][data-scheda="partecipanti"]');
             await gp.click('#btn-aggiorna-partecipanti');
             const riga = gp.locator('#tabella-partecipanti tr[data-origine="modulo"]');
             await riga.waitFor({ timeout: 10000 });
@@ -617,8 +627,10 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
             await vista(iphone.page, 'accesso');
             vero(await iphone.page.inputValue('#email') === '' && await iphone.page.getAttribute('#email', 'type') === 'email' && await iphone.page.getAttribute('#email', 'autocomplete') === 'username',
                 'campo Email: ' + JSON.stringify(await iphone.page.inputValue('#email')));
-            vero((await iphone.page.textContent('#frase-iscrizione')).trim() === 'Non sei ancora iscritto? Iscriviti qui.' && await iphone.page.isVisible('#frase-iscrizione'),
-                'manca «Non sei ancora iscritto? Iscriviti qui.» sotto il pulsante');
+            vero(CON_ISCRIZIONE
+                ? (await iphone.page.textContent('#frase-iscrizione')).trim() === 'Non sei ancora iscritto? Iscriviti qui.' && await iphone.page.isVisible('#frase-iscrizione')
+                : !(await iphone.page.isVisible('#frase-iscrizione')),
+                CON_ISCRIZIONE ? 'manca «Non sei ancora iscritto? Iscriviti qui.» sotto il pulsante' : 'con «iscrizione» vuoto (su invito) la frase dell\'iscrizione non deve vedersi');
             vero(!iphone.richiesteAzoto.length && !iphone.azoto.richieste.length, 'richieste ad Azoto prima dell\'accesso: ' + iphone.richiesteAzoto.join(', '));
             await foto(iphone.page, '02-accesso-telefono');
         });
@@ -830,8 +842,10 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
             await iphone.page.click('#btn-invia-reset');
             await iphone.page.waitForFunction(() => /Spam o Promozioni/.test(document.getElementById('msg-dimenticata').textContent), null, { timeout: 15000 });
             vero((await iphone.page.textContent('#msg-dimenticata')).trim() === RISPOSTA_DIMENTICATA, 'risposta: ' + await iphone.page.textContent('#msg-dimenticata'));
-            vero(await iphone.page.isVisible('#frase-iscrizione-dimenticata') && (await iphone.page.textContent('#frase-iscrizione-dimenticata')).trim() === 'Non sei ancora iscritto? Iscriviti qui.',
-                'sotto la risposta manca «Non sei ancora iscritto? Iscriviti qui.»');
+            vero(CON_ISCRIZIONE
+                ? await iphone.page.isVisible('#frase-iscrizione-dimenticata') && (await iphone.page.textContent('#frase-iscrizione-dimenticata')).trim() === 'Non sei ancora iscritto? Iscriviti qui.'
+                : !(await iphone.page.isVisible('#frase-iscrizione-dimenticata')),
+                CON_ISCRIZIONE ? 'sotto la risposta manca «Non sei ancora iscritto? Iscriviti qui.»' : 'con «iscrizione» vuoto (su invito) sotto la risposta non c\'e\' la frase dell\'iscrizione');
             const m = await aspetta(() => posta().slice(prima).find(x => aIndirizzo(x, 'mario.rossi@esempio.it')), 10000, 'email di reimpostazione');
             vero(!posta().slice(prima).some(x => aIndirizzo(x, 'mario.rossi@altra.it')), 'e\' stato scritto all\'omonimo');
             vero(/Spam o Promozioni/.test(m.testo) && !/nome utente/i.test(m.testo + m.html), 'email di reimpostazione: niente Spam o un «nome utente»');
@@ -886,7 +900,7 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
         let letteraPromemoria = null;
         await prova('il gestore programma dalla scheda Email «Il link della diretta» per chi non è ancora mai entrato, fra un minuto o due: la conferma dice l\'ora e 3 persone', async () => {
             const gp = gestione.page;
-            await gp.click('[data-scheda="email"]');
+            await gp.click('[role="tab"][data-scheda="email"]');
             await gp.waitForSelector('#elenco-programmate > li', { timeout: 15000 });
             await gp.click('#btn-nuovo-promemoria');
             await gp.waitForSelector('#form-promemoria:not([hidden])');
@@ -927,7 +941,8 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
             vero(m.oggetto === 'Il link della diretta - ' + TITOLO, 'oggetto: ' + m.oggetto);
             vero(/\nAccedi alla diretta: http:\/\/127\.0\.0\.1:\d+\/diretta\/\?e=napoli-2026\n/.test(m.testo) && /href="http:\/\/127\.0\.0\.1:\d+\/diretta\/\?e=napoli-2026"/.test(m.html), 'collegamento: ' + m.testo.slice(0, 600));
             vero(/Ti aspettiamo in diretta\.\nSe non trovi la password, usa «Password dimenticata\?»\./.test(m.testo) && /La tua email: mario\.rossi@altra\.it/.test(m.testo), 'nota o email mancante');
-            vero(/Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1/.test(m.testo), '«Password dimenticata?» mancante');
+            vero(/Non trovi la password\? Usa «Password dimenticata\?» nella pagina di accesso: ti mandiamo un collegamento per sceglierne una nuova\./.test(m.testo) && /<a href="http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1[^"]*"[^>]*>«Password dimenticata\?»<\/a>/.test(m.html),
+                '«Password dimenticata?» mancante (nell\'HTML la parola-collegamento, nel testo la frase senza l\'indirizzo)');
             const pw = Object.keys(credenziali).map(k => credenziali[k].password).filter(Boolean);
             vero(lettere.every(x => !/Password:\s*\S/.test(x.testo) && !pw.some(p => (x.testo + x.html).indexOf(p) >= 0)), 'una password è finita nel promemoria');
             await gestione.page.click('#btn-aggiorna-programmate');
@@ -945,7 +960,8 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
                 await altro.page.goto(accedi);
                 await vista(altro.page, 'accesso');
                 vero(await nessunIframe(altro.page), 'senza accesso c\'è il player');
-                const dimenticata = linkDa(letteraPromemoria.testo, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1/);
+                // «Password dimenticata?» e' una parola-collegamento dell'email (l'indirizzo non e' scritto per esteso)
+                const dimenticata = linkDa(letteraPromemoria.html, /http:\/\/127\.0\.0\.1:\d+\/diretta\/\?dimenticata=1[^"]*/);
                 await altro.page.goto(dimenticata);
                 await vista(altro.page, 'dimenticata');
                 const prima = posta().length;
@@ -1002,7 +1018,10 @@ const nessunIframe = page => page.evaluate(() => document.querySelectorAll('#vid
             : v && typeof v === 'object' ? (typeof v.toMillis === 'function' ? 'T' + v.toMillis()
                 : '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonico(v[k])).join(',') + '}')
             : JSON.stringify(v);
-        const TOCCATI = ['stato', 'statoAggiornato', 'avviso', 'ripresa', 'aggiornato', 'videoAggiornato', 'sorgente', 'videoId', 'videoUrl'];
+        // i campi che l'azzeramento riscrive (email-service/lib/diretta-azzera.js): lo stato, il tempo in onda
+        // della registrazione e quelli del video (diretta-dati.js, campiVideo)
+        const TOCCATI = ['stato', 'statoAggiornato', 'avviso', 'ripresa', 'onda', 'aggiornato', 'videoAggiornato', 'sorgente',
+            'tipoPlayer', 'videoId', 'videoRiserva', 'videoFirmato', 'videoYouTube', 'videoUrl'];
         const eventoSenzaToccati = d => { const c = Object.assign({}, d); TOCCATI.forEach(k => delete c[k]); return canonico(c); };
         const fotografiaIntatti = async () => ({
             partecipanti: canonico((await db.collection('partecipanti').get()).docs.map(d => [d.id, d.data()]).sort()),

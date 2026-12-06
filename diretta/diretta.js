@@ -150,7 +150,7 @@
     }
     function eventoNelLink(id) {
         const s = String(id || '');
-        if (!/you-?tu|azoto/.test(s)) return s;
+        if (!/you-?tu|azoto|(?:^|-)castr(?:-|$)/.test(s)) return s;
         return 'c.' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
     /* L'email: UNA regola per pagina, gestione e servizio (email-service,
@@ -252,7 +252,18 @@
         const appMod = moduli[0];
         const A = moduli[1];
         fb.A = A;
-        fb.app = appMod.initializeApp(CFG.firebase);
+        /* DUE SESSIONI SEPARATE, come due app di Firebase (ognuna salva la
+           sua nel browser): quella dei partecipanti, l'app predefinita (anche
+           della pagina del relatore), e quella dei gestori, l'app "gestione"
+           (gestione.js). Qui si usa la seconda solo per l'anteprima del
+           gestore (?anteprima=, «Vedi come un partecipante»). Con una
+           sessione sola, chi aveva la gestione aperta e nello stesso browser
+           entrava qui come partecipante veniva buttato fuori («La sessione è
+           scaduta»): la gestione vedeva un utente che non era un gestore e
+           chiudeva la sessione, che era anche questa. */
+        fb.app = ID_EVENTO_VALIDO.test(parametro('anteprima'))
+            ? appMod.initializeApp(CFG.firebase, 'gestione')
+            : appMod.initializeApp(CFG.firebase);
         /* initializeAuth e non getAuth: getAuth porta con se' il codice per gli
            accessi con finestra (Google, ecc.) che su telefono scarica script di
            apis.google.com, inutili qui e vietati dalla CSP. La persistenza e'
@@ -344,7 +355,7 @@
        --------------------------------------------------------------- */
     let vista = 'caricamento';
     // lo schermo e il gioco dell'attesa (vedi mostraMentreAspetti)
-    const mentreAspetti = { giostra: null, gioco: null };
+    const mentreAspetti = { vetrina: null };
     function mostraVista(nome, opzioni) {
         const cambiata = vista !== nome;
         vista = nome;
@@ -447,7 +458,7 @@
         },
         'anteprima-negata': {
             titolo: 'Anteprima non disponibile',
-            testo: 'Non è stato possibile aprire l\'anteprima di questo evento. Riprova dalla gestione.'
+            testo: 'Non è stato possibile aprire l\'anteprima di questo evento: entra nella gestione con questo browser e riprova da «Vedi come un partecipante».'
         }
     };
     function mostraMessaggio(tipo) {
@@ -808,6 +819,8 @@
                 return;
             }
             stato.sessioneIniziata = false;
+            // l'anteprima e' del gestore entrato nella gestione (la sua sessione): senza, qui non si entra come partecipante
+            if (ID_EVENTO_VALIDO.test(parametro('anteprima'))) { mostraMessaggio('anteprima-negata'); return; }
             if (parametro('dimenticata') === '1') mostraDimenticata();
             else mostraAccesso();
             return;
@@ -1227,29 +1240,42 @@
         avviaConto();
         mostraMentreAspetti();
     }
-    /* MENTRE ASPETTI (sigla.js): nella fascia del titolo lo schermo con le
-       immagini Revilaw a rotazione (creaGiostra) e, fra le carte, «Mettiti
-       alla prova» (creaGioco), se l'evento ha le sue domande. Le immagini
-       girano solo con l'attesa aperta: mostraVista le ferma quando si
-       cambia vista. Senza sigla.js l'attesa resta com'era. (Lo stato,
+    /* MENTRE ASPETTI (vetrina.js): nella fascia del titolo lo schermo con
+       la vetrina del sito (il video della home, i temi, gli approfondimenti,
+       Milano, le interviste, le sedi) e sopra il conto alla rovescia
+       all'inizio della diretta, lo stesso del conto grande. Gira solo con
+       l'attesa aperta: mostraVista la ferma quando si cambia vista (anche
+       il video). Senza vetrina.js l'attesa resta com'era. (Lo stato,
        mentreAspetti, e' con le viste: mostraVista lo usa da subito.) */
     function mostraMentreAspetti() {
-        const S = window.NGBSigla;
-        if (!S || typeof S.creaGiostra !== 'function' || typeof S.creaGioco !== 'function') return;
-        const ev = eventoSigla();
+        const V = window.NGBVetrina;
+        if (!V || typeof V.crea !== 'function') return;
         try {
-            if (!mentreAspetti.giostra) mentreAspetti.giostra = S.creaGiostra($('schermo-attesa'));
-            mentreAspetti.giostra.mostra(ev);
+            if (!mentreAspetti.vetrina) {
+                const p = (CFG && CFG.prove) || null;
+                mentreAspetti.vetrina = V.crea($('schermo-attesa'), {
+                    secondiVoce: p && p.vetrinaSecondi > 0 ? p.vetrinaSecondi : 0
+                });
+            }
+            mentreAspetti.vetrina.mostra(eventoSigla());
             $('schermo-attesa').hidden = false;
-            document.querySelector('#vista-attesa .attesa-eroe').classList.add('con-schermo');
-            if (!mentreAspetti.gioco) mentreAspetti.gioco = S.creaGioco($('gioco-domande'), $('gioco-esito'));
-            $('carta-gioco').hidden = !mentreAspetti.gioco.mostra(ev);
+            // la fascia del titolo con il quadrante: i testi a sinistra (sul telefono sopra), il quadrante dal bordo
+            document.querySelector('#vista-attesa .fascia-scura').classList.add('con-quadrante');
         } catch (e) {
             console.warn('[diretta] mentre aspetti:', e);
         }
     }
-    function fermaMentreAspetti() { if (mentreAspetti.giostra) mentreAspetti.giostra.ferma(); }
+    function fermaMentreAspetti() { if (mentreAspetti.vetrina) mentreAspetti.vetrina.ferma(); }
     function fermaConto() { clearInterval(stato.timerConto); stato.timerConto = null; }
+    // una cifra del conto alla rovescia: se cambia, il numero nuovo scende al suo posto (diretta.css, .scatta)
+    function cifra(id, v) {
+        const el = $(id);
+        if (!el || el.textContent === v) return;
+        el.textContent = v;
+        el.classList.remove('scatta');
+        void el.offsetWidth;
+        el.classList.add('scatta');
+    }
     function avviaConto() {
         if (!stato.timerConto) stato.timerConto = setInterval(aggiornaConto, 1000);
         aggiornaConto();
@@ -1265,19 +1291,20 @@
         }
         const resto = inizio - Date.now();
         if (resto <= 0) {
-            // l'ora d'inizio e' passata e la regia non e' ancora in onda: niente quattro «00», solo il titolo
-            conto.hidden = true;
+            // l'ora d'inizio e' passata e la regia non e' ancora in onda: il conto resta a zero (le cifre pulsano), il titolo lo dice
+            conto.hidden = false;
             conto.classList.add('imminente');
+            ['conto-giorni', 'conto-ore', 'conto-minuti', 'conto-secondi'].forEach(id => cifra(id, '00'));
             if ($('attesa-titolo').textContent !== 'La diretta sta per iniziare') testo('attesa-titolo', 'La diretta sta per iniziare');
             return;
         }
         conto.hidden = false;
         conto.classList.remove('imminente');
         const s = Math.floor(resto / 1000);
-        testo('conto-giorni', due(Math.floor(s / 86400)));
-        testo('conto-ore', due(Math.floor((s % 86400) / 3600)));
-        testo('conto-minuti', due(Math.floor((s % 3600) / 60)));
-        testo('conto-secondi', due(s % 60));
+        cifra('conto-giorni', due(Math.floor(s / 86400)));
+        cifra('conto-ore', due(Math.floor((s % 86400) / 3600)));
+        cifra('conto-minuti', due(Math.floor((s % 3600) / 60)));
+        cifra('conto-secondi', due(s % 60));
         if ($('attesa-titolo').textContent !== 'La diretta inizia tra') testo('attesa-titolo', 'La diretta inizia tra');
     }
 
@@ -1374,6 +1401,11 @@
            registrazione che sembra una diretta (vedi LA REGISTRAZIONE CHE
            SEMBRA UNA DIRETTA, qui sotto). */
         youtube: false,           // il player in uso e' quello di YouTube
+        /* Con il player di Castr (una diretta vera, con i suoi comandi) a
+           «Vai in onda» c'e' prima la sigla, e l'iframe si crea quando la
+           sigla finisce (vedi LA SIGLA D'APERTURA). */
+        castr: false,             // l'indirizzo in uso e' il player di Castr
+        castrPronto: false,       // l'iframe di Castr ha caricato la sua pagina (load)
         semplice: false,          // YouTube non risponde ai messaggi: i comandi sono i suoi (niente nostri)
         ytStato: '',              // quello che dice player-youtube.js (onStato): 'video' = si vede
         audio: { muto: true, volume: 100 }
@@ -1400,10 +1432,22 @@
         if (typeof url !== 'string' || !url || !V || typeof V.eYouTube !== 'function') return false;
         try { return V.eYouTube(url) === true; } catch (e) { return false; }
     }
+    // l'indirizzo e' il player di Castr? (la regola e' quella di sorgente-video.js)
+    function eCastrUrl(url) {
+        const V = window.NGBSorgenteVideo;
+        if (typeof url !== 'string' || !url || !V || typeof V.eCastr !== 'function') return false;
+        try { return V.eCastr(url) === true; } catch (e) { return false; }
+    }
     // il player di YouTube con i NOSTRI comandi (non quello "semplice")
     function youtubeAttivo() {
         return modoVideo === 'azoto' && azoto.youtube && !!azoto.player && !azoto.semplice;
     }
+    // il player di Castr (i suoi comandi; prima del video la sigla)
+    function castrAttivo() {
+        return modoVideo === 'azoto' && azoto.castr && !azoto.youtube && !!azoto.player;
+    }
+    // un player con la sigla d'apertura: YouTube o Castr
+    function siglaPossibile() { return youtubeAttivo() || castrAttivo(); }
 
     /* ---------------------------------------------------------------
        LA REGISTRAZIONE CHE SEMBRA UNA DIRETTA
@@ -1429,7 +1473,7 @@
         const cambiata = !ondaEvento || ondaEvento.secondi !== nuova.secondi || ondaEvento.da !== nuova.da || ondaEvento.inizio !== nuova.inizio;
         ondaEvento = nuova;
         if (cambiata && youtubeAttivo() && typeof azoto.player.sincronizza === 'function') azoto.player.sincronizza();
-        if (cambiata && youtubeAttivo()) avviaSigla();
+        if (cambiata && siglaPossibile()) avviaSigla();
     }
     // i secondi passati in onda (le pause non contano), con l'ora del sito
     function secondiInOnda() {
@@ -1453,7 +1497,14 @@
        intanto il video di YouTube si carica sotto, fermo al punto di
        partenza (inSigla() -> opzione inAttesa del player). Finito il conto
        il video parte e la sigla resta finche' non si vede (al massimo
-       SIGLA_ATTESA_VIDEO_MS). Chi entra dopo la sigla va diretto al video. */
+       SIGLA_ATTESA_VIDEO_MS). Chi entra dopo la sigla va diretto al video.
+       Con il player di Castr (dal 27 novembre 2026) la stessa sigla, ma
+       sotto non c'e' niente: la diretta di Castr va avanti da sola e si
+       sentirebbe, quindi l'iframe si crea quando la sigla finisce
+       (iframeVisibile) e la sigla resta finche' la sua pagina non arriva
+       (castrPronto). La regia preme «Vai in onda» tanti secondi prima della
+       partenza della diretta su Castr quanti ne dura la sigla (la Regia lo
+       dice). */
     const SIGLA_ATTESA_VIDEO_MS = 8000;
     const sigla = { vista: null, timer: null, finitaDa: 0 };
     function eventoSigla() { return Object.assign({ id: stato.idEvento }, stato.evento || {}); }
@@ -1461,8 +1512,18 @@
         const S = window.NGBSigla;
         const ev = stato.evento;
         if (!S || typeof S.durata !== 'function' || !ev) return 0;
-        if (!(ev.videoYouTube === true || eYouTubeUrl(String(ev.videoId || '')))) return 0;
+        const v = String(ev.videoId || '');
+        if (!(ev.videoYouTube === true || eYouTubeUrl(v) || eCastrUrl(v))) return 0;
         try { return Math.max(0, Number(S.durata(eventoSigla())) || 0); } catch (e) { return 0; }
+    }
+    /* L'iframe del player incorporato (Castr): nascosto (tolto) sotto la
+       sigla, visibile fuori dalla sigla. Con YouTube o senza player non fa
+       niente; nascosto solo con Castr. */
+    function iframeVisibile(si) {
+        if (modoVideo !== 'azoto' || !azoto.player || azoto.youtube || typeof azoto.player.mostra !== 'function') return;
+        if (!si && !azoto.castr) return;
+        if (!si) azoto.castrPronto = false;
+        azoto.player.mostra(si);
     }
     function inSigla() {
         const t = secondiInOnda();
@@ -1484,25 +1545,31 @@
         const S = window.NGBSigla;
         const durata = durataSigla();
         const t = secondiInOnda();
-        if (!S || !youtubeAttivo() || vista !== 'diretta' || !durata || t == null) { fermaSigla(); return; }
+        if (!S || !siglaPossibile() || vista !== 'diretta' || !durata || t == null) { fermaSigla(); iframeVisibile(true); return; }
         if (t < durata) {
             if (!sigla.vista) sigla.vista = S.crea($('area-video'));
             const primaVolta = !siglaVisibile();
             sigla.finitaDa = 0;
             sigla.vista.mostra(eventoSigla(), t);
+            // Castr: sotto la sigla nessun iframe
+            if (castrAttivo()) iframeVisibile(false);
             if (primaVolta) aggiornaComandi();
             return;
         }
         // la diretta e' oltre la sigla: chi arriva adesso va diretto al video
-        if (!siglaVisibile()) { fermaSigla(); return; }
+        if (!siglaVisibile()) { fermaSigla(); iframeVisibile(true); return; }
         if (!sigla.finitaDa) {
             sigla.finitaDa = Date.now();
             sigla.vista.fine();
             // il video esce dall'attesa e parte dal punto di partenza
             if (azoto.player && typeof azoto.player.sincronizza === 'function') azoto.player.sincronizza();
+            // Castr: adesso l'iframe
+            iframeVisibile(true);
         }
-        if (azoto.ytStato === 'video' || azoto.ytStato === 'avvia' || azoto.ytStato === 'bloccato' || azoto.ytStato === 'fine'
-            || Date.now() - sigla.finitaDa > SIGLA_ATTESA_VIDEO_MS) {
+        const visto = azoto.youtube
+            ? azoto.ytStato === 'video' || azoto.ytStato === 'avvia' || azoto.ytStato === 'bloccato' || azoto.ytStato === 'fine'
+            : azoto.castrPronto;
+        if (visto || Date.now() - sigla.finitaDa > SIGLA_ATTESA_VIDEO_MS) {
             fermaSigla();
             aggiornaComandi();
         }
@@ -1598,6 +1665,7 @@
             return;
         }
         if (!azoto.player && !creaAzoto(yt)) { aggiornaSchermo(); return; }
+        azoto.castr = !yt && eCastrUrl(url);
         impostaModoPagina('azoto');
         if (url === azoto.url) {
             // lo stesso indirizzo: niente ricarica (magari e' cambiato solo il titolo)
@@ -1609,9 +1677,13 @@
             return;
         }
         // un indirizzo nuovo (o il primo): l'iframe si ricrea da zero
-        Object.assign(azoto, { url: url, titolo: titolo, errore: '' });
+        Object.assign(azoto, { url: url, titolo: titolo, errore: '', castrPronto: false });
         mostraLento(false);
+        // Castr durante la sigla: l'indirizzo resta pronto, l'iframe arriva alla fine della sigla
+        if (azoto.castr && inSigla()) iframeVisibile(false);
+        else iframeVisibile(true);
         azoto.player.carica(url, { titolo: titolo });
+        if (azoto.castr) avviaSigla();
         aggiornaSchermo();
     }
     function creaAzoto(conYouTube) {
@@ -1652,8 +1724,9 @@
             return azoto.player;
         }
         azoto.player = P.crea($('video-player'), {
-            // la pagina di Azoto e' arrivata: via l'avviso dei 15 secondi
+            // la pagina di Azoto (o di Castr) e' arrivata: via l'avviso dei 15 secondi
             onPronto: () => {
+                azoto.castrPronto = true;
                 mostraLento(false);
                 aggiornaSchermo();
             },
@@ -1671,7 +1744,7 @@
     function distruggiAzoto() {
         fermaSigla();
         if (azoto.player) { try { azoto.player.distruggi(); } catch (e) { /* gia' distrutto */ } }
-        Object.assign(azoto, { player: null, url: '', titolo: '', errore: '', youtube: false, semplice: false, ytStato: '' });
+        Object.assign(azoto, { player: null, url: '', titolo: '', errore: '', youtube: false, castr: false, castrPronto: false, semplice: false, ytStato: '' });
         /* senza player la modalita' la dice l'evento (videoYouTube): nell'attesa,
            nella pausa e alla fine restano i comandi e i consigli di YouTube */
         if (stato.evento) impostaModoPagina(modoDi(stato.evento));
@@ -3674,10 +3747,11 @@
         preparaDomande();
         $('btn-esci').addEventListener('click', async () => {
             if (stato.anteprima) { chiudiAnteprima(); return; }
-            // il gestore entrato qui (vista 'gestore') condivide la sessione con la gestione
+            // un gestore entrato qui (vista 'gestore': la sessione di prima, nell'app dei partecipanti) esce solo da qui:
+            // la gestione ha la sua sessione (app "gestione") e resta collegata
             const si = await chiediConferma(vista === 'gestore' ? {
                 titolo: 'Vuoi uscire?',
-                testo: 'Uscirai anche dalla gestione della diretta, anche se è aperta in altre schede di questo browser.',
+                testo: 'Uscirai solo da questa pagina: la gestione, se è aperta, resta collegata.',
                 si: 'Esci', no: 'Resta'
             } : {
                 titolo: 'Vuoi uscire dalla diretta?',

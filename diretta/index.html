@@ -10,15 +10,16 @@
          file .js qui accanto (DECISIONI D3); SheetJS (l'Excel) serve solo alla
          gestione, non qui.
          frame-src: SOLO i player da incorporare (modalita' A): quello di YouTube
-         (www.youtube-nocookie.com, dal webinar del 10 dicembre 2026) e quello di
-         Azoto; nessun'altra pagina puo' entrare in un iframe di questa pagina,
+         (www.youtube-nocookie.com, dal webinar del 10 dicembre 2026), quello di
+         Castr (player.castr.com, dal 27 novembre 2026) e quello di Azoto;
+         nessun'altra pagina puo' entrare in un iframe di questa pagina,
          qualunque cosa arrivi dai dati.
          Il flusso diretto (modalita' B, HLS o DASH) puo' arrivare da qualunque
          indirizzo https: media-src e connect-src lo permettono, perche' il dominio
          del flusso di Azoto ancora non si conosce (README: come restringerli
          quando lo si sa); blob: serve al video di hls.js e dash.js (media-src) e
          al lavoro in secondo piano di hls.js (worker-src). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://player.castr.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
     <!-- viewport-fit=cover: su iPhone la pagina usa anche le zone attorno alla tacca
          (le distanze giuste le mette il CSS con env(safe-area-inset-*)) -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -35,20 +36,21 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- ?v= : GitHub Pages tiene i file in cache 10 minuti; cambiando il numero
          a ogni modifica, il browser scarica subito la versione nuova -->
-    <link rel="stylesheet" href="diretta.css?v=20261127b">
+    <link rel="stylesheet" href="diretta.css?v=20261128c">
     <link rel="stylesheet" href="/assets/testo.css?v=1">
     <link rel="stylesheet" href="/assets/stampa.css?v=1" media="print">
     <script src="/assets/stampa.js?v=3" defer></script>
-    <script src="config.js?v=20260926b" defer></script>
-    <script src="sorgente-video.js?v=20261126a" defer></script>
+    <script src="config.js?v=20261127d" defer></script>
+    <script src="sorgente-video.js?v=20261127c" defer></script>
     <!-- i due player: la modalita' A (il player di Azoto in un iframe) e la B (il flusso diretto) -->
     <script src="player-azoto.js?v=20260925a" defer></script>
     <!-- il video di YouTube: la registrazione che sembra una diretta, con i nostri comandi -->
     <script src="player-youtube.js?v=20261127a" defer></script>
     <!-- la sigla d'apertura del video di YouTube: le immagini Revilaw sul webinar e il conto alla rovescia -->
-    <script src="sigla.js?v=20261127b" defer></script>
+    <script src="sigla.js?v=20261127d" defer></script>
+    <script src="vetrina.js?v=20261128b" defer></script>
     <script src="player-webtv.js?v=20260925a" defer></script>
-    <script src="diretta.js?v=20261127b" defer></script>
+    <script src="diretta.js?v=20261129a" defer></script>
 </head>
 <body data-pagina="diretta" data-vista="caricamento">
 
@@ -206,10 +208,10 @@
                         </ul>
                         <p class="nota-chiara">Non serve ricaricare la pagina: quando la diretta comincia, il video compare qui da solo.</p>
                     </div>
-                    <!-- «Mentre aspetti»: le immagini Revilaw sull'evento, a rotazione (sigla.js, creaGiostra; diretta.js, mostraMentreAspetti).
-                         Sui computer accanto ai testi, sul telefono sotto -->
-                    <div id="schermo-attesa" class="schermo-attesa" hidden></div>
                 </div>
+                <!-- «Mentre aspetti»: il quadrante del sito, dentro la fascia (vetrina.js; diretta.js, mostraMentreAspetti).
+                     Sui computer sorge dal bordo destro della fascia, accanto ai testi; sul tablet e sul telefono dal bordo in basso -->
+                <div id="schermo-attesa" class="schermo-attesa" hidden></div>
             </div>
             <div class="griglia-carte">
                 <div class="carta carta-programma" id="carta-programma">
@@ -229,13 +231,6 @@
                         <li>Se chiudi la pagina, al ritorno non serve rifare l'accesso su questo dispositivo.</li>
                     </ul>
                     <p class="aiuto" data-aiuto></p>
-                </div>
-                <!-- «Mettiti alla prova»: domande sui temi della diretta, se ci sono (sigla.js, gioco e creaGioco; diretta.js, mostraMentreAspetti) -->
-                <div class="carta carta-gioco" id="carta-gioco" hidden>
-                    <h3>Mettiti alla prova</h3>
-                    <p class="gioco-intro">Qualche domanda sui temi della diretta, mentre aspetti: la risposta compare subito.</p>
-                    <ol id="gioco-domande" class="gioco-domande"></ol>
-                    <p id="gioco-esito" class="gioco-esito" role="status" aria-live="polite"></p>
                 </div>
             </div>
             <!-- qui diretta.js mette il riquadro delle domande (#carta-domande), se la regia le ha accese -->

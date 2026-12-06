@@ -93,6 +93,17 @@ function vero(c, d) { if (c) verdi++; else { rossi++; console.log('ROSSO  ' + d)
         await P.locator('body[data-vista="attesa"]').waitFor({ timeout: 20000 });
         vero(true, 'Mario Rossi entra e vede l\'attesa');
         vero(/Mario Rossi/.test(await P.locator('body').innerText()), 'la pagina saluta Mario Rossi');
+        // nell'attesa il quadrante del sito nella fascia del titolo: le voci sull'anello, il titolo della voce, il disco;
+        // la mappa delle sedi e il video della home, che l'anteprima copia accanto alla cartella diretta/ (vetrina.js li prende da li')
+        await P.locator('#schermo-attesa .vetrina-voce').first().waitFor({ state: 'attached', timeout: 10000 });
+        vero(await P.locator('#schermo-attesa .vetrina-voce').count() >= 10, 'nell\'attesa il quadrante del sito, con le voci sull\'anello');
+        vero((await P.locator('#vista-attesa .fascia-scura.con-quadrante').count()) === 1 && (await P.locator('#schermo-attesa .vetrina-disco .vetrina-disco-dentro').count()) >= 1
+            && /\S/.test(await P.locator('#schermo-attesa .vetrina-titolo').textContent()), 'il quadrante nella fascia, con il disco e il titolo della voce');
+        const arrivano = await P.locator('#schermo-attesa').evaluate(async () => {
+            const prova = async u => { try { const r = await fetch(new URL(u, document.baseURI).href, { method: 'GET' }); return r.status; } catch (e) { return String(e); } };
+            return { mappa: await prova('diretta/vetrina-sedi-chiara.svg'), video: await prova('assets/video-home.mp4') };
+        });
+        vero(arrivano.mappa === 200 && arrivano.video === 200, 'la mappa delle sedi e il video della home ci sono nell\'anteprima: ' + JSON.stringify(arrivano));
         await page.screenshot({ path: path.join(FOTO, '02-attesa.png') });
 
         // 2. la regia entra e manda in onda

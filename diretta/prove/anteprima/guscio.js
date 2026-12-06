@@ -162,13 +162,17 @@
         var r = M.archivio.leggi('partecipanti/' + uid);
         return r && r.dati ? String(r.dati.emailNorm || r.dati.email || '') : '';
     }
+    /* la sessione della regia: il dispositivo 'regia', app «gestione» (la
+       gestione ha una sessione sua, separata da quella dei partecipanti:
+       vedi motore/cliente.js, creaAuth) */
+    var SESSIONE_REGIA = 'regia#gestione';
     function aggiornaChi() {
         var u = M.utenteDi('telefono');
         var cp = $('chi-partecipante');
         cp.textContent = '';
         if (u) { cp.appendChild(document.createTextNode('Su questo telefono è collegato ')); cp.appendChild(crea('b', { testo: emailDi(u.uid) || u.email || 'un gestore' })); }
         else cp.textContent = 'Nessuno è collegato su questo telefono.';
-        var g = M.utenteDi('regia');
+        var g = M.utenteDi(SESSIONE_REGIA);
         var cg = $('chi-gestione');
         cg.textContent = '';
         if (g) { cg.appendChild(document.createTextNode('Regia collegata come ')); cg.appendChild(crea('b', { testo: g.email || '' })); }
@@ -179,7 +183,7 @@
         if (r) { cr.appendChild(document.createTextNode('Collegata come ')); cr.appendChild(crea('b', { testo: emailDi(r.uid) || r.email || '' })); }
         else cr.textContent = 'La relatrice non è ancora collegata.';
     }
-    ['telefono', 'regia', 'relatore'].forEach(function (d) {
+    ['telefono', SESSIONE_REGIA, 'relatore'].forEach(function (d) {
         M.sdk.auth.onAuthStateChanged({ _dispositivo: d, app: { _finestra: window } }, aggiornaChi);
     });
 
@@ -220,7 +224,7 @@
     function entraInGestione() {
         var p = pannelli.gestione;
         apriScheda('gestione');
-        if (M.utenteDi('regia')) return Promise.resolve();
+        if (M.utenteDi(SESSIONE_REGIA)) return Promise.resolve();
         var g = (M.accessi() || {}).gestore || {};
         return aspetta(p, '#gestore-email', 12000).then(function (campo) {
             scriviIn(campo, g.email);
@@ -306,7 +310,7 @@
             data = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long' }).format(ev.inizio.toDate());
         } catch (e) { data = ev.data; }
         [['Evento', ev.titolo], ['Quando', data + ', dalle ' + ev.oraInizio.replace(':', '.') + ' alle ' + ev.oraFine.replace(':', '.')], ['Stato', STATI[ev.stato] || ev.stato],
-            ['Video', ev.tipoPlayer === 'flusso' ? 'flusso diretto (.m3u8)' : 'player YouTube o Azoto (iframe)'],
+            ['Video', ev.tipoPlayer === 'flusso' ? 'flusso diretto (.m3u8)' : 'player YouTube, Castr o Azoto (iframe)'],
             ['Domande al relatore', ev.domande === true ? 'accese' : 'spente']]
             .forEach(function (x) { info.appendChild(crea('span', {}, [crea('b', { testo: x[0] + ': ' }), document.createTextNode(x[1])])); });
     }

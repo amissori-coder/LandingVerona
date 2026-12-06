@@ -18,9 +18,10 @@
        modificatoDa/modificatoIl, annullatoDa/annullatoIl }
    L'email e' il modello dei promemoria (lib/diretta-mail.js, tipo
    'extra'): l'oggetto e il titolo del gestore, la sua nota in cima, poi
-   evento, data, orario, la sua email, il pulsante «Accedi alla diretta»,
-   l'indirizzo per esteso, «Non trovi la password? Usa «Password
-   dimenticata?»…», l'assistenza, la frase dello Spam. MAI la password.
+   evento, data, orario, la sua email, il pulsante «Accedi alla diretta»
+   (mai il collegamento scritto per esteso), «Non trovi la password? Usa
+   «Password dimenticata?»…», l'assistenza, la frase dello Spam. MAI la
+   password.
 
    NIENTE PARTE SENZA UNA SCELTA DEL GESTORE: un promemoria in piu'
    esiste solo se il gestore lo programma (e conferma, nella pagina).
@@ -350,8 +351,16 @@ async function annulla(ctx, b, chi) {
    (azione 'programmata-prova'): gli stessi testi, controllati come per
    il salvataggio. L'anteprima e' l'email come la riceve un partecipante
    (con un nome di esempio), in testo semplice: la pagina la mostra come
-   testo. La prova arriva al gestore con la scritta EMAIL DI PROVA.
+   testo. Come nell'email che si vede, i collegamenti non sono scritti
+   per esteso: la riga «Accedi alla diretta: <collegamento>» della
+   versione di solo testo diventa il pulsante, «[ Accedi alla diretta ]»
+   (testoPerAnteprima). La prova arriva al gestore con la scritta EMAIL
+   DI PROVA.
    ============================================================ */
+// le righe «<etichetta>: <collegamento>» del solo testo come i pulsanti e le parole-collegamento dell'email
+function testoPerAnteprima(testo) {
+    return String(testo || '').replace(/^([^\n:]{1,60}): https?:\/\/\S+$/gm, '[ $1 ]');
+}
 function quandoProva(ctx, b, ev) {
     const q = istante(b);
     const fine = millis(ev.fine);
@@ -367,7 +376,7 @@ async function anteprima(ctx, b) {
         nome: ESEMPIO.nome, cognome: ESEMPIO.cognome, email: ESEMPIO.email, paginaEvento: ev.paginaEvento,
         assistenza: C.assistenza(), adesso: quandoProva(ctx, b, ev)
     });
-    return { oggetto: m.oggetto, testo: m.testo };
+    return { oggetto: m.oggetto, testo: testoPerAnteprima(m.testo) };
 }
 async function prova(ctx, b, emailGestore) {
     const idEvento = D.controllaIdEvento(b && b.idEvento);

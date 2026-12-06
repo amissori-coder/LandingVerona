@@ -225,7 +225,15 @@ const PASSWORD_GESTORE = 'Gestione-2026-prova';
 const PASSWORD_ABUSIVA = 'Mi-registro-da-solo-1';
 const EMAIL_CURIOSO = 'curioso@prova.it';
 const PASSWORD_CURIOSO = 'Curioso-2026-prova';
-const ID = 'napoli-2026';
+const ID = 'napoli-2027';   // la gestione propone l'identificativo dal luogo e dall'anno dell'evento (2027)
+/* Le date dell'evento di prova (venerdi' 1 ottobre 2027, i promemoria del
+   29 e del 30 settembre) devono stare nel futuro: il servizio non programma
+   promemoria nel passato. Quando si avvicinano, spostale tutte avanti di 52
+   settimane (364 giorni: stessi giorni della settimana e stessa ora legale)
+   e cambia l'anno negli identificativi che ne vengono (napoli-2027, prova-2027). */
+if (Date.now() > Date.parse('2027-09-20T00:00:00+02:00')) {
+    console.error('ATTENZIONE: le date dell\'evento di prova (1 ottobre 2027) sono passate o vicine: spostale avanti di 52 settimane in gestione.prova.js');
+}
 const SHEETJS_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
 const SHEETJS_IMPRONTA = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -425,16 +433,16 @@ async function sheetJSNode() {
            YouTube non e' piu' fra queste: dal webinar del 10 dicembre 2026 il suo player si incorpora come quello di Azoto (§13 del README) */
         const VECCHIE = new RegExp(['vim' + 'eo', 'NGBPlayer\\.nome', '\\bidDa\\b'].join('|'), 'i');
         vero(!VECCHIE.test(codiceGestione + htmlGestione + cssGestione),
-            'la gestione (js, html, css) non nomina altre piattaforme video né il vecchio player (NGBPlayer.nome/idDa): il video arriva da YouTube o dalla web TV Azoto');
+            'la gestione (js, html, css) non nomina altre piattaforme video né il vecchio player (NGBPlayer.nome/idDa): il video arriva da YouTube, da Castr o dalla web TV Azoto');
         vero(/<script src="\.\.\/sorgente-video\.js[^"]*"><\/script>\s*(<!--[^>]*-->\s*)?<script src="\.\.\/sigla\.js[^"]*"><\/script>\s*(<!--[\s\S]*?-->\s*)?<script src="\.\.\/player-webtv\.js[^"]*"><\/script>\s*<script src="\.\.\/player-azoto\.js[^"]*"><\/script>\s*<script src="gestione\.js/.test(htmlGestione),
             'la gestione carica sorgente-video.js (le regole dei link, le stesse del servizio), sigla.js (la durata della sigla d\'apertura, per il punto della registrazione in Regia), player-webtv.js e player-azoto.js (i player dei partecipanti, per l\'anteprima)');
         const cspGestione = (/http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(htmlGestione) || [])[1] || '';
         const direttiva = nome => ((new RegExp('(?:^|;)\\s*' + nome + ' ([^;]*)').exec(cspGestione) || [])[1] || '').trim();
-        vero(direttiva('frame-src') === 'https://www.youtube-nocookie.com https://cdn.azotosolutions.com' && !/azotosolutions|youtube/.test(direttiva('script-src')),
-            'CSP della gestione: negli iframe solo i player da incorporare, YouTube (youtube-nocookie) e Azoto; nessuno script loro (azoto-player.js non si carica)', cspGestione);
+        vero(direttiva('frame-src') === 'https://www.youtube-nocookie.com https://player.castr.com https://cdn.azotosolutions.com' && !/azotosolutions|youtube|castr/.test(direttiva('script-src')),
+            'CSP della gestione: negli iframe solo i player da incorporare, YouTube (youtube-nocookie), Castr (player.castr.com) e Azoto; nessuno script loro (azoto-player.js non si carica)', cspGestione);
         const notaHtml = ((/<p class="aiuto nota-azoto">([^<]*)<\/p>/.exec(htmlGestione) || [])[1] || '').replace(/&#39;/g, '\'');
         vero(notaHtml === V.AVVISO_INCORPORATO && /SV\.AVVISO_INCORPORATO/.test(codiceGestione),
-            'la nota sotto il campo del player YouTube o Azoto è quella di sorgente-video.js (AVVISO_INCORPORATO), e gestione.js la prende da lì: «' + V.AVVISO_INCORPORATO + '»', notaHtml);
+            'la nota sotto il campo del player YouTube, Castr o Azoto è quella di sorgente-video.js (AVVISO_INCORPORATO), e gestione.js la prende da lì: «' + V.AVVISO_INCORPORATO + '»', notaHtml);
         const codicePlayerAzoto = fs.readFileSync(path.join(RADICE, 'diretta/player-azoto.js'), 'utf8');
         vero(!/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|srcdoc/.test(codicePlayerAzoto) && /document\.createElement\('iframe'\)/.test(codicePlayerAzoto),
             'player-azoto.js costruisce l\'iframe con document.createElement: niente innerHTML, document.write o srcdoc (l\'HTML incollato non entra mai nella pagina)');
@@ -495,7 +503,7 @@ async function sheetJSNode() {
         };
 
         // lingua del sistema italiana: i campi data e ora del browser si mostrano
-        // come li vede il gestore (14:30 e 02/10/2026, non 02:30 PM e 10/02/2026)
+        // come li vede il gestore (14:30 e 01/10/2027, non 02:30 PM e 10/02/2026)
         browser = await chromium.launch({
             executablePath: ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find(p => require('fs').existsSync(p)), args: ['--lang=it-IT'],
             env: Object.assign({}, process.env, { LANG: 'it_IT.UTF-8', LANGUAGE: 'it', LC_ALL: 'it_IT.UTF-8' })
@@ -872,19 +880,19 @@ async function sheetJSNode() {
         /* l'identificativo si vede nel link dei partecipanti: dal titolo «Prova YouTube» la proposta
            toglie il nome della piattaforma, e scritto a mano non si salva */
         await $('#ev-titolo').fill('Prova YouTube');
-        await $('#ev-data').fill('2026-10-02');
-        vero(await $('#ev-id').inputValue() === 'prova-2026' && await testo('#ev-id-link') === 'Link per i partecipanti: nextgenerationbusiness.it/diretta/?e=prova-2026',
-            'dal titolo «Prova YouTube» l\'identificativo proposto è «prova-2026», e sotto il campo il link che ricevono i partecipanti', await testo('#ev-id-link'));
+        await $('#ev-data').fill('2027-10-01');
+        vero(await $('#ev-id').inputValue() === 'prova-2027' && await testo('#ev-id-link') === 'Link per i partecipanti: nextgenerationbusiness.it/diretta/?e=prova-2027',
+            'dal titolo «Prova YouTube» l\'identificativo proposto è «prova-2027», e sotto il campo il link che ricevono i partecipanti', await testo('#ev-id-link'));
         await $('#ev-id').fill('prova-youtube');
         await $('#btn-salva-evento').click();
-        vero(/Identificativo: si vede nel link che ricevono i partecipanti, non usare il nome della piattaforma del video \(YouTube, Azoto\)/.test(await testo('#msg-evento'))
+        vero(/Identificativo: si vede nel link che ricevono i partecipanti, non usare il nome della piattaforma del video \(YouTube, Castr, Azoto\)/.test(await testo('#msg-evento'))
             && await $('#ev-id').getAttribute('aria-invalid') === 'true' && chiamate('evento-salva').length === 0
             && /Questo link contiene il nome della piattaforma del video/.test(await testo('#ev-id-link')),
             '«prova-youtube» scritto a mano: non si salva, con il motivo — «' + await testo('#msg-evento') + '»');
         await $('#btn-nuovo-evento').click();
         await $('#ev-titolo').fill('Next Generation Business 2026 · Napoli');
         await $('#ev-luogo').fill('Napoli · Hotel Eurostars Excelsior');
-        await $('#ev-data').fill('2026-10-02');
+        await $('#ev-data').fill('2027-10-01');
         vero(await $('#ev-id').inputValue() === ID, 'identificativo proposto dal luogo e dall\'anno: ' + await $('#ev-id').inputValue());
         await $('#ev-programma').fill('09.00 Accoglienza e registrazione\n09.30 Saluti istituzionali\n10:00 - Adeguati assetti e governance\n13.00 Pausa pranzo\n17.30 Chiusura dei lavori');
         await $('#ev-pagina').fill('napoli_ottobre_2026');
@@ -896,8 +904,8 @@ async function sheetJSNode() {
         const flussoSpento = async () => await radioFlusso.isDisabled()
             && /\bspenta\b/.test(await $('#ev-tipo-player .opzione:has(input[value="flusso"])').getAttribute('class') || '');
         const testoTipoPlayer = (await testo('#ev-tipo-player')).replace(/\s+/g, ' ');
-        vero(await testo('#ev-tipo-player legend') === 'Tipo di player' && /Player YouTube o Azoto \(iframe\) predefinito/.test(testoTipoPlayer) && /Flusso diretto \(\.m3u8\)/.test(testoTipoPlayer),
-            'la scheda Evento ha il campo «Tipo di player»: «Player YouTube o Azoto (iframe)» (predefinito) e «Flusso diretto (.m3u8)»', testoTipoPlayer);
+        vero(await testo('#ev-tipo-player legend') === 'Tipo di player' && /Player YouTube, Castr o Azoto \(iframe\) predefinito/.test(testoTipoPlayer) && /Flusso diretto \(\.m3u8\)/.test(testoTipoPlayer),
+            'la scheda Evento ha il campo «Tipo di player»: «Player YouTube, Castr o Azoto (iframe)» (predefinito) e «Flusso diretto (.m3u8)»', testoTipoPlayer);
         vero(await radioAzoto.isChecked() && !(await radioFlusso.isChecked()), 'per un evento nuovo è scelto «Player Azoto (iframe)»');
         vero(await flussoSpento() && /^Si può scegliere quando c'è il link \.m3u8 del flusso/.test(await testo('#ev-tipo-flusso-nota')),
             '«Flusso diretto (.m3u8)» non si può scegliere senza il link del flusso, e lo dice: «' + await testo('#ev-tipo-flusso-nota') + '»');
@@ -1095,7 +1103,7 @@ async function sheetJSNode() {
             'nel documento riservato (letto qui con firebase-admin): tipoPlayer «azoto», azotoUrl = solo l\'indirizzo ' + AZOTO_29 + ', il flusso e la riserva; nessun HTML', JSON.stringify(ris));
         const pubNuovo = docEv.data() || {};
         vero(docEv.exists && pubNuovo.tipoPlayer === 'azoto' && pubNuovo.videoId === '' && pubNuovo.videoRiserva === '' && pubNuovo.sorgente === 'principale' && pubNuovo.videoFirmato === false
-            && !/azotosolutions|prova\.test|[<>]/.test(JSON.stringify(pubNuovo)) && pubNuovo.inizio.toMillis() === Date.parse('2026-10-02T09:00:00+02:00') && pubNuovo.programma.length === 5,
+            && !/azotosolutions|prova\.test|[<>]/.test(JSON.stringify(pubNuovo)) && pubNuovo.inizio.toMillis() === Date.parse('2027-10-01T09:00:00+02:00') && pubNuovo.programma.length === 5,
             'nel documento pubblico eventi/' + ID + ' il tipo di player («azoto») e nessun indirizzo finché non si va in onda (videoId e videoRiserva vuoti), inizio alle 9.00 di Roma', JSON.stringify(pubNuovo).slice(0, 300));
         vero(await $('#sel-evento').inputValue() === ID && await testo('#stato-testata') === 'In attesa', 'evento selezionato, stato «In attesa» in testata');
         vero(await $('#ev-id').evaluate(n => n.readOnly), 'dopo la creazione l\'identificativo non si cambia più');
@@ -1213,7 +1221,7 @@ async function sheetJSNode() {
 
         /* ---------- 3. caricamento e anteprima, per EMAIL ---------- */
         console.log('\n-- caricamento di esempio-partecipanti.csv');
-        await page.click('[data-scheda="partecipanti"]');
+        await page.click('[role="tab"][data-scheda="partecipanti"]');
         const [modello] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), $('#link-modello').click()]);
         const testoModello = fs.readFileSync(await modello.path(), 'utf8');
         vero(modello.suggestedFilename() === 'modello-partecipanti.csv' && /^﻿nome;cognome;email;azienda\r\n/.test(testoModello), '«Scarica il modello CSV»: nome;cognome;email;azienda, con il BOM per Excel');
@@ -1399,9 +1407,9 @@ async function sheetJSNode() {
         vero(/stato-inviata/.test(await (await rp(IVAN)).locator('.stato-email').getAttribute('class')), '«Invia ora»: stato email della persona «inviata», con il colore giusto');
         const letteraIvan = postaPer(IVAN, 'credenziali');
         const pwIvanPrima = letteraIvan.length ? passwordDa(letteraIvan[0]) : '';
-        vero(letteraIvan.length === 1 && RE_PASSWORD.test(pwIvanPrima) && letteraIvan[0].testo.indexOf('scrivi la tua email ' + IVAN + ' e questa password: ' + pwIvanPrima) >= 0
+        vero(letteraIvan.length === 1 && RE_PASSWORD.test(pwIvanPrima) && letteraIvan[0].testo.indexOf('La tua email: ' + IVAN + '\nPassword: ' + pwIvanPrima) >= 0
             && !/nome utente/i.test(letteraIvan[0].testo + letteraIvan[0].html),
-            'nella casella di Ivan: «… scrivi la tua email ' + IVAN + ' e questa password: …» (10 caratteri senza lettere ambigue), nessun nome utente');
+            'nella casella di Ivan: «La tua email: ' + IVAN + '» e la password (10 caratteri senza lettere ambigue), nessun nome utente');
         const elenchiPrimaDel409 = chiamate('partecipanti').length;
         await (await rp(IVAN)).locator('button[data-op="reinvia"]').click();
         const avvisoReinvio = await confermaDialogo(/Reinviare le credenziali/);
@@ -1491,7 +1499,7 @@ async function sheetJSNode() {
         await aspetta(async () => (await (await rp(IVAN2)).locator('.stato-email').textContent()) === 'inviata', 10000, 'credenziali al nuovo indirizzo');
         const letteraNuova = postaPer(IVAN2, 'credenziali');
         const pwIvanNuova = letteraNuova.length ? passwordDa(letteraNuova[0]) : '';
-        vero(letteraNuova.length === 1 && RE_PASSWORD.test(pwIvanNuova) && letteraNuova[0].testo.indexOf('scrivi la tua email ' + IVAN2 + ' e questa password: ' + pwIvanNuova) >= 0
+        vero(letteraNuova.length === 1 && RE_PASSWORD.test(pwIvanNuova) && letteraNuova[0].testo.indexOf('La tua email: ' + IVAN2 + '\nPassword: ' + pwIvanNuova) >= 0
             && postaPer(IVAN, 'credenziali').length === 1,
             '«Reinvia»: le credenziali partono al nuovo indirizzo, con la nuova email e una password nuova; al vecchio indirizzo niente di più');
         // un'email che e' gia' di un'altra persona: 409 mostrato nella finestra
@@ -1608,7 +1616,7 @@ async function sheetJSNode() {
         const nascosto = sel => $(sel).evaluate(n => n.hidden);
         const aperto = sel => $(sel).evaluate(n => n.open);
         await segnala(persone.slice(0, 31));
-        await page.click('[data-scheda="regia"]');
+        await page.click('[role="tab"][data-scheda="regia"]');
         await aspetta(async () => await testo('#num-connessi') === '31', 10000, 'collegati');
         vero(await testo('#regia-stato-testo') === 'IN ATTESA', 'stato grande: IN ATTESA');
         vero(/su 37 iscritti/.test(await testo('#connessi-dettaglio')), 'contatore dei collegati dal servizio: 31, accanto agli iscritti di adesso (' + await testo('#connessi-dettaglio') + ')');
@@ -1628,7 +1636,7 @@ async function sheetJSNode() {
             'fuori onda un solo pulsante per la riserva: «Passa alla riserva per tutti»');
         await $('#btn-in-onda').click();
         const domandaOnda = await confermaDialogo(/Mandare in onda.*Si usa il player Azoto \(cdn\.azotosolutions\.com\/…\/player\)\. Chi è collegato lo vede subito/s, 'Vai in onda');
-        vero(/previsto per venerdì 2 ottobre 2026, non per oggi/.test(domandaOnda), 'oggi non è il giorno dell\'evento: la conferma lo dice (evento sbagliato nel menu?)');
+        vero(/previsto per venerdì 1 ottobre 2027, non per oggi/.test(domandaOnda), 'oggi non è il giorno dell\'evento: la conferma lo dice (evento sbagliato nel menu?)');
         await aspetta(async () => await $('#regia-stato').getAttribute('data-stato') === 'in_onda', 5000, 'in onda');
         vero(await testo('#regia-stato-testo') === 'IN ONDA' && await testo('#stato-testata') === 'In onda', 'IN ONDA, grande in regia e in testata');
         vero(await $('#btn-in-onda').isDisabled() && !(await $('#btn-termina').isDisabled()) && !(await $('#btn-pausa').isDisabled()), 'in onda: «Vai in onda» spento, «Termina» e «Pausa» accesi');
@@ -1874,7 +1882,7 @@ async function sheetJSNode() {
         console.log('\n-- il video dalla scheda Evento, in onda');
         const altroGestore = await api('diretta-gestione', { azione: 'evento-video', idEvento: ID, azotoUrl: AZOTO_31 }, tokGestore);
         vero(altroGestore.stato === 200 && (await docPubblico()).videoId === AZOTO_31, 'un altro gestore cambia il player dalla sua regia (livetv93)');
-        await page.click('[data-scheda="evento"]');
+        await page.click('[role="tab"][data-scheda="evento"]');
         vero(await $('#ev-azoto').inputValue() === AZOTO_30, 'qui il modulo dell\'evento mostra ancora il player di prima (nessuno lo ha ricaricato)');
         const salvaPrima = chiamate('evento-salva').length;
         await $('#ev-luogo').fill('Napoli · Hotel Eurostars Excelsior, Sala Posillipo');
@@ -1939,13 +1947,15 @@ async function sheetJSNode() {
             'un link del flusso nuovo dalla scheda Evento: provato, confermato (in onda) e applicato a tutti');
         vero(await $('#ev-video-anteprima').isVisible() && (await $('#ev-video-anteprima video').count()) === 1,
             'l\'anteprima del nuovo link compare sotto il campo, con il player dei partecipanti');
-        await page.click('[data-scheda="regia"]');
+        await page.click('[role="tab"][data-scheda="regia"]');
         vero(await testo('#regia-video-attuale') === LINK.dallEvento && await testo('#regia-tipo-player') === 'Flusso diretto' && await $('#ev-video-anteprima').isHidden(),
             'la regia mostra il flusso diretto in uso e il link appena scelto; l\'anteprima della scheda Evento si chiude cambiando scheda');
         // vedi come un partecipante
         const [nuovaScheda] = await Promise.all([context.waitForEvent('page'), $('#btn-anteprima').click()]);
+        // la scheda nuova nasce vuota e poi va all'indirizzo (con «noopener»): si aspetta l'indirizzo
+        await nuovaScheda.waitForURL(/\/diretta\/\?anteprima=/, { timeout: 15000 }).catch(() => {});
         await nuovaScheda.waitForLoadState('domcontentloaded').catch(() => {});
-        vero(/\/diretta\/\?anteprima=napoli-2026&emulatori=1$/.test(nuovaScheda.url()), '«Vedi come un partecipante» apre /diretta/?anteprima=napoli-2026 in una nuova scheda', nuovaScheda.url());
+        vero(/\/diretta\/\?anteprima=napoli-2027&emulatori=1$/.test(nuovaScheda.url()), '«Vedi come un partecipante» apre /diretta/?anteprima=napoli-2027 in una nuova scheda', nuovaScheda.url());
         if (fs.existsSync(path.join(RADICE, 'diretta/diretta.js'))) {
             // stessa app Firebase (nome predefinito) = stessa sessione: la pagina
             // dei partecipanti riconosce il gestore senza chiedere un nuovo accesso
@@ -1989,10 +1999,10 @@ async function sheetJSNode() {
         await page.reload();
         await $('#vista-app').waitFor({ state: 'visible', timeout: 20000 });
         await aspetta(async () => await $('#sel-evento').inputValue() === ID, 10000, 'evento dopo la ricarica');
-        await page.click('[data-scheda="evento"]');
+        await page.click('[role="tab"][data-scheda="evento"]');
         vero(await $('#campo-inizio-video').isVisible() && await $('#ev-inizio-video').inputValue() === '1:30' && /ngbProva001/.test(await $('#ev-azoto').inputValue()),
             'scheda Evento: con il video di YouTube compare «Parti dal punto», con il punto salvato scritto minuti:secondi (1:30)');
-        await page.click('[data-scheda="regia"]');
+        await page.click('[role="tab"][data-scheda="regia"]');
         await aspetta(async () => /Registrazione YouTube al punto \d+:\d\d/.test(await testo('#regia-registrazione')), 5000, 'punto in regia');
         const punto1 = await testo('#regia-registrazione');
         await pausa(2200);
@@ -2001,7 +2011,7 @@ async function sheetJSNode() {
         vero(/^Registrazione YouTube al punto \d+:\d\d(:\d\d)?, lo stesso per tutti i partecipanti\.$/.test(punto1) && secondiDi(punto1) >= 90 && secondiDi(punto2) >= secondiDi(punto1) + 1,
             'Regia: «' + punto1 + '», e va avanti da sola (' + punto2 + ')');
         // «Parti dal punto» sbagliato: si ferma prima del servizio
-        await page.click('[data-scheda="evento"]');
+        await page.click('[role="tab"][data-scheda="evento"]');
         const salvaPrimaPunto = chiamate('evento-salva').length;
         await $('#ev-inizio-video').fill('2:75');
         await $('#btn-salva-evento').click();
@@ -2023,9 +2033,61 @@ async function sheetJSNode() {
         await aspetta(async () => /Modifiche salvate/.test(await testo('#msg-evento')) && chiamate('evento-salva').length > salvaPrimaPunto + 1, 10000, 'luogo salvato di nuovo');
         const soloLuogo2 = chiamate('evento-salva').pop().dati.evento;
         vero(!('inizioVideo' in soloLuogo2) && (await docPubblico()).inizioVideo === 3750, 'correggendo il luogo «Parti dal punto» non si manda (non è cambiato)', JSON.stringify(soloLuogo2));
-        await page.click('[data-scheda="regia"]');
+        await page.click('[role="tab"][data-scheda="regia"]');
         await aspetta(async () => secondiDi(await testo('#regia-registrazione')) >= 3750, 5000, 'nuovo punto in regia');
         vero(true, 'in Regia il punto riparte da 1:02:30 più il tempo in onda: «' + await testo('#regia-registrazione') + '»');
+        /* Il player di Castr (un identificativo finto: quello vero non va mai nel
+           codice): del codice «Embed» si salva il player ricostruito, niente
+           videoYouTube; in Regia il bollino «Player Castr» e la riga della
+           sigla (gia' finita: «In onda con il player di Castr»). */
+        const CASTR_CODICE = '<iframe src="https://player.castr.com/live_0a1b2c3d4e5f60718293a4b5c6d7e8f9" width="100%" style="aspect-ratio: 16/9; min-height: 340px;" frameborder="0" scrolling="no" allow="autoplay" allowfullscreen></iframe>';
+        const castrVideo = await api('diretta-gestione', { azione: 'evento-video', idEvento: ID, azotoUrl: CASTR_CODICE }, tokGestore);
+        const pubCastr = await docPubblico();
+        vero(castrVideo.stato === 200 && pubCastr.videoId === 'https://player.castr.com/live_0a1b2c3d4e5f60718293a4b5c6d7e8f9?autoplay=on' && pubCastr.videoYouTube === false && pubCastr.tipoPlayer === 'azoto',
+            'il codice «Embed» di Castr: in onda il player ricostruito (autoplay=on), videoYouTube no', JSON.stringify({ s: castrVideo.stato, v: pubCastr.videoId, yt: pubCastr.videoYouTube }));
+        await page.reload();
+        await $('#vista-app').waitFor({ state: 'visible', timeout: 20000 });
+        await aspetta(async () => await $('#sel-evento').inputValue() === ID, 10000, 'evento dopo la ricarica (Castr)');
+        await page.click('[role="tab"][data-scheda="regia"]');
+        await aspetta(async () => /player di Castr/.test(await testo('#regia-registrazione')), 5000, 'la riga di Castr in regia');
+        const rigaCastr = await testo('#regia-registrazione');
+        vero(/^(In onda con il player di Castr: i partecipanti vedono la diretta di Castr, con i suoi comandi\.|Sigla d'apertura in corso: il player di Castr compare tra \d+ s\.)$/.test(rigaCastr)
+            && await testo('#regia-tipo-player') === 'Player Castr',
+            'Regia con Castr: il bollino «Player Castr» e la riga della sigla — «' + rigaCastr + '», «' + await testo('#regia-tipo-player') + '»');
+        /* Come lo fa la regia: nella Regia il codice «Embed» di un altro player
+           di Castr (finto), «Cambia il player». La prova del link non arriva a
+           Castr (qui la rete non c'e': un avviso, si chiede conferma); i
+           messaggi dicono Castr, mai Azoto. */
+        // la gestione ha finito di caricare l'evento (altrimenti riempirebbe il campo con il player salvato, dopo)
+        await aspetta(async () => /player\.castr\.com\/live_0a1b2c3d4e5f60718293a4b5c6d7e8f9/.test(await testo('#regia-azoto-attuale'))
+            && /player\.castr\.com\/live_0a1b2c3d4e5f60718293a4b5c6d7e8f9/.test(await $('#regia-azoto').inputValue()), 15000, 'il player di Castr salvato, in Regia');
+        await pausa(1500);
+        await $('#regia-blocco-azoto').evaluate(d => { d.open = true; });
+        // dopo la ricarica la gestione puo' riscrivere il campo con il player salvato: si riscrive finche' resta
+        const CODICE_CASTR_2 = '<iframe src="https://player.castr.com/live_ffeeddccbbaa99887766554433221100" width="100%" style="aspect-ratio: 16/9;" frameborder="0" scrolling="no" allow="autoplay" allowfullscreen></iframe>';
+        for (let i = 0; i < 4; i++) {
+            await $('#regia-azoto').fill(CODICE_CASTR_2);
+            const visto = await aspetta(async () => /Preso dal codice di Castr/.test(await testo('#regia-azoto-indirizzo')), 3000, 'l\'indirizzo del player di Castr sotto il campo').then(() => true, () => false);
+            if (visto && await $('#regia-azoto').inputValue() === CODICE_CASTR_2) break;
+            await pausa(2000);
+        }
+        vero(/Preso dal codice di Castr: si salva solo questo indirizzo/.test(await testo('#regia-azoto-indirizzo')),
+            'sotto il campo della Regia: l\'indirizzo del player di Castr, «Preso dal codice di Castr» (non di Azoto)', await testo('#regia-azoto-indirizzo') + ' | campo: ' + (await $('#regia-azoto').inputValue()).slice(0, 80) + ' | visibile: ' + await $('#regia-azoto').isVisible());
+        await $('#btn-cambia-azoto').click();
+        await $('#dialogo-conferma').waitFor({ state: 'visible', timeout: 60000 });
+        const testoConferma = await testo('#conferma-titolo') + ' ' + await testo('#conferma-testo') + ' ' + await testo('#conferma-dettagli');
+        vero(/^Cambiare il player per tutti\?/.test(testoConferma) && /Nuovo player: https:\/\/player\.castr\.com\/live_ffeeddccbbaa99887766554433221100\?autoplay=on/.test(testoConferma)
+            && /La diretta è in onda con il player Castr: chi è collegato passa al nuovo indirizzo/.test(testoConferma) && !/Azoto/.test(testoConferma),
+            'Regia, «Cambia il player» con Castr: la conferma parla del player Castr, mai di Azoto — «' + testoConferma.slice(0, 400) + '»');
+        await $('#conferma-ok').click();
+        await $('#dialogo-conferma').waitFor({ state: 'hidden', timeout: 5000 });
+        await aspetta(async () => /Player cambiato, ora è il player Castr/.test(await testo('#msg-azoto')), 15000, 'il messaggio del cambio');
+        const msgCastr = await testo('#msg-azoto');
+        await aspetta(async () => /stanno guardando il player Castr/.test(await testo('#regia-video-pubblico')), 10000, 'chi guarda: il player Castr');
+        vero(/^Player cambiato, ora è il player Castr: i partecipanti collegati passano al nuovo indirizzo\. Dal codice di Castr ho salvato solo l'indirizzo del player\./.test(msgCastr) && !/Azoto/.test(msgCastr)
+            && (await docPubblico()).videoId === 'https://player.castr.com/live_ffeeddccbbaa99887766554433221100?autoplay=on',
+            'cambiato: il messaggio dice Castr (mai Azoto), chi è collegato riceve il nuovo player — «' + msgCastr + '», «' + await testo('#regia-video-pubblico') + '»');
+
         // si torna com'era: player Azoto salvato, flusso diretto in uso, nessun punto di partenza
         const ritorno = [
             await api('diretta-gestione', { azione: 'evento-salva', evento: { id: ID, inizioVideo: 0 } }, tokGestore),
@@ -2038,7 +2100,7 @@ async function sheetJSNode() {
         await page.reload();
         await $('#vista-app').waitFor({ state: 'visible', timeout: 20000 });
         await aspetta(async () => await $('#sel-evento').inputValue() === ID, 10000, 'evento dopo la seconda ricarica');
-        await page.click('[data-scheda="regia"]');
+        await page.click('[role="tab"][data-scheda="regia"]');
         vero(await $('#regia-registrazione').isHidden() && await testo('#regia-tipo-player') === 'Flusso diretto', 'con il flusso diretto in Regia non c\'è il punto della registrazione');
 
         /* ---------- 6b. i link firmati ----------
@@ -2048,7 +2110,7 @@ async function sheetJSNode() {
            link firmati (link-firmato, prova-link) sono giusti per nginx
            secure_link. */
         console.log('\n-- link firmati');
-        await page.click('[data-scheda="evento"]');
+        await page.click('[role="tab"][data-scheda="evento"]');
         await $('#ev-firma > summary').click();
         vero(await $('#ev-firma').evaluate(n => n.open) && await testo('#ev-firma-riassunto') === 'nessuna firma' && await $('#ev-firma-campi').isHidden(),
             'la sezione «Link firmati (se la web TV li usa)» si apre: «nessuna firma», nessun campo');
@@ -2080,7 +2142,7 @@ async function sheetJSNode() {
         vero(risFirma.firma.schema === 'nginx' && risFirma.firma.segreto === SEGRETO && risFirma.firma.durataOre === 2 && pub.videoFirmato === true && !JSON.stringify(pub).includes(SEGRETO),
             'sul servizio: la chiave solo nel documento riservato; per i partecipanti (in onda) solo videoFirmato: true');
         // «Guarda» chiede al servizio il link firmato (link-firmato), come la pagina dei partecipanti
-        await page.click('[data-scheda="regia"]');
+        await page.click('[role="tab"][data-scheda="regia"]');
         vero(/Link firmati: nginx secure_link, ogni link vale 2 ore\./.test(await testo('#regia-firma-attuale')), 'la regia dice che i link sono firmati: «' + await testo('#regia-firma-attuale') + '»');
         const indirizziPrima = webtv.indirizzi.length;
         await $('#btn-guarda-principale').click();
@@ -2106,7 +2168,7 @@ async function sheetJSNode() {
         vero(direttaRiserva.stato === 200 && uRiserva.pathname === '/riserva/master.m3u8' && uRiserva.searchParams.get('md5') === md5Riserva && !JSON.stringify(direttaRiserva.dati).includes(SEGRETO),
             'link-firmato anche per la riserva (chiamata vera al servizio), senza la chiave nella risposta');
         // la firma tolta: la chiave salvata si cancella
-        await page.click('[data-scheda="evento"]');
+        await page.click('[role="tab"][data-scheda="evento"]');
         if (!(await $('#ev-firma').evaluate(n => n.open))) await $('#ev-firma > summary').click();
         await page.check('input[name="ev-firma-schema"][value="nessuna"]');
         await $('#btn-salva-evento').click();
@@ -2120,23 +2182,23 @@ async function sheetJSNode() {
 
         /* ---------- 7. email ---------- */
         console.log('\n-- email');
-        await page.click('[data-scheda="email"]');
+        await page.click('[role="tab"][data-scheda="email"]');
         await aspetta(async () => /\(35\)/.test(await testo('#btn-invia-tutti')), 5000, 'conteggi email');
         const conteggiOk = await aspetta(async () => await testo('#conteggi-email li[data-stato="da inviare"] .conteggio-num') === '36'
             && await testo('#conteggi-email li[data-stato="inviata"] .conteggio-num') === '1', 5000, 'conteggi').catch(() => false);
         vero(conteggiOk, 'conteggi per stato dal servizio: 36 da inviare, 1 inviata (quella di Ivan, mandata a mano al nuovo indirizzo)', await testo('#conteggi-email'));
         vero(/1 persona «da inviare» ha l'account disattivato/.test(await testo('#nota-disattivati')), 'il pulsante dice a quante persone partirà davvero (35): l\'account disattivato non si conta, e la nota lo spiega');
         vero(/manca BREVO_API_KEY/.test(await testo('#nota-esiti')) && await visibile('#nota-esiti'), 'senza BREVO_API_KEY lo si dice subito, accanto al pulsante degli esiti (esitiDisponibili)');
-        vero(/Promemoria del giorno prima: attivo\. Parte da solo giovedì 1 ottobre 2026 dalle 9\.00: oggi lo riceverebbero 1 persona/.test(await testo('#promemoria-stato')),
+        vero(/Promemoria del giorno prima: attivo\. Parte da solo giovedì 30 settembre 2027 dalle 9\.00: oggi lo riceverebbero 1 persona/.test(await testo('#promemoria-stato')),
             'promemoria del giorno prima: quando parte e a quante persone arriverebbe oggi (destinatariPromemoria.giorno)', await testo('#promemoria-stato'));
         await $('#sel-tipo-prova').selectOption('credenziali');
         await $('#btn-email-prova').click();
         await aspetta(async () => /Email di prova inviata a gestore@prova\.it/.test(await testo('#msg-email-prova')), 10000, 'prova');
         const prova = postaPer(EMAIL_GESTORE, 'prova-credenziali');
         vero(chiamate('email-prova').pop().dati.tipo === 'credenziali' && prova.length === 1 && /EMAIL DI PROVA/.test(prova[0].testo + prova[0].oggetto)
-            && /scrivi la tua email .+ e questa password: /.test(prova[0].testo) && !/nome utente/i.test(prova[0].testo + prova[0].html)
-            && new RegExp('vai su \\S+/diretta/\\?e=' + ID + ', scrivi la tua email').test(prova[0].testo),
-            '«Invia email di prova a me»: nella casella del gestore arriva l\'email con la scritta EMAIL DI PROVA («vai su …/diretta/?e=' + ID + ', scrivi la tua email … e questa password: …»)');
+            && /La tua email: .+\nPassword: \S+/.test(prova[0].testo) && !/scrivi la tua email/.test(prova[0].testo + prova[0].html) && !/nome utente/i.test(prova[0].testo + prova[0].html)
+            && new RegExp('Accedi alla diretta: \\S+/diretta/\\?e=' + ID + '\\n').test(prova[0].testo) && prova[0].html.indexOf('/diretta/?e=' + ID + '"') >= 0,
+            '«Invia email di prova a me»: nella casella del gestore arriva l\'email con la scritta EMAIL DI PROVA («La tua email: …» e la password, il pulsante per …/diretta/?e=' + ID + ')');
         vero(await $('#sel-tipo-prova option[value="iscritto-anche"]').count() === 0 && await $('#sel-tipo-prova option').count() === 3,
             'fra le email di prova non c\'è più «Sei iscritto anche a…» (non parte più: ogni evento manda le sue credenziali)');
 
@@ -2167,11 +2229,11 @@ async function sheetJSNode() {
             'tetto del giorno: «' + await testo('#coda-bloccata') + '» (R13)');
         vero(/Invio fermo per il limite di oggi/.test(await testo('#avanzamento-email .avanzamento-testo')), 'l\'avanzamento dice che il resto parte domani');
         await foto('email-limite');
-        await page.click('[data-scheda="partecipanti"]');
+        await page.click('[role="tab"][data-scheda="partecipanti"]');
         await aspetta(async () => (await page.locator('#tabella-partecipanti .stato-email.stato-in-coda').count()) === restano, 10000, 'stati nell\'elenco');
         vero(await page.locator('#tabella-partecipanti .stato-email.stato-inviata').count() === 21, 'nell\'elenco gli stati delle email: inviate, in coda, da inviare');
         await foto('partecipanti');
-        await page.click('[data-scheda="email"]');
+        await page.click('[role="tab"][data-scheda="email"]');
 
         /* Il giorno dopo (qui: il servizio riavviato senza tetto) la coda la manda
            avanti il giro automatico, api/diretta-cron, chiamato davvero. Le email
@@ -2235,12 +2297,12 @@ async function sheetJSNode() {
         vero(!!pAvviso && (pAvviso.invii || {})[ID].stato === 'inviata', 'una persona con le credenziali di questo evento (' + conAvviso + ')');
         await db.doc('partecipanti/' + pAvviso.uid).update(new admin.firestore.FieldPath('invii', ID, 'tipo'), 'anche');
         vero(await $('#blocco-solo-avviso').isHidden(), 'finché nessuno ha solo l\'avviso «Sei iscritto anche a…», il riquadro non c\'è');
-        await page.click('[data-scheda="partecipanti"]');
+        await page.click('[role="tab"][data-scheda="partecipanti"]');
         await $('#btn-aggiorna-partecipanti').click();
         await aspetta(async () => /solo «Sei iscritto anche a…», senza password: le credenziali di questo evento le mandi con «Invia loro le credenziali» \(scheda Email\)/
             .test(await (await rp(conAvviso)).locator('td[data-label="Email credenziali"]').textContent()), 10000, 'riga con l\'avviso');
         vero(true, 'nell\'elenco la sua riga dice che ha ricevuto solo «Sei iscritto anche a…» e come mandargli le credenziali');
-        await page.click('[data-scheda="email"]');
+        await page.click('[role="tab"][data-scheda="email"]');
         await aspetta(async () => await visibile('#blocco-solo-avviso'), 10000, 'riquadro dell\'avviso');
         vero(/^1 persona ha ricevuto per questo evento solo l'avviso «Sei iscritto anche a…», senza password: non ha le credenziali di questo evento\.$/.test(await testo('#testo-solo-avviso'))
             && await testo('#btn-invia-solo-avviso') === 'Invia loro le credenziali (1)' && !(await $('#btn-invia-solo-avviso').isDisabled()),
@@ -2254,25 +2316,25 @@ async function sheetJSNode() {
         const credAvviso = postaPer(conAvviso, 'credenziali').pop();
         const pwAvviso = passwordDa(credAvviso);
         vero(RE_PASSWORD.test(pwAvviso) && pwAvviso !== pwAvvisoPrima && /non è più valida/.test(credAvviso.testo)
-            && new RegExp('vai su \\S+/diretta/\\?e=' + ID + ', scrivi la tua email').test(credAvviso.testo) && credAvviso.html.indexOf('/diretta/?e=' + ID + '"') >= 0,
+            && new RegExp('Accedi alla diretta: \\S+/diretta/\\?e=' + ID + '\\n').test(credAvviso.testo) && credAvviso.html.indexOf('/diretta/?e=' + ID + '"') >= 0,
             '«Invia loro le credenziali»: le credenziali di questo evento, con una password nuova, il collegamento alla sua diretta e la nota che quella di prima non vale più');
         await aspetta(async () => await $('#blocco-solo-avviso').isHidden(), 30000, 'riquadro dell\'avviso sparito');
         const vAvviso = ((await partecipante(conAvviso)).invii || {})[ID] || {};
         vero(vAvviso.stato === 'inviata' && vAvviso.tipo === 'credenziali', 'sulla voce: inviata, tipo «credenziali»; il riquadro sparisce', JSON.stringify(vAvviso));
         // (con la password nuova non si entra qui: il foglio Accessi dell'esportazione conta gli accessi veri)
         vero((await api('diretta-accesso', { azione: 'entra', email: conAvviso, password: pwAvvisoPrima })).stato === 401, '...e la password di prima non vale più');
-        await page.click('[data-scheda="evento"]');
-        vero(/Parte da solo giovedì 1 ottobre 2026 dalle 9\.00: oggi lo riceverebbero 35 persone/.test(await testo('#prom-dest-giorno'))
+        await page.click('[role="tab"][data-scheda="evento"]');
+        vero(/Parte da solo giovedì 30 settembre 2027 dalle 9\.00: oggi lo riceverebbero 35 persone/.test(await testo('#prom-dest-giorno'))
             && /Se lo attivi, oggi lo riceverebbero 35 persone/.test(await testo('#prom-dest-ora')),
             'accanto alle caselle dei promemoria: a quante persone arriverebbero (35, chi ha le credenziali)', await testo('#prom-dest-giorno') + ' | ' + await testo('#prom-dest-ora'));
-        await page.click('[data-scheda="partecipanti"]');
+        await page.click('[role="tab"][data-scheda="partecipanti"]');
         vero(/stato-respinta/.test(await (await rp(CHLOE)).locator('.stato-email').getAttribute('class')), 'nell\'elenco la persona respinta ha lo stato rosso «respinta»');
-        /* Il giro dei promemoria lo fa il cron nella sua finestra (dal 1 ottobre):
+        /* Il giro dei promemoria lo fa il cron nella sua finestra (dal 30 settembre):
            qui se ne scrive con firebase-admin il segno finale, quello che il
            servizio lascia in code/{id}.promemoria.giorno, per vedere come la
            gestione lo racconta. */
         await db.doc('code/' + ID).set({ promemoria: { giorno: { cominciato: Date.now() - 90000, quando: Date.now(), finito: true, inviate: 35 } } }, { merge: true });
-        await page.click('[data-scheda="email"]');
+        await page.click('[role="tab"][data-scheda="email"]');
         await aspetta(async () => /Promemoria del giorno prima: attivo\. Già partito: 35 email inviate \(ultimo giro \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\)/.test(await testo('#promemoria-stato')), 10000, 'promemoria partito');
         vero(true, 'promemoria già partito: la scheda Email lo dice con il numero del servizio (coda.promemoria.giorno)');
 
@@ -2283,14 +2345,14 @@ async function sheetJSNode() {
         const e1 = await api('diretta-accesso', { azione: 'entra', email: IVAN2, password: pwIvan }, null, { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36' });
         const e2 = await api('diretta-accesso', { azione: 'entra', email: ANNA, password: pw }, null, { 'User-Agent': UA_IPHONE });
         vero(e1.stato === 200 && e2.stato === 200 && pwIvan === pwIvanNuova, 'Ivan e Anna Maria entrano con la loro email e la loro password', JSON.stringify([e1.dati, e2.dati]).slice(0, 300));
-        const inizio = Date.parse('2026-10-02T09:00:00+02:00');
-        const fine = Date.parse('2026-10-02T17:30:00+02:00');
+        const inizio = Date.parse('2027-10-01T09:00:00+02:00');
+        const fine = Date.parse('2027-10-01T17:30:00+02:00');
         await segnala([await partecipante(IVAN2)], { primo: Ts.fromMillis(inizio + 3 * 60e3), ultimo: Ts.fromMillis(fine + 5 * 60e3), secondi: 40000, collegamenti: 2 });
         await segnala([await partecipante(ANNA)], { primo: Ts.fromMillis(inizio + 15 * 60e3), ultimo: Ts.fromMillis(inizio + 135 * 60e3), secondi: 7200, collegamenti: 1 });
-        await page.click('[data-scheda="esporta"]');
+        await page.click('[role="tab"][data-scheda="esporta"]');
         const [scarico] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), $('#btn-esporta').click()]);
         const nomeFile = scarico.suggestedFilename();
-        vero(/^diretta-napoli-2026-\d{8}-\d{4}\.xlsx$/.test(nomeFile), 'file scaricato: ' + nomeFile);
+        vero(/^diretta-napoli-2027-\d{8}-\d{4}\.xlsx$/.test(nomeFile), 'file scaricato: ' + nomeFile);
         const doveFile = path.join(RISULTATI, 'gestione-esportazione.xlsx');
         await scarico.saveAs(doveFile);
         const wb = XLSX.read(fs.readFileSync(doveFile), { type: 'buffer' });
@@ -2312,13 +2374,13 @@ async function sheetJSNode() {
         vero(annaAccesso && annaAccesso[5] === 'iPhone · Safari' && /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(annaAccesso[0]), 'accesso di Anna Maria: data e ora di Roma, dispositivo «iPhone · Safari»', annaAccesso && annaAccesso.join('|'));
         const ivan = fp.find(r => r[2] === IVAN2);
         vero(ivan && ivan[9] === 510 && ivan[10] === 2, 'minuti limitati alla durata dell\'evento: 40000 s collegati -> 510 minuti (8 ore e mezza)', ivan && ivan.join('|'));
-        vero(ivan && ivan[7] === '02/10/2026 09:03' && ivan[5] === 'inviata' && /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(ivan[11]), 'date in ora di Roma «02/10/2026 09:03», stato delle credenziali e ultimo accesso', ivan && ivan.join('|'));
+        vero(ivan && ivan[7] === '01/10/2027 09:03' && ivan[5] === 'inviata' && /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(ivan[11]), 'date in ora di Roma «01/10/2027 09:03», stato delle credenziali e ultimo accesso', ivan && ivan.join('|'));
         vero(fp.filter(r => r[2] && r[2] !== 'Email').length === 37 && /^Minuti stimati/.test(fp[fp.length - 1][0]), '37 partecipanti e, in fondo, la nota sui minuti (T13)');
         vero(/Scaricato/.test(await testo('#msg-esporta')), 'messaggio di conferma dell\'esportazione');
 
         /* ---------- 9. file con colonne da abbinare, piu' fogli, codifica ---------- */
         console.log('\n-- abbinamento delle colonne e codifica');
-        await page.click('[data-scheda="partecipanti"]');
+        await page.click('[role="tab"][data-scheda="partecipanti"]');
         const wbProva = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wbProva, XLSX.utils.aoa_to_sheet([['Note'], ['Elenco degli iscritti nel secondo foglio']]), 'Note');
         XLSX.utils.book_append_sheet(wbProva, XLSX.utils.aoa_to_sheet([
@@ -2392,7 +2454,7 @@ async function sheetJSNode() {
         await aspetta(async () => (await (await rp(CHLOE2)).locator('.stato-email').textContent()) === 'inviata', 20000, 'credenziali a Chloé');
         const letteraChloe = postaPer(CHLOE2, 'credenziali');
         const pwChloe = letteraChloe.length ? passwordDa(letteraChloe[0]) : '';
-        vero(letteraChloe.length === 1 && letteraChloe[0].testo.indexOf('scrivi la tua email ' + CHLOE2 + ' e questa password: ' + pwChloe) >= 0,
+        vero(letteraChloe.length === 1 && letteraChloe[0].testo.indexOf('La tua email: ' + CHLOE2 + '\nPassword: ' + pwChloe) >= 0,
             '«Invia ora»: le credenziali partono al nuovo indirizzo, con la nuova email');
         const entraChloe = await api('diretta-accesso', { azione: 'entra', email: 'Chloe.Dupont@Dupont.example', password: pwChloe });
         vero(entraChloe.stato === 200 && entraChloe.dati.email === CHLOE2, 'e con l\'email nuova e la password dell\'email Chloé entra davvero');
@@ -2408,7 +2470,7 @@ async function sheetJSNode() {
         const uidDora = await uidDi(DORA);
         vero(creaDora.stato === 200 && !!uidDora, 'Dora nell\'evento (poi, come la lascia il modulo del sito, «da confermare»)');
         await db.doc('partecipanti/' + uidDora).update({ origine: 'modulo', ['invii.' + ID + '.stato']: 'da confermare', ['invii.' + ID + '.origine']: 'modulo' });
-        await page.click('[data-scheda="partecipanti"]');
+        await page.click('[role="tab"][data-scheda="partecipanti"]');
         await $('#btn-aggiorna-partecipanti').click();
         await aspetta(async () => (await (await rp(DORA)).locator('.stato-email').textContent()) === 'da confermare', 10000, 'Dora da confermare');
         const rigaDora = await rp(DORA);
@@ -2418,7 +2480,7 @@ async function sheetJSNode() {
         await $('#filtro-stato-email').selectOption('da confermare');
         vero((await visibiliElenco()).length === 1, 'il filtro «Da confermare (dal modulo del sito)» la trova da sola');
         await $('#filtro-stato-email').selectOption('');
-        await page.click('[data-scheda="email"]');
+        await page.click('[role="tab"][data-scheda="email"]');
         // il riquadro si disegna subito dall'elenco; i conteggi arrivano dal servizio (email-stato) un attimo dopo
         await aspetta(async () => await visibile('#blocco-da-confermare') && /Invia anche a loro \(1\)/.test(await testo('#btn-invia-da-confermare'))
             && await testo('#conteggi-email li[data-stato="da confermare"] .conteggio-num') === '1', 10000, 'riquadro e conteggio «da confermare»');
@@ -2449,7 +2511,7 @@ async function sheetJSNode() {
            aggiunta di nuovo): riceve le credenziali con una password nuova, e
            quella di prima non vale piu'. */
         console.log('\n-- aggiungere un partecipante a mano');
-        await page.click('[data-scheda="partecipanti"]');
+        await page.click('[role="tab"][data-scheda="partecipanti"]');
         await $('#riquadro-aggiungi').scrollIntoViewIfNeeded();
         const aggPrima = chiamate('partecipante-aggiungi').length;
         await $('#btn-aggiungi').click();
@@ -2580,21 +2642,21 @@ async function sheetJSNode() {
            con firebase-admin, come se il tempo fosse passato) e uno fermato a
            meta' (il segno «cominciato» scritto come lo lascia il cron). */
         console.log('\n-- email programmate');
-        await page.click('[data-scheda="email"]');
+        await page.click('[role="tab"][data-scheda="email"]');
         await aspetta(async () => (await $('#elenco-programmate > li').count()) >= 2, 10000, 'elenco delle programmate');
         const vociP = () => page.evaluate(() => Array.from(document.querySelectorAll('#elenco-programmate > li')).map(li => ({
             genere: li.dataset.genere, stato: li.dataset.stato, tipo: li.dataset.tipo || '', id: li.dataset.id || '', testo: li.textContent.replace(/\s+/g, ' ').trim()
         })));
         let vp = await vociP();
-        vero(vp.some(v => v.genere === 'automatico' && v.tipo === 'giorno' && v.stato === 'partito' && /Partito: 35 email inviate/.test(v.testo) && /giovedì 1 ottobre 2026 alle 9\.00/.test(v.testo))
+        vero(vp.some(v => v.genere === 'automatico' && v.tipo === 'giorno' && v.stato === 'partito' && /Partito: 35 email inviate/.test(v.testo) && /giovedì 30 settembre 2027 alle 9\.00/.test(v.testo))
             && vp.some(v => v.genere === 'automatico' && v.tipo === 'ora' && v.stato === 'spento' && /Non attivo: non parte/.test(v.testo)),
-            'l\'elenco: il promemoria del giorno prima «partito» (35 email, dal 1 ottobre alle 9.00), quello di un\'ora prima «non attivo»', JSON.stringify(vp.map(v => [v.genere, v.tipo, v.stato])));
+            'l\'elenco: il promemoria del giorno prima «partito» (35 email, dal 30 settembre alle 9.00), quello di un\'ora prima «non attivo»', JSON.stringify(vp.map(v => [v.genere, v.tipo, v.stato])));
         vero(/possono arrivare fino a 5 minuti dopo l'ora indicata/.test(await testo('.nota-cinque-minuti')), 'la nota: le email partono dal lavoro programmato ogni 5 minuti');
         // «Si accende nella scheda Evento» porta alla casella giusta
         await $('#elenco-programmate > li[data-tipo="ora"] .btn-collegamento').click();
         await aspetta(async () => await page.evaluate(() => document.activeElement && document.activeElement.id) === 'ev-promemoria-ora', 5000, 'casella dell\'ora prima');
         vero(await $('#tab-evento').getAttribute('aria-selected') === 'true', 'i promemoria automatici si accendono nella scheda Evento: il collegamento porta alla casella');
-        await page.click('[data-scheda="email"]');
+        await page.click('[role="tab"][data-scheda="email"]');
         const elencoP = await api('diretta-gestione', { azione: 'programmate', idEvento: ID }, tokGestore);
         const nTutti = elencoP.dati.personeTutti, nMai = elencoP.dati.personeMaiEntrati;
         vero(elencoP.stato === 200 && nTutti > 0 && nMai > 0 && nMai < nTutti, 'il servizio: lo riceverebbero ' + nTutti + ' persone, ' + nMai + ' fra chi non è mai entrato');
@@ -2610,17 +2672,17 @@ async function sheetJSNode() {
         await $('#btn-salva-promemoria').click();
         await aspetta(async () => /^Manca il giorno, l'ora\.$/.test(await testo('#msg-form-promemoria')), 5000, 'manca il giorno');
         vero(await $('#prom-data').getAttribute('aria-invalid') === 'true' && !(await $('#dialogo-conferma').isVisible()), 'senza giorno e ora: «Manca il giorno, l\'ora.», nessuna conferma');
-        await $('#prom-data').fill('2026-09-01');
+        await $('#prom-data').fill('2026-01-15');
         await $('#prom-ora').fill('10:00');
         await $('#btn-salva-promemoria').click();
         await aspetta(async () => /già passata/.test(await testo('#msg-form-promemoria')), 5000, 'ora passata');
-        await $('#prom-data').fill('2026-10-02');
+        await $('#prom-data').fill('2027-10-01');
         await $('#prom-ora').fill('18:00');
         await $('#btn-salva-promemoria').click();
-        await aspetta(async () => /dopo la fine dell'evento \(venerdì 2 ottobre 2026 alle 17\.30\)/.test(await testo('#msg-form-promemoria')), 5000, 'dopo la fine');
+        await aspetta(async () => /dopo la fine dell'evento \(venerdì 1 ottobre 2027 alle 17\.30\)/.test(await testo('#msg-form-promemoria')), 5000, 'dopo la fine');
         vero(chiamate('programmata-salva').length === salvaPrimaP && !(await $('#dialogo-conferma').isVisible()), 'ora passata e ora dopo la fine dell\'evento: lo dice subito, senza conferma e senza chiamare il servizio');
         // il servizio rifiuta l'HTML e i collegamenti scritti a mano (anche per l'anteprima)
-        await $('#prom-data').fill('2026-09-30');
+        await $('#prom-data').fill('2027-09-29');
         await $('#prom-ora').fill('18:00');
         await $('#prom-nota').fill('Ciao <b>a tutti</b>');
         await $('#btn-anteprima-promemoria').click();
@@ -2639,10 +2701,10 @@ async function sheetJSNode() {
         await aspetta(async () => await visibile('#anteprima-promemoria'), 10000, 'anteprima');
         const testoAnt = await $('#anteprima-promemoria-testo').textContent();
         vero(await testo('#anteprima-promemoria-oggetto') === 'Il link per venerdì - Next Generation Business 2026 · Napoli'
-            && testoAnt.indexOf('Gentile Mario Rossi,') >= 0 && testoAnt.indexOf(NOTA_P) >= 0 && /Accedi alla diretta: \S+\/diretta\/\?e=napoli-2026/.test(testoAnt)
+            && testoAnt.indexOf('Gentile Mario Rossi,') >= 0 && testoAnt.indexOf(NOTA_P) >= 0 && /\[ Accedi alla diretta \]/.test(testoAnt) && !/https?:\/\//.test(testoAnt)
             && /Non trovi la password\? Usa «Password dimenticata\?»/.test(testoAnt) && !/Password:\s*\S/.test(testoAnt)
             && await $('#anteprima-promemoria-testo *').count() === 0 && !(await $('#msg-form-promemoria').isVisible()),
-            'l\'anteprima nella pagina: oggetto con il nome dell\'evento, «Gentile Mario Rossi», la nota com\'è (& e virgolette comprese), il collegamento, «Password dimenticata?», nessuna password; solo testo');
+            'l\'anteprima nella pagina: oggetto con il nome dell\'evento, «Gentile Mario Rossi», la nota com\'è (& e virgolette comprese), il pulsante «[ Accedi alla diretta ]» (nessun collegamento per esteso), «Password dimenticata?», nessuna password; solo testo');
         const provePrima = postaPer(EMAIL_GESTORE, 'prova-promemoria-extra').length;
         await $('#btn-prova-promemoria').click();
         await aspetta(async () => /Email di prova inviata a gestore@prova\.it, con la scritta EMAIL DI PROVA/.test(await testo('#msg-prova-promemoria')), 15000, 'prova inviata');
@@ -2652,27 +2714,27 @@ async function sheetJSNode() {
         await $('#form-promemoria').scrollIntoViewIfNeeded();
         await foto('email-programmata-modulo');
         await $('#btn-salva-promemoria').click();
-        const confP = await confermaDialogo(new RegExp('Programmare il promemoria\\?.*Partirà da solo mercoledì 30 settembre 2026 alle 18\\.00 \\(ora italiana\\), entro 5 minuti da quell\'ora: oggi lo riceverebbero '
+        const confP = await confermaDialogo(new RegExp('Programmare il promemoria\\?.*Partirà da solo mercoledì 29 settembre 2027 alle 18\\.00 \\(ora italiana\\), entro 5 minuti da quell\'ora: oggi lo riceverebbero '
             + nTutti + ' persone.*Oggetto: «Il link per venerdì - Next Generation Business 2026 · Napoli».*A chi: Tutti quelli che hanno ricevuto le credenziali.*Con la tua nota.*Senza password', 's'), 'Programma');
         vero(!/Attenzione/.test(confP), 'senza tetto giornaliero nessun avviso nella conferma');
-        await aspetta(async () => /^Promemoria programmato: partirà mercoledì 30 settembre 2026 alle 18\.00 \(oggi lo riceverebbero \d+ persone\)\.$/.test(await testo('#msg-programmate')), 10000, 'programmato');
+        await aspetta(async () => /^Promemoria programmato: partirà mercoledì 29 settembre 2027 alle 18\.00 \(oggi lo riceverebbero \d+ persone\)\.$/.test(await testo('#msg-programmate')), 10000, 'programmato');
         const docsP = (await db.collection('programmate').where('idEvento', '==', ID).get()).docs;
         const pr1 = docsP.length === 1 ? Object.assign({ id: docsP[0].id }, docsP[0].data()) : null;
         vero(pr1 && pr1.stato === 'programmata' && pr1.nota === NOTA_P && pr1.oggetto === 'Il link per venerdì' && pr1.destinatari === 'tutti' && pr1.creatoDa === EMAIL_GESTORE
-            && pr1.quando.toMillis() === Date.parse('2026-09-30T18:00:00+02:00'), 'sul servizio: programmata per il 30 settembre alle 18 (Roma), con i testi e chi l\'ha programmata', JSON.stringify(pr1));
+            && pr1.quando.toMillis() === Date.parse('2027-09-29T18:00:00+02:00'), 'sul servizio: programmata per il 29 settembre alle 18 (Roma), con i testi e chi l\'ha programmata', JSON.stringify(pr1));
         vero(await $('#form-promemoria').isHidden() && await page.evaluate(() => document.activeElement && document.activeElement.id) === 'btn-nuovo-promemoria', 'il modulo si chiude e il fuoco torna al pulsante');
         const liP = () => $('#elenco-programmate > li[data-id="' + pr1.id + '"]');
         let tP = (await liP().textContent()).replace(/\s+/g, ' ');
         vero(await liP().getAttribute('data-stato') === 'programmata' && /Promemoria in più: «Il link per venerdì»/.test(tP) && /in programma/.test(tP)
-            && /Quando: mercoledì 30 settembre 2026 alle 18\.00/.test(tP) && new RegExp('A chi: Tutti quelli che hanno ricevuto le credenziali · oggi lo riceverebbero ' + nTutti + ' persone').test(tP)
+            && /Quando: mercoledì 29 settembre 2027 alle 18\.00/.test(tP) && new RegExp('A chi: Tutti quelli che hanno ricevuto le credenziali · oggi lo riceverebbero ' + nTutti + ' persone').test(tP)
             && /Programmato da gestore@prova\.it il \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\./.test(tP),
             'nell\'elenco: «in programma», quando, a chi e quante persone, chi l\'ha programmato', tP);
         await liP().locator('summary').click();
         vero(await liP().locator('.voce-nota').textContent() === NOTA_P && await liP().locator('.voce-nota *').count() === 0, '«Titolo e nota»: la nota com\'è, come testo');
-        // l'ordine: le voci in ordine di ora (il 30 settembre prima del 1 ottobre)
+        // l'ordine: le voci in ordine di ora (il 29 settembre prima del 30 settembre)
         vp = await vociP();
         const iP = vp.findIndex(v => v.id === pr1.id), iG = vp.findIndex(v => v.tipo === 'giorno');
-        vero(iP >= 0 && iG > iP, 'l\'elenco è in ordine di ora: il promemoria del 30 settembre prima di quello automatico del 1 ottobre');
+        vero(iP >= 0 && iG > iP, 'l\'elenco è in ordine di ora: il promemoria del 29 settembre prima di quello automatico del 30 settembre');
         await $('#riquadro-programmate').scrollIntoViewIfNeeded();
         await foto('email-programmate');
         // sul telefono: tutto leggibile, niente scorrimento di lato, pulsanti a tutta larghezza
@@ -2693,13 +2755,13 @@ async function sheetJSNode() {
         // modifica: solo chi non e' mai entrato, alle 18.30
         await liP().locator('button', { hasText: 'Modifica' }).click();
         await $('#form-promemoria').waitFor({ state: 'visible' });
-        vero(await testo('#titolo-form-promemoria') === 'Modifica il promemoria' && await $('#prom-data').inputValue() === '2026-09-30' && await $('#prom-ora').inputValue() === '18:00'
+        vero(await testo('#titolo-form-promemoria') === 'Modifica il promemoria' && await $('#prom-data').inputValue() === '2027-09-29' && await $('#prom-ora').inputValue() === '18:00'
             && await $('#prom-nota').inputValue() === NOTA_P && await testo('#btn-salva-promemoria') === 'Salva le modifiche', '«Modifica»: il modulo con i dati salvati');
         await $('#prom-dest-mai').check();
         await $('#prom-ora').fill('18:30');
         await $('#btn-salva-promemoria').click();
-        await confermaDialogo(new RegExp('Salvare le modifiche al promemoria\\?.*mercoledì 30 settembre 2026 alle 18\\.30.*oggi lo riceverebbero ' + nMai + ' persone.*Solo chi non è ancora mai entrato', 's'), 'Salva le modifiche');
-        await aspetta(async () => /^Modifiche salvate: partirà mercoledì 30 settembre 2026 alle 18\.30/.test(await testo('#msg-programmate')), 10000, 'modificato');
+        await confermaDialogo(new RegExp('Salvare le modifiche al promemoria\\?.*mercoledì 29 settembre 2027 alle 18\\.30.*oggi lo riceverebbero ' + nMai + ' persone.*Solo chi non è ancora mai entrato', 's'), 'Salva le modifiche');
+        await aspetta(async () => /^Modifiche salvate: partirà mercoledì 29 settembre 2027 alle 18\.30/.test(await testo('#msg-programmate')), 10000, 'modificato');
         tP = (await liP().textContent()).replace(/\s+/g, ' ');
         vero(/A chi: Solo chi non è ancora mai entrato · oggi lo riceverebbero/.test(tP) && /modificato una volta, l'ultima da gestore@prova\.it il/.test(tP)
             && (await db.doc('programmate/' + pr1.id).get()).data().modifiche === 1, 'modificato: 18.30, solo chi non è mai entrato, «modificato una volta» con chi e quando', tP);
@@ -2726,7 +2788,7 @@ async function sheetJSNode() {
         const postaPrimaCron = leggiPosta().length;
         const giro2 = await fetch(API + '/diretta-cron', { headers: { Authorization: 'Bearer prova' } }).then(r => r.json()).catch(e => ({ errore: e.message }));
         const partiti2 = leggiPosta().slice(postaPrimaCron).filter(m => m.tipo === 'promemoria-x' + pr2);
-        vero(partiti2.length === nTutti && new Set(partiti2.map(m => m.a)).size === nTutti && partiti2.every(m => !/Password:\s*\S/.test(m.testo) && /\/diretta\/\?e=napoli-2026/.test(m.testo)),
+        vero(partiti2.length === nTutti && new Set(partiti2.map(m => m.a)).size === nTutti && partiti2.every(m => !/Password:\s*\S/.test(m.testo) && /\/diretta\/\?e=napoli-2027/.test(m.testo)),
             'il cron lo manda: ' + partiti2.length + ' email, una per persona, con il collegamento e senza password', JSON.stringify(giro2).slice(0, 300));
         await $('#btn-aggiorna-programmate').click();
         await aspetta(async () => await $('#elenco-programmate > li[data-id="' + pr2 + '"]').getAttribute('data-stato') === 'partita', 10000, 'partito');
@@ -2898,7 +2960,7 @@ async function sheetJSNode() {
         vero(versioniPubblico.length >= 15 && conAzoto.length >= 4 && conFlusso.length >= 6 && fuoriRegola.length === 0,
             'il documento pubblico eventi/' + ID + ', seguito per tutta la prova (' + versioniPubblico.length + ' versioni, ' + conAzoto.length + ' con il player Azoto, ' + conFlusso.length + ' con il flusso): gli indirizzi solo in videoId/videoRiserva, solo in onda e solo della modalità in uso; mai azotoUrl/videoUrl/riservaUrl/firma, mai la chiave, mai HTML',
             JSON.stringify(fuoriRegola.slice(0, 2).map(x => x.perche + ': ' + JSON.stringify(x.d).slice(0, 300))));
-        vero(passaggi.join(' ') === 'azoto flusso azoto flusso', 'e il tipo di player che hanno ricevuto i partecipanti: ' + passaggi.join(' -> ') + ' (A, B dalla regia, di nuovo A, B dalla scheda Evento)');
+        vero(passaggi.join(' ') === 'azoto flusso azoto flusso azoto flusso', 'e il tipo di player che hanno ricevuto i partecipanti: ' + passaggi.join(' -> ') + ' (A, B dalla regia, di nuovo A, B dalla scheda Evento, poi A con YouTube e con Castr e di nuovo B)');
         const conChiave = risposteServizio.filter(x => String(x.corpo || '').includes(SEGRETO));
         vero(risposteServizio.length > 50 && risposteServizio.filter(x => x.corpo === null).length === 0 && conChiave.length === 0,
             'la chiave dei link firmati non torna in nessuna delle ' + risposteServizio.length + ' risposte del servizio alla pagina (lette tutte, per intero)', conChiave.map(x => x.azione).join(', '));

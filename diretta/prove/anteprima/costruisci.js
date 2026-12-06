@@ -147,7 +147,10 @@ const RITOCCHI_GESTIONE = [
 const RITOCCHI_RELATORE = [
     ["import('https://www.gstatic.com/firebasejs/' + V + '/firebase-app.js')", "import(new URL('anteprima/sdk/firebase-app.js', document.baseURI).href)"],
     ["import('https://www.gstatic.com/firebasejs/' + V + '/firebase-auth.js')", "import(new URL('anteprima/sdk/firebase-auth.js', document.baseURI).href)"],
-    ['new URLSearchParams(location.search)', 'new URLSearchParams(NGBA_RICERCA())']
+    // due volte: l'evento del collegamento (?e=) e la regia (?regia=1, la sessione della gestione)
+    ['new URLSearchParams(location.search)', 'new URLSearchParams(NGBA_RICERCA())', 2],
+    // «Chiudi» della regia, se la scheda non si chiude: si torna alla gestione dentro l'anteprima
+    ["location.href = '/diretta/gestione/';", "NGBA_VAI('/diretta/gestione/');"]
 ];
 
 /* I riferimenti di script, fogli di stile e immagini diventano relativi
@@ -209,6 +212,16 @@ async function costruisci() {
     scrivi('diretta/sorgente-video.js', leggi('diretta/sorgente-video.js'));
     // la sigla d'apertura del video di YouTube (pagina della diretta e Regia)
     scrivi('diretta/sigla.js', leggi('diretta/sigla.js'));
+    // il quadrante dell'attesa: lo script, la sua mappa delle sedi (MAPPA) e il video e le immagini del sito che cita
+    const vetrina = leggi('diretta/vetrina.js');
+    scrivi('diretta/vetrina.js', vetrina);
+    const mappa = /var MAPPA = '([\w.-]+\.svg)'/.exec(vetrina);
+    if (!mappa) throw new Error('vetrina.js: non trovo la mappa delle sedi (MAPPA)');
+    copia('diretta/' + mappa[1]);
+    const fileVetrina = new Set();
+    vetrina.replace(/'([\w.-]+(?:\/[\w.-]+)+\.(?:mp4|jpg|jpeg|png|webp))'/g, (t, f) => { fileVetrina.add(f); return t; });
+    if (![...fileVetrina].some(f => /\.mp4$/.test(f))) throw new Error('vetrina.js: non trovo il video del sito (' + [...fileVetrina].join(', ') + ')');
+    fileVetrina.forEach(f => copia(f));
     if (PLAYER_VERO) ['diretta/player-webtv.js', 'diretta/player-azoto.js', 'diretta/player-youtube.js', 'diretta/hls.min.js', 'diretta/dash.all.min.js'].forEach(f => copia(f));
     copia('diretta/prove/anteprima/config.js', 'diretta/config.js');
     copia('diretta/prove/anteprima/pagina.js', 'anteprima/pagina.js');
