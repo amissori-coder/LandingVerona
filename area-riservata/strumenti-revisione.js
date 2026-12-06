@@ -2605,7 +2605,7 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze": {
    "nome": "Lettera di circolarizzazione ai depositari delle rimanenze",
-   "descrizione": "Lettera ai depositari delle merci della società, da far firmare su carta intestata: chiede le quantità giacenti e gli ultimi documenti di carico e scarico alla data di chiusura (informativa privacy aggiornata al GDPR).",
+   "descrizione": "Lettera ai depositari delle merci della società, da far firmare su carta intestata: chiede le quantità giacenti e gli ultimi documenti di carico e scarico alla data di chiusura (stesso testo della lettera delle circolarizzazioni obbligatorie, informativa privacy aggiornata al GDPR).",
    "file": "strumenti-revisione/allegati/lettera-di-circolarizzazione-ai-depositari-delle-rimanenze.docx",
    "tipo": "docx",
    "kb": 318,
@@ -2767,7 +2767,7 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "lettera-ai-depositanti-delle-rimanenze-di-magazzino": {
    "nome": "Lettera ai depositanti delle rimanenze di magazzino",
-   "descrizione": "Lettera di conferma a chi custodisce merci della società.",
+   "descrizione": "Lettera di conferma a chi custodisce merci della società: quantità giacenti e ultimi documenti di carico e scarico alla data di chiusura, con l'informativa privacy aggiornata al GDPR.",
    "file": "strumenti-revisione/allegati/lettera-ai-depositanti-delle-rimanenze-di-magazzino.docx",
    "tipo": "docx",
    "kb": 13,
@@ -3325,4 +3325,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=e68410ed4e", "pagine": 89, "kb": 1531, "documenti": 15}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=09fd1f1bfb", "pagine": 89, "kb": 1529, "documenti": 15}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=6b94fe6eee", "pagine": 39, "kb": 827, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};
