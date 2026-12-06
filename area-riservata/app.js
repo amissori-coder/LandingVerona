@@ -38188,7 +38188,7 @@
         const fatto = (et, corpo, classe) => '<div class="sr-fatto' + (classe ? ' ' + classe : '') + '"><span class="sr-oggi-et">' + esc(et) + '</span>' + corpo + '</div>';
         const fatti = '<div class="sr-fatti">'
             + (r0 ? fatto('Fase', '<span class="badge sr-fase f-' + esc(r0.fase) + '">' + esc(fase) + '</span>') : '')
-            + (righe.length ? fatto('Periodo', righe.map(r => '<span class="sr-fatto-riga"><strong>' + esc(fmtData(r.inizio)) + ' – ' + esc(fmtData(r.fine)) + '</strong>'
+            + (righe.length ? fatto('Periodo', righe.map(r => '<span class="sr-fatto-riga"><strong>' + esc(fmtData(r.inizio)) + ' - ' + esc(fmtData(r.fine)) + '</strong>'
                 + (righe.length > 1 ? '<span class="sr-oggi-sub">' + esc(r.nome) + '</span>' : '') + '</span>').join('')) : '')
             + (righe.length ? fatto('Stato', righe.map(r => { const st = srStato(r.inizio, r.fine); return '<span class="sr-fatto-riga"><span><span class="badge ' + st.classe + '">' + esc(st.nome) + '</span></span><span class="sr-oggi-sub">' + esc(quando(r)) + '</span></span>'; }).join(''), 'sr-fatto-stato') : '')
             + (c ? fatto('Carta di lavoro', '<span class="sr-fatto-riga"><strong>' + esc(c.titolo) + '</strong><span class="sr-oggi-sub">' + esc(plurale(nPassi, 'passaggio', 'passaggi') + ' · ' + plurale(documenti.length, 'documento', 'documenti')) + '</span></span>', 'sr-fatto-largo') : '')
@@ -38211,7 +38211,7 @@
             const n0 = b.passi[0].n, n1 = b.passi[b.passi.length - 1].n;
             const titolo = b.titolo || (c.blocchi.length > 1 ? 'Svolgimento' : '');
             return '<section class="sr-gruppo">'
-                + (titolo ? '<div class="sr-gruppo-testa"><h3>' + esc(titolo) + '</h3><span class="sr-gruppo-n">' + esc(n0 === n1 ? 'passaggio ' + n0 : 'passaggi ' + n0 + '–' + n1) + '</span></div>' : '')
+                + (titolo ? '<div class="sr-gruppo-testa"><h3>' + esc(titolo) + '</h3><span class="sr-gruppo-n">' + esc(n0 === n1 ? 'passaggio ' + n0 : 'passaggi ' + n0 + '-' + n1) + '</span></div>' : '')
                 + (b.intro ? '<p class="sr-intro">' + esc(b.intro) + '</p>' : '') + srPassiHtml(d, b.passi) + '</section>';
         };
         const passaggi = c ? '<div class="card" id="sr-att-passaggi"><h2>Passaggi</h2>'
@@ -38376,7 +38376,7 @@
     function pcRecapito(p) {
         p = p || {};
         // respinta dal gestore mentre le altre partivano: si ritenta da sola, senza tenere ferma la coda
-        if (p.stato === 'coda' && p.propria) return { classe: 'ambra', testo: 'Respinta, si ritenta', nota: 'Il gestore ha respinto questa lettera mentre le altre partivano (tentativo ' + (p.tentativi || 1) + ' di 3): ' + (p.errore || '') + (p.previsto ? ' — nuovo tentativo alle ' + fmtDataOra(p.previsto).slice(11) : '') };
+        if (p.stato === 'coda' && p.propria) return { classe: 'ambra', testo: 'Respinta, si ritenta', nota: 'Il gestore ha respinto questa lettera mentre le altre partivano (tentativo ' + (p.tentativi || 1) + ' di 3): ' + (p.errore || '') + (p.previsto ? ' - nuovo tentativo alle ' + fmtDataOra(p.previsto).slice(11) : '') };
         if (p.stato === 'coda') return { classe: 'neutro', testo: 'In coda', nota: p.errore ? 'Ultimo tentativo: ' + p.errore : 'Parte entro pochi minuti' };
         if (p.stato === 'invio') return { classe: 'neutro', testo: 'In invio', nota: '' };
         if (p.stato === 'errore') return { classe: 'rosso', testo: 'Non partita', nota: p.errore || '' };
@@ -38389,7 +38389,7 @@
     }
     function pcRecapitoHtml(p) {
         const r = pcRecapito(p);
-        return r.testo ? pcBadge(r.classe, r.testo) + (r.nota ? '<span class="pc-nota">' + esc(r.nota) + '</span>' : '') : '<span class="pc-muto">—</span>';
+        return r.testo ? pcBadge(r.classe, r.testo) + (r.nota ? '<span class="pc-nota">' + esc(r.nota) + '</span>' : '') : '<span class="pc-muto">-</span>';
     }
     /* Un sollecito: in programma, partito (con il suo recapito), fermato e perche'. */
     function pcSollecitoHtml(p) {
@@ -38431,8 +38431,8 @@
             return pcBadge('verde', 'Ricevuta') + '<span class="pc-nota">il ' + esc(fmtGiorno(s.risposta.il)) + ' · ' + esc(come) + '</span>';
         }
         // la manda un altro soggetto: si aspetta la sua risposta
-        if (s.esterna) return s.stato === 'annullata' ? '<span class="pc-muto">—</span>' : pcBadge('neutro', 'In attesa') + '<span class="pc-nota">da ' + esc(pcEsternoDetto(s.esterna)) + '</span>';
-        if (s.stato === 'annullata' || s.passi.primo.stato !== 'inviato' || s.stato === 'errore') return '<span class="pc-muto">—</span>';
+        if (s.esterna) return s.stato === 'annullata' ? '<span class="pc-muto">-</span>' : pcBadge('neutro', 'In attesa') + '<span class="pc-nota">da ' + esc(pcEsternoDetto(s.esterna)) + '</span>';
+        if (s.stato === 'annullata' || s.passi.primo.stato !== 'inviato' || s.stato === 'errore') return '<span class="pc-muto">-</span>';
         if (s.scadenza < oggi) return pcBadge('rosso', 'Non pervenuta') + '<span class="pc-nota">attesa entro il ' + esc(fmtData(s.scadenza)) + '</span>';
         return pcBadge('neutro', 'In attesa') + '<span class="pc-nota">entro il ' + esc(fmtData(s.scadenza)) + '</span>';
     }
@@ -38516,7 +38516,7 @@
         const dati = pcDatiGestore(st, rf);
         const testo = dati.map(d => d[0] + ': ' + (d[1] || 'non rilevato')).join('\n');
         return '<div class="pc-dati-gestore"><strong>Dati da comunicare all\'assistenza del gestore</strong> <button type="button" class="btn btn-sm btn-secondary pc-copia-dati" data-testo="' + esc(testo) + '">Copia</button><ul>'
-            + dati.map(d => '<li>' + esc(d[0]) + ': <b>' + (d[1] ? esc(d[1]) : 'non ancora rilevato — premi «Riprova adesso»') + '</b></li>').join('') + '</ul></div>';
+            + dati.map(d => '<li>' + esc(d[0]) + ': <b>' + (d[1] ? esc(d[1]) : 'non ancora rilevato - premi «Riprova adesso»') + '</b></li>').join('') + '</ul></div>';
     }
     // il pulsante «Riprova adesso» dell'avviso qui sopra: `dopo` ricarica la pagina che lo mostra
     function pcCollegaRiprova(dentro, dopo) {
@@ -38863,7 +38863,7 @@
                     + '<td data-label="Dove">' + (e.cliente ? '<strong>' + esc(e.cliente) + '</strong>' : '<span class="pc-muto">Tutta la funzione</span>') + (dove ? '<span class="pc-nota">' + esc(dove) + '</span>' : '')
                     + (e.incaricoId ? '<button type="button" class="pc-link pc-e-apri" data-inc="' + esc(e.incaricoId) + '">Apri l\'incarico</button>' : '') + '</td>'
                     + '<td data-label="Che cosa è successo"><strong>' + esc(e.titolo) + '</strong>' + (e.dettaglio ? '<span class="pc-nota">' + esc(e.dettaglio) + '</span>' : '') + '</td>'
-                    + '<td data-label="Avviso per email">' + (e.avvisato ? esc(fmtDataOra(e.avvisato)) : '<span class="pc-muto">' + (risolti ? '—' : 'entro cinque minuti') + '</span>') + '</td></tr>';
+                    + '<td data-label="Avviso per email">' + (e.avvisato ? esc(fmtDataOra(e.avvisato)) : '<span class="pc-muto">' + (risolti ? '-' : 'entro cinque minuti') + '</span>') + '</td></tr>';
             }).join('');
             const testa = '<thead><tr><th>Risolto</th><th>Quando</th><th>Tipo</th><th>Dove</th><th>Che cosa è successo</th><th>Avviso per email</th></tr></thead>';
             dentro.innerHTML = '<div class="card"><h2>Errori</h2>'
@@ -38950,7 +38950,7 @@
             + '<div class="card"><h2>Le caselle PEC</h2><p class="hint" style="text-align:justify;">Oltre a quella dello studio, le caselle da cui partono le lettere degli incarichi «per conto di» (il collegio sindacale, il sindaco unico o un\'altra società di revisione). Si aggiungono sul servizio, con le variabili CIRC_PEC2_USER e CIRC_PEC2_PASS (poi 3, 4… fino a 9); per quale incarico si usano lo indichi nella pagina dell\'incarico, con «Indica per conto di chi».</p>'
             + '<table class="sr-dove"><tbody>' + (st.caselle || []).map(x => {
                 const usi = (st.incarichi || []).filter(i => i.committente && i.committente.casella === x.id).map(i => i.cliente);
-                return '<tr><td>' + esc(x.etichetta) + '</td><td class="sr-dove-carta">' + esc(x.indirizzo || '—') + (x.configurata ? '' : ' · non configurata')
+                return '<tr><td>' + esc(x.etichetta) + '</td><td class="sr-dove-carta">' + esc(x.indirizzo || '-') + (x.configurata ? '' : ' · non configurata')
                     + (x.id !== 'studio' ? '<span class="pc-nota">' + (usi.length ? 'Per ' + esc(usi.join(', ')) : 'Non è ancora indicata per nessun incarico') + '</span>' : '') + '</td></tr>';
             }).join('') + '</tbody></table></div>';
         document.getElementById('pc-sup-salva').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
@@ -39014,7 +39014,7 @@
        lettere ne' aree diverse (niente colonna «Lettera», niente area sotto
        l'operazione). */
     function pcRegTabellaHtml(voci, st, conSocieta) {
-        const muto = '<span class="pc-muto">—</span>';
+        const muto = '<span class="pc-muto">-</span>';
         const lettera = !st.senzaLettera;
         const area = v => { const a = lettera && (st.ambiti || []).find(x => x.id === v.ambito); return a ? '<span class="pc-nota">' + esc(a.nome) + '</span>' : ''; };
         return '<div class="tabella-wrap"><table class="dati pc-tab pc-reg"><thead><tr><th class="r-data">Data e ora</th><th class="r-chi">Chi</th><th class="r-op">Operazione</th>' + (conSocieta ? '<th class="r-soc">Società</th>' : '') + (lettera ? '<th class="r-let">Lettera</th>' : '') + '<th>Che cosa è cambiato</th></tr></thead><tbody>'
@@ -39050,7 +39050,7 @@
         f.corpo.innerHTML = '<p class="hint">Com\'erano il ' + esc(fmtDataOra(v.quando)) + ', quando ' + esc(v.nome || v.da) + ' ha cancellato i dati dell\'incarico. Ricevute e risposte restano nella casella PEC.</p>'
             + '<div class="pc-barra"><button type="button" class="btn btn-sm btn-secondary" id="pc-tolte-xlsx">Scarica in Excel</button></div>'
             + '<div class="tabella-wrap"><table class="dati pc-tab"><thead><tr>' + colonne.map(c => '<th>' + esc(c[0]) + '</th>').join('') + '</tr></thead><tbody>'
-            + righe.map(r => '<tr>' + r.map((x, i) => '<td data-label="' + esc(colonne[i][0]) + '">' + (x ? (i === 0 ? '<span class="pc-codice">' + esc(x) + '</span>' : esc(x)) : '<span class="pc-muto">—</span>') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+            + righe.map(r => '<tr>' + r.map((x, i) => '<td data-label="' + esc(colonne[i][0]) + '">' + (x ? (i === 0 ? '<span class="pc-codice">' + esc(x) + '</span>' : esc(x)) : '<span class="pc-muto">-</span>') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
         f.corpo.querySelector('#pc-tolte-xlsx').addEventListener('click', () => pcSalva(xlsxCrea(colonne.map(c => c[0]), righe, colonne.map(c => c[1])), pcNomeFile('Lettere tolte - ' + (v.cliente || '')) + '.xlsx'));
     }
     /* Collega filtri, esportazione e il dettaglio delle lettere tolte. `ridisegna` rifa' la tabella. */
@@ -39198,7 +39198,7 @@
                             + '<td data-label="Allegati">' + ((r.allegati || []).length ? esc(r.allegati.map(a => a.nome).join(', ')) : '<span class="pc-muto">nessuno</span>') + '</td>' + apri)));
                         if (s.risposta && s.risposta.modo === 'manuale') righe.push(riga(s, dest(s)
                             + '<td data-label="Ricevuta il">' + esc(fmtDataOra(s.risposta.il)) + '</td><td data-label="Da"><span class="pc-muto">' + (s.esterna ? 'ricevuta da ' + esc(pcEsternoDetto(s.esterna)) + ', segnata da ' : 'registrata a mano da ') + esc(String(s.risposta.da || '').replace(/\s*<.*$/, '')) + '</span></td>'
-                            + '<td data-label="Oggetto">' + esc(s.risposta.nota || 'Risposta arrivata fuori dalla casella PEC') + '</td><td data-label="Allegati"><span class="pc-muto">—</span></td>' + apri));
+                            + '<td data-label="Oggetto">' + esc(s.risposta.nota || 'Risposta arrivata fuori dalla casella PEC') + '</td><td data-label="Allegati"><span class="pc-muto">-</span></td>' + apri));
                     });
                     return { testa: ['Destinatario', 'Ricevuta il', 'Da', 'Oggetto', 'Allegati'], righe: righe };
                 }, 'Nessuna risposta arrivata per questa tipologia.');
@@ -39207,11 +39207,11 @@
                     testa: ['Destinatario', 'Riferimento'].concat(cat.saldo ? ['Saldo'] : []).concat(['Inviata il', 'Recapito', 'Rispondere entro', 'Risposta']),
                     righe: lettere.map(s => riga(s, dest(s)
                         + '<td data-label="Riferimento"><span class="pc-codice">' + esc(s.codice) + '</span></td>'
-                        + (cat.saldo ? '<td data-label="Saldo" class="pc-num">' + (s.saldo == null ? '<span class="pc-muto">—</span>' : esc(pcEuro(s.saldo))) + '</td>' : '')
-                        + '<td data-label="Inviata il">' + (s.passi.primo.inviatoIl ? esc(fmtDataOra(s.passi.primo.inviatoIl)) : '<span class="pc-muto">—</span>') + '</td>'
+                        + (cat.saldo ? '<td data-label="Saldo" class="pc-num">' + (s.saldo == null ? '<span class="pc-muto">-</span>' : esc(pcEuro(s.saldo))) + '</td>' : '')
+                        + '<td data-label="Inviata il">' + (s.passi.primo.inviatoIl ? esc(fmtDataOra(s.passi.primo.inviatoIl)) : '<span class="pc-muto">-</span>') + '</td>'
                         + '<td data-label="Recapito">' + (s.stato === 'annullata' ? pcBadge('grigio', 'Annullata')
                             : s.esterna ? pcBadge('blu', 'A cura di altri') + '<span class="pc-nota">' + esc(pcEsternoDetto(s.esterna)) + '</span>' : pcRecapitoHtml(s.passi.primo)) + '</td>'
-                        + '<td data-label="Rispondere entro">' + (s.scadenza ? esc(fmtData(s.scadenza)) : '<span class="pc-muto">—</span>') + '</td>'
+                        + '<td data-label="Rispondere entro">' + (s.scadenza ? esc(fmtData(s.scadenza)) : '<span class="pc-muto">-</span>') + '</td>'
                         + '<td data-label="Risposta">' + pcRispostaHtml(s, oggi) + '</td>' + apri))
                 }), 'Nessuna lettera per questa tipologia.');
             }
@@ -39239,7 +39239,7 @@
                 + pcAmbitiHtml(st)
                 + '<div class="sr-fatti pc-fatti">'
                 + [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team', inc.team], ['Casella PEC', com ? com.casellaIndirizzo : st.casella]]
-                    .map(([a, b]) => '<div class="sr-fatto"><span class="sr-oggi-et">' + esc(a) + '</span><span class="sr-fatto-riga"><strong>' + esc(b || '—') + '</strong></span></div>').join('')
+                    .map(([a, b]) => '<div class="sr-fatto"><span class="sr-oggi-et">' + esc(a) + '</span><span class="sr-fatto-riga"><strong>' + esc(b || '-') + '</strong></span></div>').join('')
                 + '</div>'
                 + pcCommittenteHtml(inc, st)
                 + avvisoSola + pcAvvisoHtml() + pcSospesoHtml(pcStatoDellaCasella(st, com && com.casella)) + pcKpi(c)
@@ -39388,7 +39388,7 @@
     function pcStampaReport(inc, st, amb, categorie, schede, c, oggi) {
         const valide = schede.filter(s => s.stato !== 'annullata');
         const giorno = ms => ms ? fmtGiorno(ms) : '';
-        const vuoto = '<span class="pc-rep-muto">—</span>';
+        const vuoto = '<span class="pc-rep-muto">-</span>';
         const chip = (classe, testo) => '<span class="pc-rep-chip ' + classe + '">' + esc(testo) + '</span>';
         const sotto = t => t ? '<span class="pc-rep-sotto">' + esc(t) + '</span>' : '';
         const tinta = r => r.classe === 'neutro' ? 'grigio' : r.classe;
@@ -39443,14 +39443,14 @@
             return '<section class="pc-rep-sez"><h2><b>' + esc(cat.nome) + '</b><span>' + lettere(k.n) + ' · ' + k.risposte + (k.risposte === 1 ? ' risposta' : ' risposte') + '</span></h2>'
                 + '<table class="pc-rep-tab' + (conSaldo ? ' con-saldo' : '') + '"><thead><tr><th class="n">N.</th><th class="c-den">Destinatario</th><th class="c-rif">Riferimento</th>'
                 + (conSaldo ? '<th class="num c-saldo">Saldo</th>' : '') + '<th class="c-data">Inviata il</th><th class="c-rec">Recapito</th><th class="c-sol">1° sollecito</th><th class="c-sol">2° sollecito</th><th class="c-risp">Risposta</th><th class="c-note">Note</th></tr></thead><tbody>'
-                + (l.length ? '' : '<tr class="pc-rep-vuota"><td class="n">—</td><td colspan="' + (conSaldo ? 9 : 8) + '">Nessuna lettera inviata per questa tipologia.</td></tr>')
+                + (l.length ? '' : '<tr class="pc-rep-vuota"><td class="n">-</td><td colspan="' + (conSaldo ? 9 : 8) + '">Nessuna lettera inviata per questa tipologia.</td></tr>')
                 + l.map((s, i) => '<tr><td class="n">' + (i + 1) + '</td><td class="pc-rep-dest"><strong>' + esc(s.destinatario) + '</strong><span>' + esc(s.pec) + '</span></td><td class="pc-rep-rif">' + esc(s.codice) + '</td>'
                     + (conSaldo ? '<td class="num">' + (s.saldo == null ? vuoto : esc(pcEuro(s.saldo))) + '</td>' : '')
                     + '<td>' + (s.passi.primo.inviatoIl ? esc(giorno(s.passi.primo.inviatoIl)) : vuoto) + '</td><td>' + recapito(s) + '</td><td>' + sollecito(s.passi.sollecito1) + '</td><td>' + sollecito(s.passi.sollecito2) + '</td>'
                     + '<td>' + risposta(s) + '</td><td class="pc-rep-nota-cella">' + esc(s.nota || '') + '</td></tr>').join('')
                 + '</tbody><tfoot><tr><td colspan="3">Totale ' + esc(cat.nome.toLowerCase()) + ': ' + lettere(k.n) + '</td>'
                 + (conSaldo ? '<td class="num">' + esc(pcEuro(k.saldo)) + '</td>' : '')
-                + '<td colspan="6">' + (k.n ? 'Risposte ricevute: ' + k.risposte + ' su ' + k.n + ' (' + perc(k.risposte, k.n) + '%)' : 'Risposte ricevute: —')
+                + '<td colspan="6">' + (k.n ? 'Risposte ricevute: ' + k.risposte + ' su ' + k.n + ' (' + perc(k.risposte, k.n) + '%)' : 'Risposte ricevute: -')
                 + (conSaldo && k.saldo > 0 ? ' · saldo con risposta ' + esc(pcEuro(k.saldoRisp)) + ' (' + perc(k.saldoRisp, k.saldo) + '%)' : '') + '</td></tr></tfoot></table></section>';
         }).join('');
 
@@ -39472,8 +39472,8 @@
         const foglio = '<article class="pc-rep">'
             + '<header class="pc-rep-testa"><div class="pc-rep-marchio"><img src="../zls_zes/img/logo-revilaw.png" alt=""><div><strong>Revilaw S.p.A.</strong><span>Società di revisione legale</span></div></div>'
             + '<div class="pc-rep-titolo"><span class="pc-rep-occhiello">Conferme esterne · ISA Italia 505</span><h1>Report degli invii e delle risposte</h1><p>' + esc(area) + '</p></div></header>'
-            + '<section class="pc-rep-chi"><div class="pc-rep-societa"><span>Società revisionata</span><strong>' + esc(inc.cliente || '—') + '</strong><em>' + (bilanci.length ? 'Bilancio al ' + esc(bilanci.map(fmtData).join(', ')) : 'Bilancio non indicato') + '</em></div>'
-            + '<dl class="pc-rep-dati">' + dati.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b || '—') + '</dd></div>').join('') + '</dl></section>'
+            + '<section class="pc-rep-chi"><div class="pc-rep-societa"><span>Società revisionata</span><strong>' + esc(inc.cliente || '-') + '</strong><em>' + (bilanci.length ? 'Bilancio al ' + esc(bilanci.map(fmtData).join(', ')) : 'Bilancio non indicato') + '</em></div>'
+            + '<dl class="pc-rep-dati">' + dati.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b || '-') + '</dd></div>').join('') + '</dl></section>'
             + '<section class="pc-rep-numeri">' + numeri.map(([cl, et, n, nota]) => '<div class="pc-rep-numero' + (cl ? ' ' + cl : '') + '"><span>' + esc(et) + '</span><strong>' + esc(n) + '</strong><em>' + esc(nota) + '</em></div>').join('') + '</section>'
             + riepilogo
             + (valide.length ? '' : '<p class="pc-rep-niente">In quest\'area non ci sono ancora lettere inviate: le tabelle qui sotto, una per tipologia, sono pronte a riceverle.</p>')
@@ -39907,7 +39907,7 @@
         };
         const giornoCella = (r, campo, etichetta, classe) => '<td class="x-quando' + (classe ? ' ' + classe : '') + '"><input type="date" class="pc-r-data" data-campo="' + campo + '" value="' + esc(r[campo] || '') + '" min="' + domani + '" title="' + etichetta + '" aria-label="' + etichetta + '"></td>';
         const oraCella = (r, campo, etichetta, classe) => '<td class="x-quando x-ora' + (classe ? ' ' + classe : '') + '"><select class="pc-r-ora" data-campo="' + campo + '" title="' + etichetta + '" aria-label="' + etichetta + '">' + orariHtml(r[campo]) + '</select></td>';
-        const cellaFerma = (testo, classe) => '<td class="x-fermo' + (classe ? ' ' + classe : '') + '">' + (testo ? esc(testo) : '<span class="pc-muto">—</span>') + '</td>';
+        const cellaFerma = (testo, classe) => '<td class="x-fermo' + (classe ? ' ' + classe : '') + '">' + (testo ? esc(testo) : '<span class="pc-muto">-</span>') + '</td>';
         // le tre celle di un sollecito: da scrivere (riga nuova, o sollecito non ancora partito) oppure ferme
         const sollecitoCelle = (r, n, nome) => {
             const d = 's' + n + 'd', o = 's' + n + 'o', s = 's' + n + 's';
@@ -39916,7 +39916,7 @@
             if (r.stato === 'invio' || (r.stato === 'fatto' && !sollecitoAperto(r, n))) {
                 const p = r.stato === 'fatto' ? (((r.scheda || {}).passi || {})['sollecito' + n] || {}) : {};
                 const detto = p.stato === 'inviato' ? 'Inviato' : (p.stato === 'bloccato' ? 'Fermo' : (p.stato === 'annullato' ? 'Annullato' : ''));
-                return '<td class="x-fermo x-quando" title="' + esc(detto ? nome + ': ' + detto.toLowerCase() : '') + '">' + (r[d] ? esc(fmtData(r[d])) : '<span class="pc-muto">—</span>') + '</td>'
+                return '<td class="x-fermo x-quando" title="' + esc(detto ? nome + ': ' + detto.toLowerCase() : '') + '">' + (r[d] ? esc(fmtData(r[d])) : '<span class="pc-muto">-</span>') + '</td>'
                     + cellaFerma(r[d] ? (r[o] || PC_ORA_SOLITA) : '', 'x-quando x-ora') + cellaFerma(r[d] && r[s] ? fmtData(r[s]) : '', 'x-quando');
             }
             const cambiata = k => (r.stato === 'fatto' && r.prima && r.prima[k] !== (r[k] || '') ? 'x-cambiata' : '');
@@ -40506,8 +40506,8 @@
         const admin = !!(((PC.stato || {}).profilo) || {}).admin;
         const sola = !!(((PC.elenco || {}).incarico) || {}).soloLettura;
         const messaggiDi = passo => (s.messaggi || []).filter(m => m.passo === passo);
-        const ricevute = passo => messaggiDi(passo).map(m => '<button type="button" class="pc-link pc-l-eml" data-chiave="' + esc(m.chiave) + '" title="Scarica il messaggio del gestore (.eml)">' + esc(PC_RICEVUTE[m.tipo] || m.tipo) + '</button>').join('<br>') || '<span class="pc-muto">—</span>';
-        const quando = ms => ms ? esc(fmtDataOra(ms)) : '<span class="pc-muto">—</span>';
+        const ricevute = passo => messaggiDi(passo).map(m => '<button type="button" class="pc-link pc-l-eml" data-chiave="' + esc(m.chiave) + '" title="Scarica il messaggio del gestore (.eml)">' + esc(PC_RICEVUTE[m.tipo] || m.tipo) + '</button>').join('<br>') || '<span class="pc-muto">-</span>';
+        const quando = ms => ms ? esc(fmtDataOra(ms)) : '<span class="pc-muto">-</span>';
         const rigaPasso = (passo, p) => '<tr><td data-label="Passo"><strong>' + esc(PC_PASSI[passo]) + '</strong>' + (passo !== 'primo' && p.scadenza ? '<span class="pc-nota">nuovo termine ' + esc(fmtData(p.scadenza)) + '</span>' : '') + '</td>'
             + '<td data-label="Stato">' + (passo === 'primo' ? (s.stato === 'annullata' ? pcBadge('grigio', 'Annullata') : pcRecapitoHtml(p)) : pcSollecitoHtml(p)) + '</td>'
             + '<td data-label="Inviata il">' + quando(p.inviatoIl) + '</td><td data-label="Accettata il">' + quando(p.accettata) + '</td><td data-label="Consegnata il">' + quando(p.consegnata) + '</td>'
@@ -40528,13 +40528,13 @@
         const manuale = s.risposta && s.risposta.modo === 'manuale';
         const errore = s.stato === 'errore';
         const sollecitiVivi = ['sollecito1', 'sollecito2'].some(n => s.passi[n].stato === 'programmato');
-        const fatti = [['Destinatario', s.destinatario], ['PEC', s.pec || '—'], ['Tipo', pcCategoria(s.categoria)], ['Riferimento', s.codice]]
+        const fatti = [['Destinatario', s.destinatario], ['PEC', s.pec || '-'], ['Tipo', pcCategoria(s.categoria)], ['Riferimento', s.codice]]
             .concat(s.esterna ? [['La invia', pcEsternoDetto(s.esterna) + (s.esterna.nome && pcTipoEsterno(s.esterna) ? ' (' + pcTipoEsterno(s.esterna).toLowerCase() + ')' : '')]]
-                : [['Partita da', s.casellaIndirizzo || '—']])
+                : [['Partita da', s.casellaIndirizzo || '-']])
             .concat(s.committente ? [['Per conto di', s.committente.nome]] : [])
-            .concat([['Bilancio al', fmtData(s.bilancio)], ['Rispondere entro', s.scadenza ? fmtData(s.scadenza) : '—'],
-            ['Lettera', s.esterna ? 'Non parte dal portale' : (s.allegato ? s.allegato.nome + ' (' + pcPeso(s.allegato.dimensione) + ')' + (s.allegato.tolto ? ' · non più sul portale' : '') : '—')],
-            ['Saldo', s.saldo == null ? '—' : pcEuro(s.saldo)], ['Note', s.nota || '—'], [s.esterna ? 'Registrata da' : 'Preparata da', ((s.creato || {}).nome || '') + ' il ' + fmtDataOra((s.creato || {}).il || 0)]]);
+            .concat([['Bilancio al', fmtData(s.bilancio)], ['Rispondere entro', s.scadenza ? fmtData(s.scadenza) : '-'],
+            ['Lettera', s.esterna ? 'Non parte dal portale' : (s.allegato ? s.allegato.nome + ' (' + pcPeso(s.allegato.dimensione) + ')' + (s.allegato.tolto ? ' · non più sul portale' : '') : '-')],
+            ['Saldo', s.saldo == null ? '-' : pcEuro(s.saldo)], ['Note', s.nota || '-'], [s.esterna ? 'Registrata da' : 'Preparata da', ((s.creato || {}).nome || '') + ' il ' + fmtDataOra((s.creato || {}).il || 0)]]);
         apriModale('<h2>' + esc(s.destinatario) + ' · ' + esc(s.codice) + '</h2>'
             + '<div class="pc-lettera">'
             + (sola ? '<div class="pc-avviso pc-sola" role="note"><strong>Sola visualizzazione.</strong> Puoi leggere e scaricare ricevute e risposte; la lettera la modifica chi segue l\'incarico.</div>' : '')
@@ -40756,10 +40756,10 @@
         const p = totale ? Math.round(fatti / totale * 100) : 0;
         return '<span class="mg-av' + (fatti && fatti === totale ? ' finito' : '') + '" title="' + fatti + ' passi su ' + totale + '"><span class="mg-av-barra"><i style="width:' + p + '%"></i></span><b>' + fatti + '/' + totale + '</b></span>';
     }
-    // il periodo dell'inventario: 28/12 – 30/12/2026, o con gli anni se sono due
+    // il periodo dell'inventario: 28/12 - 30/12/2026, o con gli anni se sono due
     function mgPeriodo(inizio, fine) {
         if (!inizio && !fine) return '';
-        if (inizio && fine && inizio !== fine) return (inizio.slice(0, 4) === fine.slice(0, 4) ? fmtData(inizio).slice(0, 5) : fmtData(inizio)) + ' – ' + fmtData(fine);
+        if (inizio && fine && inizio !== fine) return (inizio.slice(0, 4) === fine.slice(0, 4) ? fmtData(inizio).slice(0, 5) : fmtData(inizio)) + ' - ' + fmtData(fine);
         return fmtData(inizio || fine);
     }
     function mgRuoliHtml(i, p) {
@@ -40833,10 +40833,10 @@
             const mostra = base.filter(i => (!MG.ruolo || haRuolo(i, MG.ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
                 .sort((x, y) => ((y.magazzino ? 1 : 0) - (x.magazzino ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it'));
             const nomeGruppo = r => r === 'altro' ? (p.partner ? 'Altri incarichi · sola visualizzazione' : 'Altri incarichi') : (r === 'team' ? 'Team di revisione' : PC_RUOLI[r]);
-            const muto = t => '<span class="pc-muto">' + esc(t || '—') + '</span>';
+            const muto = t => '<span class="pc-muto">' + esc(t || '-') + '</span>';
             const rigaDi = i => {
                 const m = i.magazzino;
-                const stato = !m ? '<td data-label="Inventario">' + muto('—') + '</td><td data-label="Passi">' + muto('non iniziata') + '</td><td data-label="Documenti" class="pc-num">' + muto('—') + '</td><td data-label="Solleciti" class="pc-num">' + muto('0') + '</td>'
+                const stato = !m ? '<td data-label="Inventario">' + muto('-') + '</td><td data-label="Passi">' + muto('non iniziata') + '</td><td data-label="Documenti" class="pc-num">' + muto('-') + '</td><td data-label="Solleciti" class="pc-num">' + muto('0') + '</td>'
                     : m.nonApplicabile ? '<td data-label="Stato" colspan="4">' + pcBadge('grigio', 'Senza magazzino', 'Il team ha segnato che per questo esercizio la verifica di magazzino non si fa') + '</td>'
                         : '<td data-label="Inventario">' + (mgPeriodo(m.inizio, m.fine) ? esc(mgPeriodo(m.inizio, m.fine)) : muto('date da confermare')) + '</td>'
                         + '<td data-label="Passi">' + mgAvanzamento(m.passiFatti, m.passiTotali) + '</td>'
@@ -40845,7 +40845,7 @@
                 return '<tr class="cliccabile" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
                     + '<td data-label="Il tuo ruolo">' + mgRuoliHtml(i, p) + '</td>' + stato
-                    + '<td data-label="Ultima modifica">' + (m && m.aggiornato ? esc(fmtGiorno(m.aggiornato)) + '<span class="pc-nota">' + esc(m.aggiornatoDa) + '</span>' : muto('—')) + '</td>'
+                    + '<td data-label="Ultima modifica">' + (m && m.aggiornato ? esc(fmtGiorno(m.aggiornato)) + '<span class="pc-nota">' + esc(m.aggiornatoDa) + '</span>' : muto('-')) + '</td>'
                     + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
             };
             const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab mg-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Inventario</th><th>Passi</th><th>Documenti</th><th>Solleciti</th><th>Ultima modifica</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
@@ -41033,7 +41033,7 @@
                 const kpi = '<div class="kpi-griglia pc-kpi mg-kpi">'
                     + k(fatti === sch.passi.length ? 'verde' : '', 'Passi completati', fatti + ' di ' + sch.passi.length, fatti === sch.passi.length ? 'check list conclusa' : (sch.passi.length - fatti) + ' da fare')
                     + k(mancano.length ? 'ambra' : 'verde', 'Documenti arrivati', arrivati + ' di ' + chieste.length, mancano.length ? mancano.length + ' in attesa' : 'tutti arrivati')
-                    + k('', 'Inventario', mgPeriodo(dati.inizio, dati.fine) || '—', mgPeriodo(dati.inizio, dati.fine) ? (dati.luoghi || '') : 'date da confermare')
+                    + k('', 'Inventario', mgPeriodo(dati.inizio, dati.fine) || '-', mgPeriodo(dati.inizio, dati.fine) ? (dati.luoghi || '') : 'date da confermare')
                     + k('', 'Solleciti', sch.solleciti.length, ultimo ? 'ultimo il ' + fmtGiorno(ultimo.il) : 'nessuno')
                     + '</div>';
                 // i dati dell'inventario: con le due date il passo 2 e' fatto, con la risposta sulle merci presso terzi il passo 6
@@ -41120,7 +41120,7 @@
                     + '<p class="hint">Il portale non manda email: con «Prepara il sollecito» scegli i documenti che mancano e copi il testo da mandare dalla tua casella; poi segni qui che è partito.</p>'
                     + (sch.solleciti.length ? '<div class="tabella-wrap"><table class="dati pc-tab"><thead><tr><th>Mandato il</th><th>Da</th><th>Documenti sollecitati</th><th>Nota</th></tr></thead><tbody>'
                         + sch.solleciti.slice().reverse().map(s => '<tr><td data-label="Mandato il">' + esc(fmtDataOra(s.il)) + '</td><td data-label="Da"><strong>' + esc(s.nome || s.da) + '</strong></td>'
-                            + '<td data-label="Documenti sollecitati">' + (s.richieste || []).map(id => esc((richiestaDef(id) || {}).nome || id)).join('<br>') + '</td><td data-label="Nota">' + (s.nota ? esc(s.nota) : '<span class="pc-muto">—</span>') + '</td></tr>').join('')
+                            + '<td data-label="Documenti sollecitati">' + (s.richieste || []).map(id => esc((richiestaDef(id) || {}).nome || id)).join('<br>') + '</td><td data-label="Nota">' + (s.nota ? esc(s.nota) : '<span class="pc-muto">-</span>') + '</td></tr>').join('')
                         + '</tbody></table></div>' : '<p class="descrizione">Nessun sollecito segnato.</p>')
                     + (scrivi ? '<p><button type="button" class="btn btn-secondary" id="mg-sollecita-2"' + (mancano.length ? '' : ' disabled') + '>Prepara il sollecito</button></p>' : '')
                     + '</div>';
@@ -41313,7 +41313,7 @@
     }
     function mgModaleEmail(E, salva) {
         const d = srDati(), es = E.esercizio;
-        const oggetto = 'Inventario di magazzino al 31/12/' + es + ' – ' + E.incarico.cliente;
+        const oggetto = 'Inventario di magazzino al 31/12/' + es + ' - ' + E.incarico.cliente;
         const pc = d && d.carte.inventario ? d.carte.inventario.blocchi[0].passi.find(x => x.n === 1) : null;
         const allegati = ((pc && pc.doc) || []).filter(x => x.a && x.a !== 'email-inventario-di-fine-anno' && d.allegati[x.a]);
         const f = apriSottoFinestra({ titolo: 'Email alla società · passo 1', classe: 'larga', ok: 'Chiudi' });
@@ -41356,7 +41356,7 @@
         const sch = E.scheda;
         const mancano = sch.richieste.filter(x => x.stato === 'attesa');
         if (!mancano.length) { toast('Non manca nessun documento.', 'verde'); return; }
-        const oggetto = 'Inventario di magazzino al 31/12/' + E.esercizio + ' – ' + E.incarico.cliente + ': documenti da inviare';
+        const oggetto = 'Inventario di magazzino al 31/12/' + E.esercizio + ' - ' + E.incarico.cliente + ': documenti da inviare';
         const gruppo = (quando, tit) => {
             const suoi = mancano.filter(x => (E.richieste.find(r => r.id === x.id) || {}).quando === quando);
             return suoi.length ? '<fieldset class="mg-sol-gruppo"><legend>' + esc(tit) + '</legend>' + suoi.map(x => '<label class="pc-spunta"><input type="checkbox" class="mg-sol-doc" value="' + esc(x.id) + '" checked> ' + esc((E.richieste.find(r => r.id === x.id) || {}).nome) + '</label>').join('') + '</fieldset>' : '';
@@ -41397,7 +41397,7 @@
        degli invii PEC. */
     function mgStampa(E) {
         const inc = E.incarico, sch = E.scheda, es = E.esercizio, dati = sch.dati;
-        const vuoto = '<span class="pc-rep-muto">—</span>';
+        const vuoto = '<span class="pc-rep-muto">-</span>';
         const chipR = (classe, testo) => '<span class="pc-rep-chip ' + classe + '">' + esc(testo) + '</span>';
         const tinta = c => c === 'neutro' ? 'grigio' : c;
         const sotto = t => t ? '<span class="pc-rep-sotto">' + esc(t) + '</span>' : '';
@@ -41449,8 +41449,8 @@
         const foglio = '<article class="pc-rep mg-rep" lang="it">'
             + '<header class="pc-rep-testa"><div class="pc-rep-marchio"><img src="../zls_zes/img/logo-revilaw.png" alt=""><div><strong>Revilaw S.p.A.</strong><span>Società di revisione legale</span></div></div>'
             + '<div class="pc-rep-titolo"><span class="pc-rep-occhiello">Rimanenze di magazzino · ISA Italia 501</span><h1>Check list della verifica di magazzino</h1><p>Esercizio ' + esc(es) + '</p></div></header>'
-            + '<section class="pc-rep-chi"><div class="pc-rep-societa"><span>Società revisionata</span><strong>' + esc(inc.cliente || '—') + '</strong><em>Bilancio al 31/12/' + esc(es) + '</em></div>'
-            + '<dl class="pc-rep-dati">' + datiInc.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b || '—') + '</dd></div>').join('') + '</dl></section>'
+            + '<section class="pc-rep-chi"><div class="pc-rep-societa"><span>Società revisionata</span><strong>' + esc(inc.cliente || '-') + '</strong><em>Bilancio al 31/12/' + esc(es) + '</em></div>'
+            + '<dl class="pc-rep-dati">' + datiInc.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b || '-') + '</dd></div>').join('') + '</dl></section>'
             + '<section class="pc-rep-numeri">' + numeri.map(([cl, et, n, nota]) => '<div class="pc-rep-numero' + (cl ? ' ' + cl : '') + '"><span>' + esc(et) + '</span><strong>' + esc(n) + '</strong><em>' + esc(nota) + '</em></div>').join('') + '</section>'
             + (sch.nonApplicabile ? '<p class="pc-rep-niente">Per questo esercizio la verifica di magazzino non si fa. Motivo: ' + esc(sch.nonApplicabile.motivo || '') + ' (segnato da ' + esc(sch.nonApplicabile.nome || sch.nonApplicabile.da || '') + (sch.nonApplicabile.il ? ' il ' + esc(fmtDataOra(sch.nonApplicabile.il)) : '') + ').</p>' : '')
             + (dati.nota ? '<p class="pc-rep-niente"><strong>Note sull\'inventario:</strong> ' + esc(dati.nota) + '</p>' : '')

@@ -593,7 +593,7 @@ const AZIONI = {
         soloAdmin(prof);
         const r = daEsito(await DATI.spostaRisposta(db, b.id, b.chiave, b.a, prof));
         const da = r.invio, a = r.nuova || {};
-        const detta = x => (x.codice || '') + ' — ' + (x.destinatario || '') + ' (' + (x.cliente || '') + ')';
+        const detta = x => (x.codice || '') + ' - ' + (x.destinatario || '') + ' (' + (x.cliente || '') + ')';
         await traccia(db, prof, 'risposta-spostata', Object.assign(REGISTRO.diLettera(da), {
             dettaglio: rispostaDetta(r.tolta) + dopoLoStacco(da),
             campi: [{ campo: 'Lettera a cui è associata', prima: detta(da), dopo: detta(a) }]
