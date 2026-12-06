@@ -2532,10 +2532,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente": {
    "nome": "Allegato 4: valorizzazione dell'inventario di magazzino (cliente)",
-   "descrizione": "Il foglio Excel in cui la società valorizza le giacenze (codice, quantità, carichi, scarichi, costo).",
+   "descrizione": "Il foglio Excel in cui la società valorizza le giacenze articolo per articolo (quantità, carichi, scarichi, costo unitario e valore), con il confronto automatico con il bilancio di verifica, le istruzioni per la compilazione e un esempio compilato.",
    "file": "strumenti-revisione/allegati/allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente.xlsx",
    "tipo": "xlsx",
-   "kb": 57
+   "kb": 88
   },
   "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze": {
    "nome": "Lettera di circolarizzazione ai depositari delle rimanenze",
@@ -2554,31 +2554,31 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "carta-di-lavoro-conta-fisica-del-revisore": {
    "nome": "Carta di lavoro: conta fisica del revisore",
-   "descrizione": "Carta di lavoro per il riepilogo della conta fisica campionaria del revisore.",
+   "descrizione": "Carta di lavoro per il riepilogo della conta fisica campionaria: differenze di quantità e di valore, ricalcolo del tabulato, copertura e confronto con l'errore trascurabile, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-conta-fisica-del-revisore.xlsx",
    "tipo": "xlsx",
-   "kb": 57
+   "kb": 67
   },
   "carta-di-lavoro-slow-moving": {
    "nome": "Carta di lavoro: slow moving",
-   "descrizione": "Carta di lavoro per l'analisi dei prodotti a lento rigiro e degli stanziamenti.",
+   "descrizione": "Carta di lavoro per l'analisi dei prodotti a lento rigiro: indice di rotazione, giorni di giacenza, esito rispetto alla soglia e congruità del fondo obsolescenza, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-slow-moving.xlsx",
    "tipo": "xlsx",
-   "kb": 63
+   "kb": 72
   },
   "carta-di-lavoro-price-test": {
    "nome": "Carta di lavoro: price test",
-   "descrizione": "Carta di lavoro per il controllo della valorizzazione delle giacenze sui documenti di acquisto.",
+   "descrizione": "Carta di lavoro per ricalcolare il costo medio ponderato di un articolo sui carichi dell'esercizio e confrontarlo con il tabulato della società, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-price-test.xlsx",
    "tipo": "xlsx",
-   "kb": 53
+   "kb": 63
   },
   "carta-di-lavoro-cut-off": {
    "nome": "Carta di lavoro: cut-off",
-   "descrizione": "Carta di lavoro per verificare che i movimenti a cavallo della conta siano nel periodo giusto.",
+   "descrizione": "Carta di lavoro per verificare la competenza dei movimenti di magazzino a cavallo della chiusura (data di magazzino, registrazione contabile e passaggio di proprietà), con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-cut-off.xlsx",
    "tipo": "xlsx",
-   "kb": 56
+   "kb": 68
   },
   "verbale-di-verifica-del-magazzino": {
    "nome": "Verbale di verifica del magazzino",
@@ -3238,4 +3238,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=662dc6800c", "pagine": 49, "kb": 1168, "documenti": 12}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=a48132c5cd", "pagine": 29, "kb": 1247, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=1dba3f61b9", "pagine": 67, "kb": 1311, "documenti": 12}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=a48132c5cd", "pagine": 29, "kb": 1247, "documenti": 11}}};
