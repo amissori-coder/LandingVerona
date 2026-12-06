@@ -2345,10 +2345,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "check-controlli-documenti-ricevuti-per-la-sottoscrizione": {
    "nome": "Check controlli: documenti ricevuti per la sottoscrizione",
-   "descrizione": "Foglio per tenere traccia, società per società, di email, solleciti e documenti ricevuti per la firma.",
+   "descrizione": "Il foglio per seguire, società per società, i documenti ricevuti per la firma delle dichiarazioni (Redditi, IRAP, 770, consolidato) e i controlli svolti su ciascun modello, con il riepilogo di controlli fatti, anomalie e avanzamento; con istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/check-controlli-documenti-ricevuti-per-la-sottoscrizione.xlsx",
    "tipo": "xlsx",
-   "kb": 16
+   "kb": 105
   },
   "dubbi-sul-quadro-ro-2026": {
    "nome": "Dubbi sul quadro RO 2026",
@@ -2456,10 +2456,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "bilancio-standard-comparato": {
    "nome": "Bilancio standard comparato",
-   "descrizione": "Schema di stato patrimoniale e conto economico per confrontare il trimestre con lo stesso periodo dell'anno prima.",
+   "descrizione": "Stato patrimoniale e conto economico completi secondo gli schemi degli artt. 2424 e 2425 c.c., per confrontare il periodo con quello di confronto: variazioni da commentare sopra le soglie scelte, quadrature automatiche (attivo e passivo, utile) e foglio degli indici con le riclassificazioni; con istruzioni ed esempio.",
    "file": "strumenti-revisione/allegati/bilancio-standard-comparato.xlsx",
    "tipo": "xlsx",
-   "kb": 82
+   "kb": 99
   },
   "verbale-di-consegna-del-bilancio-trimestrale": {
    "nome": "Verbale di consegna del bilancio trimestrale",
@@ -2494,10 +2494,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "test-segnali-di-crisi-ex-art-3-c-4-ccii": {
    "nome": "Test: segnali di crisi ex art. 3, c. 4 CCII",
-   "descrizione": "Il test con gli indici, i dati e i documenti per verificare i segnali di crisi del trimestre.",
+   "descrizione": "Il test trimestrale dei segnali di crisi dell'art. 3, c. 4 e dell'art. 25-novies, c. 1 del Codice della crisi (retribuzioni, fornitori, banche, INPS, INAIL, IVA, agente della riscossione), con esito automatico per riga, soglie aggiornabili, documenti da acquisire e conclusione; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/test-segnali-di-crisi-ex-art-3-c-4-ccii.xlsx",
    "tipo": "xlsx",
-   "kb": 61
+   "kb": 64
   },
   "email-inventario-di-fine-anno": {
    "nome": "Email: inventario di fine anno",
@@ -2757,24 +2757,24 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "test-overall-del-fondo-ammortamento": {
    "nome": "Test overall del fondo ammortamento",
-   "descrizione": "Foglio per il test di ragionevolezza complessiva del fondo ammortamento.",
+   "descrizione": "Il test di ragionevolezza del fondo ammortamento per classe di cespiti: quadratura del fondo (iniziale, ammortamenti, dismissioni, altre variazioni) con registro e bilancio di verifica e ammortamento atteso sulla base media confrontato con quello contabilizzato; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/test-overall-del-fondo-ammortamento.xlsx",
    "tipo": "xlsx",
-   "kb": 55
+   "kb": 67
   },
   "test-di-ricalcolo-delle-quote-di-ammortamento": {
    "nome": "Test di ricalcolo delle quote di ammortamento",
-   "descrizione": "Foglio per ricalcolare le quote di ammortamento dei cespiti campionati.",
+   "descrizione": "Il foglio per ricalcolare le quote di ammortamento dei cespiti campionati (aliquota, mesi di utilizzo, riduzione del primo anno, limite del valore residuo) e confrontarle con quelle contabilizzate rispetto all'errore trascurabile, con la copertura del campione; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/test-di-ricalcolo-delle-quote-di-ammortamento.xlsx",
    "tipo": "xlsx",
-   "kb": 56
+   "kb": 68
   },
   "test-incrementi-e-decrementi": {
    "nome": "Test incrementi e decrementi",
-   "descrizione": "Foglio per verificare gli incrementi e i decrementi dell'anno sui documenti.",
+   "descrizione": "Il foglio per verificare sui documenti gli incrementi e i decrementi dell'anno: controlli su fattura, competenza, capitalizzabilità e registro, plusvalenze e minusvalenze ricalcolate e copertura rispetto al totale movimentato; con istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/test-incrementi-e-decrementi.xlsx",
    "tipo": "xlsx",
-   "kb": 119
+   "kb": 114
   },
   "verbale-di-verifica-dei-beni-strumentali": {
    "nome": "Verbale di verifica dei beni strumentali",
@@ -2794,17 +2794,17 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "allegato-elenco-clienti": {
    "nome": "Allegato: elenco clienti",
-   "descrizione": "Il foglio da far compilare con codice, descrizione, progressivo dare e saldo di ogni cliente.",
+   "descrizione": "Il foglio da far compilare alla società con codice, ragione sociale, partita IVA, progressivo dare e saldo di ogni cliente, con il totale, il peso di ciascun saldo, il confronto automatico con il bilancio di verifica e i saldi di segno opposto da spiegare; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/allegato-elenco-clienti.xlsx",
    "tipo": "xlsx",
-   "kb": 11
+   "kb": 90
   },
   "allegato-elenco-fornitori": {
    "nome": "Allegato: elenco fornitori",
-   "descrizione": "Il foglio da far compilare con codice, descrizione, progressivo avere e saldo di ogni fornitore.",
+   "descrizione": "Il foglio da far compilare alla società con codice, ragione sociale, partita IVA, progressivo avere e saldo di ogni fornitore, con il totale, il peso di ciascun saldo, il confronto automatico con il bilancio di verifica e i saldi di segno opposto da spiegare; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/allegato-elenco-fornitori.xlsx",
    "tipo": "xlsx",
-   "kb": 11
+   "kb": 90
   },
   "note-sui-segni-dei-saldi-dare-avere": {
    "nome": "Note sui segni +/- dei saldi dare/avere",
@@ -2830,10 +2830,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "xls-per-il-campionamento-pec-di-clienti-e-fornitori": {
    "nome": "Xls per il campionamento: PEC di clienti e fornitori",
-   "descrizione": "Il foglio con cui chiedere alla società le PEC dei clienti e fornitori campionati.",
+   "descrizione": "Il foglio con cui chiedere alla società le PEC dei clienti e dei fornitori campionati, con il controllo automatico degli indirizzi mancanti o scritti male; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/xls-per-il-campionamento-pec-di-clienti-e-fornitori.xlsx",
    "tipo": "xlsx",
-   "kb": 40
+   "kb": 80
   },
   "lettera-ai-clienti": {
    "nome": "Lettera ai clienti",
@@ -2861,10 +2861,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "esempio-di-aging-dei-crediti-e-dei-debiti": {
    "nome": "Esempio di aging dei crediti e dei debiti",
-   "descrizione": "Esempio di prospetto dell'anzianità di crediti e debiti per fasce di scaduto.",
+   "descrizione": "Il prospetto dell'anzianità delle partite aperte di crediti e debiti: scadenza calcolata dalla data del documento e dalla dilazione, fasce di scaduto automatiche, confronto con il bilancio di verifica, scaduto oltre 120 giorni da valutare e segnale di crisi sui debiti verso fornitori; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/esempio-di-aging-dei-crediti-e-dei-debiti.xlsx",
    "tipo": "xlsx",
-   "kb": 107
+   "kb": 187
   },
   "email-aggiornamenti-sulle-dichiarazioni-fiscali-2026-e-ruolo-della-socie": {
    "nome": "Email: aggiornamenti sulle dichiarazioni fiscali 2026 e ruolo della società di revisione",
@@ -2992,10 +2992,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "ciclo-delle-verifiche-periodiche-area-4": {
    "nome": "Ciclo delle verifiche periodiche (area 4)",
-   "descrizione": "Quali libri e registri verificare e con che frequenza nelle carte dell'area 4, e dove inserire gli allegati.",
+   "descrizione": "Quali libri, registri e adempimenti verificare nelle verifiche periodiche dell'area 4, con la frequenza, il piano trimestrale (previsto e fatto) e l'avanzamento calcolato in automatico; elenco aggiornato alle norme in vigore, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/ciclo-delle-verifiche-periodiche-area-4.xlsx",
    "tipo": "xlsx",
-   "kb": 22
+   "kb": 85
   },
   "import-del-bilancio": {
    "nome": "Import del bilancio",
@@ -3030,11 +3030,11 @@ window.RV_STRUMENTI_REVISIONE = {
    "testo": true
   },
   "pacchetto-kickoff": {
-   "nome": "Pacchetto Kickoff",
-   "descrizione": "Il set di documenti e le milestone iniziali per avviare subito le verifiche sul bilancio.",
+   "nome": "Pacchetto kickoff",
+   "descrizione": "Il set di documenti e le milestone iniziali per avviare subito le verifiche sul bilancio, con stato, date e persona assegnata per ogni voce e il conteggio automatico di documenti ricevuti e milestone scadute; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/pacchetto-kickoff.xlsx",
    "tipo": "xlsx",
-   "kb": 9
+   "kb": 63
   },
   "controlli-immobilizzazioni-immateriali": {
    "nome": "Controlli: immobilizzazioni immateriali",
@@ -3238,4 +3238,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=1dba3f61b9", "pagine": 67, "kb": 1311, "documenti": 12}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=a48132c5cd", "pagine": 29, "kb": 1247, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=1dba3f61b9", "pagine": 67, "kb": 1311, "documenti": 12}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};
