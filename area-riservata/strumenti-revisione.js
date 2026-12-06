@@ -377,7 +377,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "come": [
     "Si segue tutto dalla check list dell'incarico nell'area riservata («Check list» accanto ad «Apri» nel piano): ogni passo si segna fatto o non necessario, i documenti arrivati si spuntano, l'email e i solleciti si preparano da lì e si mandano dalla propria casella. Ogni modifica resta nel registro, con chi e quando.",
     "Prima della conta: email con le istruzioni (fermo produzione, squadre di conta, tabulati ciechi, merci di terzi e beni obsoleti) e i quattro allegati; sollecitare date, procedura, planimetrie ed eventuale perizia; valutare le istruzioni della società con il memorandum dell'inventario fisico.",
-    "Chiedere se ci sono merci presso terzi (ed eventualmente circolarizzare il depositario a mezzo PEC dall'area riservata, «Depositari di merci») e se in magazzino ci sono merci di terzi, da tenere separate.",
+    "Chiedere se ci sono merci presso terzi (ed eventualmente circolarizzare il depositario con la lettera e l'invio PEC delle circolarizzazioni obbligatorie, «Depositari di merci») e se in magazzino ci sono merci di terzi, da tenere separate.",
     "Durante la conta: partecipare, verificare con il memorandum che la conta segua le istruzioni, la merce obsoleta e le merci di terzi; prima di andare via annotare gli ultimi DDT di entrata e di uscita e prendere copia dei cartellini.",
     "Dopo la conta: attestazione, valorizzazione in Excel e bilancio di verifica; campionamento statistico (Revisoft o foglio MUS), verifica del campione con DDT e fatture e roll-back alla chiusura, verifica dal fisico al contabile, slow moving, price test (anche sulla distinta base), market test e cut-off.",
     "Analisi finale: confronto con l'anno precedente, acconti a fornitori, criteri di valutazione costanti e nota integrativa.",
@@ -949,16 +949,13 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 7,
-       "testo": "Eventualmente circolarizzare il depositario della merce presso terzi (riferire al responsabile qualità).",
+       "testo": "Eventualmente circolarizzare il depositario della merce presso terzi (riferire al responsabile qualità), con la lettera delle circolarizzazioni obbligatorie.",
+       "nota": "La lettera è quella delle circolarizzazioni obbligatorie: «Lettera ai depositanti delle rimanenze di magazzino», tra i fac-simile delle lettere della scheda «Circolarizzazioni obbligatorie». Si prepara e si invia da lì, tipologia «Depositari di merci»: qui non c'è una lettera a parte.",
        "doc": [
-        {
-         "a": "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze",
-         "et": "Lettera di circolarizzazione"
-        },
         {
          "p": "obbligatorie",
          "et": "Invia le PEC al depositario",
-         "descrizione": "Nelle circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»: la lettera firmata in PDF parte a mezzo PEC, con i solleciti programmati, e la risposta arriva nell'area riservata."
+         "descrizione": "Le circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»: la lettera ai depositanti, firmata in PDF, parte a mezzo PEC con i solleciti programmati e la risposta arriva nell'area riservata."
         }
        ]
       },
@@ -2603,14 +2600,6 @@ window.RV_STRUMENTI_REVISIONE = {
    "tipo": "xlsx",
    "kb": 88
   },
-  "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze": {
-   "nome": "Lettera di circolarizzazione ai depositari delle rimanenze",
-   "descrizione": "Lettera ai depositari delle merci della società, da far firmare su carta intestata: chiede le quantità giacenti e gli ultimi documenti di carico e scarico alla data di chiusura (stesso testo della lettera delle circolarizzazioni obbligatorie, informativa privacy aggiornata al GDPR).",
-   "file": "strumenti-revisione/allegati/lettera-di-circolarizzazione-ai-depositari-delle-rimanenze.docx",
-   "tipo": "docx",
-   "kb": 318,
-   "testo": true
-  },
   "esempio-della-carta-di-lavoro-3-4-4-pianificazione": {
    "nome": "Esempio della carta di lavoro 3.4.4 Pianificazione",
    "descrizione": "Esempio di carta di lavoro 3.4.4 di pianificazione delle rimanenze compilata (società di prova).",
@@ -3325,4 +3314,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=09fd1f1bfb", "pagine": 89, "kb": 1529, "documenti": 15}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=6b94fe6eee", "pagine": 39, "kb": 827, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=0b2ed21da4", "pagine": 88, "kb": 1502, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=6b94fe6eee", "pagine": 39, "kb": 827, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};

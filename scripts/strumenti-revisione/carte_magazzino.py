@@ -1264,7 +1264,7 @@ MI_ES = {
     13: ('Sì', '', 'Carte 2024: nessuna criticità; differenze di conta inferiori all\'errore trascurabile.'),
     15: ('Sì', 'Conta fisica del revisore', 'Conta il 30/12, nessun movimento il 31/12 (stabilimento chiuso); verifica del campione '
                                             'a gennaio con roll-back.'),
-    16: ('Sì', 'Lettera ai depositari', 'Circolarizzato il terzista che detiene 2.000 pezzi del codice PF-1001.'),
+    16: ('Sì', 'Circolarizzazioni obbligatorie', 'Circolarizzato il terzista che detiene 2.000 pezzi del codice PF-1001.'),
     17: ('N.A.', '', 'Merci facilmente identificabili e misurabili.'),
     22: ('Sì', '', 'Una sola uscita durante la conta (DDT 700 del 30/12), caricata sul camion prima dell\'inizio ed esclusa dalla conta.'),
     25: ('N.A.', '', 'Nessuna merce fuori dai magazzini.'),

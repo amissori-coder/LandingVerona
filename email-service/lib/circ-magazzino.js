@@ -69,7 +69,7 @@ const PASSI = [
     { n: 4, fase: 'prima', tipo: 'richieste', testo: 'Sollecitare l\'invio delle planimetrie dei locali del magazzino.', richieste: ['planimetrie'] },
     { n: 5, fase: 'prima', tipo: 'richieste', testo: 'Sollecitare l\'eventuale perizia.', richieste: ['perizia'] },
     { n: 6, fase: 'prima', tipo: 'richieste', testo: 'Chiedere se ci sono merci di proprietà presso terzi.', richieste: ['merciTerzi'] },
-    { n: 7, fase: 'prima', tipo: 'spunta', testo: 'Eventualmente circolarizzare il depositario della merce presso terzi (riferire al responsabile qualità).', dipende: 'merciTerzi' },
+    { n: 7, fase: 'prima', tipo: 'spunta', testo: 'Eventualmente circolarizzare il depositario della merce presso terzi (riferire al responsabile qualità), con la lettera delle circolarizzazioni obbligatorie.', dipende: 'merciTerzi' },
     { n: 8, fase: 'prima', tipo: 'spunta', testo: 'Chiedere se nei magazzini della società ci sono merci di terzi (conto deposito, conto lavorazione, vendite con consegna differita), da tenere separate ed escludere dalle rimanenze; se significative, chiederne conferma ai proprietari.', campi: { testo: 'Risposta della società' } },
     { n: 9, fase: 'prima', tipo: 'spunta', testo: 'Valutare le istruzioni di inventario della società con il memorandum dell\'inventario fisico e, se la conta non è alla data di chiusura, prevedere il roll-back.' },
     { n: 10, fase: 'prima', tipo: 'spunta', testo: 'Completare, se non già fatto, la carta di lavoro 3.4.4 Pianificazione.' },
