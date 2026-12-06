@@ -19,7 +19,8 @@
    aggiungerlo in "allegati" e citarlo nel passo con { a: 'nome-file', et: 'Etichetta' }.
    Collegamento esterno: { l: 'https://...', et: 'Etichetta', tipo: 'modulo' | 'drive' | 'web' }.
    { p: 'obbligatorie' | 'clientiFornitori', et: 'Etichetta' } apre le circolarizzazioni via PEC
-   dell'area riservata, in quell'area.
+   dell'area riservata, in quell'area; { p: 'magazzino', et: 'Etichetta' } apre la check list
+   della verifica di magazzino, incarico per incarico.
    I PDF «Stampa tutto» (scheda + documenti di ogni attivita' aperta) li
    prepara scripts/strumenti-revisione/fascicoli.py, che aggiunge in fondo
    a questo file la riga «fascicoli»: va rilanciato dopo ogni modifica.
@@ -27,7 +28,7 @@
    modifica cambiare SR_DATI_VERSIONE in app.js (e la ?v= di app.js in index.html).
 ========================================================= */
 window.RV_STRUMENTI_REVISIONE = {
- "aggiornato": "2026-11-22",
+ "aggiornato": "2026-12-06",
  "fasi": {
   "interim": "Fase interim",
   "final": "Fase final",
@@ -143,8 +144,7 @@ window.RV_STRUMENTI_REVISIONE = {
      "attivita": "inventario",
      "nome": "Inventario magazzino",
      "inizio": "2026-12-27",
-     "fine": "2027-01-16",
-     "scheda": "disattiva"
+     "fine": "2027-01-16"
     },
     {
      "fase": "final",
@@ -373,19 +373,22 @@ window.RV_STRUMENTI_REVISIONE = {
   "inventario": {
    "titolo": "Inventario di magazzino",
    "carta": "inventario",
-   "sintesi": "Il revisore assiste alla conta fisica di fine anno organizzata dalla società e poi svolge le proprie verifiche sulle rimanenze: campione della conta, confronto con la contabilità, valorizzazione (price test), prodotti a lento rigiro (slow moving) e competenza dei movimenti (cut-off).",
+   "sintesi": "Il revisore assiste alla conta fisica di fine anno organizzata dalla società e poi svolge le proprie verifiche sulle rimanenze: campione della conta con il roll-back alla chiusura, confronto con la contabilità, valorizzazione (price test e market test), prodotti a lento rigiro (slow moving), competenza dei movimenti (cut-off) e analisi finali.",
    "come": [
-    "Prima della conta: email con le istruzioni (fermo produzione, squadre di conta, tabulati ciechi, merci di terzi e beni obsoleti) e i quattro allegati; sollecitare date, procedura, planimetrie ed eventuale perizia.",
-    "Chiedere se ci sono merci presso terzi ed eventualmente circolarizzare il depositario.",
-    "Durante la conta: partecipare, verificare i tabulati ciechi, la merce obsoleta e le merci di terzi.",
-    "Dopo la conta: attestazione, valorizzazione in Excel e bilancio di verifica; campionamento statistico in Revisoft, verifica del campione con DDT e fatture, test slow moving, price test e cut-off.",
-    "Segnalare all'azienda errori sopra l'errore trascurabile e merce obsoleta; registrare le anomalie non corrette in «Errori rilevati»; redigere il verbale e inviare il modulo per i controlli di qualità."
+    "Si segue tutto dalla check list dell'incarico nell'area riservata («Check list» accanto ad «Apri» nel piano): ogni passo si segna fatto o non necessario, i documenti arrivati si spuntano, l'email e i solleciti si preparano da lì e si mandano dalla propria casella. Ogni modifica resta nel registro, con chi e quando.",
+    "Prima della conta: email con le istruzioni (fermo produzione, squadre di conta, tabulati ciechi, merci di terzi e beni obsoleti) e i quattro allegati; sollecitare date, procedura, planimetrie ed eventuale perizia; valutare le istruzioni della società con il memorandum dell'inventario fisico.",
+    "Chiedere se ci sono merci presso terzi (ed eventualmente circolarizzare il depositario con la lettera e l'invio PEC delle circolarizzazioni obbligatorie, «Depositari di merci») e se in magazzino ci sono merci di terzi, da tenere separate.",
+    "Durante la conta: partecipare, verificare con il memorandum che la conta segua le istruzioni, la merce obsoleta e le merci di terzi; prima di andare via annotare gli ultimi DDT di entrata e di uscita e prendere copia dei cartellini.",
+    "Dopo la conta: attestazione, valorizzazione in Excel e bilancio di verifica; campionamento statistico (Revisoft o foglio MUS), verifica del campione con DDT e fatture e roll-back alla chiusura, verifica dal fisico al contabile, slow moving, price test (anche sulla distinta base), market test e cut-off.",
+    "Analisi finale: confronto con l'anno precedente, acconti a fornitori, criteri di valutazione costanti e nota integrativa.",
+    "Segnalare all'azienda errori sopra l'errore trascurabile e merce obsoleta; registrare le anomalie non corrette in «Errori rilevati»; redigere il verbale, stampare il report della check list e inviare il modulo per i controlli di qualità."
    ],
-   "agliAtti": "Carta 3.4.4 con tutti i documenti (nomi dei file corretti), la descrizione dei controlli nelle memo e l'elenco degli allegati.",
+   "agliAtti": "Carta 3.4.4 con tutti i documenti (nomi dei file corretti), la descrizione dei controlli nelle memo, l'elenco degli allegati e il report della check list stampato dall'area riservata.",
    "attenzione": "Se l'inventario si fa entro il 31/12 servono le bolle in entrata e in uscita di subito prima e subito dopo la conta; se si fa a inizio gennaio, la società manda entro fine gennaio le bolle dal 31/12 fino al giorno dell'inventario.",
    "riferimenti": [
     "ISA Italia 501 (rimanenze)",
-    "ISA Italia 530 (campionamento)"
+    "ISA Italia 530 (campionamento)",
+    "OIC 13 (rimanenze)"
    ]
   },
   "circObbligatorie": {
@@ -396,7 +399,7 @@ window.RV_STRUMENTI_REVISIONE = {
     "Il cliente compila e firma l'attestazione 2026 con l'elenco dei soggetti e delle carte prepagate (o dichiara che non ce ne sono); se non indica legali, firma l'autocertificazione sui rischi legali.",
     "Il team prepara le lettere dai fac-simile 2026 (la data entro cui rispondere si scrive a mano); il cliente le stampa e le firma su carta intestata entro 5 giorni.",
     "Sui mastrini al 31/12/2026 si controlla che nell'attestazione ci siano tutti i soggetti e si verificano le PEC su INI-PEC.",
-    "Le lettere firmate si inviano dall'area riservata con «Invia le PEC»: una tabella per tipologia (banche, legali, assicurazioni…), la data entro cui rispondere e i due solleciti già programmati. Partono dalla PEC circolarizzazionirevilaw@pec.it, così il revisore controlla invio e risposte senza passare dalla società.",
+    "Le lettere firmate si inviano dall'area riservata con «Invia le PEC»: una tabella per tipologia (banche, legali, assicurazioni…), la data entro cui rispondere e i due solleciti già programmati. Partono dalla PEC circolarizzazionirevilaw@pec.it (negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione, dalla loro PEC e a loro nome), così il revisore controlla invio e risposte senza passare dalla società.",
     "Chi ha inviato riceve un'email per ogni risposta e per ogni PEC non consegnata; ricevute e risposte si scaricano dall'area e il report degli invii si stampa per società.",
     "Con la Centrale Rischi al 31/12/2026 si verificano fondo rischi, saldi dei conti correnti, debiti verso consulenti e informazioni in nota integrativa."
    ],
@@ -432,7 +435,7 @@ window.RV_STRUMENTI_REVISIONE = {
     "Chiedere le schede contabili e gli elenchi xls di clienti e fornitori, anche a saldo zero, che quadrino con il bilancio al 31/12.",
     "Importare gli elenchi in Revisoft (attenzione ai segni dei saldi) e campionare: 3.4.7 per i clienti, 3.4.17 per i fornitori.",
     "Chiedere le PEC dei campionati, preparare le lettere (ai clienti con l'estratto conto al 31/12) e farle firmare su carta intestata entro 5 giorni.",
-    "Verificare le PEC su INI-PEC e inviare le lettere dall'area riservata con «Invia le PEC»: una tabella per i clienti e una per i fornitori (con il saldo da confermare), la data entro cui rispondere e i due solleciti già programmati. Partono dalla casella circolarizzazionirevilaw@pec.it.",
+    "Verificare le PEC su INI-PEC e inviare le lettere dall'area riservata con «Invia le PEC»: una tabella per i clienti e una per i fornitori (con il saldo da confermare), la data entro cui rispondere e i due solleciti già programmati. Partono dalla casella circolarizzazionirevilaw@pec.it (negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione, dalla loro PEC e a loro nome).",
     "Chi ha inviato riceve un'email per ogni risposta e per ogni PEC non consegnata; ricevute e risposte si scaricano dall'area e il report degli invii si stampa per società.",
     "Per chi non risponde procedure alternative; controllare le fatture da emettere e ricevere e l'aging di crediti e debiti."
    ],
@@ -892,8 +895,14 @@ window.RV_STRUMENTI_REVISIONE = {
      "passi": [
       {
        "n": 1,
-       "testo": "Inviare l'email alla società revisionata",
+       "testo": "Inviare l'email alla società revisionata, con i quattro allegati.",
+       "nota": "Il testo dell'email, già con le date dell'esercizio, si copia dalla check list dell'incarico («Prepara l'email»), insieme agli allegati, e si manda dalla propria casella: il portale non manda email. Poi si segna il passo come fatto, con la data e a chi è stata mandata.",
        "doc": [
+        {
+         "p": "magazzino",
+         "et": "Check list per incarico",
+         "descrizione": "Nell'area riservata, la check list della verifica di magazzino di ogni incarico: passi, documenti arrivati dalla società e solleciti, con chi li ha segnati e quando."
+        },
         {
          "a": "email-inventario-di-fine-anno",
          "et": "Email"
@@ -918,7 +927,8 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 2,
-       "testo": "Sollecitare la conferma della data di inizio e di fine dell'inventario."
+       "testo": "Sollecitare la conferma della data di inizio e di fine dell'inventario.",
+       "nota": "I solleciti dei passi da 2 a 5 si preparano dalla check list dell'incarico («Prepara il sollecito»): il testo elenca solo i documenti che mancano, si manda dalla propria casella e si segna come inviato. Con le due date dell'inventario il passo 2 risulta fatto."
       },
       {
        "n": 3,
@@ -934,20 +944,38 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 6,
-       "testo": "Chiedere se ci sono merci di proprietà presso terzi."
+       "testo": "Chiedere se ci sono merci di proprietà presso terzi.",
+       "nota": "La risposta si segna nella check list: se non ci sono merci presso terzi, il passo 7 risulta non necessario."
       },
       {
        "n": 7,
-       "testo": "Eventualmente circolarizzare il depositario della merce presso terzi (riferire al responsabile qualità).",
+       "testo": "Eventualmente circolarizzare il depositario della merce presso terzi (riferire al responsabile qualità), con la lettera delle circolarizzazioni obbligatorie.",
+       "nota": "La lettera è quella delle circolarizzazioni obbligatorie: «Lettera ai depositanti delle rimanenze di magazzino», tra i fac-simile delle lettere della scheda «Circolarizzazioni obbligatorie». Si prepara e si invia da lì, tipologia «Depositari di merci»: qui non c'è una lettera a parte.",
        "doc": [
         {
-         "a": "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze",
-         "et": "Lettera di circolarizzazione"
+         "p": "obbligatorie",
+         "et": "Invia le PEC al depositario",
+         "descrizione": "Le circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»: la lettera ai depositanti, firmata in PDF, parte a mezzo PEC con i solleciti programmati e la risposta arriva nell'area riservata."
         }
        ]
       },
       {
        "n": 8,
+       "testo": "Chiedere se nei magazzini della società ci sono merci di terzi (conto deposito, conto lavorazione, vendite con consegna differita): durante la conta vanno tenute separate ed escluse dalle rimanenze e, se significative, se ne chiede conferma ai proprietari.",
+       "nota": "La risposta si annota nella check list dell'incarico; la conferma ai proprietari si chiede con una lettera su carta intestata della società, come per i depositari."
+      },
+      {
+       "n": 9,
+       "testo": "Valutare le istruzioni di inventario della società con la prima parte del memorandum dell'inventario fisico (cartellini prenumerati, squadre di conta indipendenti, movimenti sospesi, merci di terzi e obsolete separate, giro finale) e, se la conta non è alla data di chiusura, prevedere il roll-back delle quantità.",
+       "doc": [
+        {
+         "a": "memorandum-dell-inventario-fisico",
+         "et": "Memorandum dell'inventario fisico"
+        }
+       ]
+      },
+      {
+       "n": 10,
        "testo": "Completare, se non già fatto, la carta di lavoro 3.4.4 Pianificazione.",
        "doc": [
         {
@@ -963,12 +991,27 @@ window.RV_STRUMENTI_REVISIONE = {
      "intro": "Il revisore osserva la conta e la verifica a campione.",
      "passi": [
       {
-       "n": 9,
+       "n": 11,
        "testo": "Partecipare alla conta fisica del magazzino per verificare quanto indicato dalla società secondo il punto 2, nonché i tabulati ciechi."
       },
       {
-       "n": 10,
-       "testo": "Durante la conta verificare la presenza di merce obsoleta e di merci di terzi."
+       "n": 12,
+       "testo": "Verificare che la conta segua le istruzioni: cartellini o tabulati compilati e quadrati, merci contate contrassegnate, seconda conta fatta da una persona diversa, nessun movimento di merci non documentato, giro finale dei magazzini. Annotare tutto nel memorandum.",
+       "doc": [
+        {
+         "a": "memorandum-dell-inventario-fisico",
+         "et": "Memorandum dell'inventario fisico"
+        }
+       ]
+      },
+      {
+       "n": 13,
+       "testo": "Durante la conta verificare la presenza di merce obsoleta, danneggiata o a lento rigiro e di merci di terzi, e documentarla (anche con foto) per la valutazione."
+      },
+      {
+       "n": 14,
+       "testo": "Prima di lasciare il magazzino annotare numero e data degli ultimi DDT di entrata e di uscita, che servono per il cut-off, e farsi dare copia dei cartellini o dei tabulati usati.",
+       "nota": "Gli ultimi DDT si scrivono anche nella check list dell'incarico, quando si segna il passo come fatto."
       }
      ]
     },
@@ -977,16 +1020,23 @@ window.RV_STRUMENTI_REVISIONE = {
      "intro": "Dopo la conta: le verifiche del revisore su quantità, valori e competenza.",
      "passi": [
       {
-       "n": 11,
-       "testo": "Chiedere l'invio dell'attestazione (allegato 2 dell'email), della valorizzazione (allegato 4) e di un bilancio di verifica al 31/12."
+       "n": 15,
+       "testo": "Chiedere l'invio dell'attestazione (allegato 2 dell'email), della valorizzazione (allegato 4) e di un bilancio di verifica al 31/12.",
+       "nota": "I documenti arrivati si segnano nella check list dell'incarico, uno per uno; quelli che mancano si sollecitano con «Prepara il sollecito»."
       },
       {
-       "n": 12,
-       "testo": "Importare la valorizzazione in Revisoft e fare il campionamento statistico (chi vuole fare anche quello ragionato faccia sempre prima lo statistico)."
+       "n": 16,
+       "testo": "Importare la valorizzazione in Revisoft e fare il campionamento statistico (chi vuole fare anche quello ragionato faccia sempre prima lo statistico). In alternativa a Revisoft si può usare il foglio Excel di campionamento MUS.",
+       "doc": [
+        {
+         "a": "campionamento-mus-degli-articoli-di-magazzino",
+         "et": "Campionamento MUS"
+        }
+       ]
       },
       {
-       "n": 13,
-       "testo": "Tornare in azienda per la verifica del campione e riconciliare con DDT e fatture (conservare in Revisoft i documenti acquisiti).",
+       "n": 17,
+       "testo": "Tornare in azienda per la verifica del campione e riconciliare con DDT e fatture (conservare in Revisoft i documenti acquisiti). Se la verifica non è alla data di chiusura, riportare le quantità contate alla chiusura con il roll-back.",
        "doc": [
         {
          "a": "carta-di-lavoro-conta-fisica-del-revisore",
@@ -995,11 +1045,11 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 14,
-       "testo": "Svolgere la verifica dal fisico al contabile."
+       "n": 18,
+       "testo": "Svolgere la verifica dal fisico al contabile, scegliendo sul posto almeno un articolo fuori dal campione e ritrovandolo nel tabulato."
       },
       {
-       "n": 15,
+       "n": 19,
        "testo": "Svolgere la verifica slow moving.",
        "doc": [
         {
@@ -1009,8 +1059,8 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 16,
-       "testo": "Svolgere il price test.",
+       "n": 20,
+       "testo": "Svolgere il price test; per prodotti finiti e semilavorati anche sulla distinta base.",
        "doc": [
         {
          "a": "carta-di-lavoro-price-test",
@@ -1019,30 +1069,59 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 17,
-       "testo": "Svolgere il cut-off.",
+       "n": 21,
+       "testo": "Svolgere il market test: confrontare il costo con il valore di realizzo (prezzi di vendita dell'esercizio successivo, costo di sostituzione per le materie prime) e verificare che le rimanenze siano al minore tra i due.",
+       "doc": [
+        {
+         "a": "carta-di-lavoro-market-test",
+         "et": "Market test"
+        }
+       ]
+      },
+      {
+       "n": 22,
+       "testo": "Svolgere il cut-off, partendo dagli ultimi DDT di entrata e di uscita annotati durante la conta.",
        "doc": [
         {
          "a": "carta-di-lavoro-cut-off",
          "et": "Cut-off"
         }
        ]
+      }
+     ]
+    },
+    {
+     "titolo": "Analisi finale e chiusura",
+     "intro": "Le analisi sulle rimanenze nel loro insieme, le segnalazioni alla società e la documentazione della verifica.",
+     "passi": [
+      {
+       "n": 23,
+       "testo": "Confrontare le rimanenze con l'esercizio precedente (variazioni per categoria, indice di rotazione, giorni di giacenza, margine lordo) e farsi spiegare dalla società le variazioni significative."
       },
       {
-       "n": 18,
+       "n": 24,
+       "testo": "Verificare gli acconti a fornitori per l'acquisto di merci iscritti in bilancio: documentazione e recuperabilità."
+      },
+      {
+       "n": 25,
+       "testo": "Verificare che i criteri di valutazione delle rimanenze siano gli stessi dell'esercizio precedente (OIC 13; se cambiati, effetti e informativa secondo OIC 29) e che classificazione in bilancio e nota integrativa siano complete e coerenti con le verifiche svolte."
+      },
+      {
+       "n": 26,
        "testo": "Segnalare all'azienda gli eventuali errori al di sopra dell'errore trascurabile e la merce obsoleta, per la svalutazione del magazzino."
       },
       {
-       "n": 19,
+       "n": 27,
        "testo": "Riportare nella scheda «Errori rilevati» di Revisoft le anomalie rilevate e non corrette."
       },
       {
-       "n": 20,
+       "n": 28,
        "testo": "Documentare nelle note di Revisoft le attività sopra indicate, allegando carte di lavoro e documenti probativi (foto e altri documenti utili)."
       },
       {
-       "n": 21,
+       "n": 29,
        "testo": "Redigere il verbale di verifica del magazzino.",
+       "nota": "Con il verbale si stampa il report della check list («Stampa il report» nella pagina dell'incarico) e lo si allega nella carta 3.4.4.",
        "doc": [
         {
          "a": "verbale-di-verifica-del-magazzino",
@@ -1051,7 +1130,7 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 22,
+       "n": 30,
        "testo": "Inviare il modulo per i controlli di qualità.",
        "doc": [
         {
@@ -1069,7 +1148,7 @@ window.RV_STRUMENTI_REVISIONE = {
   "circObbligatorie": {
    "titolo": "Check list circolarizzazione soggetti obbligatori",
    "note": [
-    "Le lettere si inviano dall'area riservata, a mezzo PEC dalla casella circolarizzazionirevilaw@pec.it: chi le prepara riceve un'email per ogni risposta arrivata e per ogni PEC non consegnata."
+    "Le lettere si inviano dall'area riservata, a mezzo PEC dalla casella circolarizzazionirevilaw@pec.it (negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione, dalla loro PEC e a loro nome): chi le prepara riceve un'email per ogni risposta arrivata e per ogni PEC non consegnata."
    ],
    "blocchi": [
     {
@@ -1162,7 +1241,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 9,
-       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera firmata in PDF e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it.",
+       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera firmata in PDF e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it; negli incarichi svolti per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione partono invece dalla loro casella PEC e a loro nome, e ogni risposta viene inoltrata anche al loro indirizzo email. Le lettere che invia un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo) si registrano nella stessa tabella, indicandolo nella colonna «Chi la invia», senza PDF.",
        "doc": [
         {
          "p": "obbligatorie",
@@ -1192,7 +1271,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 11,
-       "testo": "Seguire le risposte (arriva un'email per ognuna): i solleciti programmati partono da soli e si fermano quando la risposta arriva. Una risposta arrivata per altra via si segna a mano sulla lettera."
+       "testo": "Seguire le risposte (arriva un'email per ognuna): i solleciti programmati partono da soli e si fermano quando la risposta arriva. Una risposta arrivata per altra via si segna a mano sulla lettera, come quelle alle lettere inviate da altri soggetti («Risposta ricevuta»)."
       },
       {
        "n": 12,
@@ -1471,7 +1550,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 10,
-       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera firmata in PDF e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it.",
+       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera firmata in PDF e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it; negli incarichi svolti per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione partono invece dalla loro casella PEC e a loro nome, e ogni risposta viene inoltrata anche al loro indirizzo email. Le lettere che invia un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo) si registrano nella stessa tabella, indicandolo nella colonna «Chi la invia», senza PDF.",
        "doc": [
         {
          "p": "clientiFornitori",
@@ -1493,7 +1572,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 12,
-       "testo": "Seguire le risposte (arriva un'email per ognuna): i solleciti programmati partono da soli e si fermano quando la risposta arriva. Una risposta arrivata per altra via si segna a mano sulla lettera."
+       "testo": "Seguire le risposte (arriva un'email per ognuna): i solleciti programmati partono da soli e si fermano quando la risposta arriva. Una risposta arrivata per altra via si segna a mano sulla lettera, come quelle alle lettere inviate da altri soggetti («Risposta ricevuta»)."
       },
       {
        "n": 13,
@@ -2329,10 +2408,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "check-controlli-documenti-ricevuti-per-la-sottoscrizione": {
    "nome": "Check controlli: documenti ricevuti per la sottoscrizione",
-   "descrizione": "Foglio per tenere traccia, società per società, di email, solleciti e documenti ricevuti per la firma.",
+   "descrizione": "Il foglio per seguire, società per società, i documenti ricevuti per la firma delle dichiarazioni (Redditi, IRAP, 770, consolidato) e i controlli svolti su ciascun modello, con il riepilogo di controlli fatti, anomalie e avanzamento; con istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/check-controlli-documenti-ricevuti-per-la-sottoscrizione.xlsx",
    "tipo": "xlsx",
-   "kb": 16
+   "kb": 105
   },
   "dubbi-sul-quadro-ro-2026": {
    "nome": "Dubbi sul quadro RO 2026",
@@ -2440,10 +2519,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "bilancio-standard-comparato": {
    "nome": "Bilancio standard comparato",
-   "descrizione": "Schema di stato patrimoniale e conto economico per confrontare il trimestre con lo stesso periodo dell'anno prima.",
+   "descrizione": "Stato patrimoniale e conto economico completi secondo gli schemi degli artt. 2424 e 2425 c.c., per confrontare il periodo con quello di confronto: variazioni da commentare sopra le soglie scelte, quadrature automatiche (attivo e passivo, utile) e foglio degli indici con le riclassificazioni; con istruzioni ed esempio.",
    "file": "strumenti-revisione/allegati/bilancio-standard-comparato.xlsx",
    "tipo": "xlsx",
-   "kb": 82
+   "kb": 99
   },
   "verbale-di-consegna-del-bilancio-trimestrale": {
    "nome": "Verbale di consegna del bilancio trimestrale",
@@ -2478,10 +2557,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "test-segnali-di-crisi-ex-art-3-c-4-ccii": {
    "nome": "Test: segnali di crisi ex art. 3, c. 4 CCII",
-   "descrizione": "Il test con gli indici, i dati e i documenti per verificare i segnali di crisi del trimestre.",
+   "descrizione": "Il test trimestrale dei segnali di crisi dell'art. 3, c. 4 e dell'art. 25-novies, c. 1 del Codice della crisi (retribuzioni, fornitori, banche, INPS, INAIL, IVA, agente della riscossione), con esito automatico per riga, soglie aggiornabili, documenti da acquisire e conclusione; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/test-segnali-di-crisi-ex-art-3-c-4-ccii.xlsx",
    "tipo": "xlsx",
-   "kb": 61
+   "kb": 64
   },
   "email-inventario-di-fine-anno": {
    "nome": "Email: inventario di fine anno",
@@ -2516,18 +2595,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente": {
    "nome": "Allegato 4: valorizzazione dell'inventario di magazzino (cliente)",
-   "descrizione": "Il foglio Excel in cui la società valorizza le giacenze (codice, quantità, carichi, scarichi, costo).",
+   "descrizione": "Il foglio Excel in cui la società valorizza le giacenze articolo per articolo (quantità, carichi, scarichi, costo unitario e valore), con il confronto automatico con il bilancio di verifica, le istruzioni per la compilazione e un esempio compilato.",
    "file": "strumenti-revisione/allegati/allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente.xlsx",
    "tipo": "xlsx",
-   "kb": 57
-  },
-  "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze": {
-   "nome": "Lettera di circolarizzazione ai depositari delle rimanenze",
-   "descrizione": "Lettera ai depositari delle merci della società, da far firmare su carta intestata.",
-   "file": "strumenti-revisione/allegati/lettera-di-circolarizzazione-ai-depositari-delle-rimanenze.docx",
-   "tipo": "docx",
-   "kb": 319,
-   "testo": true
+   "kb": 88
   },
   "esempio-della-carta-di-lavoro-3-4-4-pianificazione": {
    "nome": "Esempio della carta di lavoro 3.4.4 Pianificazione",
@@ -2538,31 +2609,31 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "carta-di-lavoro-conta-fisica-del-revisore": {
    "nome": "Carta di lavoro: conta fisica del revisore",
-   "descrizione": "Carta di lavoro per il riepilogo della conta fisica campionaria del revisore.",
+   "descrizione": "Carta di lavoro per il riepilogo della conta fisica campionaria (differenze di quantità e di valore, ricalcolo del tabulato, copertura e confronto con l'errore trascurabile) e foglio «Roll-back» che riporta alla data di chiusura le quantità contate in un'altra data, con istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-conta-fisica-del-revisore.xlsx",
    "tipo": "xlsx",
-   "kb": 57
+   "kb": 110
   },
   "carta-di-lavoro-slow-moving": {
    "nome": "Carta di lavoro: slow moving",
-   "descrizione": "Carta di lavoro per l'analisi dei prodotti a lento rigiro e degli stanziamenti.",
+   "descrizione": "Carta di lavoro per l'analisi dei prodotti a lento rigiro: indice di rotazione, giorni di giacenza, esito rispetto alla soglia e congruità del fondo obsolescenza, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-slow-moving.xlsx",
    "tipo": "xlsx",
-   "kb": 63
+   "kb": 71
   },
   "carta-di-lavoro-price-test": {
    "nome": "Carta di lavoro: price test",
-   "descrizione": "Carta di lavoro per il controllo della valorizzazione delle giacenze sui documenti di acquisto.",
+   "descrizione": "Carta di lavoro per ricalcolare il costo medio ponderato di un articolo sui carichi dell'esercizio e, nel foglio «Distinta base», il costo di produzione di prodotti finiti e semilavorati componente per componente, con il confronto con il tabulato della società, istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-price-test.xlsx",
    "tipo": "xlsx",
-   "kb": 53
+   "kb": 103
   },
   "carta-di-lavoro-cut-off": {
    "nome": "Carta di lavoro: cut-off",
-   "descrizione": "Carta di lavoro per verificare che i movimenti a cavallo della conta siano nel periodo giusto.",
+   "descrizione": "Carta di lavoro per verificare la competenza dei movimenti di magazzino a cavallo della chiusura (data di magazzino, registrazione contabile e passaggio di proprietà), con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-cut-off.xlsx",
    "tipo": "xlsx",
-   "kb": 56
+   "kb": 68
   },
   "verbale-di-verifica-del-magazzino": {
    "nome": "Verbale di verifica del magazzino",
@@ -2685,7 +2756,7 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "lettera-ai-depositanti-delle-rimanenze-di-magazzino": {
    "nome": "Lettera ai depositanti delle rimanenze di magazzino",
-   "descrizione": "Lettera di conferma a chi custodisce merci della società.",
+   "descrizione": "Lettera di conferma a chi custodisce merci della società: quantità giacenti e ultimi documenti di carico e scarico alla data di chiusura, con l'informativa privacy aggiornata al GDPR.",
    "file": "strumenti-revisione/allegati/lettera-ai-depositanti-delle-rimanenze-di-magazzino.docx",
    "tipo": "docx",
    "kb": 13,
@@ -2741,24 +2812,24 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "test-overall-del-fondo-ammortamento": {
    "nome": "Test overall del fondo ammortamento",
-   "descrizione": "Foglio per il test di ragionevolezza complessiva del fondo ammortamento.",
+   "descrizione": "Il test di ragionevolezza del fondo ammortamento per classe di cespiti: quadratura del fondo (iniziale, ammortamenti, dismissioni, altre variazioni) con registro e bilancio di verifica e ammortamento atteso sulla base media confrontato con quello contabilizzato; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/test-overall-del-fondo-ammortamento.xlsx",
    "tipo": "xlsx",
-   "kb": 55
+   "kb": 67
   },
   "test-di-ricalcolo-delle-quote-di-ammortamento": {
    "nome": "Test di ricalcolo delle quote di ammortamento",
-   "descrizione": "Foglio per ricalcolare le quote di ammortamento dei cespiti campionati.",
+   "descrizione": "Il foglio per ricalcolare le quote di ammortamento dei cespiti campionati (aliquota, mesi di utilizzo, riduzione del primo anno, limite del valore residuo) e confrontarle con quelle contabilizzate rispetto all'errore trascurabile, con la copertura del campione; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/test-di-ricalcolo-delle-quote-di-ammortamento.xlsx",
    "tipo": "xlsx",
-   "kb": 56
+   "kb": 68
   },
   "test-incrementi-e-decrementi": {
    "nome": "Test incrementi e decrementi",
-   "descrizione": "Foglio per verificare gli incrementi e i decrementi dell'anno sui documenti.",
+   "descrizione": "Il foglio per verificare sui documenti gli incrementi e i decrementi dell'anno: controlli su fattura, competenza, capitalizzabilità e registro, plusvalenze e minusvalenze ricalcolate e copertura rispetto al totale movimentato; con istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/test-incrementi-e-decrementi.xlsx",
    "tipo": "xlsx",
-   "kb": 119
+   "kb": 114
   },
   "verbale-di-verifica-dei-beni-strumentali": {
    "nome": "Verbale di verifica dei beni strumentali",
@@ -2778,17 +2849,17 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "allegato-elenco-clienti": {
    "nome": "Allegato: elenco clienti",
-   "descrizione": "Il foglio da far compilare con codice, descrizione, progressivo dare e saldo di ogni cliente.",
+   "descrizione": "Il foglio da far compilare alla società con codice, ragione sociale, partita IVA, progressivo dare e saldo di ogni cliente, con il totale, il peso di ciascun saldo, il confronto automatico con il bilancio di verifica e i saldi di segno opposto da spiegare; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/allegato-elenco-clienti.xlsx",
    "tipo": "xlsx",
-   "kb": 11
+   "kb": 90
   },
   "allegato-elenco-fornitori": {
    "nome": "Allegato: elenco fornitori",
-   "descrizione": "Il foglio da far compilare con codice, descrizione, progressivo avere e saldo di ogni fornitore.",
+   "descrizione": "Il foglio da far compilare alla società con codice, ragione sociale, partita IVA, progressivo avere e saldo di ogni fornitore, con il totale, il peso di ciascun saldo, il confronto automatico con il bilancio di verifica e i saldi di segno opposto da spiegare; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/allegato-elenco-fornitori.xlsx",
    "tipo": "xlsx",
-   "kb": 11
+   "kb": 90
   },
   "note-sui-segni-dei-saldi-dare-avere": {
    "nome": "Note sui segni +/- dei saldi dare/avere",
@@ -2814,10 +2885,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "xls-per-il-campionamento-pec-di-clienti-e-fornitori": {
    "nome": "Xls per il campionamento: PEC di clienti e fornitori",
-   "descrizione": "Il foglio con cui chiedere alla società le PEC dei clienti e fornitori campionati.",
+   "descrizione": "Il foglio con cui chiedere alla società le PEC dei clienti e dei fornitori campionati, con il controllo automatico degli indirizzi mancanti o scritti male; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/xls-per-il-campionamento-pec-di-clienti-e-fornitori.xlsx",
    "tipo": "xlsx",
-   "kb": 40
+   "kb": 80
   },
   "lettera-ai-clienti": {
    "nome": "Lettera ai clienti",
@@ -2845,10 +2916,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "esempio-di-aging-dei-crediti-e-dei-debiti": {
    "nome": "Esempio di aging dei crediti e dei debiti",
-   "descrizione": "Esempio di prospetto dell'anzianità di crediti e debiti per fasce di scaduto.",
+   "descrizione": "Il prospetto dell'anzianità delle partite aperte di crediti e debiti: scadenza calcolata dalla data del documento e dalla dilazione, fasce di scaduto automatiche, confronto con il bilancio di verifica, scaduto oltre 120 giorni da valutare e segnale di crisi sui debiti verso fornitori; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/esempio-di-aging-dei-crediti-e-dei-debiti.xlsx",
    "tipo": "xlsx",
-   "kb": 107
+   "kb": 187
   },
   "email-aggiornamenti-sulle-dichiarazioni-fiscali-2026-e-ruolo-della-socie": {
    "nome": "Email: aggiornamenti sulle dichiarazioni fiscali 2026 e ruolo della società di revisione",
@@ -2976,10 +3047,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "ciclo-delle-verifiche-periodiche-area-4": {
    "nome": "Ciclo delle verifiche periodiche (area 4)",
-   "descrizione": "Quali libri e registri verificare e con che frequenza nelle carte dell'area 4, e dove inserire gli allegati.",
+   "descrizione": "Quali libri, registri e adempimenti verificare nelle verifiche periodiche dell'area 4, con la frequenza, il piano trimestrale (previsto e fatto) e l'avanzamento calcolato in automatico; elenco aggiornato alle norme in vigore, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/ciclo-delle-verifiche-periodiche-area-4.xlsx",
    "tipo": "xlsx",
-   "kb": 22
+   "kb": 85
   },
   "import-del-bilancio": {
    "nome": "Import del bilancio",
@@ -3014,11 +3085,11 @@ window.RV_STRUMENTI_REVISIONE = {
    "testo": true
   },
   "pacchetto-kickoff": {
-   "nome": "Pacchetto Kickoff",
-   "descrizione": "Il set di documenti e le milestone iniziali per avviare subito le verifiche sul bilancio.",
+   "nome": "Pacchetto kickoff",
+   "descrizione": "Il set di documenti e le milestone iniziali per avviare subito le verifiche sul bilancio, con stato, date e persona assegnata per ogni voce e il conteggio automatico di documenti ricevuti e milestone scadute; con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/pacchetto-kickoff.xlsx",
    "tipo": "xlsx",
-   "kb": 9
+   "kb": 63
   },
   "controlli-immobilizzazioni-immateriali": {
    "nome": "Controlli: immobilizzazioni immateriali",
@@ -3219,7 +3290,28 @@ window.RV_STRUMENTI_REVISIONE = {
    "tipo": "docx",
    "kb": 127,
    "testo": true
+  },
+  "memorandum-dell-inventario-fisico": {
+   "nome": "Memorandum dell'inventario fisico",
+   "descrizione": "Il memorandum dell'osservazione della conta: logistica dell'inventario e 37 controlli (Sì, No, N.A.) prima, durante e dopo la conta, dalle istruzioni della società ai cartellini, ai movimenti di merci, alle merci di terzi e agli ultimi DDT per il cut-off, con istruzioni ed esempio compilato.",
+   "file": "strumenti-revisione/allegati/memorandum-dell-inventario-fisico.xlsx",
+   "tipo": "xlsx",
+   "kb": 65
+  },
+  "campionamento-mus-degli-articoli-di-magazzino": {
+   "nome": "Campionamento MUS degli articoli di magazzino",
+   "descrizione": "Il foglio senza macro che sceglie dal tabulato valorizzato i codici da contare con il campionamento per unità monetarie (MUS): intervallo dalla significatività operativa e dal rischio, punto di partenza casuale, codici chiave, riconciliazione e copertura, con istruzioni ed esempio compilato.",
+   "file": "strumenti-revisione/allegati/campionamento-mus-degli-articoli-di-magazzino.xlsx",
+   "tipo": "xlsx",
+   "kb": 345
+  },
+  "carta-di-lavoro-market-test": {
+   "nome": "Carta di lavoro: market test",
+   "descrizione": "Carta di lavoro per confrontare il costo degli articoli selezionati con il valore di realizzo (prezzi di vendita dell'esercizio successivo, costo di sostituzione per le materie prime) e misurare la svalutazione necessaria e quella mancante rispetto all'errore trascurabile, con istruzioni ed esempio compilato.",
+   "file": "strumenti-revisione/allegati/carta-di-lavoro-market-test.xlsx",
+   "tipo": "xlsx",
+   "kb": 68
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=7f5ecc7e6b", "pagine": 39, "kb": 823, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=eb408e8af8", "pagine": 29, "kb": 1244, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=0b2ed21da4", "pagine": 88, "kb": 1502, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=8079040acd", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=06cdc23291", "pagine": 37, "kb": 1381, "documenti": 11}}};

@@ -4347,12 +4347,12 @@
     let statoModifica = null;        // {tipo,id,etichetta} di cio che sto modificando ora (per la presenza)
     let _modalePersonaAperta = false; // per azzerare statoModifica alla chiusura della scheda persona
     // sottopagine di un incarico: entrarci da una sezione (es. Aderenti Revilaw) fa ricordare dove tornare
-    const SOTTOVISTE = ['dettaglio', 'wizard', 'lettera', 'ratingScheda', 'ratingReport', 'ratingMetodo', 'ratingVerbale', 'controlloQualitaScheda', 'strumentiAttivita', 'strumentiPec', 'strumentiPecIncarico'];
+    const SOTTOVISTE = ['dettaglio', 'wizard', 'lettera', 'ratingScheda', 'ratingReport', 'ratingMetodo', 'ratingVerbale', 'controlloQualitaScheda', 'strumentiAttivita', 'strumentiPec', 'strumentiPecIncarico', 'strumentiMagazzino', 'strumentiMagazzinoIncarico'];
     let origineNav = null;           // {vista, parametri, scrollY} della sezione da cui si e entrati nel flusso
 
     // dettaglio/wizard/lettera sono sottopagine degli incarichi: valgono il permesso "incarichi".
     // La sezione Coordinatori e' una vista dell'anagrafica: valgono i permessi di "persone".
-    const SEZIONE_DI_VISTA = { dettaglio: 'incarichi', wizard: 'incarichi', lettera: 'incarichi', coordinatori: 'persone', responsabili: 'persone', ratingScheda: 'rating', ratingReport: 'rating', ratingMetodo: 'rating', ratingVerbale: 'rating', controlloQualitaScheda: 'controlloQualita', strumentiAttivita: 'strumenti', strumentiPec: 'strumenti', strumentiPecIncarico: 'strumenti' };
+    const SEZIONE_DI_VISTA = { dettaglio: 'incarichi', wizard: 'incarichi', lettera: 'incarichi', coordinatori: 'persone', responsabili: 'persone', ratingScheda: 'rating', ratingReport: 'rating', ratingMetodo: 'rating', ratingVerbale: 'rating', controlloQualitaScheda: 'controlloQualita', strumentiAttivita: 'strumenti', strumentiPec: 'strumenti', strumentiPecIncarico: 'strumenti', strumentiMagazzino: 'strumenti', strumentiMagazzinoIncarico: 'strumenti' };
     function primaVistaVisibile() { const v = VOCI_NAV.find(x => Auth.puoVedere(SEZIONE_DI_VISTA[x.id] || x.id)); return v ? v.id : null; }
 
     /* =========================================================
@@ -4509,7 +4509,9 @@
             strumenti: vistaStrumenti,
             strumentiAttivita: vistaStrumentiAttivita,
             strumentiPec: vistaStrumentiPec,
-            strumentiPecIncarico: vistaStrumentiPecIncarico
+            strumentiPecIncarico: vistaStrumentiPecIncarico,
+            strumentiMagazzino: vistaStrumentiMagazzino,
+            strumentiMagazzinoIncarico: vistaStrumentiMagazzinoIncarico
         };
         // guardia permessi: la sezione richiesta deve essere consentita dal ruolo
         const sez = SEZIONE_DI_VISTA[id] || id;
@@ -4567,7 +4569,7 @@
        campo (bastava che un collega facesse qualunque cosa nell'area riservata). */
     /* Strumenti di revisione: dati fissi, non condivisi; ridisegnarli chiudeva i
        testi aperti ogni volta che un collega salvava qualcosa. */
-    const VISTE_SENZA_RIDISEGNO = ['wizard', 'ratingScheda', 'firma', 'strumenti', 'strumentiAttivita', 'strumentiPec', 'strumentiPecIncarico'];
+    const VISTE_SENZA_RIDISEGNO = ['wizard', 'ratingScheda', 'firma', 'strumenti', 'strumentiAttivita', 'strumentiPec', 'strumentiPecIncarico', 'strumentiMagazzino', 'strumentiMagazzinoIncarico'];
     function ridisegnaDaSync() {
         if (!Auth.utenteCorrente || VISTE_SENZA_RIDISEGNO.includes(vistaCorrente)) return;
         if (staModificando()) {
@@ -37666,7 +37668,7 @@
     /* I dati si scaricano solo quando si apre la sezione: chi non la vede non li
        carica. Va cambiata a ogni modifica di strumenti-revisione.js, come la "v="
        degli script in index.html. */
-    const SR_DATI_VERSIONE = '20261123c';
+    const SR_DATI_VERSIONE = '20261206g';
     const SR_TIPI = { pdf: 'PDF', docx: 'Word', xlsx: 'Excel' };
     const SR_LINK = { modulo: 'Modulo Google', web: 'Sito esterno' };
     const SR_LINK_BREVE = { modulo: 'Modulo', web: 'Web' };
@@ -37862,13 +37864,20 @@
     /* I documenti di una carta, contati come li vede chi la usa: una cartella vale
        i suoi file, e un documento citato in due passaggi (i solleciti a 120 e a 180
        giorni) conta una volta sola. */
-    /* L'attivita' ha il passaggio di invio delle lettere a mezzo PEC (le due
-       circolarizzazioni): nel piano, accanto ad "Apri", c'e' "Invia le PEC". */
+    /* L'attivita' ha una pagina di lavoro nell'area riservata: l'invio delle
+       lettere a mezzo PEC (le due circolarizzazioni) o la check list della
+       verifica di magazzino. Nel piano, accanto ad "Apri", c'e' "Invia le PEC"
+       o "Check list". Conta la prima che la carta cita. */
     function srHaPec(d, id) {
         const a = d.attivita[id], c = a && a.carta ? d.carte[a.carta] : null;
         let area = '';
         if (c) c.blocchi.forEach(b => b.passi.forEach(p => (p.doc || []).forEach(x => { if (x.p && !area) area = x.p; })));
-        return area;      // 'obbligatorie' | 'clientiFornitori' | ''
+        return area;      // 'obbligatorie' | 'clientiFornitori' | 'magazzino' | ''
+    }
+    // dove porta un rimando { p: ... } della carta
+    function srApriArea(area) {
+        if (area === 'magazzino') naviga('strumentiMagazzino');
+        else naviga('strumentiPec', { ambito: area });
     }
     function srDocumentiCarta(c) {
         const visti = new Set();
@@ -37907,9 +37916,9 @@
                 + '<ul class="sr-docs sr-raccolta-elenco" hidden>' + x.c.map(a => srAllegatoHtml(d, a)).join('') + '</ul></li>';
         }
         if (x.p) {
-            // l'invio delle circolarizzazioni: non e' un documento, apre la pagina delle PEC
+            // l'invio delle circolarizzazioni o la check list di magazzino: non e' un documento, apre la pagina dell'area riservata
             return '<li class="sr-doc sr-azione">'
-                + '<span class="sr-doc-tipo t-email">PEC</span>'
+                + (x.p === 'magazzino' ? '<span class="sr-doc-tipo t-check">Check list</span>' : '<span class="sr-doc-tipo t-email">PEC</span>')
                 + '<span class="sr-doc-nome"><span class="sr-doc-tit">' + esc(x.et) + '</span>'
                 + (x.descrizione ? '<span class="sr-doc-desc">' + esc(x.descrizione) + '</span>' : '') + '</span>'
                 + '<span class="sr-doc-azioni"><button type="button" class="btn btn-sm btn-primary sr-apri-pec" data-ambito="' + esc(x.p) + '">Apri</button></span></li>';
@@ -37976,7 +37985,7 @@
     function srCollegaDocumenti(radici, anno) {
         const clic = ev => {
             const pec = ev.target.closest('.sr-apri-pec');
-            if (pec) { naviga('strumentiPec', { ambito: pec.dataset.ambito }); return; }
+            if (pec) { srApriArea(pec.dataset.ambito); return; }
             const raccolta = ev.target.closest('.sr-raccolta');
             if (raccolta) {
                 const elenco = raccolta.closest('.sr-cartella').querySelector('.sr-raccolta-elenco');
@@ -38039,7 +38048,8 @@
             const carta = stato === 'chiusa' ? '<span class="sr-etich-muta" title="' + esc(r.avviso || '') + '">' + esc(r.etichetta || 'Senza scheda') + '</span>'
                 : stato === 'disattiva' ? '<span class="sr-apri-off" title="Scheda in preparazione"><button type="button" class="btn btn-sm btn-secondary" disabled>Apri</button></span>'
                 : '<span class="sr-azioni-riga"><button type="button" class="btn btn-sm btn-secondary sr-apri" data-attivita="' + esc(r.attivita) + '">Apri</button>'
-                    + (srHaPec(d, r.attivita) ? '<button type="button" class="btn btn-sm btn-primary sr-pec" data-ambito="' + esc(srHaPec(d, r.attivita)) + '" title="Invia le lettere a mezzo PEC, programma i solleciti e segui ricevute e risposte">Invia le PEC</button>' : '') + '</span>';
+                    + (srHaPec(d, r.attivita) === 'magazzino' ? '<button type="button" class="btn btn-sm btn-primary sr-pec" data-ambito="magazzino" title="La check list della verifica di magazzino, incarico per incarico: passi, documenti arrivati e solleciti">Check list</button>'
+                        : srHaPec(d, r.attivita) ? '<button type="button" class="btn btn-sm btn-primary sr-pec" data-ambito="' + esc(srHaPec(d, r.attivita)) + '" title="Invia le lettere a mezzo PEC, programma i solleciti e segui ricevute e risposte">Invia le PEC</button>' : '') + '</span>';
             return stato === 'aperta'
                 ? '<tr class="sr-riga" data-i="' + i + '" data-attivita="' + esc(r.attivita) + '" title="Apri l\'attività">' + celle + '<td data-label="Scheda">' + carta + '</td></tr>'
                 : '<tr data-i="' + i + '">' + celle + '<td data-label="Scheda">' + carta + '</td></tr>';
@@ -38089,8 +38099,8 @@
             ${schedeAnni}
             ${corpo}`;
 
-        // "Invia le PEC" sta nella riga, che e' tutta cliccabile: il suo clic non deve aprire anche la scheda
-        $vista().querySelectorAll('.sr-pec').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); naviga('strumentiPec', { ambito: b.dataset.ambito }); }));
+        // "Invia le PEC" e "Check list" stanno nella riga, che e' tutta cliccabile: il loro clic non deve aprire anche la scheda
+        $vista().querySelectorAll('.sr-pec').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); srApriArea(b.dataset.ambito); }));
         const stampaPiano = document.getElementById('sr-stampa-piano');
         if (stampaPiano) stampaPiano.addEventListener('click', () => window.print());
         const vista = $vista();
@@ -38391,11 +38401,37 @@
         const r = pcRecapito(p);
         return pcBadge(r.classe, p.stato === 'inviato' ? 'Inviato' : r.testo) + '<span class="pc-nota">' + esc(p.stato === 'inviato' ? 'il ' + fmtGiorno(p.inviatoIl) + (r.testo && r.testo !== 'Inviata' ? ' · ' + r.testo.toLowerCase() : '') : r.nota) + '</span>';
     }
+    /* Chi manda una lettera che non parte dal portale: la societa' di revisione,
+       il collegio o il sindaco, il revisore del gruppo, un altro soggetto. */
+    function pcEsternoDetto(e) {
+        if (!e) return '';
+        if (e.nome) return e.nome;
+        const t = (((PC.stato || {}).tipiEsterni || []).find(x => x.id === e.tipo) || {}).nome || 'Un altro soggetto';
+        return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    function pcTipoEsterno(e) { return e ? ((((PC.stato || {}).tipiEsterni || []).find(x => x.id === e.tipo) || {}).nome || '') : ''; }
+    /* Lo stato degli invii della casella di un incarico: quella dello studio, o
+       quella di chi ha la revisione legale negli incarichi "per conto di" (ha la
+       sua pausa, se il gestore l'ha respinta). */
+    function pcStatoDellaCasella(st, casella) {
+        if (!casella || casella === 'studio') return st;
+        const x = ((st.giro || {}).caselle || {})[casella] || {};
+        return Object.assign({}, st, { giro: Object.assign({}, st.giro, { sospesoFino: x.sospesoFino || 0, rifiuti: x.rifiuti || 0, rifiuto: x.rifiuto || null }) });
+    }
+    /* Una risposta inoltrata (o da inoltrare) a chi ha la revisione legale. */
+    function pcInoltroHtml(r, com) {
+        if (!r || r.automatica) return '';
+        if (r.inoltrata) return '<span class="pc-nota">inoltrata a ' + esc((r.inoltrata.a || []).join(', ')) + ' il ' + esc(fmtDataOra(r.inoltrata.il))
+            + ((r.inoltrata.mancanti || []).length ? ' · senza ' + esc(r.inoltrata.mancanti.join(', ')) + ' (troppo pesant' + (r.inoltrata.mancanti.length === 1 ? 'e' : 'i') + ')' : '') + '</span>';
+        return com && (com.inoltro || []).length ? '<span class="pc-nota">da inoltrare a ' + esc(com.inoltro.join(', ')) + ': parte entro pochi minuti</span>' : '';
+    }
     function pcRispostaHtml(s, oggi) {
         if (s.risposta) {
-            const come = s.risposta.modo === 'manuale' ? 'registrata a mano' : (s.risposta.modo === 'email' ? 'posta ordinaria' : 'PEC');
-            return pcBadge('verde', 'Ricevuta') + '<span class="pc-nota">il ' + esc(fmtGiorno(s.risposta.il)) + ' · ' + come + '</span>';
+            const come = s.esterna ? 'da ' + pcEsternoDetto(s.esterna) : (s.risposta.modo === 'manuale' ? 'registrata a mano' : (s.risposta.modo === 'email' ? 'posta ordinaria' : 'PEC'));
+            return pcBadge('verde', 'Ricevuta') + '<span class="pc-nota">il ' + esc(fmtGiorno(s.risposta.il)) + ' · ' + esc(come) + '</span>';
         }
+        // la manda un altro soggetto: si aspetta la sua risposta
+        if (s.esterna) return s.stato === 'annullata' ? '<span class="pc-muto">—</span>' : pcBadge('neutro', 'In attesa') + '<span class="pc-nota">da ' + esc(pcEsternoDetto(s.esterna)) + '</span>';
         if (s.stato === 'annullata' || s.passi.primo.stato !== 'inviato' || s.stato === 'errore') return '<span class="pc-muto">—</span>';
         if (s.scadenza < oggi) return pcBadge('rosso', 'Non pervenuta') + '<span class="pc-nota">attesa entro il ' + esc(fmtData(s.scadenza)) + '</span>';
         return pcBadge('neutro', 'In attesa') + '<span class="pc-nota">entro il ' + esc(fmtData(s.scadenza)) + '</span>';
@@ -38403,8 +38439,9 @@
     function pcKpi(c) {
         const k = (classe, etichetta, valore, nota) => '<div class="kpi' + (classe ? ' ' + classe : '') + '"><div class="etichetta">' + esc(etichetta) + '</div><div class="valore">' + esc(valore) + '</div><div class="nota">' + esc(nota || ' ') + '</div></div>';
         const programmati = c.sollecito1.programmati + c.sollecito2.programmati, partiti = c.sollecito1.inviati + c.sollecito2.inviati;
+        const altri = c.esterne || 0;
         return '<div class="kpi-griglia pc-kpi">'
-            + k('', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (c.totale ? 'tutte partite' : 'nessuna lettera'))
+            + k('', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (altri ? altri + ' a cura di altri, ' + (c.esterneRicevute || 0) + ' con risposta' : (c.totale ? 'tutte partite' : 'nessuna lettera')))
             + k('verde', 'Consegnate', c.consegnate, c.inviate ? 'su ' + c.inviate + ' partite' : '')
             + k(c.errori ? 'rosso' : '', 'Non consegnate', c.errori, c.errori ? 'da correggere e reinviare' : (c.inDubbio ? c.inDubbio + ' in dubbio' : ''))
             + k('verde', 'Risposte', c.risposte, c.risposte ? Math.round(c.risposte / Math.max(1, c.totale) * 100) + '% delle lettere' : '')
@@ -38413,7 +38450,7 @@
             + '</div>';
     }
     function pcSomma(lista) {
-        const z = { totale: 0, inCoda: 0, inviate: 0, consegnate: 0, errori: 0, inDubbio: 0, risposte: 0, senzaRisposta: 0, scadute: 0, annullate: 0, sollecito1: { programmati: 0, inviati: 0, bloccati: 0 }, sollecito2: { programmati: 0, inviati: 0, bloccati: 0 } };
+        const z = { totale: 0, inCoda: 0, inviate: 0, consegnate: 0, errori: 0, inDubbio: 0, risposte: 0, senzaRisposta: 0, scadute: 0, annullate: 0, esterne: 0, esterneRicevute: 0, sollecito1: { programmati: 0, inviati: 0, bloccati: 0 }, sollecito2: { programmati: 0, inviati: 0, bloccati: 0 } };
         lista.forEach(c => {
             if (!c) return;
             Object.keys(z).forEach(k => { if (typeof z[k] === 'number') z[k] += Number(c[k]) || 0; });
@@ -38588,13 +38625,14 @@
         const oggi = (PC.stato || {}).oggi || oggiISO();
         const quando = ms => ms ? fmtDataOra(ms) : '';
         const sol = p => !p || p.stato === 'non-previsto' ? 'non previsto' : (p.stato === 'inviato' ? 'inviato il ' + fmtGiorno(p.inviatoIl) : (p.stato === 'programmato' ? 'in programma per il ' + fmtData(p.data) + (p.ora ? ' alle ' + p.ora : '') : (p.stato === 'bloccato' ? 'non inviato: ' + (p.motivo || '') : p.stato)));
-        const colonne = [['Società revisionata', 28], ['Destinatario', 34], ['PEC', 30], ['Tipo', 22], ['Riferimento', 14], ['Saldo', 14], ['Note', 28], ['Lettera', 30], ['Inviata il', 17], ['Recapito', 20], ['Accettata il', 17], ['Consegnata il', 17],
+        const colonne = [['Società revisionata', 28], ['Destinatario', 34], ['PEC', 30], ['Tipo', 22], ['Inviata da', 30], ['Riferimento', 14], ['Saldo', 14], ['Note', 28], ['Lettera', 30], ['Inviata il', 17], ['Recapito', 20], ['Accettata il', 17], ['Consegnata il', 17],
             ['Problema di recapito', 34], ['Rispondere entro', 15], ['Primo sollecito', 30], ['Secondo sollecito', 30], ['Risposta', 16], ['Risposta ricevuta il', 17], ['Risposta da', 30], ['Allegati della risposta', 34], ['Preparata da', 22]];
         const righe = schede.map(s => {
             const p = s.passi.primo, r = pcRecapito(p), vere = (s.risposte || []).filter(x => !x.automatica);
-            return [s.cliente, s.destinatario, s.pec, pcCategoria(s.categoria), s.codice, s.saldo == null ? '' : pcEuro(s.saldo), s.nota || '', (s.allegato || {}).nome || '', quando(p.inviatoIl), s.stato === 'annullata' ? 'Annullata' : r.testo, quando(p.accettata), quando(p.consegnata),
+            const da = s.esterna ? pcEsternoDetto(s.esterna) : (s.committente ? 'Revilaw per conto di: ' + s.committente.nome : 'Revilaw');
+            return [s.cliente, s.destinatario, s.pec, pcCategoria(s.categoria), da, s.codice, s.saldo == null ? '' : pcEuro(s.saldo), s.nota || '', (s.allegato || {}).nome || '', quando(p.inviatoIl), s.stato === 'annullata' ? 'Annullata' : (s.esterna ? 'A cura di altri' : r.testo), quando(p.accettata), quando(p.consegnata),
                 p.errore || (p.problema || {}).motivo || '', fmtData(s.scadenza), sol(s.passi.sollecito1), sol(s.passi.sollecito2),
-                s.risposta ? (s.risposta.modo === 'manuale' ? 'registrata a mano' : 'ricevuta') : (p.stato === 'inviato' && s.stato !== 'errore' ? (s.scadenza < oggi ? 'non pervenuta' : 'in attesa') : ''),
+                s.risposta ? (s.risposta.modo === 'manuale' ? 'registrata a mano' : 'ricevuta') : (s.esterna && s.stato !== 'annullata' ? 'in attesa' : (p.stato === 'inviato' && s.stato !== 'errore' ? (s.scadenza < oggi ? 'non pervenuta' : 'in attesa') : '')),
                 s.risposta ? quando(s.risposta.il) : '', s.risposta ? (s.risposta.da || '') : '', vere.map(x => (x.allegati || []).map(a => a.nome).join(', ')).filter(Boolean).join(' | '), (s.creato || {}).nome || ''];
         });
         return xlsxCrea(colonne.map(c => c[0]), righe, colonne.map(c => c[1]));
@@ -38695,7 +38733,8 @@
                 const c = i.conteggi || pcSomma([]);
                 const prog = c.sollecito1.programmati + c.sollecito2.programmati;
                 return '<tr class="cliccabile" data-inc="' + esc(i.id) + '">'
-                    + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
+                    + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '')
+                    + (i.committente ? '<span class="pc-nota">per conto di: ' + esc(i.committente.nome) + '</span>' : '') + '</td>'
                     + '<td data-label="Il tuo ruolo">' + ((i.ruoli || []).length ? i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('') : '<span class="pc-ruolo altro">' + (i.soloLettura ? 'Sola visualizzazione' : (p.admin ? 'Amministratore' : 'Supervisore')) + '</span>') + '</td>'
                     + '<td data-label="Lettere" class="pc-num">' + n(c.totale) + (c.inCoda ? '<span class="pc-nota">' + c.inCoda + ' in coda</span>' : '') + '</td>'
                     + '<td data-label="Consegnate" class="pc-num">' + n(c.consegnate) + '</td>'
@@ -38779,7 +38818,7 @@
             if (!r.ok) { dentro.innerHTML = '<div class="card"><p class="descrizione">' + esc(r.msg) + '</p></div>'; return; }
             const righe = r.messaggi.map((m, i) => '<tr data-i="' + i + '">'
                 + '<td data-label="Ricevuta il">' + esc(fmtDataOra(m.quando)) + (m.segnalata ? '<span class="pc-nota" title="Email alla casella che segue le circolarizzazioni, con il messaggio allegato">segnalata per email il ' + esc(fmtDataOra(m.segnalata)) + '</span>' : '') + '</td>'
-                + '<td data-label="Da"><strong>' + esc(m.da || 'mittente non indicato') + '</strong><span class="pc-nota">' + (m.certificata ? 'PEC' : 'posta ordinaria') + '</span></td>'
+                + '<td data-label="Da"><strong>' + esc(m.da || 'mittente non indicato') + '</strong><span class="pc-nota">' + (m.certificata ? 'PEC' : 'posta ordinaria') + (m.casella ? ' · arrivata nella ' + esc(m.casella) : '') + '</span></td>'
                 + '<td data-label="Oggetto">' + esc(m.oggetto || '(senza oggetto)') + '</td>'
                 + '<td data-label="Allegati">' + (m.allegati.length ? m.allegati.map(a => '<button type="button" class="pc-link pc-na-all" data-parte="' + esc(a.parte) + '">' + esc(a.nome) + '</button> <span class="pc-muto">' + esc(pcPeso(a.dimensione / 1.37)) + '</span>').join('<br>') : '<span class="pc-muto">nessuno</span>') + '</td>'
                 + '<td data-label="Lettere possibili">' + (m.candidati.length ? m.candidati.length + (m.candidati.length === 1 ? ' lettera' : ' lettere') + ' a questo indirizzo' : '<span class="pc-muto">nessuna a questo indirizzo</span>') + '</td>'
@@ -38907,7 +38946,13 @@
             + '<div class="card"><h2>La casella e i limiti</h2><table class="sr-dove"><tbody>'
             + [['Casella PEC di invio e di risposta', st.casella], ['Dimensione massima della lettera in PDF', pcPeso(st.limiti.pdfMaxByte)], ['Il PDF della lettera resta sul portale', (st.limiti.pdfGiorni || 365) + ' giorni dalla preparazione'], ['Dimensione massima di un allegato di risposta scaricabile da qui', pcPeso(st.limiti.rispostaMaxByte)], ['PEC all\'ora, al massimo', String(st.limiti.perOra)], ['Orario dei solleciti', 'lo sceglie chi invia, riga per riga (senza indicarlo: alle 9:00)']]
                 .map(([a, b]) => '<tr><td>' + esc(a) + '</td><td class="sr-dove-carta">' + esc(b) + '</td></tr>').join('')
-            + '</tbody></table><p class="hint" style="margin-top:10px">Si cambiano nelle variabili del servizio su Vercel (README del servizio, «Circolarizzazioni via PEC»).</p></div>';
+            + '</tbody></table><p class="hint" style="margin-top:10px">Si cambiano nelle variabili del servizio su Vercel (README del servizio, «Circolarizzazioni via PEC»).</p></div>'
+            + '<div class="card"><h2>Le caselle PEC</h2><p class="hint" style="text-align:justify;">Oltre a quella dello studio, le caselle da cui partono le lettere degli incarichi «per conto di» (il collegio sindacale, il sindaco unico o un\'altra società di revisione). Si aggiungono sul servizio, con le variabili CIRC_PEC2_USER e CIRC_PEC2_PASS (poi 3, 4… fino a 9); per quale incarico si usano lo indichi nella pagina dell\'incarico, con «Indica per conto di chi».</p>'
+            + '<table class="sr-dove"><tbody>' + (st.caselle || []).map(x => {
+                const usi = (st.incarichi || []).filter(i => i.committente && i.committente.casella === x.id).map(i => i.cliente);
+                return '<tr><td>' + esc(x.etichetta) + '</td><td class="sr-dove-carta">' + esc(x.indirizzo || '—') + (x.configurata ? '' : ' · non configurata')
+                    + (x.id !== 'studio' ? '<span class="pc-nota">' + (usi.length ? 'Per ' + esc(usi.join(', ')) : 'Non è ancora indicata per nessun incarico') + '</span>' : '') + '</td></tr>';
+            }).join('') + '</tbody></table></div>';
         document.getElementById('pc-sup-salva').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
             const err = document.getElementById('pc-sup-err');
             err.hidden = true;
@@ -38965,16 +39010,20 @@
             + '<div class="campo"><label for="pc-reg-al">Al</label><input type="date" id="pc-reg-al" value="' + esc(f.al) + '"></div>'
             + '<div class="barra-tabella-azioni">' + (azioni || '') + '</div></div>';
     }
+    /* `st.senzaLettera`: il registro della verifica di magazzino, che non ha
+       lettere ne' aree diverse (niente colonna «Lettera», niente area sotto
+       l'operazione). */
     function pcRegTabellaHtml(voci, st, conSocieta) {
         const muto = '<span class="pc-muto">—</span>';
-        const area = v => { const a = (st.ambiti || []).find(x => x.id === v.ambito); return a ? '<span class="pc-nota">' + esc(a.nome) + '</span>' : ''; };
-        return '<div class="tabella-wrap"><table class="dati pc-tab pc-reg"><thead><tr><th class="r-data">Data e ora</th><th class="r-chi">Chi</th><th class="r-op">Operazione</th>' + (conSocieta ? '<th class="r-soc">Società</th>' : '') + '<th class="r-let">Lettera</th><th>Che cosa è cambiato</th></tr></thead><tbody>'
+        const lettera = !st.senzaLettera;
+        const area = v => { const a = lettera && (st.ambiti || []).find(x => x.id === v.ambito); return a ? '<span class="pc-nota">' + esc(a.nome) + '</span>' : ''; };
+        return '<div class="tabella-wrap"><table class="dati pc-tab pc-reg"><thead><tr><th class="r-data">Data e ora</th><th class="r-chi">Chi</th><th class="r-op">Operazione</th>' + (conSocieta ? '<th class="r-soc">Società</th>' : '') + (lettera ? '<th class="r-let">Lettera</th>' : '') + '<th>Che cosa è cambiato</th></tr></thead><tbody>'
             + voci.map(v => '<tr data-voce="' + esc(v.id) + '">'
                 + '<td data-label="Data e ora">' + esc(fmtDataOra(v.quando)) + '</td>'
-                + '<td data-label="Chi"><strong>' + esc(v.nome || v.da) + '</strong>' + (v.da && v.da !== 'servizio' && v.da !== v.nome ? '<span class="pc-nota">' + esc(v.da) + '</span>' : '') + (v.perConto ? '<span class="pc-nota">per conto di ' + esc(v.perConto) + '</span>' : '') + '</td>'
+                + '<td data-label="Chi"><strong>' + esc(v.nome || v.da) + '</strong>' + (v.da && v.da !== 'servizio' && v.da !== v.nome ? '<span class="pc-nota">' + esc(v.da) + '</span>' : '') + (v.perConto ? '<span class="pc-nota">per conto di: ' + esc(v.perConto) + '</span>' : '') + '</td>'
                 + '<td data-label="Operazione"><strong>' + esc(v.titolo) + '</strong>' + area(v) + '</td>'
                 + (conSocieta ? '<td data-label="Società">' + (v.cliente ? esc(v.cliente) : muto) + '</td>' : '')
-                + '<td data-label="Lettera">' + (v.destinatario ? esc(v.destinatario) + '<span class="pc-nota">' + (v.codice ? '<span class="pc-codice">' + esc(v.codice) + '</span>' : '') + (v.pec ? (v.codice ? ' · ' : '') + esc(v.pec) : '') + '</span>' : muto) + '</td>'
+                + (lettera ? '<td data-label="Lettera">' + (v.destinatario ? esc(v.destinatario) + '<span class="pc-nota">' + (v.codice ? '<span class="pc-codice">' + esc(v.codice) + '</span>' : '') + (v.pec ? (v.codice ? ' · ' : '') + esc(v.pec) : '') + '</span>' : muto) + '</td>' : '')
                 + '<td data-label="Che cosa è cambiato" class="pc-reg-dett">' + (v.dettaglio ? '<span>' + esc(v.dettaglio) + '</span>' : '')
                 + ((v.campi || []).length ? '<ul class="reg-diff">' + v.campi.map(c => '<li><span class="reg-campo">' + esc(c.campo) + '</span> <span class="reg-da">' + esc(c.prima) + '</span> <span class="reg-fr">&rarr;</span> <span class="reg-a">' + esc(c.dopo) + '</span></li>').join('') + '</ul>' : '')
                 + (v.lettere && v.lettere.length ? '<button type="button" class="pc-link pc-reg-lettere">Vedi ' + (v.lettere.length === 1 ? 'la lettera tolta' : 'le ' + v.lettere.length + ' lettere tolte') + '</button>' : '')
@@ -38983,6 +39032,11 @@
     }
     function pcRegXlsx(voci, st) {
         const area = v => ((st.ambiti || []).find(x => x.id === v.ambito) || {}).nome || '';
+        if (st.senzaLettera) {
+            const col = [['Data e ora', 18], ['Chi', 26], ['Indirizzo', 30], ['Operazione', 44], ['Società', 32], ['Che cosa è cambiato', 100]];
+            return xlsxCrea(col.map(c => c[0]), voci.map(v => [fmtDataOra(v.quando), v.nome || '', v.da || '', v.titolo || '', v.cliente || '',
+                [v.dettaglio].concat((v.campi || []).map(c => c.campo + ': ' + c.prima + ' → ' + c.dopo)).filter(Boolean).join(' | ')]), col.map(c => c[1]));
+        }
         const colonne = [['Data e ora', 18], ['Chi', 26], ['Indirizzo', 30], ['Per conto di', 28], ['Operazione', 36], ['Area', 34], ['Società', 32], ['Destinatario', 34], ['PEC', 30], ['Riferimento', 14], ['Che cosa è cambiato', 90]];
         return xlsxCrea(colonne.map(c => c[0]), voci.map(v => [fmtDataOra(v.quando), v.nome || '', v.da || '', v.perConto || '', v.titolo || '', area(v), v.cliente || '', v.destinatario || '', v.pec || '', v.codice || '',
             [v.dettaglio].concat((v.campi || []).map(c => c.campo + ': ' + c.prima + ' → ' + c.dopo)).filter(Boolean).join(' | ')]), colonne.map(c => c[1]));
@@ -39095,10 +39149,11 @@
                 + '<button type="button" class="btn btn-secondary" id="pc-report-btn" title="Il report degli invii e delle risposte di questa società, diviso per tipologia di lettera">' + SR_ICO_STAMPA + 'Stampa il report</button>'
                 + (sola ? '' : '<button type="button" class="btn btn-primary pc-nuove-btn pc-nuove-testa" id="pc-nuove" title="Per il primo invio e per integrare gli invii già fatti: le lettere partite restano in tabella">' + piu + 'Nuove lettere</button>');
             const q = PC.filtri.q.trim().toLowerCase();
-            const passa = s => (!q || (s.destinatario + ' ' + s.pec + ' ' + s.codice + ' ' + (s.nota || '')).toLowerCase().includes(q))
-                && (!PC.filtri.stato || (PC.filtri.stato === 'senza' ? (!s.risposta && s.passi.primo.stato === 'inviato' && s.stato !== 'errore') : (PC.filtri.stato === 'risposta' ? !!s.risposta : s.stato === PC.filtri.stato)));
+            const passa = s => (!q || (s.destinatario + ' ' + s.pec + ' ' + s.codice + ' ' + (s.nota || '') + ' ' + pcEsternoDetto(s.esterna)).toLowerCase().includes(q))
+                && (!PC.filtri.stato || (PC.filtri.stato === 'senza' ? (!s.risposta && s.passi.primo.stato === 'inviato' && s.stato !== 'errore')
+                    : PC.filtri.stato === 'risposta' ? !!s.risposta : PC.filtri.stato === 'esterna' ? !!s.esterna && s.stato !== 'annullata' : s.stato === PC.filtri.stato));
             const viste = schede.filter(passa);
-            const dest = s => '<td data-label="Destinatario"><strong>' + esc(s.destinatario) + '</strong><span class="pc-nota">' + esc(s.pec) + (s.nota ? ' · ' + esc(s.nota) : '') + '</span></td>';
+            const dest = s => '<td data-label="Destinatario"><strong>' + esc(s.destinatario) + '</strong><span class="pc-nota">' + [s.pec, s.esterna ? 'la invia ' + pcEsternoDetto(s.esterna) : '', s.nota].filter(Boolean).map(esc).join(' · ') + '</span></td>';
             const apri = '<td data-label=""><button type="button" class="btn btn-sm btn-secondary pc-apri">Apri</button></td>';
             const riga = (s, celle) => '<tr class="cliccabile' + (s.stato === 'annullata' ? ' pc-annullata' : '') + '" data-id="' + esc(s.id) + '">' + celle + '</tr>';
             /* Una tabella per tipologia, SEMPRE: anche quando per quella
@@ -39126,7 +39181,7 @@
             if (PC.tab === 'solleciti') {
                 tabelle = perTipologia((cat, lettere) => ({
                     testa: ['Destinatario', 'Rispondere entro', 'Primo sollecito', 'Secondo sollecito', 'Risposta'],
-                    righe: lettere.filter(s => s.stato !== 'annullata').map(s => riga(s, dest(s)
+                    righe: lettere.filter(s => s.stato !== 'annullata' && !s.esterna).map(s => riga(s, dest(s)
                         + '<td data-label="Rispondere entro">' + esc(fmtData(s.scadenza)) + '</td>'
                         + '<td data-label="Primo sollecito">' + pcSollecitoHtml(s.passi.sollecito1) + '</td>'
                         + '<td data-label="Secondo sollecito">' + pcSollecitoHtml(s.passi.sollecito2) + '</td>'
@@ -39138,11 +39193,11 @@
                     lettere.forEach(s => {
                         (s.risposte || []).forEach(r => righe.push(riga(s, dest(s)
                             + '<td data-label="Ricevuta il">' + esc(fmtDataOra(r.quando)) + '</td>'
-                            + '<td data-label="Da">' + esc(r.da) + '<span class="pc-nota">' + (r.automatica ? 'risposta automatica' : (r.certificata ? 'PEC' : 'posta ordinaria')) + (r.via === 'manuale' ? ' · associata a mano' : '') + '</span></td>'
+                            + '<td data-label="Da">' + esc(r.da) + '<span class="pc-nota">' + (r.automatica ? 'risposta automatica' : (r.certificata ? 'PEC' : 'posta ordinaria')) + (r.via === 'manuale' ? ' · associata a mano' : '') + '</span>' + pcInoltroHtml(r, inc.committente) + '</td>'
                             + '<td data-label="Oggetto">' + esc(r.oggetto || '(senza oggetto)') + '</td>'
                             + '<td data-label="Allegati">' + ((r.allegati || []).length ? esc(r.allegati.map(a => a.nome).join(', ')) : '<span class="pc-muto">nessuno</span>') + '</td>' + apri)));
                         if (s.risposta && s.risposta.modo === 'manuale') righe.push(riga(s, dest(s)
-                            + '<td data-label="Ricevuta il">' + esc(fmtDataOra(s.risposta.il)) + '</td><td data-label="Da"><span class="pc-muto">registrata a mano da ' + esc(String(s.risposta.da || '').replace(/\s*<.*$/, '')) + '</span></td>'
+                            + '<td data-label="Ricevuta il">' + esc(fmtDataOra(s.risposta.il)) + '</td><td data-label="Da"><span class="pc-muto">' + (s.esterna ? 'ricevuta da ' + esc(pcEsternoDetto(s.esterna)) + ', segnata da ' : 'registrata a mano da ') + esc(String(s.risposta.da || '').replace(/\s*<.*$/, '')) + '</span></td>'
                             + '<td data-label="Oggetto">' + esc(s.risposta.nota || 'Risposta arrivata fuori dalla casella PEC') + '</td><td data-label="Allegati"><span class="pc-muto">—</span></td>' + apri));
                     });
                     return { testa: ['Destinatario', 'Ricevuta il', 'Da', 'Oggetto', 'Allegati'], righe: righe };
@@ -39154,8 +39209,9 @@
                         + '<td data-label="Riferimento"><span class="pc-codice">' + esc(s.codice) + '</span></td>'
                         + (cat.saldo ? '<td data-label="Saldo" class="pc-num">' + (s.saldo == null ? '<span class="pc-muto">—</span>' : esc(pcEuro(s.saldo))) + '</td>' : '')
                         + '<td data-label="Inviata il">' + (s.passi.primo.inviatoIl ? esc(fmtDataOra(s.passi.primo.inviatoIl)) : '<span class="pc-muto">—</span>') + '</td>'
-                        + '<td data-label="Recapito">' + (s.stato === 'annullata' ? pcBadge('grigio', 'Annullata') : pcRecapitoHtml(s.passi.primo)) + '</td>'
-                        + '<td data-label="Rispondere entro">' + esc(fmtData(s.scadenza)) + '</td>'
+                        + '<td data-label="Recapito">' + (s.stato === 'annullata' ? pcBadge('grigio', 'Annullata')
+                            : s.esterna ? pcBadge('blu', 'A cura di altri') + '<span class="pc-nota">' + esc(pcEsternoDetto(s.esterna)) + '</span>' : pcRecapitoHtml(s.passi.primo)) + '</td>'
+                        + '<td data-label="Rispondere entro">' + (s.scadenza ? esc(fmtData(s.scadenza)) : '<span class="pc-muto">—</span>') + '</td>'
                         + '<td data-label="Risposta">' + pcRispostaHtml(s, oggi) + '</td>' + apri))
                 }), 'Nessuna lettera per questa tipologia.');
             }
@@ -39178,13 +39234,15 @@
                         : pcRegFiltriHtml(vociReg, filtriReg, '<button type="button" class="btn btn-sm btn-secondary" id="pc-reg-xlsx">Scarica in Excel</button>')
                         + (visteReg.length ? pcRegTabellaHtml(visteReg, st, false) : '<p class="hint">Nessuna operazione corrisponde ai filtri.</p>')
                         + '<p class="pc-sotto">' + visteReg.length + (visteReg.length === 1 ? ' operazione' : ' operazioni') + (visteReg.length !== vociReg.length ? ' su ' + vociReg.length : '') + '</p>');
+            const com = inc.committente || null;
             $vista().innerHTML = pcIntestazione(inc.cliente || 'Incarico', '', indietro, azioni)
                 + pcAmbitiHtml(st)
                 + '<div class="sr-fatti pc-fatti">'
-                + [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team', inc.team], ['Casella PEC', st.casella]]
+                + [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team', inc.team], ['Casella PEC', com ? com.casellaIndirizzo : st.casella]]
                     .map(([a, b]) => '<div class="sr-fatto"><span class="sr-oggi-et">' + esc(a) + '</span><span class="sr-fatto-riga"><strong>' + esc(b || '—') + '</strong></span></div>').join('')
                 + '</div>'
-                + avvisoSola + pcAvvisoHtml() + pcSospesoHtml(st) + pcKpi(c)
+                + pcCommittenteHtml(inc, st)
+                + avvisoSola + pcAvvisoHtml() + pcSospesoHtml(pcStatoDellaCasella(st, com && com.casella)) + pcKpi(c)
                 + '<div class="card" id="pc-lettere">'
                 + '<div class="tab-dest pc-schede" role="tablist">'
                 + [['invii', 'Invii (' + c.totale + ')'], ['solleciti', 'Solleciti (' + (c.sollecito1.programmati + c.sollecito2.programmati) + ' in programma)'], ['risposte', 'Risposte (' + nRisposte + ')'], ['registro', 'Registro']]
@@ -39193,7 +39251,8 @@
                 + (PC.tab === 'registro' ? registroHtml : '')
                 + invito
                 + (schede.length && PC.tab !== 'registro' ? '<div class="filtri no-stampa"><div class="campo ricerca"><label for="pc-cerca">Ricerca</label><input type="search" id="pc-cerca" placeholder="Destinatario, PEC o riferimento…" value="' + esc(PC.filtri.q) + '"></div>'
-                    + '<div class="campo"><label for="pc-stato">Mostra</label><select id="pc-stato">' + opz('', 'Tutte le lettere') + opz('coda', 'In coda') + opz('errore', 'Non consegnate') + opz('senza', 'Senza risposta') + opz('risposta', 'Con risposta') + opz('annullata', 'Annullate') + '</select></div></div>' : '')
+                    + '<div class="campo"><label for="pc-stato">Mostra</label><select id="pc-stato">' + opz('', 'Tutte le lettere') + opz('coda', 'In coda') + opz('errore', 'Non consegnate') + opz('senza', 'Senza risposta') + opz('risposta', 'Con risposta')
+                    + (schede.some(x => x.esterna) ? opz('esterna', 'A cura di altri') : '') + opz('annullata', 'Annullate') + '</select></div></div>' : '')
                 + (PC.tab === 'registro' ? '' : (tabelle || '<p class="hint">Nessuna lettera corrisponde ai filtri.</p>'))
                 + '</div>'
                 + (st.profilo.admin && e.schede.length ? '<div class="card no-stampa"><h2>Chiusura</h2><p class="hint">A lavoro concluso, dopo che il team ha salvato ricevute e risposte, i dati di questo incarico (tutte e due le aree) si tolgono dal portale. I messaggi restano nella casella PEC.</p><button type="button" class="btn btn-ghost pc-pericolo" id="pc-cancella">Cancella i dati di questo incarico</button></div>' : '');
@@ -39224,6 +39283,8 @@
             if (rep) rep.addEventListener('click', () => pcStampaReport(inc, st, amb, categorie, schede, c, oggi));
             const canc = document.getElementById('pc-cancella');
             if (canc) canc.addEventListener('click', () => pcModaleCancella(inc));
+            const bCom = document.getElementById('pc-committente');
+            if (bCom) bCom.addEventListener('click', () => pcModaleCommittente(inc, st, carica));
             // finche' c'e' qualcosa in coda la pagina si aggiorna da sola
             pcFermaTimer();
             if (schede.some(s => s.stato === 'coda')) PC.timer = setTimeout(() => { if (qui() && !document.querySelector('#modale-contenitore .modale')) carica(); else if (qui()) PC.timer = setTimeout(carica, 6000); }, 5000);
@@ -39242,6 +39303,55 @@
             if (PC.tab === 'registro') caricaRegistro();
         };
         carica();
+    }
+
+    /* ---------- per conto di chi si lavora su un incarico ----------
+       Negli incarichi in cui lo studio lavora per conto di chi ha la revisione
+       legale (il collegio sindacale, il sindaco unico, un'altra societa' di
+       revisione) le lettere partono dalla sua PEC e a suo nome, e le risposte
+       gli si possono inoltrare per email. Lo imposta chi vede tutto. */
+    function pcCommittenteHtml(inc, st) {
+        const com = inc.committente, puo = !!(st.profilo && st.profilo.vedeTutto);
+        if (!com) return puo ? '<p class="pc-committente-vuoto no-stampa">Lavori per conto del collegio sindacale, del sindaco unico o di un\'altra società di revisione? <button type="button" class="pc-link" id="pc-committente">Indica per conto di chi</button></p>' : '';
+        return '<div class="pc-committente"><div class="pc-committente-testo"><strong>Per conto di: ' + esc(com.nome) + '</strong>' + (com.nomeTipo ? ' <span class="badge neutro">' + esc(com.nomeTipo) + '</span>' : '')
+            + '<p>Le lettere di questo incarico partono dalla PEC <strong>' + esc(com.casellaIndirizzo || com.casellaEtichetta) + '</strong> a suo nome, e le risposte si leggono lì.'
+            + ((com.inoltro || []).length ? ' Ogni risposta gli viene inoltrata per email, con il testo e gli allegati, a <strong>' + esc(com.inoltro.join(', ')) + '</strong>.' : '') + '</p>'
+            + (com.casellaPronta === false ? '<p class="pc-errore-riga">Questa casella non è configurata sul servizio: finché l\'amministratore non la configura, le lettere restano in coda.</p>' : '')
+            + '</div>' + (puo ? '<button type="button" class="btn btn-sm btn-secondary no-stampa" id="pc-committente">Modifica</button>' : '') + '</div>';
+    }
+    function pcModaleCommittente(inc, st, fatto) {
+        const com = inc.committente || null;
+        const caselle = st.caselle || [], tipi = st.tipiCommittente || [];
+        const scelta = com ? com.casella : (caselle.find(x => x.id !== 'studio' && x.configurata) || { id: 'studio' }).id;
+        apriModale('<h2>Per conto di chi · ' + esc(inc.cliente) + '</h2>'
+            + '<p class="descrizione" style="text-align:justify;">Negli incarichi in cui lo studio lavora per conto di chi ha la revisione legale, le lettere partono dalla PEC indicata qui e <strong>a suo nome</strong>, e le risposte si leggono in quella casella. Vale per le lettere preparate da adesso: quelle già partite restano sulla casella da cui sono partite, solleciti compresi.</p>'
+            + '<div class="campo"><label for="pc-c-tipo">Per conto di</label><select id="pc-c-tipo">' + tipi.map(t => '<option value="' + esc(t.id) + '"' + (com && com.tipo === t.id ? ' selected' : '') + '>' + esc(t.nome) + '</option>').join('') + '</select></div>'
+            + '<div class="campo"><label for="pc-c-nome">Nome, come deve comparire nella PEC</label><input id="pc-c-nome" maxlength="160" value="' + esc(com ? com.nome : '') + '" placeholder="Collegio sindacale di ' + esc(inc.cliente) + '">'
+            + '<div class="hint">Compare in testa alla PEC, come soggetto incaricato della revisione legale, e in firma.</div></div>'
+            + '<div class="campo"><label for="pc-c-casella">PEC da cui partono le lettere</label><select id="pc-c-casella">'
+            + caselle.map(x => '<option value="' + esc(x.id) + '"' + (scelta === x.id ? ' selected' : '') + (x.configurata ? '' : ' disabled') + '>' + esc(x.etichetta + (x.indirizzo ? ' · ' + x.indirizzo : '') + (x.configurata ? '' : ' (non configurata)')) + '</option>').join('') + '</select>'
+            + (caselle.length < 2 ? '<div class="hint">Per inviare da un\'altra PEC la casella va prima configurata sul servizio (variabili CIRC_PEC2_USER e CIRC_PEC2_PASS, vedi la guida del servizio): poi compare qui.</div>' : '') + '</div>'
+            + '<div class="campo"><label for="pc-c-inoltro">Inoltra le risposte anche a (facoltativo)</label><input id="pc-c-inoltro" value="' + esc(com ? (com.inoltro || []).join(', ') : '') + '" placeholder="presidente@collegio.it, segreteria@revisione.it" spellcheck="false">'
+            + '<div class="hint">Fino a cinque indirizzi email, separati da virgola. Ogni risposta arrivata viene inoltrata con il testo e gli allegati; chi riceve può rispondere a chi ha preparato la lettera.</div></div>'
+            + '<p class="msg-errore hidden" id="pc-c-err"></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="pc-c-no">Annulla</button>'
+            + (com ? '<button type="button" class="btn btn-ghost pc-pericolo" id="pc-c-togli">Torna a nome dello studio</button>' : '')
+            + '<button type="button" class="btn btn-primary" id="pc-c-si">Salva</button></div>');
+        const $ = id => document.getElementById(id);
+        const err = t => { $('pc-c-err').textContent = t || ''; $('pc-c-err').classList.toggle('hidden', !t); };
+        const manda = async (corpo, detto) => {
+            const r = await pcChiama('committente', Object.assign({ incaricoId: inc.id }, corpo));
+            if (!r.ok) { err(r.msg || 'Non salvato.'); return; }
+            chiudiModale(); toast(detto, 'verde'); PC.quando = 0; fatto();
+        };
+        $('pc-c-no').addEventListener('click', chiudiModale);
+        $('pc-c-si').addEventListener('click', ev => conAttesa(ev.currentTarget, () => manda({
+            committente: { tipo: $('pc-c-tipo').value, nome: $('pc-c-nome').value.trim(), casella: $('pc-c-casella').value, inoltro: $('pc-c-inoltro').value.split(/[,;\s]+/).map(x => x.trim()).filter(Boolean) }
+        }, 'Salvato: le nuove lettere partiranno a nome di ' + $('pc-c-nome').value.trim() + '.'), { testo: 'Salvo…' }));
+        if ($('pc-c-togli')) $('pc-c-togli').addEventListener('click', ev => {
+            if (!window.confirm('Le nuove lettere di questo incarico partiranno dalla PEC dello studio, a nome di Revilaw, e le risposte non verranno più inoltrate. Quelle già partite restano come sono.\n\nProcedere?')) return;
+            conAttesa(ev.currentTarget, () => manda({ committente: null }, 'Le nuove lettere partiranno a nome dello studio.'), { testo: 'Salvo…' });
+        });
     }
 
     /* Le tabelle delle tipologie hanno le stesse colonne, ma ognuna le
@@ -39284,6 +39394,7 @@
         const tinta = r => r.classe === 'neutro' ? 'grigio' : r.classe;
         const consegnata = s => pcRecapito(s.passi.primo).testo === 'Consegnata';
         const recapito = s => {
+            if (s.esterna) return chip('blu', 'A cura di altri') + sotto(pcEsternoDetto(s.esterna));
             const p = s.passi.primo, r = pcRecapito(p);
             if (!r.testo) return vuoto;
             if (r.testo === 'Consegnata') return chip('verde', 'Consegnata') + sotto(p.consegnata ? 'il ' + giorno(p.consegnata) : '');
@@ -39299,6 +39410,7 @@
             return r.testo ? chip(tinta(r), r.testo) : vuoto;
         };
         const risposta = s => {
+            if (s.esterna) return s.risposta ? chip('verde', 'Ricevuta') + sotto('il ' + giorno(s.risposta.il) + ' · da ' + pcEsternoDetto(s.esterna)) : chip('grigio', 'In attesa') + sotto('da ' + pcEsternoDetto(s.esterna));
             if (s.risposta) return chip('verde', 'Ricevuta') + sotto('il ' + giorno(s.risposta.il) + ' · ' + (s.risposta.modo === 'manuale' ? 'fuori PEC' : (s.risposta.modo === 'email' ? 'posta ordinaria' : 'PEC')));
             if (s.passi.primo.stato !== 'inviato' || s.stato === 'errore') return vuoto;
             return s.scadenza < oggi ? chip('rosso', 'Non pervenuta') + sotto('termine ' + fmtData(s.scadenza)) : chip('grigio', 'In attesa') + sotto('entro il ' + fmtData(s.scadenza));
@@ -39344,10 +39456,12 @@
 
         const bilanci = Array.from(new Set(valide.map(s => s.bilancio).filter(Boolean))).sort();
         const area = pcNomeAmbito(st, amb), adesso = Date.now();
-        const dati = [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team di revisione', inc.team], ['Casella PEC di invio e di risposta', st.casella]];
+        const com = inc.committente || null;
+        const dati = [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team di revisione', inc.team]]
+            .concat(com ? [['Per conto di', com.nome]] : []).concat([['Casella PEC di invio e di risposta', com ? com.casellaIndirizzo : st.casella]]);
         const sollInviati = c.sollecito1.inviati + c.sollecito2.inviati, sollProgr = c.sollecito1.programmati + c.sollecito2.programmati;
         const numeri = [
-            ['', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (c.totale ? 'tutte partite' : '')],
+            ['', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (c.esterne ? c.esterne + ' a cura di altri' : (c.totale ? 'tutte partite' : ''))],
             ['verde', 'Consegnate', c.consegnate, c.inviate ? 'su ' + c.inviate + ' partite' : ''],
             [c.errori ? 'rosso' : '', 'Non consegnate', c.errori, c.errori ? 'da correggere e reinviare' : ''],
             ['verde', 'Risposte ricevute', c.risposte, c.totale ? perc(c.risposte, c.totale) + '% delle lettere' : ''],
@@ -39364,31 +39478,43 @@
             + riepilogo
             + (valide.length ? '' : '<p class="pc-rep-niente">In quest\'area non ci sono ancora lettere inviate: le tabelle qui sotto, una per tipologia, sono pronte a riceverle.</p>')
             + sezioni
-            + '<footer class="pc-rep-chiusa"><p class="pc-rep-nota">Le lettere sono state trasmesse a mezzo PEC dalla casella indicata. Il recapito riporta l\'esito delle ricevute di accettazione e di consegna del gestore; i solleciti partono solo se alla loro data la risposta non è arrivata. Ricevute e risposte dei terzi sono conservate nella casella PEC e, a cura del team, nelle carte di lavoro dell\'incarico.</p>'
+            + '<footer class="pc-rep-chiusa"><p class="pc-rep-nota">Le lettere sono state trasmesse a mezzo PEC dalla casella indicata. Il recapito riporta l\'esito delle ricevute di accettazione e di consegna del gestore; i solleciti partono solo se alla loro data la risposta non è arrivata. Ricevute e risposte dei terzi sono conservate nella casella PEC e, a cura del team, nelle carte di lavoro dell\'incarico.' + (valide.some(x => x.esterna) ? ' Le lettere segnate «a cura di altri» le ha inviate un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo): non sono partite dal portale, e il report ne riporta la risposta quando è stata ricevuta.' : '') + '</p>'
             + '<div class="pc-rep-firme">' + firma('Preparato da') + firma('Verificato da') + '</div>'
             + '<p class="pc-rep-doc"><span>Revilaw S.p.A. · ' + esc(area) + ' · ' + esc(inc.cliente || '') + '</span><span>Situazione al ' + esc(fmtDataOra(adesso)) + ' · estratto dall\'area riservata da ' + esc(st.profilo.nome || '') + '</span></p></footer>'
             + '</article>';
 
+        pcAnteprimaStampa(foglio, {
+            barra: 'Report degli invii · ' + (inc.cliente || ''),
+            spiega: 'Anteprima del foglio A4 orizzontale. Per averlo in PDF, nella finestra di stampa scegli «Salva come PDF».',
+            piede: 'Revilaw S.p.A. · ' + area + ' · ' + (inc.cliente || ''),
+            nomeFile: 'Report circolarizzazioni - ' + (inc.cliente || '') + ' - ' + area
+        });
+    }
+    /* L'anteprima di stampa di un report (quello degli invii PEC, la check list
+       di magazzino): il foglio a video come esce, la barra con «Stampa o salva
+       in PDF» e «Chiudi». Finche' e' aperta la pagina di stampa e' sua (formato,
+       margini, numeri di pagina). `verticale`: A4 verticale invece che orizzontale. */
+    function pcAnteprimaStampa(foglio, o) {
         const vecchio = document.getElementById('pc-report');
         if (vecchio) vecchio.remove();
         const velo = document.createElement('div');
         velo.id = 'pc-report';
         velo.setAttribute('role', 'dialog');
         velo.setAttribute('aria-label', 'Anteprima del report');
-        velo.innerHTML = '<div class="pc-rep-barra"><div class="pc-rep-barra-tit"><strong>Report degli invii · ' + esc(inc.cliente || '') + '</strong><span>Anteprima del foglio A4 orizzontale. Per averlo in PDF, nella finestra di stampa scegli «Salva come PDF».</span></div>'
+        velo.innerHTML = '<div class="pc-rep-barra"><div class="pc-rep-barra-tit"><strong>' + esc(o.barra) + '</strong><span>' + esc(o.spiega) + '</span></div>'
             + '<div class="pc-rep-barra-az"><button type="button" class="btn btn-primary" id="pc-rep-stampa">' + SR_ICO_STAMPA + 'Stampa o salva in PDF</button><button type="button" class="btn btn-secondary" id="pc-rep-chiudi">Chiudi</button></div></div>'
-            + '<div class="pc-rep-scorri"><div class="pc-rep-foglio">' + foglio + '</div></div>';
+            + '<div class="pc-rep-scorri"><div class="pc-rep-foglio' + (o.verticale ? ' verticale' : '') + '">' + foglio + '</div></div>';
         document.body.appendChild(velo);
         // il formato della pagina e i numeri in fondo: valgono finche' l'anteprima e' aperta
         const perCss = t => String(t || '').replace(/[\\"]/g, ' ').replace(/[\r\n]+/g, ' ').slice(0, 120);
         const pagina = document.createElement('style');
         pagina.id = 'pc-report-pagina';
-        pagina.textContent = '@page { size: A4 landscape; margin: 11mm 12mm 14mm; '
-            + '@bottom-left { content: "' + perCss('Revilaw S.p.A. · ' + area + ' · ' + (inc.cliente || '')) + '"; font: 7pt Arial, Helvetica, sans-serif; color: #64748B; } '
+        pagina.textContent = '@page { size: A4 ' + (o.verticale ? 'portrait; margin: 12mm 12mm 15mm; ' : 'landscape; margin: 11mm 12mm 14mm; ')
+            + '@bottom-left { content: "' + perCss(o.piede) + '"; font: 7pt Arial, Helvetica, sans-serif; color: #64748B; } '
             + '@bottom-right { content: "Pagina " counter(page) " di " counter(pages); font: 7pt Arial, Helvetica, sans-serif; color: #64748B; } }';
         document.head.appendChild(pagina);
         const titoloPrima = document.title;
-        document.title = pcNomeFile('Report circolarizzazioni - ' + (inc.cliente || '') + ' - ' + area);      // e' il nome che il browser propone per il PDF
+        document.title = pcNomeFile(o.nomeFile);      // e' il nome che il browser propone per il PDF
         document.body.classList.add('pc-stampa-report');
         // su uno schermo piu' stretto del foglio l'anteprima si rimpicciolisce (la stampa no)
         const carta = velo.querySelector('.pc-rep-foglio'), scorri = velo.querySelector('.pc-rep-scorri');
@@ -39441,7 +39567,7 @@
             });
             if (!f.corpo.isConnected) return;
             f.corpo.innerHTML = '<div class="tab-dest">' + disponibili.map(p => '<button type="button" class="tab-btn' + (p === passo ? ' attivo' : '') + '" data-passo="' + p + '">' + esc(PC_PASSI[p]) + '</button>').join('') + '</div>'
-                + (r.ok ? '<p class="pc-casella"><strong>Oggetto:</strong> ' + esc(r.oggetto) + '</p><iframe class="pc-anteprima" title="Anteprima della PEC" sandbox=""></iframe>'
+                + (r.ok ? (r.da ? '<p class="pc-casella"><strong>Da:</strong> ' + esc(r.da) + '</p>' : '') + '<p class="pc-casella"><strong>Oggetto:</strong> ' + esc(r.oggetto) + '</p><iframe class="pc-anteprima" title="Anteprima della PEC" sandbox=""></iframe>'
                     + '<p class="hint">Il riferimento RVL-XXXXXX è un segnaposto: ogni lettera riceve il suo al momento dell\'invio. In allegato parte il PDF della lettera.</p>'
                     : '<p class="msg-errore">' + esc(r.msg) + '</p>');
             if (r.ok) f.corpo.querySelector('iframe').srcdoc = r.html;
@@ -39511,6 +39637,17 @@
         const giorniBozza = lim.bozzaGiorni || 30;
         const righe = [];
         let nId = 0;
+        /* Chi la invia. Alcune lettere non partono dal portale: le manda un altro
+           soggetto (la societa' di revisione, il collegio o il sindaco, il
+           revisore del gruppo). Si registrano lo stesso, senza PEC, PDF ne'
+           solleciti, per sapere chi le manda e segnarne la risposta. La colonna
+           c'e' se l'incarico e' per conto di qualcuno, se ci sono gia' lettere di
+           altri, o se la si chiede. */
+        const tipiEsterni = st.tipiEsterni || [];
+        const com = inc.committente || null;
+        let mostraChi = !!com || ((PC.elenco || {}).schede || []).some(x => x.esterna && String(x.incaricoId) === String(inc.id));
+        const conNome = t => t === 'gruppo' || t === 'altro';
+        const REVISORI = ['EY', 'PwC', 'Deloitte', 'KPMG', 'BDO', 'Forvis Mazars', 'Grant Thornton', 'Baker Tilly', 'Crowe', 'RSM'];
         /* Quando rispondere e quando sollecitare lo dice ogni riga: `scad` il
            termine scritto nella PEC; per ogni sollecito il giorno (`d`),
            l'orario (`o`) e il nuovo termine (`s`). Una riga nuova parte dalle
@@ -39522,6 +39659,7 @@
         let modelloDate = dateSolite();
         const nuovaRiga = (cat, v) => Object.assign({
             id: 'r' + Date.now().toString(36) + (nId++) + Math.random().toString(36).slice(2, 5), categoria: cat, nome: '', pec: '', saldo: '', nota: '',
+            chi: '', chiNome: '',   // chi la invia: '' noi dal portale, altrimenti il tipo di soggetto e il suo nome
             file: null,         // il PDF su questo computer
             remoto: null,       // il PDF gia' salvato sul portale con la bozza: { nome, byte }
             carico: '',         // come va la salita sul portale: '' | 'coda' | 'su' | 'errore'
@@ -39538,6 +39676,7 @@
             const sol = n => (s.passi || {})['sollecito' + n] || {};
             return Object.assign(r, {
                 invio: s.id, stato: 'fatto', scheda: s, codice: s.codice, categoria: s.categoria,
+                chi: s.esterna ? s.esterna.tipo : '', chiNome: s.esterna ? (s.esterna.nome || '') : '',
                 nome: s.destinatario || '', pec: s.pec || '', saldo: s.saldo == null ? '' : pcEuro(s.saldo), nota: s.nota || '',
                 allegatoNome: s.allegato ? s.allegato.nome : (r.allegatoNome || ''), scad: s.scadenza || '',
                 s1d: sol(1).data || '', s1o: sol(1).ora || PC_ORA_SOLITA, s1s: sol(1).data ? (sol(1).scadenza || '') : '',
@@ -39557,8 +39696,12 @@
             + '<li><strong>Una tabella per tipologia</strong>, come nel report. In ogni riga: denominazione, PEC' + (conSaldo ? ', saldo da confermare' : '') + ', nota facoltativa e la lettera firmata in PDF (una per riga, al massimo ' + esc(pcPeso(lim.pdfMaxByte)) + '); poi il giorno entro cui rispondere e i due solleciti, ognuno con giorno, ora e nuovo termine. Un sollecito senza giorno non parte.</li>'
             + '<li><strong>Le stesse date per più lettere.</strong> Una riga nuova prende le date dell\'ultima riga che hai toccato. Se hai già compilato più righe, premi <strong>Copia date</strong> nella riga che ha le date giuste: prima di copiarle ti dico quali date sono e quante righe cambiano.</li>'
             + '<li><strong>Lettere già inviate.</strong> Restano in tabella, in grigio. La prima PEC è partita e non si tocca; puoi cambiare solo i solleciti che non sono ancora partiti, e la modifica vale quando premi <strong>Salva</strong> nella riga.</li>'
+            + (com ? '<li><strong>Per conto di: ' + esc(com.nome) + '.</strong> Le lettere partono dalla PEC ' + esc(com.casellaIndirizzo || com.casellaEtichetta) + ' a suo nome: «Vedi il testo della PEC» mostra come arrivano.</li>' : '')
+            + '<li><strong>Lettere mandate da altri.</strong> Se una lettera la invia un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo), spunta «Alcune lettere le invia un altro soggetto» e sceglilo nella colonna <strong>Chi la invia</strong>: la lettera si registra senza PEC, PDF né solleciti, e ne segni la risposta quando arriva.</li>'
             + '</ul>'
-            + '<div class="pc-n-attrezzi"><button type="button" class="btn btn-sm btn-ghost" id="pc-n-anteprima">Vedi il testo della PEC</button></div>'
+            + '<div class="pc-n-attrezzi"><button type="button" class="btn btn-sm btn-ghost" id="pc-n-anteprima">Vedi il testo della PEC</button>'
+            + '<label class="pc-spunta"><input type="checkbox" id="pc-n-chi"' + (mostraChi ? ' checked' : '') + '> <span>Alcune lettere le invia un altro soggetto</span></label></div>'
+            + '<datalist id="pc-revisori">' + REVISORI.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>'
             + '</div>'
             + '<div id="pc-n-sezioni"><p class="hint">Un momento…</p></div>'
             + '<div class="pc-n-messaggi"><p class="pc-n-esito" id="pc-n-esito" role="status" hidden></p><p class="msg-errore" id="pc-n-err" role="alert" hidden></p></div>'
@@ -39585,7 +39728,7 @@
             ultimaIstantanea = {
                 date: { 'pc-n-bil': $('pc-n-bil').value }, s1: true, s2: true, aperte: [],
                 // ogni riga con le sue date: il termine, e per ogni sollecito giorno, orario e nuovo termine
-                righe: righe.filter(r => r.stato !== 'fatto' && !vuota(r)).map(r => Object.assign({ id: r.id, categoria: r.categoria, nome: r.nome, pec: r.pec, saldo: r.saldo, nota: r.nota, forza: !!r.forza, file: pdfDi(r) || (r.fileAtteso ? { nome: r.fileAtteso, peso: r.pesoAtteso || 0 } : null) }, dateDi(r)))
+                righe: righe.filter(r => r.stato !== 'fatto' && !vuota(r)).map(r => Object.assign({ id: r.id, categoria: r.categoria, nome: r.nome, pec: r.pec, saldo: r.saldo, nota: r.nota, chi: r.chi || '', chiNome: r.chiNome || '', forza: !!r.forza, file: pdfDi(r) || (r.fileAtteso ? { nome: r.fileAtteso, peso: r.pesoAtteso || 0 } : null) }, dateDi(r)))
             };
             return ultimaIstantanea;
         };
@@ -39725,15 +39868,17 @@
         // un sollecito di una lettera gia' inviata si puo' ancora cambiare? Solo se non e' partito, la lettera non e' annullata o in errore, e la risposta non e' arrivata
         const sollecitoAperto = (r, n) => {
             const s = r.scheda || {}, p = ((s.passi || {})['sollecito' + n]) || {}, primo = (s.passi || {}).primo || {};
-            return s.stato !== 'annullata' && s.stato !== 'errore' && !s.risposta && primo.stato !== 'errore' && p.stato !== 'inviato' && p.stato !== 'invio';
+            // una lettera di altri non ha solleciti
+            return !s.esterna && s.stato !== 'annullata' && s.stato !== 'errore' && !s.risposta && primo.stato !== 'errore' && p.stato !== 'inviato' && p.stato !== 'invio';
         };
         const statoRiga = r => {
             if (r.stato === 'invio') return '<span class="pc-nota">' + esc(r.msg || 'Carico…') + '</span>';
             if (r.stato === 'doppione') return '<span class="pc-errore-riga">' + esc(r.msg) + '</span><label class="pc-spunta"><input type="checkbox" class="pc-r-forza"' + (r.forza ? ' checked' : '') + '> <span>Inviala comunque</span></label>';
-            if (r.stato !== 'fatto') return r.msg ? '<span class="pc-errore-riga">' + esc(r.msg) + '</span>' : (vuota(r) ? '' : '<span class="pc-x-da-inviare">Da inviare</span>');
+            if (r.stato !== 'fatto') return r.msg ? '<span class="pc-errore-riga">' + esc(r.msg) + '</span>' : (vuota(r) ? '' : '<span class="pc-x-da-inviare">' + (r.chi ? 'Da registrare' : 'Da inviare') + '</span>');
             // una lettera gia' inviata: come sta, e il suo riferimento
             const s = r.scheda || {}, rec = pcRecapito((s.passi || {}).primo);
-            const come = s.risposta ? pcBadge('verde', 'Risposta ricevuta') : (s.stato === 'annullata' ? pcBadge('grigio', 'Annullata') : (rec.testo ? pcBadge(rec.classe === 'neutro' ? 'grigio' : rec.classe, rec.testo) : pcBadge('verde', 'In coda')));
+            const come = s.risposta ? pcBadge('verde', 'Risposta ricevuta') : (s.stato === 'annullata' ? pcBadge('grigio', 'Annullata')
+                : s.esterna ? pcBadge('blu', 'A cura di altri') : (rec.testo ? pcBadge(rec.classe === 'neutro' ? 'grigio' : rec.classe, rec.testo) : pcBadge('verde', 'In coda')));
             return come + '<span class="pc-codice">' + esc(r.codice || '') + '</span>' + (r.msg ? '<span class="pc-errore-riga">' + esc(r.msg) + '</span>' : '');
         };
         /* Il PDF della riga e dove si trova: sul portale (si ritrova da un altro
@@ -39766,6 +39911,8 @@
         // le tre celle di un sollecito: da scrivere (riga nuova, o sollecito non ancora partito) oppure ferme
         const sollecitoCelle = (r, n, nome) => {
             const d = 's' + n + 'd', o = 's' + n + 'o', s = 's' + n + 's';
+            // una lettera mandata da altri non ha solleciti
+            if (r.chi && r.stato !== 'fatto') return cellaFerma('', 'x-quando') + cellaFerma('', 'x-quando x-ora') + cellaFerma('', 'x-quando');
             if (r.stato === 'invio' || (r.stato === 'fatto' && !sollecitoAperto(r, n))) {
                 const p = r.stato === 'fatto' ? (((r.scheda || {}).passi || {})['sollecito' + n] || {}) : {};
                 const detto = p.stato === 'inviato' ? 'Inviato' : (p.stato === 'bloccato' ? 'Fermo' : (p.stato === 'annullato' ? 'Annullato' : ''));
@@ -39782,15 +39929,23 @@
             let azioni = '';
             if (fatta && r.modificata) azioni = '<button type="button" class="pc-x-az pc-x-salva pc-r-salva" title="Salva le nuove date dei solleciti di questa lettera">Salva</button><button type="button" class="pc-x-az pc-r-annulla" title="Rimetti le date di prima">Annulla</button>';
             else if (!fatta && !inInvioR) azioni = '<button type="button" class="pc-x-az pc-r-copia" title="Usa le date di questa riga (termine e solleciti) per tutte le altre righe ancora da inviare">Copia date</button><button type="button" class="pc-x-az pc-x-via pc-r-via" title="Togli la riga" aria-label="Togli la riga">✕</button>';
-            return '<tr data-id="' + esc(r.id) + '" class="' + (fatta ? 'pc-fatta' : '') + (!fatta && vuota(r) ? ' pc-r-vuota' : '') + (r.modificata ? ' pc-r-modificata' : '') + '">'
+            // chi la invia: noi dal portale, o un altro soggetto (allora niente PEC obbligatoria, niente PDF ne' date)
+            const chiCella = !mostraChi ? '' : (fatta || inInvioR ? cellaFerma(r.chi ? pcEsternoDetto({ tipo: r.chi, nome: r.chiNome }) : 'Noi, dal portale', 'x-chi')
+                : '<td class="x-chi"><select class="pc-r-chi" aria-label="Chi la invia"><option value="">Noi, dal portale</option>'
+                + tipiEsterni.map(t => '<option value="' + esc(t.id) + '"' + (r.chi === t.id ? ' selected' : '') + '>' + esc(t.nome) + '</option>').join('') + '</select>'
+                + (r.chi ? '<input type="text" class="pc-r-chinome" list="pc-revisori" value="' + esc(r.chiNome || '') + '" placeholder="' + (conNome(r.chi) ? 'Nome (obbligatorio)' : 'Nome (facoltativo)') + '" maxlength="120" aria-label="Nome di chi la invia">' : '') + '</td>');
+            const altri = !!r.chi && !fatta;
+            return '<tr data-id="' + esc(r.id) + '" class="' + (fatta ? 'pc-fatta' : '') + (!fatta && vuota(r) ? ' pc-r-vuota' : '') + (r.modificata ? ' pc-r-modificata' : '') + (r.chi ? ' pc-r-altri' : '') + '">'
                 + '<th scope="row" class="x-n">' + numero + '</th>'
                 + testo('pc-r-nome', r.nome, 'Ragione sociale', ' maxlength="160"')
-                + testo('pc-r-pec', r.pec, 'indirizzo@pec.it', ' maxlength="200" spellcheck="false"')
+                + chiCella
+                + testo('pc-r-pec', r.pec, altri ? 'facoltativa' : 'indirizzo@pec.it', ' maxlength="200" spellcheck="false"')
                 + (cat.saldo ? testo('pc-r-saldo', r.saldo, '0,00', ' inputmode="decimal" maxlength="20"') : '')
                 + testo('pc-r-nota', r.nota, '', ' maxlength="200"')
                 + (fatta ? cellaFerma(r.allegatoNome || '', 'x-pdf')
+                    : altri ? '<td class="x-pdf x-fermo"><span class="pc-muto">non serve</span></td>'
                     : '<td class="x-pdf"><span class="pc-r-pdf">' + pdfHtml(r) + '</span>' + (inInvioR ? '' : '<label class="pc-link pc-file-btn">' + (pdfDi(r) ? 'Cambia' : 'Scegli il PDF') + '<input type="file" class="pc-r-file" accept="application/pdf,.pdf" hidden></label>') + '</td>')
-                + (fatta || inInvioR ? cellaFerma(r.scad ? fmtData(r.scad) : '', 'x-quando') : giornoCella(r, 'scad', 'Rispondere entro'))
+                + (fatta || inInvioR || altri ? cellaFerma(r.scad && !altri ? fmtData(r.scad) : '', 'x-quando') : giornoCella(r, 'scad', 'Rispondere entro'))
                 + sollecitoCelle(r, 1, 'Primo sollecito') + sollecitoCelle(r, 2, 'Secondo sollecito')
                 + '<td class="x-stato"><div class="pc-r-stato">' + statoRiga(r) + '</div></td>'
                 + '<td class="x-azioni">' + azioni + '</td></tr>';
@@ -39814,7 +39969,7 @@
                 // prima le lettere gia' inviate, poi le righe da compilare
                 const sue = righe.filter(r => r.categoria === cat.id && r.stato === 'fatto').concat(righe.filter(r => r.categoria === cat.id && r.stato !== 'fatto'));
                 // le colonne hanno la loro misura, e la tabella e' larga la loro somma: non si allarga a tutta la pagina
-                const misure = [28, 168, 164].concat(cat.saldo ? [88] : []).concat([96, 132, 104, 104, 64, 104, 104, 64, 104, 118, 112]);
+                const misure = [28, 168].concat(mostraChi ? [176] : []).concat([164]).concat(cat.saldo ? [88] : []).concat([96, 132, 104, 104, 64, 104, 104, 64, 104, 118, 112]);
                 const larga = misure.reduce((a, b) => a + b, 0);
                 return '<section class="pc-n-sez" data-cat="' + esc(cat.id) + '"><h4 class="pc-tipo-tit pc-n-tit"><b>' + esc(cat.nome) + '</b><span class="pc-n-conta"></span>'
                     + '<span class="pc-n-azioni"><button type="button" class="btn btn-sm btn-secondary pc-n-piu">Aggiungi una riga</button><button type="button" class="btn btn-sm btn-ghost pc-n-incolla">Incolla da Excel</button></span></h4>'
@@ -39822,7 +39977,7 @@
                     + '<textarea rows="4" spellcheck="false" placeholder="' + esc(cat.uno) + ' di Prova S.r.l.&#9;indirizzo@pec.it' + (cat.saldo ? '&#9;1.250,00' : '') + '"></textarea></div>'
                     + '<button type="button" class="btn btn-sm btn-primary pc-n-incolla-ok">Aggiungi le righe</button></div>'
                     + '<div class="pc-xls-wrap"><table class="pc-xls" style="width:' + larga + 'px"><colgroup>' + misure.map(l => '<col style="width:' + l + 'px">').join('') + '</colgroup>'
-                    + '<thead><tr><th rowspan="2" class="x-n"></th><th rowspan="2">Denominazione</th><th rowspan="2">PEC</th>' + (cat.saldo ? '<th rowspan="2">Saldo al ' + esc(fmtData($('pc-n-bil').value || '')) + '</th>' : '')
+                    + '<thead><tr><th rowspan="2" class="x-n"></th><th rowspan="2">Denominazione</th>' + (mostraChi ? '<th rowspan="2">Chi la invia</th>' : '') + '<th rowspan="2">PEC</th>' + (cat.saldo ? '<th rowspan="2">Saldo al ' + esc(fmtData($('pc-n-bil').value || '')) + '</th>' : '')
                     + '<th rowspan="2">Note</th><th rowspan="2">Lettera in PDF</th><th rowspan="2">Rispondere entro</th><th colspan="3">Primo sollecito</th><th colspan="3">Secondo sollecito</th><th rowspan="2">Stato</th><th rowspan="2"></th></tr>'
                     + '<tr><th>Giorno</th><th>Ora</th><th>Nuovo termine</th><th>Giorno</th><th>Ora</th><th>Nuovo termine</th></tr></thead>'
                     + '<tbody>' + sue.map((r, i) => rigaHtml(r, cat, i + 1)).join('') + '</tbody></table></div>'
@@ -39944,6 +40099,7 @@
             else if (c.contains('pc-r-pec')) r.pec = ev.target.value.trim();
             else if (c.contains('pc-r-saldo')) r.saldo = ev.target.value;
             else if (c.contains('pc-r-nota')) r.nota = ev.target.value;
+            else if (c.contains('pc-r-chinome')) { r.chiNome = ev.target.value; if (r.msg) { r.msg = ''; const cs = ev.target.closest('tr').querySelector('.pc-r-stato'); if (cs) cs.innerHTML = statoRiga(r); } }
             else return;
             const tr = ev.target.closest('tr'), eraVuota = tr.classList.contains('pc-r-vuota');
             tr.classList.toggle('pc-r-vuota', vuota(r));
@@ -39960,6 +40116,15 @@
                 return;
             }
             if (ev.target.classList.contains('pc-r-forza')) { r.forza = ev.target.checked; tocca(); }
+            if (ev.target.classList.contains('pc-r-chi')) {
+                r.chi = ev.target.value; r.msg = '';
+                if (!r.chi) r.chiNome = '';
+                // la societa' di revisione o il collegio: se l'incarico e' per conto suo, il nome e' gia' quello
+                else if (!r.chiNome && com && ((r.chi === 'revisione' && com.tipo === 'societa') || (r.chi === 'collegio' && (com.tipo === 'collegio' || com.tipo === 'sindaco')))) r.chiNome = com.nome;
+                ridisegnaRiga(r); conteggi(); tocca();
+                const nome = trDi(r) && trDi(r).querySelector('.pc-r-chinome');
+                if (nome && !r.chiNome) nome.focus();
+            }
             if (ev.target.classList.contains('pc-r-file') && ev.target.files[0]) { fileDi(r, ev.target.files[0]); r.msg = ''; if (r.stato !== 'doppione') r.stato = ''; disegna(); tocca(); }
         });
         // il calendario si apre appena si tocca la cella del giorno, non solo dall'icona
@@ -40042,6 +40207,15 @@
             sollecito2: r.s1d && r.s2d ? { data: r.s2d, ora: r.s2o || PC_ORA_SOLITA, scadenza: r.s2s } : null
         });
         $('pc-n-bil').addEventListener('change', () => { if (pronta) disegna(); tocca(); });
+        $('pc-n-chi').addEventListener('change', ev => {
+            if (!ev.target.checked && righe.some(r => r.stato !== 'fatto' && r.chi)) {
+                ev.target.checked = true;
+                toast('Ci sono righe mandate da altri: prima rimetti «Noi, dal portale» in quelle righe, o toglile.', 'ambra');
+                return;
+            }
+            mostraChi = ev.target.checked;
+            if (pronta) disegna();
+        });
         $('pc-n-anteprima').addEventListener('click', () => {
             const r = righe.find(x => x.stato !== 'fatto' && x.nome.trim()) || righe.find(x => x.stato !== 'fatto') || modelloDate;
             pcAnteprima(Object.assign({ incaricoId: inc.id, destinatario: r.nome || '', categoria: r.categoria || categorie[0].id }, quandoDi(r)));
@@ -40069,6 +40243,15 @@
                 if (r.stato === 'fatto' || vuota(r)) return;
                 const f = pdfDi(r);
                 let m = '';
+                if (r.chi) {
+                    // la manda un altro soggetto: basta sapere a chi e chi la manda
+                    if (r.nome.trim().length < 2) m = 'Manca la denominazione.';
+                    else if (r.pec && !reEmail.test(r.pec)) m = 'L\'indirizzo PEC non è valido (puoi anche lasciarlo vuoto).';
+                    else if (conNome(r.chi) && String(r.chiNome || '').trim().length < 2) m = 'Scrivi chi invia la lettera (per esempio la società di revisione del gruppo).';
+                    else if (String(r.saldo).trim() && !reSaldo.test(String(r.saldo).trim())) m = 'Il saldo non è un numero (per esempio 1.250,00).';
+                    if (m) { sbagliate++; r.msg = m; } else r.msg = '';
+                    return;
+                }
                 if (r.nome.trim().length < 2) m = 'Manca la denominazione.';
                 else if (!reEmail.test(r.pec)) m = 'L\'indirizzo PEC non è valido.';
                 else if (String(r.saldo).trim() && !reSaldo.test(String(r.saldo).trim())) m = 'Il saldo non è un numero (per esempio 1.250,00).';
@@ -40123,9 +40306,27 @@
             attesaPdf.length = 0;
             righe.forEach(r => { if (r.carico === 'coda') r.carico = ''; });
             await (PC_LAVORI_BOZZE[chiaveBozza] || Promise.resolve());
-            let partite = 0;
+            let partite = 0, registrate = 0;
             for (const r of righe) {
                 if (r.stato === 'fatto' || vuota(r)) continue;
+                if (r.chi) {
+                    // la manda un altro soggetto: si registra, senza PEC
+                    r.stato = 'invio'; r.msg = 'Registro la lettera…'; disegna();
+                    const esterna = { tipo: r.chi, nome: String(r.chiNome || '').trim() };
+                    const c = await pcChiama('crea', { incaricoId: inc.id, destinatario: r.nome.trim(), pec: r.pec, categoria: r.categoria, saldo: String(r.saldo).trim(), nota: r.nota.trim(), bilancio: $('pc-n-bil').value, esterna: esterna });
+                    if (!c.ok) { r.stato = ''; r.msg = c.msg || 'Lettera non registrata.'; disegna(); continue; }
+                    const saldoScritto = String(r.saldo).trim();
+                    rigaDaScheda(r, {
+                        id: c.id, codice: c.codice, categoria: r.categoria, destinatario: r.nome.trim(), pec: r.pec, saldo: null, nota: r.nota.trim(), allegato: null, scadenza: '', stato: 'esterna', risposta: null, esterna: esterna,
+                        passi: { primo: { stato: 'esterno' }, sollecito1: { stato: 'non-previsto' }, sollecito2: { stato: 'non-previsto' } }
+                    });
+                    r.saldo = saldoScritto;
+                    registrate++;
+                    pcIdbTogli(chiaveBozza + '|' + r.id);
+                    salvaLocale();
+                    disegna();
+                    continue;
+                }
                 const f = pdfDi(r);
                 r.stato = 'invio'; r.msg = 'Preparo la lettera…'; disegna();
                 const c = await pcChiama('crea', Object.assign({ incaricoId: inc.id, destinatario: r.nome.trim(), pec: r.pec, categoria: r.categoria, saldo: String(r.saldo).trim(), nota: r.nota.trim(), allegatoNome: f.nome, allegatoDimensione: f.peso, forza: !!r.forza }, quandoDi(r)));
@@ -40167,6 +40368,9 @@
             await spingi();
             const inCoda = partite === 1 ? 'Una lettera è in coda' : partite + ' lettere sono in coda';
             const restano = ' Restano in tabella, in grigio: puoi aggiungere altre righe e inviarle, oppure chiudere.';
+            // le lettere di altri: registrate, senza PEC
+            const diAltri = registrate ? (registrate === 1 ? 'Registrata una lettera inviata da altri' : 'Registrate ' + registrate + ' lettere inviate da altri') + ': ne segnerai la risposta quando arriva.' : '';
+            if (registrate) { PC.quando = 0; if (!partite) { esito(diAltri + restano); toast(diAltri, 'verde'); fatto(); } }
             if (partite) {
                 // parte subito quello che e' in coda; il resto lo prende il giro ogni cinque minuti
                 PC.quando = 0;
@@ -40188,11 +40392,11 @@
                 const detto = fermi ? inCoda + ': il gestore della PEC ha sospeso gli invii, ' + (partite === 1 ? 'parte da sola' : 'partono da sole') + ' appena li riapre.'
                     : inCoda + (partite === 1 ? ' e parte' : ' e partono') + ' fra pochi istanti.';
                 // ogni ricevuta (accettazione, consegna, o il loro contrario) arriva per email a chi ha inviato, con il file
-                esito(detto + ' Le ricevute ti arrivano per email, con il file allegato da salvare nelle carte.' + restano);
+                esito(detto + ' Le ricevute ti arrivano per email, con il file allegato da salvare nelle carte.' + (diAltri ? ' ' + diAltri : '') + restano);
                 // a video basta «in coda»: se il gestore sospende gli invii lo dice, un attimo dopo, la risposta del giro
                 toast(fermi ? detto : inCoda + '.', fermi ? 'ambra' : 'verde');
             }
-            errore(rimaste ? (rimaste === 1 ? 'Una lettera non è partita: correggi la riga e premi di nuovo Invia.' : rimaste + ' lettere non sono partite: correggi le righe e premi di nuovo Invia.') : '');
+            errore(rimaste ? (rimaste === 1 ? 'Una lettera non è partita (o non è stata registrata): correggi la riga e premi di nuovo Invia.' : rimaste + ' lettere non sono partite (o non sono state registrate): correggi le righe e premi di nuovo Invia.') : '');
         }, { testo: 'Invio…' }).then(() => { if (aperta()) disegna(); }));
 
         /* --- si riparte dalla bozza, se c'e': quella del portale, o le modifiche rimaste su questo computer --- */
@@ -40247,7 +40451,8 @@
                     CAMPI_QUANDO.forEach(k => { quando[k] = b.scad === undefined ? diUnTempo[k] : String(b[k] || ''); });
                     if (!quando.s1o) quando.s1o = PC_ORA_SOLITA;
                     if (!quando.s2o) quando.s2o = PC_ORA_SOLITA;
-                    const r = nuovaRiga(b.categoria, Object.assign({ id: String(b.id), nome: String(b.nome || ''), pec: String(b.pec || ''), saldo: String(b.saldo || ''), nota: String(b.nota || ''), forza: !!b.forza, fileAtteso: b.file ? String(b.file.nome || '') : '', dateMie: true }, quando));
+                    const r = nuovaRiga(b.categoria, Object.assign({ id: String(b.id), nome: String(b.nome || ''), pec: String(b.pec || ''), saldo: String(b.saldo || ''), nota: String(b.nota || ''), chi: String(b.chi || ''), chiNome: String(b.chiNome || ''), forza: !!b.forza, fileAtteso: b.file && !b.chi ? String(b.file.nome || '') : '', dateMie: true }, quando));
+                    if (r.chi) { mostraChi = true; const sp = $('pc-n-chi'); if (sp) sp.checked = true; }
                     const peso = b.file ? (Number(b.file.peso) || 0) : 0, m = pdfPortale[r.id];
                     // il PDF del portale vale se e' proprio quello della riga (stesso peso): altrimenti qui ce n'e' uno piu' nuovo
                     if (m && m.pronto && (da === 'portale' || !peso || m.byte === peso)) { r.remoto = { nome: m.nome, byte: m.byte }; r.fileAtteso = ''; }
@@ -40310,7 +40515,7 @@
         const risposte = (s.risposte || []).map((r, i) => '<li class="pc-risposta" data-i="' + i + '">'
             + '<div class="pc-risposta-testa"><strong>' + esc(fmtDataOra(r.quando)) + '</strong> · ' + esc(r.da) + ' ' + pcBadge(r.automatica ? 'grigio' : (r.certificata ? 'verde' : 'ambra'), r.automatica ? 'Risposta automatica' : (r.certificata ? 'PEC' : 'Posta ordinaria'))
             + (r.via === 'manuale' ? ' ' + pcBadge('neutro', 'Associata a mano', r.associataDa ? 'da ' + r.associataDa.da : '') : '') + '</div>'
-            + '<div class="pc-risposta-ogg">' + esc(r.oggetto || '(senza oggetto)') + '</div>'
+            + '<div class="pc-risposta-ogg">' + esc(r.oggetto || '(senza oggetto)') + pcInoltroHtml(r, ((PC.elenco || {}).incarico || {}).committente) + '</div>'
             + '<div class="pc-azioni"><button type="button" class="btn btn-sm btn-secondary pc-l-leggi">Leggi</button>'
             + '<button type="button" class="btn btn-sm btn-ghost pc-l-eml" data-chiave="' + esc(r.chiave) + '">Scarica il messaggio (.eml)</button>'
             + (r.allegati || []).map(a => '<button type="button" class="btn btn-sm btn-ghost pc-l-all" data-parte="' + esc(a.parte) + '">' + esc(a.nome) + ' <span class="pc-muto">' + esc(pcPeso(a.dimensione / 1.37)) + '</span></button>').join('')
@@ -40323,17 +40528,22 @@
         const manuale = s.risposta && s.risposta.modo === 'manuale';
         const errore = s.stato === 'errore';
         const sollecitiVivi = ['sollecito1', 'sollecito2'].some(n => s.passi[n].stato === 'programmato');
-        const fatti = [['Destinatario', s.destinatario], ['PEC', s.pec], ['Tipo', pcCategoria(s.categoria)], ['Riferimento', s.codice], ['Bilancio al', fmtData(s.bilancio)], ['Rispondere entro', fmtData(s.scadenza)],
-            ['Lettera', s.allegato ? s.allegato.nome + ' (' + pcPeso(s.allegato.dimensione) + ')' + (s.allegato.tolto ? ' · non più sul portale' : '') : '—'],
-            ['Saldo', s.saldo == null ? '—' : pcEuro(s.saldo)], ['Note', s.nota || '—'], ['Preparata da', ((s.creato || {}).nome || '') + ' il ' + fmtDataOra((s.creato || {}).il || 0)]];
+        const fatti = [['Destinatario', s.destinatario], ['PEC', s.pec || '—'], ['Tipo', pcCategoria(s.categoria)], ['Riferimento', s.codice]]
+            .concat(s.esterna ? [['La invia', pcEsternoDetto(s.esterna) + (s.esterna.nome && pcTipoEsterno(s.esterna) ? ' (' + pcTipoEsterno(s.esterna).toLowerCase() + ')' : '')]]
+                : [['Partita da', s.casellaIndirizzo || '—']])
+            .concat(s.committente ? [['Per conto di', s.committente.nome]] : [])
+            .concat([['Bilancio al', fmtData(s.bilancio)], ['Rispondere entro', s.scadenza ? fmtData(s.scadenza) : '—'],
+            ['Lettera', s.esterna ? 'Non parte dal portale' : (s.allegato ? s.allegato.nome + ' (' + pcPeso(s.allegato.dimensione) + ')' + (s.allegato.tolto ? ' · non più sul portale' : '') : '—')],
+            ['Saldo', s.saldo == null ? '—' : pcEuro(s.saldo)], ['Note', s.nota || '—'], [s.esterna ? 'Registrata da' : 'Preparata da', ((s.creato || {}).nome || '') + ' il ' + fmtDataOra((s.creato || {}).il || 0)]]);
         apriModale('<h2>' + esc(s.destinatario) + ' · ' + esc(s.codice) + '</h2>'
             + '<div class="pc-lettera">'
             + (sola ? '<div class="pc-avviso pc-sola" role="note"><strong>Sola visualizzazione.</strong> Puoi leggere e scaricare ricevute e risposte; la lettera la modifica chi segue l\'incarico.</div>' : '')
             + (errore ? '<div class="pc-avviso pc-problema" role="alert"><strong>La PEC non è arrivata.</strong> ' + esc(primo.errore || (primo.problema || {}).motivo || '') + (sola ? '' : ' Controlla l\'indirizzo (INI-PEC) e reinvia: i solleciti restano fermi finché la lettera non è consegnata.') + '</div>' : '')
             + '<dl class="pc-dati">' + fatti.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>').join('') + '</dl>'
-            + '<h3 class="sr-sottotit">Invio, solleciti e ricevute</h3>'
-            + '<div class="tabella-wrap"><table class="dati pc-tab pc-passi"><thead><tr><th>Passo</th><th>Stato</th><th>Inviata il</th><th>Accettata il</th><th>Consegnata il</th><th>Ricevute</th></tr></thead><tbody>'
-            + rigaPasso('primo', primo) + rigaPasso('sollecito1', s.passi.sollecito1) + rigaPasso('sollecito2', s.passi.sollecito2) + '</tbody></table></div>'
+            + (s.esterna ? '<p class="hint" style="text-align:justify;">Questa lettera la invia <strong>' + esc(pcEsternoDetto(s.esterna)) + '</strong>: non parte dal portale, quindi non ci sono PEC, ricevute né solleciti. Quando la risposta arriva, premi «Risposta ricevuta» e scrivi come è arrivata.</p>'
+                : '<h3 class="sr-sottotit">Invio, solleciti e ricevute</h3>'
+                + '<div class="tabella-wrap"><table class="dati pc-tab pc-passi"><thead><tr><th>Passo</th><th>Stato</th><th>Inviata il</th><th>Accettata il</th><th>Consegnata il</th><th>Ricevute</th></tr></thead><tbody>'
+                + rigaPasso('primo', primo) + rigaPasso('sollecito1', s.passi.sollecito1) + rigaPasso('sollecito2', s.passi.sollecito2) + '</tbody></table></div>')
             + ((s.storico || []).length ? '<p class="hint">Tentativi precedenti: ' + s.storico.map(x => esc(x.pec) + ' (' + esc(x.errore || x.esito || 'non consegnata') + ')').join('; ') + '.</p>' : '')
             + '<h3 class="sr-sottotit">Risposta</h3>'
             + '<p class="pc-stato-risposta">' + pcRispostaHtml(s, oggi) + (manuale ? '<span class="pc-nota">' + esc(s.risposta.nota || '') + ' · segnata da ' + esc(String(s.risposta.da || '').replace(/\s*<.*$/, '')) + '</span>' : '') + '</p>'
@@ -40343,8 +40553,8 @@
             + '<div class="modale-azioni">'
             + '<button type="button" class="btn btn-ghost" id="pc-l-chiudi">Chiudi</button>'
             + (admin ? '<button type="button" class="btn btn-ghost pc-pericolo" id="pc-l-cancella" title="Toglie la lettera dal portale, con PDF, solleciti, ricevute e risposte: resta nel registro">Cancella la lettera</button>' : '')
-            + (!sola && s.stato !== 'annullata' && (partita || primo.stato === 'coda' || errore) ? '<button type="button" class="btn btn-ghost pc-pericolo" id="pc-l-annulla">' + (partita && !errore ? 'Annulla i solleciti' : 'Annulla la lettera') + '</button>' : '')
-            + (!sola && partita && !errore && (!s.risposta || manuale) && s.stato !== 'annullata' ? '<button type="button" class="btn btn-secondary" id="pc-l-manuale">' + (manuale ? 'Togli la risposta segnata a mano' : 'Risposta arrivata per altra via') + '</button>' : '')
+            + (!sola && s.stato !== 'annullata' && (partita || primo.stato === 'coda' || errore || (s.esterna && !s.risposta)) ? '<button type="button" class="btn btn-ghost pc-pericolo" id="pc-l-annulla">' + (partita && !errore ? 'Annulla i solleciti' : 'Annulla la lettera') + '</button>' : '')
+            + (!sola && ((partita && !errore) || s.esterna) && (!s.risposta || manuale) && s.stato !== 'annullata' ? '<button type="button" class="btn btn-secondary" id="pc-l-manuale">' + (manuale ? 'Togli la risposta segnata a mano' : (s.esterna ? 'Risposta ricevuta' : 'Risposta arrivata per altra via')) + '</button>' : '')
             + (!sola && partita && !errore && !s.risposta && s.stato !== 'annullata' ? '<button type="button" class="btn btn-secondary" id="pc-l-solleciti">Date dei solleciti</button>' : '')
             + (!sola && errore && s.stato !== 'annullata' ? '<button type="button" class="btn btn-primary" id="pc-l-reinvia">Correggi la PEC e reinvia</button>' : '')
             + ((s.messaggi || []).length || (s.risposte || []).length ? '<button type="button" class="btn btn-primary" id="pc-l-zip">Scarica tutto</button>' : '')
@@ -40401,14 +40611,15 @@
         if ($('pc-l-annulla')) $('pc-l-annulla').addEventListener('click', () => {
             const lettera = !(partita && !errore);
             if (!lettera && !sollecitiVivi) { toast('Non ci sono solleciti in programma da annullare.', 'ambra'); return; }
-            if (!window.confirm(lettera ? 'Annullare questa lettera? Non partirà (o non verrà più reinviata).' : 'Annullare i solleciti in programma per questa lettera?')) return;
+            if (!window.confirm(s.esterna ? 'Annullare questa lettera? Esce dal conteggio dell\'incarico; resta nel registro.' : (lettera ? 'Annullare questa lettera? Non partirà (o non verrà più reinviata).' : 'Annullare i solleciti in programma per questa lettera?'))) return;
             pcChiama('annulla', { id: s.id }).then(r => dopo(r, r.cosa === 'lettera' ? 'Lettera annullata.' : 'Solleciti annullati.'));
         });
         if ($('pc-l-manuale')) $('pc-l-manuale').addEventListener('click', () => {
             if (manuale) { pcChiama('risposta-manuale', { id: s.id, togli: true }).then(r => dopo(r, 'Risposta tolta: i solleciti con data futura tornano in programma.')); return; }
-            const nota = window.prompt('Come è arrivata la risposta? (per esempio: consegnata a mano, email al team del 12/01)\nI solleciti in programma si fermano.', '');
+            const nota = window.prompt(s.esterna ? 'Quando e come è arrivata la risposta da ' + pcEsternoDetto(s.esterna) + '? (per esempio: inviata da EY con email del 20/01)'
+                : 'Come è arrivata la risposta? (per esempio: consegnata a mano, email al team del 12/01)\nI solleciti in programma si fermano.', '');
             if (nota === null) return;
-            pcChiama('risposta-manuale', { id: s.id, nota: nota }).then(r => dopo(r, 'Risposta segnata: i solleciti sono fermi.'));
+            pcChiama('risposta-manuale', { id: s.id, nota: nota }).then(r => dopo(r, s.esterna ? 'Risposta segnata come ricevuta.' : 'Risposta segnata: i solleciti sono fermi.'));
         });
         if ($('pc-l-reinvia')) $('pc-l-reinvia').addEventListener('click', () => {
             const pec = window.prompt('Indirizzo PEC corretto di ' + s.destinatario + ':', s.pec);
@@ -40485,6 +40696,776 @@
             toast('Date dei solleciti aggiornate.', 'verde');
             await ricarica();
         }));
+    }
+
+    /* =========================================================
+       VERIFICA DI MAGAZZINO (dentro Strumenti di revisione)
+       ------------------------------------------------------------
+       La check list dell'inventario (la carta «Inventario di
+       magazzino») incarico per incarico e per esercizio: i passi fatti
+       o non necessari, con chi e quando; i documenti chiesti alla
+       societa' e quelli arrivati; i solleciti mandati.
+
+       IL PORTALE NON MANDA EMAIL. L'email di inizio e i solleciti si
+       preparano qui: il team copia il testo, lo manda dalla sua
+       casella e segna qui che e' partito.
+
+       Vede e modifica chi vede e modifica le circolarizzazioni
+       dell'incarico: il servizio e' lo stesso (le azioni magazzino-*
+       di email-service/api/circolarizzazioni.js), che controlla i
+       permessi e lascia ogni modifica nel registro, area «magazzino».
+       Il passo 30 della carta (il modulo per i controlli di qualita')
+       resta nella carta.
+       ========================================================= */
+    const MG = { di: '', stato: null, quando: 0, esercizio: 0, scheda: 'incarichi', ruolo: '', cerca: '', tutti: false, registro: null, tab: 'check' };
+    const MG_AREA = { ambiti: [{ id: 'magazzino', nome: 'Verifica di magazzino' }], senzaLettera: true };      // per le tabelle del registro
+    const MG_STATO = { '': ['neutro', 'Da fare'], fatto: ['verde', 'Fatto'], nonServe: ['grigio', 'Non necessario'], inCorso: ['ambra', 'In corso'] };
+    const MG_DOC = { attesa: ['ambra', 'In attesa'], ricevuto: ['verde', 'Ricevuto'], nonServe: ['grigio', 'Non serve'] };
+    // i documenti come si chiedono alla societa', nel testo del sollecito
+    const MG_PER_SOCIETA = {
+        date: 'la conferma delle date di inizio e di fine dell\'inventario',
+        procedura: 'la procedura di inventario (o il manuale di inventario, allegato 1 della nostra email, compilato)',
+        planimetrie: 'le planimetrie dei locali del magazzino, con l\'indicazione degli spazi in cui è ubicata la merce',
+        perizia: 'l\'eventuale perizia sulle rimanenze',
+        merciTerzi: 'l\'indicazione delle eventuali merci di Vostra proprietà giacenti presso terzi, con il nome e l\'indirizzo del depositario',
+        attestazione: 'l\'attestazione firmata (allegato 2 della nostra email)',
+        valorizzazione: 'la valorizzazione del magazzino in Excel (allegato 4 della nostra email)',
+        bilancio: 'il bilancio di verifica alla data dell\'inventario, con il totale delle rimanenze',
+        bolle: 'le bolle (DDT) di entrata e di uscita della merce a cavallo della data dell\'inventario',
+        tabulati: 'i tabulati usati per la conta',
+        contabile: 'la copia della contabilità di magazzino'
+    };
+
+    function mgMio() {
+        const io = Auth.emailSessione();
+        if (MG.di !== io) { MG.di = io; MG.stato = null; MG.quando = 0; MG.registro = null; MG.esercizio = 0; }
+        return io;
+    }
+    async function mgCarica(forza) {
+        const io = mgMio();
+        if (!forza && MG.stato && MG.stato.esercizio === MG.esercizio && Date.now() - MG.quando < 15000) return MG.stato;
+        const r = await pcChiama('magazzino-stato', MG.esercizio ? { esercizio: MG.esercizio } : {});
+        if (r.ok && Auth.emailSessione() === io) { MG.stato = r; MG.quando = Date.now(); MG.esercizio = r.esercizio; }
+        return r;
+    }
+    function mgEsercizioHtml(st, id) {
+        return '<label class="mg-esercizio" for="' + id + '"><span>Esercizio</span><select id="' + id + '">'
+            + (st.esercizi || []).map(e => '<option value="' + e + '"' + (e === st.esercizio ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></label>';
+    }
+    function mgAvanzamento(fatti, totale) {
+        const p = totale ? Math.round(fatti / totale * 100) : 0;
+        return '<span class="mg-av' + (fatti && fatti === totale ? ' finito' : '') + '" title="' + fatti + ' passi su ' + totale + '"><span class="mg-av-barra"><i style="width:' + p + '%"></i></span><b>' + fatti + '/' + totale + '</b></span>';
+    }
+    // il periodo dell'inventario: 28/12 – 30/12/2026, o con gli anni se sono due
+    function mgPeriodo(inizio, fine) {
+        if (!inizio && !fine) return '';
+        if (inizio && fine && inizio !== fine) return (inizio.slice(0, 4) === fine.slice(0, 4) ? fmtData(inizio).slice(0, 5) : fmtData(inizio)) + ' – ' + fmtData(fine);
+        return fmtData(inizio || fine);
+    }
+    function mgRuoliHtml(i, p) {
+        return (i.ruoli || []).length ? i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('')
+            : '<span class="pc-ruolo altro">' + (i.soloLettura ? 'Sola visualizzazione' : (p.admin ? 'Amministratore' : 'Supervisore')) + '</span>';
+    }
+    function mgNonDisponibile(indietro) {
+        $vista().innerHTML = pcIntestazione('Verifica di magazzino', '', indietro)
+            + '<div class="card"><p class="descrizione">La check list di magazzino è disponibile solo con l\'accesso protetto attivo: in modalità dimostrativa non si salva niente.</p></div>';
+    }
+
+    /* ---------- la pagina di ingresso: gli incarichi ---------- */
+    function vistaStrumentiMagazzino() {
+        const indietro = '<button type="button" class="btn btn-sm btn-ghost sr-indietro" id="mg-indietro">← Strumenti di revisione</button>';
+        const torna = () => { const b = document.getElementById('mg-indietro'); if (b) b.addEventListener('click', () => naviga('strumenti')); };
+        if (!pcDisponibile()) { mgNonDisponibile(indietro); torna(); return; }
+        $vista().innerHTML = pcIntestazione('Verifica di magazzino',
+            'La check list dell\'inventario, incarico per incarico: i passi fatti, i documenti arrivati dalla società, i solleciti mandati. Le email alla società le manda il team dalla sua casella: qui se ne prepara il testo e si segna che sono partite.',
+            indietro, '<span id="mg-es-posto"></span>')
+            + '<div id="mg-corpo"><div class="card"><p class="hint">Carico gli incarichi…</p></div></div>';
+        torna();
+        const qui = () => vistaCorrente === 'strumentiMagazzino';
+        const disegna = st => {
+            if (!qui()) return;
+            const corpo = document.getElementById('mg-corpo');
+            if (!corpo) return;
+            const p = st.profilo;
+            const posto = document.getElementById('mg-es-posto');
+            if (posto) {
+                posto.innerHTML = mgEsercizioHtml(st, 'mg-es');
+                posto.querySelector('select').addEventListener('change', ev => {
+                    MG.esercizio = Number(ev.target.value);
+                    corpo.innerHTML = '<div class="card"><p class="hint">Carico l\'esercizio ' + MG.esercizio + '…</p></div>';
+                    carica(true);
+                });
+            }
+            const tutti = st.incarichi;
+            const avviate = tutti.filter(i => i.magazzino && !i.magazzino.nonApplicabile);
+            const k = (classe, etichetta, valore, nota) => '<div class="kpi' + (classe ? ' ' + classe : '') + '"><div class="etichetta">' + esc(etichetta) + '</div><div class="valore">' + esc(valore) + '</div><div class="nota">' + esc(nota || ' ') + '</div></div>';
+            const oggi = st.oggi || oggiISO(), fra15 = pcPiuGiorni(oggi, 15);
+            const concluse = avviate.filter(i => i.magazzino.passiFatti === i.magazzino.passiTotali).length;
+            const attesa = avviate.reduce((t, i) => t + (i.magazzino.documentiChiesti - i.magazzino.documentiArrivati), 0);
+            const prossimi = avviate.filter(i => i.magazzino.inizio && i.magazzino.inizio >= oggi && i.magazzino.inizio <= fra15).length;
+            const senza = tutti.filter(i => i.magazzino && i.magazzino.nonApplicabile).length;
+            const kpi = '<div class="kpi-griglia pc-kpi mg-kpi">'
+                + k('', 'Check list avviate', avviate.length, 'esercizio ' + st.esercizio)
+                + k('verde', 'Concluse', concluse, avviate.length ? 'tutti i passi segnati' : '')
+                + k(attesa ? 'ambra' : '', 'Documenti in attesa', attesa, attesa ? 'dalle società' : 'nessuno')
+                + k('', 'Inventari in arrivo', prossimi, 'nei prossimi 15 giorni')
+                + k('', 'Senza magazzino', senza, senza ? 'segnati dal team' : '')
+                + '</div>';
+            const schede = p.vedeTutto ? '<div class="tab-dest pc-schede" role="tablist">'
+                + [['incarichi', 'Incarichi'], ['registro', 'Registro']].map(([id, et]) => '<button type="button" class="tab-btn' + (MG.scheda === id ? ' attivo' : '') + '" role="tab" data-scheda="' + id + '">' + esc(et) + '</button>').join('')
+                + '</div>' : '';
+            corpo.innerHTML = kpi + schede + '<div id="mg-scheda"></div>';
+            corpo.querySelectorAll('.pc-schede [data-scheda]').forEach(b => b.addEventListener('click', () => { MG.scheda = b.dataset.scheda; disegna(MG.stato); }));
+            const dentro = document.getElementById('mg-scheda');
+            if (p.vedeTutto && MG.scheda === 'registro') { mgSchedaRegistro(dentro); return; }
+            MG.scheda = 'incarichi';
+            /* Come nelle circolarizzazioni: l'elenco e' diviso per il ruolo di chi
+               guarda; chi vede tutto (o e' equity o founding partner) di norma ha
+               solo gli incarichi con la check list avviata, piu' i propri. */
+            const haRuolo = (i, r) => r === 'altro' ? !(i.ruoli || []).length : (i.ruoli || []).indexOf(r) >= 0;
+            const gruppoDi = i => PC_ORDINE_RUOLI.find(r => haRuolo(i, r)) || 'altro';
+            const tanti = p.vedeTutto || p.partner;
+            const conScheda = tutti.filter(i => i.magazzino);
+            const base = !tanti || MG.tutti ? tutti : tutti.filter(i => i.magazzino || (!p.vedeTutto && (i.ruoli || []).length));
+            const gruppi = PC_ORDINE_RUOLI.concat(['altro']).filter(r => base.some(i => haRuolo(i, r)));
+            if (MG.ruolo && gruppi.indexOf(MG.ruolo) < 0) MG.ruolo = '';
+            const cerca = String(MG.cerca || '').trim().toLowerCase();
+            const mostra = base.filter(i => (!MG.ruolo || haRuolo(i, MG.ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
+                .sort((x, y) => ((y.magazzino ? 1 : 0) - (x.magazzino ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it'));
+            const nomeGruppo = r => r === 'altro' ? (p.partner ? 'Altri incarichi · sola visualizzazione' : 'Altri incarichi') : (r === 'team' ? 'Team di revisione' : PC_RUOLI[r]);
+            const muto = t => '<span class="pc-muto">' + esc(t || '—') + '</span>';
+            const rigaDi = i => {
+                const m = i.magazzino;
+                const stato = !m ? '<td data-label="Inventario">' + muto('—') + '</td><td data-label="Passi">' + muto('non iniziata') + '</td><td data-label="Documenti" class="pc-num">' + muto('—') + '</td><td data-label="Solleciti" class="pc-num">' + muto('0') + '</td>'
+                    : m.nonApplicabile ? '<td data-label="Stato" colspan="4">' + pcBadge('grigio', 'Senza magazzino', 'Il team ha segnato che per questo esercizio la verifica di magazzino non si fa') + '</td>'
+                        : '<td data-label="Inventario">' + (mgPeriodo(m.inizio, m.fine) ? esc(mgPeriodo(m.inizio, m.fine)) : muto('date da confermare')) + '</td>'
+                        + '<td data-label="Passi">' + mgAvanzamento(m.passiFatti, m.passiTotali) + '</td>'
+                        + '<td data-label="Documenti" class="pc-num">' + m.documentiArrivati + ' di ' + m.documentiChiesti + (m.documentiChiesti > m.documentiArrivati ? '<span class="pc-nota">' + (m.documentiChiesti - m.documentiArrivati) + ' in attesa</span>' : '') + '</td>'
+                        + '<td data-label="Solleciti" class="pc-num">' + (m.solleciti ? m.solleciti + '<span class="pc-nota">ultimo il ' + esc(fmtGiorno(m.ultimoSollecito)) + '</span>' : muto('0')) + '</td>';
+                return '<tr class="cliccabile" data-inc="' + esc(i.id) + '">'
+                    + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
+                    + '<td data-label="Il tuo ruolo">' + mgRuoliHtml(i, p) + '</td>' + stato
+                    + '<td data-label="Ultima modifica">' + (m && m.aggiornato ? esc(fmtGiorno(m.aggiornato)) + '<span class="pc-nota">' + esc(m.aggiornatoDa) + '</span>' : muto('—')) + '</td>'
+                    + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
+            };
+            const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab mg-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Inventario</th><th>Passi</th><th>Documenti</th><th>Solleciti</th><th>Ultima modifica</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
+            const incarichi = n => n + (n === 1 ? ' incarico' : ' incarichi');
+            const sezioni = (MG.ruolo ? [MG.ruolo] : gruppi).map(r => {
+                const suoi = mostra.filter(i => MG.ruolo ? true : gruppoDi(i) === r);
+                return suoi.length ? '<section class="pc-tipo"><h3 class="pc-tipo-tit pc-gruppo-ruolo ' + esc(r) + '">' + esc(nomeGruppo(r)) + '<span>' + incarichi(suoi.length) + '</span></h3>' + tabella(suoi) + '</section>' : '';
+            }).join('');
+            const filtroRuoli = gruppi.length > 1 ? '<div class="pc-ruoli" role="group" aria-label="Mostra gli incarichi per ruolo">'
+                + [['', 'Tutti', base.length]].concat(gruppi.map(r => [r, nomeGruppo(r), base.filter(i => haRuolo(i, r)).length]))
+                    .map(([r, et, quanti]) => '<button type="button" class="pc-ruolo-btn' + (r ? ' ' + esc(r) : '') + (MG.ruolo === r ? ' attivo' : '') + '" data-ruolo="' + esc(r) + '" aria-pressed="' + (MG.ruolo === r) + '">' + esc(et) + '<span>' + quanti + '</span></button>').join('')
+                + '</div>' : '';
+            const ricerca = base.length >= 8 ? '<div class="campo ricerca pc-cerca-inc"><label for="mg-cerca">Ricerca</label><input type="search" id="mg-cerca" placeholder="Società, responsabile, componente del team…" value="' + esc(MG.cerca || '') + '"></div>' : '';
+            dentro.innerHTML = '<div class="card">'
+                + '<h2>' + (tanti ? 'Incarichi' : 'I tuoi incarichi') + '</h2>'
+                + (base.length ? '<p class="hint">' + (p.vedeTutto ? 'Vedi la check list di magazzino di tutti gli incarichi; quelli in cui hai un ruolo sono in cima, divisi per ruolo.'
+                    : p.partner ? 'Come equity o founding partner vedi la check list di tutti gli incarichi: in quelli in cui hai un ruolo ci lavori, gli altri sono in sola visualizzazione.'
+                        : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per seguire passo per passo la verifica di magazzino dell\'esercizio ' + esc(st.esercizio) + '.</p>'
+                    + ((filtroRuoli || ricerca) ? '<div class="pc-barra-ruoli no-stampa">' + filtroRuoli + ricerca + '</div>' : '')
+                    + (sezioni || '<p class="hint">Nessun incarico corrisponde alla ricerca.</p>')
+                    : '<p class="descrizione">' + (tanti ? 'Nessun incarico ha ancora la check list di magazzino dell\'esercizio ' + esc(st.esercizio) + '.' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
+                + (tanti ? '<p class="pc-sotto"><label class="pc-spunta"><input type="checkbox" id="mg-tutti"' + (MG.tutti ? ' checked' : '') + '> Mostra anche gli incarichi senza check list (' + (tutti.length - conScheda.length) + ')</label></p>' : '')
+                + '</div>';
+            pcIncolonna(dentro);
+            dentro.querySelectorAll('tr[data-inc]').forEach(tr => tr.addEventListener('click', () => naviga('strumentiMagazzinoIncarico', { incaricoId: tr.dataset.inc })));
+            dentro.querySelectorAll('.pc-ruolo-btn').forEach(b => b.addEventListener('click', () => { MG.ruolo = b.dataset.ruolo; disegna(MG.stato); }));
+            const campoCerca = document.getElementById('mg-cerca');
+            if (campoCerca) campoCerca.addEventListener('input', () => {
+                MG.cerca = campoCerca.value; const pos = campoCerca.selectionStart;
+                disegna(MG.stato);
+                const nuovo = document.getElementById('mg-cerca'); if (nuovo) { nuovo.focus(); try { nuovo.setSelectionRange(pos, pos); } catch (e) { /* alcuni browser non lo permettono sui campi di ricerca */ } }
+            });
+            const ckTutti = document.getElementById('mg-tutti');
+            if (ckTutti) ckTutti.addEventListener('change', () => { MG.tutti = ckTutti.checked; disegna(MG.stato); });
+        };
+        const carica = (forza, inSottofondo) => mgCarica(forza).then(r => {
+            if (!qui()) return;
+            if (!r.ok) {
+                if (inSottofondo) { toast(r.msg || 'Servizio non raggiungibile: vedi i dati di poco fa.', 'ambra'); return; }
+                const c = document.getElementById('mg-corpo'); if (c) c.innerHTML = '<div class="card"><p class="descrizione">' + esc(r.msg || 'Servizio non raggiungibile.') + '</p></div>'; return;
+            }
+            if (inSottofondo && MG.scheda !== 'incarichi') return;
+            const campo = document.activeElement && document.activeElement.id === 'mg-cerca' ? document.activeElement : null;
+            const pos = campo ? campo.selectionStart : null;
+            disegna(r);
+            if (campo) { const n = document.getElementById('mg-cerca'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* alcuni browser non lo permettono sui campi di ricerca */ } } }
+        });
+        mgMio();
+        const giaVisto = !!MG.stato && MG.stato.esercizio === MG.esercizio;
+        if (giaVisto) disegna(MG.stato);
+        carica(true, giaVisto);
+    }
+    /* Il registro di tutte le check list di magazzino (per chi vede tutto). */
+    function mgSchedaRegistro(dentro) {
+        const R = MG.registro || (MG.registro = { filtri: PC_REG_VUOTO() });
+        R.voci = []; R.altre = false; R.prima = 0; R.errore = ''; R.caricato = false;
+        const qui = () => dentro.isConnected && MG.scheda === 'registro';
+        const disegna = () => {
+            if (!qui()) return;
+            const viste = pcRegFiltra(R.voci, R.filtri);
+            dentro.innerHTML = '<div class="card"><h2>Registro della verifica di magazzino</h2>'
+                + '<p class="hint">Chi ha fatto che cosa, e quando, nelle check list di magazzino di tutti gli incarichi: passi segnati, documenti ricevuti, dati dell\'inventario, solleciti, incarichi senza magazzino. Lo scrive il servizio e non si può modificare né cancellare.</p>'
+                + (R.errore ? '<p class="msg-errore">' + esc(R.errore) + '</p>' : '')
+                + (R.voci.length ? pcRegFiltriHtml(R.voci, R.filtri, '<button type="button" class="btn btn-sm btn-secondary" id="pc-reg-xlsx">Scarica in Excel</button>')
+                    + (viste.length ? pcRegTabellaHtml(viste, MG_AREA, true) : '<p class="hint">Nessuna operazione corrisponde ai filtri.</p>')
+                    + '<p class="pc-sotto">' + viste.length + (viste.length === 1 ? ' operazione' : ' operazioni') + (viste.length !== R.voci.length ? ' su ' + R.voci.length + ' caricate' : '')
+                    + (R.altre ? ' · <button type="button" class="pc-link" id="pc-reg-altre">Carica le precedenti</button>' : ' · il registro è tutto qui') + '</p>'
+                    : (R.caricato ? '<p class="descrizione">Il registro è ancora vuoto: si riempie con la prima modifica di una check list.</p>' : '<p class="hint">Carico il registro…</p>'))
+                + '</div>';
+            pcRegCollega(dentro, R.filtri, viste, MG_AREA, disegna, 'Registro verifica di magazzino');
+            const altre = dentro.querySelector('#pc-reg-altre');
+            if (altre) altre.addEventListener('click', () => conAttesa(altre, () => carica(true), { testo: 'Carico…' }));
+        };
+        const carica = async ancora => {
+            const r = await pcChiama('magazzino-registro', ancora ? { prima: R.prima, limite: 200 } : { limite: 200 });
+            if (!qui()) return;
+            R.caricato = true;
+            if (!r.ok) { R.errore = r.msg || 'Registro non raggiungibile.'; disegna(); return; }
+            R.errore = '';
+            const viste = {}; R.voci.forEach(v => { viste[v.id] = 1; });
+            (r.voci || []).forEach(v => { if (!viste[v.id]) { viste[v.id] = 1; R.voci.push(v); } });
+            R.altre = !!r.altre; R.prima = r.prima || 0;
+            disegna();
+        };
+        disegna();
+        carica(false);
+    }
+
+    /* ---------- la pagina di un incarico: la check list ----------
+       In cima i numeri e i dati dell'inventario (date, luoghi, referente,
+       merci presso terzi); poi le fasi della carta con i loro passi.
+       Un passo «da spuntare» si segna fatto o non necessario (con il
+       perche'); un passo «di documenti» e' fatto quando i suoi documenti
+       sono arrivati o non servono. In fondo i solleciti mandati. */
+    function vistaStrumentiMagazzinoIncarico() {
+        const par = parametriVista || {};
+        const incaricoId = par.incaricoId;
+        if (par.esercizio) MG.esercizio = Number(par.esercizio);
+        const indietro = '<button type="button" class="btn btn-sm btn-ghost sr-indietro" id="mg-indietro">← Verifica di magazzino</button>';
+        const torna = () => { const b = document.getElementById('mg-indietro'); if (b) b.addEventListener('click', () => naviga('strumentiMagazzino')); };
+        if (!pcDisponibile()) { mgNonDisponibile(indietro); torna(); return; }
+        $vista().innerHTML = pcIntestazione('Verifica di magazzino', '', indietro) + '<div class="card"><p class="hint">Carico la check list dell\'incarico…</p></div>';
+        torna();
+        const qui = () => vistaCorrente === 'strumentiMagazzinoIncarico' && (parametriVista || {}).incaricoId === incaricoId;
+        let E = null;                       // la risposta di magazzino-incarico: definizioni, incarico, scheda
+        let reg = null, regErr = '', regInCorso = false;     // il registro dell'incarico, letto alla prima apertura della sua scheda
+        const regFiltri = PC_REG_VUOTO();
+        let bozzaDati = null;               // i dati dell'inventario cambiati e non ancora salvati
+        const carica = async () => {
+            mgMio();
+            const r = await pcChiama('magazzino-incarico', Object.assign({ incaricoId: incaricoId }, MG.esercizio ? { esercizio: MG.esercizio } : {}));
+            if (!qui()) return;
+            if (!r.ok) {
+                $vista().innerHTML = pcIntestazione('Verifica di magazzino', '', indietro) + '<div class="card"><p class="descrizione">' + esc(r.msg || 'Servizio non raggiungibile.') + '</p></div>';
+                torna(); return;
+            }
+            E = r; MG.esercizio = r.esercizio; reg = null; bozzaDati = null;
+            disegna();
+        };
+        const caricaRegistro = async () => {
+            if (regInCorso) return;
+            regInCorso = true;
+            const r = await pcChiama('magazzino-registro', { incaricoId: incaricoId }).finally(() => { regInCorso = false; });
+            if (!qui()) return;
+            reg = r.ok ? (r.voci || []) : [];
+            regErr = r.ok ? '' : (r.msg || 'Registro non raggiungibile.');
+            if (MG.tab === 'registro') disegna();
+        };
+        /* Salva una modifica e ridisegna con la scheda che torna dal servizio
+           (che e' quella vera: con le modifiche fatte nel frattempo da altri). */
+        const salva = async (modifica, msgOk) => {
+            const r = await pcChiama('magazzino-salva', { incaricoId: incaricoId, esercizio: E.esercizio, modifica: modifica });
+            if (!r.ok) return r;
+            E.scheda = r.scheda; reg = null; MG.quando = 0;
+            if (qui()) disegna();
+            if (msgOk) toast(msgOk, 'verde');
+            return r;
+        };
+        const passoDef = n => E.passi.find(x => x.n === n);
+        const richiestaDef = id => E.richieste.find(x => x.id === id);
+
+        const disegna = () => {
+            if (!qui() || !E) return;
+            const inc = E.incarico, sch = E.scheda, es = E.esercizio, p = E.profilo;
+            const sola = !!inc.soloLettura, senza = sch.nonApplicabile;
+            const scrivi = !sola && !senza;
+            const d = srDati();
+            const carta = d && d.carte && d.carte.inventario;
+            const fatti = sch.passi.filter(x => x.stato === 'fatto' || x.stato === 'nonServe').length;
+            const chieste = sch.richieste.filter(x => x.stato !== 'nonServe');
+            const arrivati = chieste.filter(x => x.stato === 'ricevuto').length;
+            const mancano = sch.richieste.filter(x => x.stato === 'attesa');
+            const dati = bozzaDati || sch.dati;
+            const chi = (x, verbo) => x && x.il ? '<span class="mg-chi">' + esc(verbo || 'Segnato') + ' da ' + esc(x.nome || x.da) + ' il ' + esc(fmtDataOra(x.il)) + '</span>' : '';
+            const chip = (coppia, titolo) => pcBadge(coppia[0], coppia[1], titolo);
+
+            const azioni = mgEsercizioHtml(E, 'mg-es')
+                + '<button type="button" class="btn btn-secondary" id="mg-report" title="La check list di questo incarico su un foglio A4, da allegare alle carte di lavoro">' + SR_ICO_STAMPA + 'Stampa il report</button>'
+                + (scrivi ? '<button type="button" class="btn btn-primary" id="mg-sollecita"' + (mancano.length ? '' : ' disabled title="Non manca nessun documento"') + '>Prepara il sollecito</button>' : '');
+            const sotto = 'Verifica di magazzino · esercizio ' + es + (inc.responsabile ? ' · Resp. ' + inc.responsabile : '') + (inc.qualita ? ' · Qualità ' + inc.qualita : '') + (inc.team ? ' · Team ' + inc.team : '');
+            const avvisi = (sola ? '<div class="pc-avviso">Sei in <strong>sola visualizzazione</strong>: vedi la check list di questo incarico ma non la modifichi.</div>' : '');
+            const schede = '<div class="tab-dest pc-schede no-stampa" role="tablist">'
+                + [['check', 'Check list'], ['registro', 'Registro']].map(([id, et]) => '<button type="button" class="tab-btn' + (MG.tab === id ? ' attivo' : '') + '" role="tab" data-tab="' + id + '">' + esc(et) + '</button>').join('') + '</div>';
+
+            let corpo = '';
+            if (MG.tab === 'registro') {
+                if (reg === null) { corpo = '<div class="card"><p class="hint">Carico il registro…</p></div>'; caricaRegistro(); }
+                else {
+                    const viste = pcRegFiltra(reg, regFiltri);
+                    corpo = '<div class="card" id="mg-reg"><h2>Registro della check list</h2><p class="hint">Chi ha cambiato che cosa nella check list di questo incarico, e quando, dalla modifica più recente. Lo scrive il servizio e non si può modificare né cancellare.</p>'
+                        + (regErr ? '<p class="msg-errore">' + esc(regErr) + '</p>' : '')
+                        + (reg.length ? pcRegFiltriHtml(reg, regFiltri, '<button type="button" class="btn btn-sm btn-secondary" id="pc-reg-xlsx">Scarica in Excel</button>')
+                            + (viste.length ? pcRegTabellaHtml(viste, MG_AREA, false) : '<p class="hint">Nessuna operazione corrisponde ai filtri.</p>')
+                            + '<p class="pc-sotto">' + viste.length + (viste.length === 1 ? ' operazione' : ' operazioni') + (viste.length !== reg.length ? ' su ' + reg.length : '') + '</p>'
+                            : (regErr ? '' : '<p class="descrizione">Nessuna modifica ancora: il registro si riempie con il primo passo segnato.</p>'))
+                        + '</div>';
+                }
+            } else if (senza) {
+                corpo = '<div class="card mg-senza"><h2>Per l\'esercizio ' + esc(es) + ' la verifica di magazzino non si fa</h2>'
+                    + '<p class="descrizione"><strong>Motivo:</strong> ' + esc(senza.motivo || '') + '</p><p class="hint">' + chi(senza) + '</p>'
+                    + (sola ? '' : '<p><button type="button" class="btn btn-secondary" id="mg-riapri">Riapri la check list</button></p>') + '</div>';
+            } else {
+                const k = (classe, etichetta, valore, nota) => '<div class="kpi' + (classe ? ' ' + classe : '') + '"><div class="etichetta">' + esc(etichetta) + '</div><div class="valore">' + esc(valore) + '</div><div class="nota">' + esc(nota || ' ') + '</div></div>';
+                const ultimo = sch.solleciti.length ? sch.solleciti[sch.solleciti.length - 1] : null;
+                const kpi = '<div class="kpi-griglia pc-kpi mg-kpi">'
+                    + k(fatti === sch.passi.length ? 'verde' : '', 'Passi completati', fatti + ' di ' + sch.passi.length, fatti === sch.passi.length ? 'check list conclusa' : (sch.passi.length - fatti) + ' da fare')
+                    + k(mancano.length ? 'ambra' : 'verde', 'Documenti arrivati', arrivati + ' di ' + chieste.length, mancano.length ? mancano.length + ' in attesa' : 'tutti arrivati')
+                    + k('', 'Inventario', mgPeriodo(dati.inizio, dati.fine) || '—', mgPeriodo(dati.inizio, dati.fine) ? (dati.luoghi || '') : 'date da confermare')
+                    + k('', 'Solleciti', sch.solleciti.length, ultimo ? 'ultimo il ' + fmtGiorno(ultimo.il) : 'nessuno')
+                    + '</div>';
+                // i dati dell'inventario: con le due date il passo 2 e' fatto, con la risposta sulle merci presso terzi il passo 6
+                const dis = sola ? ' disabled' : '';
+                const cambiati = !!bozzaDati;
+                const form = '<div class="card mg-dati" id="mg-dati"><h2>Dati dell\'inventario</h2>'
+                    + '<p class="hint">Come li ha comunicati la società. Con le due date il passo 2 è fatto; con la risposta sulle merci presso terzi, il passo 6.</p>'
+                    + '<div class="mg-dati-griglia">'
+                    + '<div class="campo"><label for="mg-d-inizio">Inizio dell\'inventario</label><input type="date" id="mg-d-inizio" data-campo="inizio" value="' + esc(dati.inizio) + '"' + dis + '></div>'
+                    + '<div class="campo"><label for="mg-d-fine">Fine dell\'inventario</label><input type="date" id="mg-d-fine" data-campo="fine" value="' + esc(dati.fine) + '"' + dis + '></div>'
+                    + '<div class="campo"><label for="mg-d-merci">Merci di proprietà presso terzi</label><select id="mg-d-merci" data-campo="merciTerzi"' + dis + '>' + Object.keys(E.merciTerzi).map(x => '<option value="' + esc(x) + '"' + (dati.merciTerzi === x ? ' selected' : '') + '>' + esc(E.merciTerzi[x].charAt(0).toUpperCase() + E.merciTerzi[x].slice(1)) + '</option>').join('') + '</select></div>'
+                    + '<div class="campo mg-largo"><label for="mg-d-luoghi">Magazzini e luoghi della conta</label><input type="text" id="mg-d-luoghi" data-campo="luoghi" maxlength="300" value="' + esc(dati.luoghi) + '" placeholder="Indirizzi dei magazzini in cui si conta"' + dis + '></div>'
+                    + '<div class="campo"><label for="mg-d-referente">Responsabile di magazzino della società</label><input type="text" id="mg-d-referente" data-campo="referente" maxlength="300" value="' + esc(dati.referente) + '" placeholder="Nome, telefono"' + dis + '></div>'
+                    + '<div class="campo mg-tutto"><label for="mg-d-nota">Note</label><textarea id="mg-d-nota" data-campo="nota" rows="2" maxlength="1000"' + dis + '>' + esc(dati.nota) + '</textarea></div>'
+                    + '</div>'
+                    + (sola ? '' : '<div class="mg-dati-az"><button type="button" class="btn btn-primary" id="mg-d-salva"' + (cambiati ? '' : ' disabled') + '>Salva i dati</button>'
+                        + '<button type="button" class="btn btn-ghost" id="mg-d-annulla"' + (cambiati ? '' : ' hidden') + '>Annulla le modifiche</button>'
+                        + '<span class="hint" id="mg-d-stato">' + (cambiati ? 'Modifiche da salvare' : (sch.aggiornato ? 'Ultima modifica della check list: ' + esc(sch.aggiornato.nome || sch.aggiornato.da) + ', ' + esc(fmtDataOra(sch.aggiornato.il)) : '')) + '</span></div>')
+                    + '</div>';
+
+                // i documenti della carta accanto al passo (le carte di lavoro, il verbale)
+                const docCarta = n => {
+                    const pc = carta ? carta.blocchi.reduce((t, b) => t.concat(b.passi), []).find(x => x.n === n) : null;
+                    return ((pc && pc.doc) || []).filter(x => x.a && d.allegati[x.a]).map(x => '<a class="btn btn-sm btn-ghost mg-file" href="' + esc(d.allegati[x.a].file) + '" download title="' + esc(d.allegati[x.a].nome) + '">' + esc(x.et) + '</a>');
+                };
+                const rigaDoc = (r, s) => {
+                    const def = richiestaDef(r.id);
+                    let info = '', az = '';
+                    if (def.derivata === 'date') {
+                        info = r.stato === 'ricevuto' ? 'Dal ' + esc(fmtData(dati.inizio)) + ' al ' + esc(fmtData(dati.fine)) : 'Si completa con le due date nei dati dell\'inventario';
+                        if (scrivi && r.stato !== 'ricevuto') az = '<button type="button" class="btn btn-sm btn-secondary mg-vai" data-vai="mg-d-inizio">Indica le date</button>';
+                    } else if (def.derivata === 'merciTerzi') {
+                        info = dati.merciTerzi ? esc(E.merciTerzi[dati.merciTerzi].charAt(0).toUpperCase() + E.merciTerzi[dati.merciTerzi].slice(1)) : 'Chiedilo alla società e segna la risposta';
+                        if (scrivi) az = '<span class="mg-scelta" role="group" aria-label="Merci presso terzi">'
+                            + [['si', 'Sì, ci sono'], ['no', 'No']].map(([v, et]) => '<button type="button" class="btn btn-sm ' + (dati.merciTerzi === v ? 'btn-primary' : 'btn-secondary') + ' mg-merci" data-v="' + v + '" aria-pressed="' + (dati.merciTerzi === v) + '">' + et + '</button>').join('') + '</span>';
+                    } else {
+                        info = r.stato === 'ricevuto' ? (r.data ? 'Ricevuto il ' + esc(fmtData(r.data)) : 'Ricevuto') : (r.stato === 'nonServe' ? (def.nonServe || 'Non serve') : '');
+                        if (r.nota) info += (info ? ' · ' : '') + '<em>' + esc(r.nota) + '</em>';
+                        if (scrivi) az = r.stato === 'attesa'
+                            ? '<button type="button" class="btn btn-sm btn-primary mg-doc-ok" data-doc="' + esc(r.id) + '">Ricevuto</button><button type="button" class="btn btn-sm btn-ghost mg-doc-mod" data-doc="' + esc(r.id) + '" data-stato="nonServe">' + esc(def.nonServe || 'Non serve') + '</button>'
+                            : '<button type="button" class="btn btn-sm btn-ghost mg-doc-mod" data-doc="' + esc(r.id) + '">Modifica</button>';
+                    }
+                    const segnato = !def.derivata ? chi(r) : '';
+                    return '<li class="mg-doc"><div class="mg-doc-nome"><strong>' + esc(def.nome) + '</strong>' + (info || segnato ? '<span class="mg-doc-info">' + info + (segnato ? (info ? ' · ' : '') + segnato : '') + '</span>' : '') + '</div>'
+                        + '<div class="mg-doc-stato">' + chip(MG_DOC[r.stato] || MG_DOC.attesa) + '</div><div class="mg-doc-az">' + az + '</div></li>';
+                };
+                const rigaPasso = x => {
+                    const def = passoDef(x.n);
+                    const st = MG_STATO[x.stato] || MG_STATO[''];
+                    const campi = def.campi || {};
+                    let info = [];
+                    if (def.tipo === 'spunta' && (x.stato === 'fatto' || x.stato === 'nonServe')) {
+                        if (campi.data && x.data) info.push(esc(campi.data) + ' ' + esc(fmtData(x.data)));
+                        if (campi.testo && x.testo) info.push(esc(campi.testo) + ': ' + esc(x.testo));
+                    }
+                    if (def.dipende === 'merciTerzi' && dati.merciTerzi === 'no') info.push('Non ci sono merci presso terzi');
+                    const nota = def.tipo === 'spunta' && x.nota ? '<p class="mg-nota">' + esc(x.nota) + '</p>' : '';
+                    let az = '';
+                    if (def.tipo === 'spunta' && scrivi && !(def.dipende === 'merciTerzi' && dati.merciTerzi === 'no')) {
+                        az = x.stato ? '<button type="button" class="btn btn-sm btn-ghost mg-p-mod" data-n="' + x.n + '">Modifica</button>'
+                            : '<button type="button" class="btn btn-sm btn-primary mg-p-ok" data-n="' + x.n + '">Fatto</button><button type="button" class="btn btn-sm btn-ghost mg-p-mod" data-n="' + x.n + '" data-stato="nonServe">Non necessario</button>';
+                    }
+                    // gli attrezzi del passo: l'email del passo 1, le PEC al depositario, le carte di lavoro
+                    let attrezzi = [];
+                    if (x.n === 1) attrezzi.push('<button type="button" class="btn btn-sm btn-secondary" id="mg-email">Prepara l\'email</button>');
+                    if (x.n === 7 && dati.merciTerzi !== 'no') attrezzi.push('<button type="button" class="btn btn-sm btn-secondary" id="mg-pec" title="Le circolarizzazioni obbligatorie dell\'incarico: tipologia «Depositari di merci»">Invia le PEC al depositario</button>');
+                    if (x.n !== 1 && d) attrezzi = attrezzi.concat(docCarta(x.n));
+                    const docs = def.tipo === 'richieste' ? '<ul class="mg-docs">' + def.richieste.map(id => rigaDoc(sch.richieste.find(r => r.id === id), x)).join('') + '</ul>' : '';
+                    return '<li class="mg-passo st-' + (x.stato || 'dafare') + '" id="mg-passo-' + x.n + '">'
+                        + '<span class="mg-n" aria-hidden="true">' + x.n + '</span>'
+                        + '<div class="mg-passo-corpo"><div class="mg-passo-testa"><p class="mg-passo-testo"><span class="mg-sr">Passo ' + x.n + ': </span>' + esc(def.testo) + '</p>'
+                        + '<div class="mg-passo-stato">' + chip(st) + '</div><div class="mg-passo-az">' + az + '</div></div>'
+                        + ((info.length || (def.tipo === 'spunta' && x.il)) ? '<p class="mg-passo-info">' + info.join(' · ') + (def.tipo === 'spunta' && x.il ? (info.length ? ' · ' : '') + chi(x) : '') + '</p>' : '')
+                        + nota + docs
+                        + (attrezzi.length ? '<div class="mg-attrezzi">' + attrezzi.join('') + '</div>' : '')
+                        + '</div></li>';
+                };
+                const fasi = E.fasi.map(f => {
+                    const suoi = sch.passi.filter(x => passoDef(x.n).fase === f.id);
+                    const ok = suoi.filter(x => x.stato === 'fatto' || x.stato === 'nonServe').length;
+                    return '<div class="card mg-fase"><h2>' + esc(f.nome) + '<span class="mg-fase-conto">' + ok + ' di ' + suoi.length + '</span></h2><ol class="mg-passi">' + suoi.map(rigaPasso).join('') + '</ol></div>';
+                }).join('');
+                const solleciti = '<div class="card mg-solleciti"><h2>Solleciti alla società</h2>'
+                    + '<p class="hint">Il portale non manda email: con «Prepara il sollecito» scegli i documenti che mancano e copi il testo da mandare dalla tua casella; poi segni qui che è partito.</p>'
+                    + (sch.solleciti.length ? '<div class="tabella-wrap"><table class="dati pc-tab"><thead><tr><th>Mandato il</th><th>Da</th><th>Documenti sollecitati</th><th>Nota</th></tr></thead><tbody>'
+                        + sch.solleciti.slice().reverse().map(s => '<tr><td data-label="Mandato il">' + esc(fmtDataOra(s.il)) + '</td><td data-label="Da"><strong>' + esc(s.nome || s.da) + '</strong></td>'
+                            + '<td data-label="Documenti sollecitati">' + (s.richieste || []).map(id => esc((richiestaDef(id) || {}).nome || id)).join('<br>') + '</td><td data-label="Nota">' + (s.nota ? esc(s.nota) : '<span class="pc-muto">—</span>') + '</td></tr>').join('')
+                        + '</tbody></table></div>' : '<p class="descrizione">Nessun sollecito segnato.</p>')
+                    + (scrivi ? '<p><button type="button" class="btn btn-secondary" id="mg-sollecita-2"' + (mancano.length ? '' : ' disabled') + '>Prepara il sollecito</button></p>' : '')
+                    + '</div>';
+                const fondo = sola ? '' : '<p class="pc-sotto mg-fondo"><button type="button" class="pc-link" id="mg-senza">L\'incarico non ha magazzino: per l\'esercizio ' + esc(es) + ' la verifica non si fa</button></p>';
+                corpo = kpi + form + fasi + solleciti + fondo;
+            }
+            $vista().innerHTML = pcIntestazione(inc.cliente, esc(sotto), indietro, azioni) + avvisi + schede + corpo;
+            torna();
+            collega();
+        };
+
+        const collega = () => {
+            const v = $vista(), q = s => v.querySelector(s);
+            const sch = E.scheda;
+            q('#mg-es').addEventListener('change', ev => {
+                if (bozzaDati && !confirm('I dati dell\'inventario modificati non sono salvati: cambiando esercizio si perdono. Continuare?')) { ev.target.value = String(E.esercizio); return; }
+                MG.esercizio = Number(ev.target.value);
+                v.querySelectorAll('.card').forEach(c => c.classList.add('mg-attesa'));
+                carica();
+            });
+            v.querySelectorAll('.pc-schede [data-tab]').forEach(b => b.addEventListener('click', () => { MG.tab = b.dataset.tab; disegna(); }));
+            q('#mg-report').addEventListener('click', () => mgStampa(E));
+            [q('#mg-sollecita'), q('#mg-sollecita-2')].forEach(b => { if (b) b.addEventListener('click', () => mgModaleSollecito(E, r => { E.scheda = r.scheda; reg = null; MG.quando = 0; disegna(); })); });
+            if (MG.tab === 'registro' && reg) pcRegCollega(v, regFiltri, pcRegFiltra(reg, regFiltri), MG_AREA, disegna, 'Registro magazzino - ' + (E.incarico.cliente || ''));
+            const riapri = q('#mg-riapri');
+            if (riapri) riapri.addEventListener('click', () => conAttesa(riapri, async () => {
+                const r = await salva({ cosa: 'applicabile', nonApplicabile: false }, 'Check list riaperta.');
+                if (!r.ok) toast(r.msg, 'rosso');
+            }));
+            const senzaBtn = q('#mg-senza');
+            if (senzaBtn) senzaBtn.addEventListener('click', () => mgModaleSenza(E, salva));
+            // i dati dell'inventario: si salvano tutti insieme, solo quelli cambiati
+            const campi = Array.from(v.querySelectorAll('#mg-dati [data-campo]'));
+            const leggiForm = () => { const o = {}; campi.forEach(c => { o[c.dataset.campo] = c.value; }); return o; };
+            const aggiornaBottoni = () => {
+                const s = q('#mg-d-salva'), a = q('#mg-d-annulla'), t = q('#mg-d-stato');
+                if (s) s.disabled = !bozzaDati;
+                if (a) a.hidden = !bozzaDati;
+                if (t && bozzaDati) t.textContent = 'Modifiche da salvare';
+            };
+            campi.forEach(c => c.addEventListener(c.tagName === 'SELECT' || c.type === 'date' ? 'change' : 'input', () => {
+                const o = leggiForm();
+                bozzaDati = Object.keys(o).some(k => String(o[k]) !== String(sch.dati[k] || '')) ? Object.assign({}, sch.dati, o) : null;
+                aggiornaBottoni();
+            }));
+            const salvaDati = q('#mg-d-salva');
+            if (salvaDati) salvaDati.addEventListener('click', () => conAttesa(salvaDati, async () => {
+                const o = leggiForm(), cambi = {};
+                Object.keys(o).forEach(k => { if (String(o[k]) !== String(sch.dati[k] || '')) cambi[k] = o[k]; });
+                if (!Object.keys(cambi).length) { bozzaDati = null; aggiornaBottoni(); return; }
+                const prima = bozzaDati;
+                bozzaDati = null;
+                const r = await salva({ cosa: 'dati', campi: cambi }, 'Dati dell\'inventario salvati.');
+                if (!r.ok) { bozzaDati = prima; toast(r.msg, 'rosso'); aggiornaBottoni(); }
+            }, { testo: 'Salvo…' }));
+            const annulla = q('#mg-d-annulla');
+            if (annulla) annulla.addEventListener('click', () => { bozzaDati = null; disegna(); });
+            // i passi
+            v.querySelectorAll('.mg-p-ok').forEach(b => b.addEventListener('click', () => {
+                const n = Number(b.dataset.n), def = passoDef(n), x = sch.passi.find(y => y.n === n);
+                if (def.campi) { mgModalePasso(E, n, 'fatto', salva); return; }       // con data o testo da scrivere: si apre la finestra
+                conAttesa(b, async () => { const r = await salva({ cosa: 'passo', n: n, stato: 'fatto', nota: x.nota || '' }, 'Passo ' + n + ' segnato come fatto.'); if (!r.ok) toast(r.msg, 'rosso'); });
+            }));
+            v.querySelectorAll('.mg-p-mod').forEach(b => b.addEventListener('click', () => mgModalePasso(E, Number(b.dataset.n), b.dataset.stato || null, salva)));
+            // i documenti
+            v.querySelectorAll('.mg-doc-ok').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
+                const r = await salva({ cosa: 'richiesta', id: b.dataset.doc, stato: 'ricevuto', data: oggiISO() }, 'Documento segnato come ricevuto oggi.');
+                if (!r.ok) toast(r.msg, 'rosso');
+            })));
+            v.querySelectorAll('.mg-doc-mod').forEach(b => b.addEventListener('click', () => mgModaleDocumento(E, b.dataset.doc, b.dataset.stato || null, salva)));
+            v.querySelectorAll('.mg-merci').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
+                if (bozzaDati) { toast('Prima salva o annulla le modifiche ai dati dell\'inventario.', 'ambra'); return; }
+                const r = await salva({ cosa: 'dati', campi: { merciTerzi: b.dataset.v } }, b.dataset.v === 'no' ? 'Nessuna merce presso terzi: il passo 7 non serve.' : 'Segnato: ci sono merci presso terzi.');
+                if (!r.ok) toast(r.msg, 'rosso');
+            })));
+            v.querySelectorAll('.mg-vai').forEach(b => b.addEventListener('click', () => {
+                const c = document.getElementById(b.dataset.vai);
+                if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.focus(); }
+            }));
+            const email = q('#mg-email');
+            if (email) email.addEventListener('click', () => mgModaleEmail(E, salva));
+            const pec = q('#mg-pec');
+            if (pec) pec.addEventListener('click', () => naviga('strumentiPecIncarico', { incaricoId: incaricoId, ambito: 'obbligatorie' }));
+        };
+        // la carta (per i documenti accanto ai passi): se non e' ancora caricata, si ridisegna quando arriva
+        if (!srDati()) srCaricaDati().then(() => { if (qui() && E) disegna(); }).catch(() => { /* senza la carta mancano solo i file accanto ai passi */ });
+        carica();
+    }
+
+    /* Segnare un passo: fatto, non necessario (con il perche') o di nuovo da
+       fare, con la data e il testo che il passo chiede. */
+    function mgModalePasso(E, n, statoProposto, salva) {
+        const def = E.passi.find(x => x.n === n), x = E.scheda.passi.find(y => y.n === n);
+        const campi = def.campi || {};
+        let stato = statoProposto != null ? statoProposto : (x.stato || 'fatto');
+        if (!E.statiPasso.hasOwnProperty(stato)) stato = 'fatto';
+        const data = x.data || (stato === 'fatto' && campi.data ? oggiISO() : '');
+        apriModale('<h2>Passo ' + n + '</h2><p class="descrizione">' + esc(def.testo) + '</p>'
+            + '<div class="mg-stati" role="radiogroup" aria-label="Stato del passo">' + [['fatto', 'Fatto'], ['nonServe', 'Non necessario'], ['', 'Da fare']].map(([v, et]) =>
+                '<label class="mg-stato-opz"><input type="radio" name="mg-p-stato" value="' + v + '"' + (stato === v ? ' checked' : '') + '> ' + et + '</label>').join('') + '</div>'
+            + (campi.data ? '<div class="campo"><label for="mg-p-data">' + esc(campi.data) + '</label><input type="date" id="mg-p-data" value="' + esc(data) + '" style="max-width:220px"></div>' : '')
+            + (campi.testo ? '<div class="campo"><label for="mg-p-testo">' + esc(campi.testo) + '</label><input type="text" id="mg-p-testo" maxlength="300" value="' + esc(x.testo || '') + '"></div>' : '')
+            + '<div class="campo"><label for="mg-p-nota" id="mg-p-nota-et">Nota</label><textarea id="mg-p-nota" rows="3" maxlength="1000">' + esc(x.nota || '') + '</textarea></div>'
+            + '<p class="msg-errore" id="mg-p-err" hidden></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="mg-p-no">Annulla</button><button type="button" class="btn btn-primary" id="mg-p-si">Salva</button></div>',
+            { titolo: 'Check list di magazzino' });
+        const q = s => document.querySelector('#modale-contenitore ' + s);
+        const et = () => {
+            const s = (q('input[name="mg-p-stato"]:checked') || {}).value || '';
+            q('#mg-p-nota-et').textContent = s === 'nonServe' ? 'Perché non è necessario (obbligatorio)' : 'Nota';
+        };
+        document.querySelectorAll('#modale-contenitore input[name="mg-p-stato"]').forEach(r => r.addEventListener('change', et));
+        et();
+        q('#mg-p-no').addEventListener('click', chiudiModale);
+        q('#mg-p-si').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
+            const s = (q('input[name="mg-p-stato"]:checked') || {}).value || '';
+            const m = { cosa: 'passo', n: n, stato: s, nota: q('#mg-p-nota').value };
+            if (campi.data) m.data = q('#mg-p-data').value;
+            if (campi.testo) m.testo = q('#mg-p-testo').value;
+            if (s === 'nonServe' && !m.nota.trim()) { q('#mg-p-err').textContent = 'Scrivi perché il passo non è necessario.'; q('#mg-p-err').hidden = false; return; }
+            const r = await salva(m);
+            if (!r.ok) { q('#mg-p-err').textContent = r.msg; q('#mg-p-err').hidden = false; return; }
+            chiudiModale();
+            toast(r.invariata ? 'Nessuna modifica.' : 'Passo ' + n + ' aggiornato.', 'verde');
+        }));
+    }
+    /* Un documento chiesto alla societa': in attesa, ricevuto (con la data) o non serve. */
+    function mgModaleDocumento(E, id, statoProposto, salva) {
+        const def = E.richieste.find(x => x.id === id), x = E.scheda.richieste.find(y => y.id === id);
+        const stato = statoProposto || x.stato || 'attesa';
+        apriModale('<h2>' + esc(def.nome) + '</h2>'
+            + '<div class="mg-stati" role="radiogroup" aria-label="Stato del documento">' + [['ricevuto', 'Ricevuto'], ['nonServe', def.nonServe || 'Non serve'], ['attesa', 'In attesa']].map(([v, et]) =>
+                '<label class="mg-stato-opz"><input type="radio" name="mg-r-stato" value="' + v + '"' + (stato === v ? ' checked' : '') + '> ' + esc(et) + '</label>').join('') + '</div>'
+            + '<div class="campo" id="mg-r-data-campo"><label for="mg-r-data">Ricevuto il</label><input type="date" id="mg-r-data" value="' + esc(x.data || oggiISO()) + '" style="max-width:220px"></div>'
+            + '<div class="campo"><label for="mg-r-nota">Nota</label><textarea id="mg-r-nota" rows="3" maxlength="1000" placeholder="Per esempio: da chi è arrivato, che cosa manca ancora">' + esc(x.nota || '') + '</textarea></div>'
+            + '<p class="msg-errore" id="mg-r-err" hidden></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="mg-r-no">Annulla</button><button type="button" class="btn btn-primary" id="mg-r-si">Salva</button></div>',
+            { titolo: 'Check list di magazzino' });
+        const q = s => document.querySelector('#modale-contenitore ' + s);
+        const mostra = () => { q('#mg-r-data-campo').hidden = ((q('input[name="mg-r-stato"]:checked') || {}).value !== 'ricevuto'); };
+        document.querySelectorAll('#modale-contenitore input[name="mg-r-stato"]').forEach(r => r.addEventListener('change', mostra));
+        mostra();
+        q('#mg-r-no').addEventListener('click', chiudiModale);
+        q('#mg-r-si').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
+            const s = (q('input[name="mg-r-stato"]:checked') || {}).value || 'attesa';
+            const r = await salva({ cosa: 'richiesta', id: id, stato: s, data: s === 'ricevuto' ? q('#mg-r-data').value : '', nota: q('#mg-r-nota').value });
+            if (!r.ok) { q('#mg-r-err').textContent = r.msg; q('#mg-r-err').hidden = false; return; }
+            chiudiModale();
+            toast(r.invariata ? 'Nessuna modifica.' : 'Documento aggiornato.', 'verde');
+        }));
+    }
+    /* L'incarico senza magazzino: per l'esercizio la verifica non si fa, con il motivo. */
+    function mgModaleSenza(E, salva) {
+        apriModale('<h2>L\'incarico non ha magazzino?</h2>'
+            + '<p class="descrizione">Per l\'esercizio ' + esc(E.esercizio) + ' la check list di ' + esc(E.incarico.cliente) + ' viene chiusa: nell\'elenco l\'incarico risulta «senza magazzino». Si può riaprire in ogni momento; quello che è già stato segnato resta.</p>'
+            + '<div class="campo"><label for="mg-s-motivo">Motivo (obbligatorio)</label><textarea id="mg-s-motivo" rows="3" maxlength="1000" placeholder="Per esempio: società di servizi, rimanenze non significative"></textarea></div>'
+            + '<p class="msg-errore" id="mg-s-err" hidden></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="mg-s-no">Annulla</button><button type="button" class="btn btn-primary" id="mg-s-si">Conferma</button></div>',
+            { titolo: 'Check list di magazzino' });
+        const q = s => document.querySelector('#modale-contenitore ' + s);
+        q('#mg-s-no').addEventListener('click', chiudiModale);
+        q('#mg-s-si').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
+            const motivo = q('#mg-s-motivo').value.trim();
+            if (!motivo) { q('#mg-s-err').textContent = 'Scrivi perché la verifica di magazzino non si fa.'; q('#mg-s-err').hidden = false; return; }
+            const r = await salva({ cosa: 'applicabile', nonApplicabile: true, motivo: motivo }, 'Incarico segnato senza magazzino per l\'esercizio ' + E.esercizio + '.');
+            if (!r.ok) { q('#mg-s-err').textContent = r.msg; q('#mg-s-err').hidden = false; return; }
+            chiudiModale();
+        }));
+    }
+
+    /* Il testo dell'email di inizio (dalla carta: «Email: inventario di fine
+       anno»), con le date dell'esercizio scelto al posto di quelle del
+       modello e gli elenchi puntati, pronta da incollare nel programma di posta. */
+    function mgTestoEmail(testo, es) {
+        const righe = String(testo || '')
+            .replace(/31\/12\/20\d\d/g, '31/12/' + es).replace(/31\.12\.20\d\d/g, '31.12.' + es)
+            .replace(/\b(Gennaio|gennaio) 20\d\d/g, (m, g) => g + ' ' + (es + 1))
+            .split('\n');
+        const out = [];
+        let elenco = false;
+        righe.forEach(r => {
+            const t = r.trim();
+            if (!t) { elenco = false; out.push(''); return; }
+            const fineElenco = /^(Nota bene|L'occasione|L’occasione|Grazie)/.test(t);
+            if (t.endsWith(':')) { if (elenco && out[out.length - 1] !== '') out.push(''); out.push(t); elenco = true; return; }
+            if (fineElenco && elenco) { if (out[out.length - 1] !== '') out.push(''); elenco = false; }
+            out.push(elenco ? '- ' + t : t);
+        });
+        return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    function mgModaleEmail(E, salva) {
+        const d = srDati(), es = E.esercizio;
+        const oggetto = 'Inventario di magazzino al 31/12/' + es + ' – ' + E.incarico.cliente;
+        const pc = d && d.carte.inventario ? d.carte.inventario.blocchi[0].passi.find(x => x.n === 1) : null;
+        const allegati = ((pc && pc.doc) || []).filter(x => x.a && x.a !== 'email-inventario-di-fine-anno' && d.allegati[x.a]);
+        const f = apriSottoFinestra({ titolo: 'Email alla società · passo 1', classe: 'larga', ok: 'Chiudi' });
+        f.corpo.innerHTML = '<p class="hint">Il portale non manda email: copia oggetto e testo, allega i quattro file e manda l\'email dalla tua casella al referente della società. Poi segna il passo 1 come fatto, con la data e a chi l\'hai mandata.</p>'
+            + '<div class="campo"><label for="mg-e-oggetto">Oggetto</label><div class="mg-copia-riga"><input type="text" id="mg-e-oggetto" value="' + esc(oggetto) + '" readonly><button type="button" class="btn btn-sm btn-secondary" id="mg-e-cp-ogg">Copia l\'oggetto</button></div></div>'
+            + '<div class="sr-testo-barra"><span>Testo dell\'email (date dell\'esercizio ' + es + ')</span><button type="button" class="btn btn-sm btn-secondary" id="mg-e-cp-testo" disabled>Copia il testo</button></div>'
+            + '<div class="sr-testo-corpo mg-email-testo" id="mg-e-testo">Carico il testo…</div>'
+            + '<h3 class="mg-sotto-tit">Gli allegati</h3><ul class="mg-allegati">' + (allegati.length ? allegati.map(x => {
+                const a = d.allegati[x.a];
+                return '<li><span class="sr-doc-tipo t-' + esc(a.tipo) + '">' + esc(SR_TIPI[a.tipo] || a.tipo) + '</span><span>' + esc(a.nome) + '</span><a class="btn btn-sm btn-secondary" href="' + esc(a.file) + '" download>Scarica</a></li>';
+            }).join('') : '<li>Gli allegati sono nella carta «Inventario di magazzino», passo 1.</li>') + '</ul>'
+            + (E.incarico.soloLettura || E.scheda.nonApplicabile ? '' : '<p><button type="button" class="btn btn-primary" id="mg-e-fatto">Segna l\'email come inviata</button></p>');
+        const q = s => f.corpo.querySelector(s);
+        q('#mg-e-cp-ogg').addEventListener('click', () => copiaNegliAppunti(oggetto, 'Oggetto copiato.'));
+        let testo = '';
+        srTesti().then(t => {
+            if (!f.corpo.isConnected) return;
+            testo = mgTestoEmail(t['email-inventario-di-fine-anno'], es);
+            q('#mg-e-testo').textContent = testo || 'Il testo non è disponibile: scaricalo dalla carta «Inventario di magazzino».';
+            q('#mg-e-cp-testo').disabled = !testo;
+        }).catch(() => { if (f.corpo.isConnected) q('#mg-e-testo').textContent = 'Testo non caricato: controlla la connessione e riprova.'; });
+        q('#mg-e-cp-testo').addEventListener('click', () => copiaNegliAppunti(testo, 'Testo dell\'email copiato.'));
+        const fatto = q('#mg-e-fatto');
+        if (fatto) fatto.addEventListener('click', () => { f.chiudi(); mgModalePasso(E, 1, 'fatto', salva); });
+    }
+
+    /* Il sollecito alla societa': i documenti che mancano (si tolgono quelli
+       da non sollecitare), il testo da copiare e, una volta mandato dalla
+       propria casella, «Segna come inviato». */
+    function mgTestoSollecito(E, ids) {
+        const es = E.esercizio;
+        const voci = ids.map(id => MG_PER_SOCIETA[id] || (E.richieste.find(x => x.id === id) || {}).nome || id);
+        return 'Gentile cliente,\n\n'
+            + 'in vista della verifica di magazzino per il bilancio al 31/12/' + es + ', Vi ricordiamo che non abbiamo ancora ricevuto:\n'
+            + voci.map((v, i) => '- ' + v + (i === voci.length - 1 ? '.' : ';')).join('\n') + '\n\n'
+            + 'Vi chiediamo cortesemente di inviarci quanto sopra appena possibile, rispondendo a questa email.\n\n'
+            + 'Grazie per la collaborazione.\n\nCordiali saluti\n\n' + (E.profilo.nome || '') + '\nRevilaw S.p.A.';
+    }
+    function mgModaleSollecito(E, fatto) {
+        const sch = E.scheda;
+        const mancano = sch.richieste.filter(x => x.stato === 'attesa');
+        if (!mancano.length) { toast('Non manca nessun documento.', 'verde'); return; }
+        const oggetto = 'Inventario di magazzino al 31/12/' + E.esercizio + ' – ' + E.incarico.cliente + ': documenti da inviare';
+        const gruppo = (quando, tit) => {
+            const suoi = mancano.filter(x => (E.richieste.find(r => r.id === x.id) || {}).quando === quando);
+            return suoi.length ? '<fieldset class="mg-sol-gruppo"><legend>' + esc(tit) + '</legend>' + suoi.map(x => '<label class="pc-spunta"><input type="checkbox" class="mg-sol-doc" value="' + esc(x.id) + '" checked> ' + esc((E.richieste.find(r => r.id === x.id) || {}).nome) + '</label>').join('') + '</fieldset>' : '';
+        };
+        const quanti = sch.solleciti.length;
+        apriModale('<h2>Sollecito alla società</h2>'
+            + '<p class="descrizione">Il portale non manda email. Scegli che cosa sollecitare, copia oggetto e testo e manda l\'email dalla tua casella al referente della società; poi premi «Segna come inviato»: resta nella check list e nel registro, con il tuo nome.' + (quanti ? ' Solleciti già segnati: ' + quanti + ', l\'ultimo il ' + esc(fmtGiorno(sch.solleciti[quanti - 1].il)) + '.' : '') + '</p>'
+            + gruppo('prima', 'Prima dell\'inventario') + gruppo('dopo', 'Dopo l\'inventario')
+            + '<div class="campo"><label for="mg-sol-ogg">Oggetto</label><div class="mg-copia-riga"><input type="text" id="mg-sol-ogg" value="' + esc(oggetto) + '" readonly><button type="button" class="btn btn-sm btn-secondary" id="mg-sol-cp-ogg">Copia l\'oggetto</button></div></div>'
+            + '<div class="campo"><label for="mg-sol-testo">Testo (puoi modificarlo prima di copiarlo)</label><textarea id="mg-sol-testo" rows="13"></textarea></div>'
+            + '<div class="campo"><label for="mg-sol-nota">A chi l\'hai mandato, o una nota (facoltativo)</label><input type="text" id="mg-sol-nota" maxlength="1000" placeholder="Per esempio: al responsabile amministrativo, con copia al legale rappresentante"></div>'
+            + '<p class="msg-errore" id="mg-sol-err" hidden></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="mg-sol-no">Chiudi</button><button type="button" class="btn btn-secondary" id="mg-sol-cp">Copia il testo</button><button type="button" class="btn btn-primary" id="mg-sol-si">Segna come inviato</button></div>',
+            { titolo: 'Check list di magazzino', classe: 'larga' });
+        const q = s => document.querySelector('#modale-contenitore ' + s);
+        const scelti = () => Array.from(document.querySelectorAll('#modale-contenitore .mg-sol-doc')).filter(c => c.checked).map(c => c.value);
+        const rifai = () => { q('#mg-sol-testo').value = scelti().length ? mgTestoSollecito(E, scelti()) : ''; q('#mg-sol-si').disabled = !scelti().length; q('#mg-sol-cp').disabled = !scelti().length; };
+        document.querySelectorAll('#modale-contenitore .mg-sol-doc').forEach(c => c.addEventListener('change', rifai));
+        rifai();
+        q('#mg-sol-no').addEventListener('click', chiudiModale);
+        q('#mg-sol-cp-ogg').addEventListener('click', () => copiaNegliAppunti(oggetto, 'Oggetto copiato.'));
+        q('#mg-sol-cp').addEventListener('click', () => copiaNegliAppunti(q('#mg-sol-testo').value, 'Testo del sollecito copiato: incollalo nell\'email.'));
+        q('#mg-sol-si').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
+            const ids = scelti();
+            if (!ids.length) return;
+            const r = await pcChiama('magazzino-sollecito', { incaricoId: E.incarico.id, esercizio: E.esercizio, richieste: ids, nota: q('#mg-sol-nota').value });
+            if (!r.ok) { q('#mg-sol-err').textContent = r.msg; q('#mg-sol-err').hidden = false; return; }
+            chiudiModale();
+            toast('Sollecito segnato come inviato.', 'verde');
+            fatto(r);
+        }));
+    }
+
+    /* ---------- il report della check list ----------
+       La carta di lavoro da allegare: i dati dell'incarico e dell'inventario,
+       i numeri, le fasi con ogni passo (stato, dettagli, chi e quando), i
+       documenti chiesti e i solleciti. Anteprima A4 verticale, come il report
+       degli invii PEC. */
+    function mgStampa(E) {
+        const inc = E.incarico, sch = E.scheda, es = E.esercizio, dati = sch.dati;
+        const vuoto = '<span class="pc-rep-muto">—</span>';
+        const chipR = (classe, testo) => '<span class="pc-rep-chip ' + classe + '">' + esc(testo) + '</span>';
+        const tinta = c => c === 'neutro' ? 'grigio' : c;
+        const sotto = t => t ? '<span class="pc-rep-sotto">' + esc(t) + '</span>' : '';
+        const chi = x => x && x.il ? esc(x.nome || x.da) + sotto(fmtDataOra(x.il)) : vuoto;
+        const fatti = sch.passi.filter(x => x.stato === 'fatto' || x.stato === 'nonServe').length;
+        const chieste = sch.richieste.filter(x => x.stato !== 'nonServe'), arrivati = chieste.filter(x => x.stato === 'ricevuto').length;
+        const passoDef = n => E.passi.find(x => x.n === n), richiestaDef = id => E.richieste.find(x => x.id === id);
+        const merci = dati.merciTerzi ? E.merciTerzi[dati.merciTerzi] : '';
+        const datiInc = [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team di revisione', inc.team],
+            ['Inventario', mgPeriodo(dati.inizio, dati.fine) || 'date da confermare'], ['Magazzini e luoghi della conta', dati.luoghi], ['Responsabile di magazzino della società', dati.referente],
+            ['Merci di proprietà presso terzi', merci ? merci.charAt(0).toUpperCase() + merci.slice(1) : '']];
+        const numeri = [
+            [fatti === sch.passi.length ? 'verde' : '', 'Passi completati', fatti + '/' + sch.passi.length, fatti === sch.passi.length ? 'check list conclusa' : (sch.passi.length - fatti) + ' da fare'],
+            [arrivati === chieste.length ? 'verde' : 'ambra', 'Documenti arrivati', arrivati + '/' + chieste.length, chieste.length - arrivati ? (chieste.length - arrivati) + ' in attesa' : 'tutti arrivati'],
+            ['', 'Solleciti', sch.solleciti.length, sch.solleciti.length ? 'ultimo il ' + fmtGiorno(sch.solleciti[sch.solleciti.length - 1].il) : 'nessuno'],
+            [sch.nonApplicabile ? '' : (fatti === sch.passi.length ? 'verde' : 'ambra'), 'Stato', sch.nonApplicabile ? 'Non si fa' : (fatti === sch.passi.length ? 'Conclusa' : 'In corso'), sch.nonApplicabile ? 'incarico senza magazzino' : '']
+        ];
+        const dettagli = (x, def) => {
+            const c = def.campi || {}, out = [];
+            if (def.tipo === 'richieste') def.richieste.forEach(id => { const r = sch.richieste.find(y => y.id === id); out.push(esc(richiestaDef(id).nome) + ': ' + esc((MG_DOC[r.stato] || MG_DOC.attesa)[1].toLowerCase())); });
+            if (c.data && x.data) out.push(esc(c.data) + ' ' + esc(fmtData(x.data)));
+            if (c.testo && x.testo) out.push(esc(c.testo) + ': ' + esc(x.testo));
+            if (def.dipende === 'merciTerzi' && dati.merciTerzi === 'no') out.push('Non ci sono merci presso terzi');
+            if (def.tipo === 'spunta' && x.nota) out.push('<em>' + esc(x.nota) + '</em>');
+            return out.length ? out.join('<br>') : vuoto;
+        };
+        const fasi = E.fasi.map(f => {
+            const suoi = sch.passi.filter(x => passoDef(x.n).fase === f.id);
+            const ok = suoi.filter(x => x.stato === 'fatto' || x.stato === 'nonServe').length;
+            return '<section class="pc-rep-sez"><h2><b>' + esc(f.nome) + '</b><span>' + ok + ' di ' + suoi.length + ' passi completati</span></h2>'
+                + '<table class="pc-rep-tab mg-rep-tab"><thead><tr><th class="n">N.</th><th class="mg-c-passo">Passo</th><th class="mg-c-stato">Stato</th><th>Dettagli</th><th class="mg-c-chi">Segnato da</th></tr></thead><tbody>'
+                + suoi.map(x => { const def = passoDef(x.n), st = MG_STATO[x.stato] || MG_STATO['']; return '<tr><td class="n">' + x.n + '</td><td>' + esc(def.testo) + '</td><td>' + chipR(tinta(st[0]), st[1]) + '</td><td>' + dettagli(x, def) + '</td><td>' + (def.tipo === 'spunta' ? chi(x) : vuoto) + '</td></tr>'; }).join('')
+                + '</tbody></table></section>';
+        }).join('');
+        const documenti = '<section class="pc-rep-sez"><h2><b>Documenti chiesti alla società</b><span>' + arrivati + ' di ' + chieste.length + ' arrivati</span></h2>'
+            + '<table class="pc-rep-tab mg-rep-tab"><thead><tr><th class="n">Passo</th><th class="mg-c-passo">Documento</th><th class="mg-c-stato">Stato</th><th>Ricevuto il · note</th><th class="mg-c-chi">Segnato da</th></tr></thead><tbody>'
+            + sch.richieste.map(r => {
+                const def = richiestaDef(r.id), st = MG_DOC[r.stato] || MG_DOC.attesa;
+                const info = def.derivata === 'date' ? (r.stato === 'ricevuto' ? 'Dal ' + esc(fmtData(dati.inizio)) + ' al ' + esc(fmtData(dati.fine)) : '')
+                    : def.derivata === 'merciTerzi' ? esc(merci) : [r.data ? esc(fmtData(r.data)) : '', r.nota ? '<em>' + esc(r.nota) + '</em>' : ''].filter(Boolean).join(' · ');
+                return '<tr><td class="n">' + def.passo + '</td><td>' + esc(def.nome) + '</td><td>' + chipR(tinta(st[0]), st[1]) + '</td><td>' + (info || vuoto) + '</td><td>' + (def.derivata ? vuoto : chi(r)) + '</td></tr>';
+            }).join('') + '</tbody></table></section>';
+        const solleciti = '<section class="pc-rep-sez"><h2><b>Solleciti alla società</b><span>' + sch.solleciti.length + (sch.solleciti.length === 1 ? ' sollecito' : ' solleciti') + '</span></h2>'
+            + '<table class="pc-rep-tab mg-rep-tab"><thead><tr><th class="mg-c-chi">Mandato il</th><th class="mg-c-chi">Da</th><th>Documenti sollecitati</th><th>Nota</th></tr></thead><tbody>'
+            + (sch.solleciti.length ? sch.solleciti.map(s => '<tr><td>' + esc(fmtDataOra(s.il)) + '</td><td>' + esc(s.nome || s.da) + '</td><td>' + (s.richieste || []).map(id => esc((richiestaDef(id) || {}).nome || id)).join('<br>') + '</td><td>' + (s.nota ? esc(s.nota) : vuoto) + '</td></tr>').join('')
+                : '<tr class="pc-rep-vuota"><td colspan="4">Nessun sollecito.</td></tr>')
+            + '</tbody></table></section>';
+        const firma = t => '<div class="pc-rep-firma"><strong>' + t + '</strong><div><span>Nome e cognome</span><span>Data</span><span>Firma</span></div></div>';
+        const foglio = '<article class="pc-rep mg-rep" lang="it">'
+            + '<header class="pc-rep-testa"><div class="pc-rep-marchio"><img src="../zls_zes/img/logo-revilaw.png" alt=""><div><strong>Revilaw S.p.A.</strong><span>Società di revisione legale</span></div></div>'
+            + '<div class="pc-rep-titolo"><span class="pc-rep-occhiello">Rimanenze di magazzino · ISA Italia 501</span><h1>Check list della verifica di magazzino</h1><p>Esercizio ' + esc(es) + '</p></div></header>'
+            + '<section class="pc-rep-chi"><div class="pc-rep-societa"><span>Società revisionata</span><strong>' + esc(inc.cliente || '—') + '</strong><em>Bilancio al 31/12/' + esc(es) + '</em></div>'
+            + '<dl class="pc-rep-dati">' + datiInc.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b || '—') + '</dd></div>').join('') + '</dl></section>'
+            + '<section class="pc-rep-numeri">' + numeri.map(([cl, et, n, nota]) => '<div class="pc-rep-numero' + (cl ? ' ' + cl : '') + '"><span>' + esc(et) + '</span><strong>' + esc(n) + '</strong><em>' + esc(nota) + '</em></div>').join('') + '</section>'
+            + (sch.nonApplicabile ? '<p class="pc-rep-niente">Per questo esercizio la verifica di magazzino non si fa. Motivo: ' + esc(sch.nonApplicabile.motivo || '') + ' (segnato da ' + esc(sch.nonApplicabile.nome || sch.nonApplicabile.da || '') + (sch.nonApplicabile.il ? ' il ' + esc(fmtDataOra(sch.nonApplicabile.il)) : '') + ').</p>' : '')
+            + (dati.nota ? '<p class="pc-rep-niente"><strong>Note sull\'inventario:</strong> ' + esc(dati.nota) + '</p>' : '')
+            + fasi + documenti + solleciti
+            + '<footer class="pc-rep-chiusa"><p class="pc-rep-nota">La check list riporta, per ogni passo della carta «Inventario di magazzino», lo stato segnato dal team con il nome di chi lo ha segnato e l\'ora. L\'email di inizio e i solleciti alla società sono stati mandati dal team dalla propria casella di posta; il portale ne registra la data e i documenti sollecitati. Ogni modifica della check list è nel registro delle operazioni dell\'area riservata, che non si può modificare né cancellare.</p>'
+            + '<div class="pc-rep-firme">' + firma('Preparato da') + firma('Verificato da') + '</div>'
+            + '<p class="pc-rep-doc"><span>Revilaw S.p.A. · Verifica di magazzino ' + esc(es) + ' · ' + esc(inc.cliente || '') + '</span><span>Situazione al ' + esc(fmtDataOra(Date.now())) + ' · estratto dall\'area riservata da ' + esc(E.profilo.nome || '') + '</span></p></footer>'
+            + '</article>';
+        pcAnteprimaStampa(foglio, {
+            barra: 'Check list di magazzino · ' + (inc.cliente || ''),
+            spiega: 'Anteprima del foglio A4. Per averlo in PDF, nella finestra di stampa scegli «Salva come PDF».',
+            piede: 'Revilaw S.p.A. · Verifica di magazzino ' + es + ' · ' + (inc.cliente || ''),
+            nomeFile: 'Verifica di magazzino ' + es + ' - ' + (inc.cliente || ''),
+            verticale: true
+        });
     }
 
     /* =========================================================

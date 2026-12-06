@@ -77,6 +77,13 @@ def schede_aperte(d):
     return out
 
 
+def riga_da_compilare(ws, r):
+    """Riga vuota di una tabella da compilare: solo formule e, in colonna A, il numero d'ordine."""
+    valori = [(c.column, c.value) for c in ws[r] if c.value not in (None, '')]
+    return bool(valori) and all((isinstance(v, str) and v.startswith('=')) or (col == 1 and isinstance(v, int))
+                                for col, v in valori)
+
+
 def prepara_xlsx(src, dst):
     """Copia del foglio pronta per la stampa: orizzontale, larga quanto la pagina,
     area di stampa fino all'ultima riga scritta, piu' qualche riga vuota da
@@ -92,6 +99,19 @@ def prepara_xlsx(src, dst):
             wb.remove(ws)
     for ws in wb.worksheets:
         if ws.sheet_state != 'visible':
+            continue
+        if ws.print_area:
+            # carte gia' impaginate (formato Revilaw, con area di stampa propria):
+            # resta l'impaginazione del file, ma delle tabelle da compilare si
+            # stampano solo le prime 10 righe vuote
+            corsa = 0
+            for r in range(1, ws.max_row + 1):
+                if riga_da_compilare(ws, r):
+                    corsa += 1
+                    if corsa > 10:
+                        ws.row_dimensions[r].hidden = True
+                else:
+                    corsa = 0
             continue
         ultima_r = ultima_c = 0
         for riga in ws.iter_rows():

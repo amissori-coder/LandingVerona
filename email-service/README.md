@@ -937,7 +937,9 @@ messaggi**), `lib/circ-dati.js` (le schede su Firestore e chi le vede),
 `lib/circ-giro.js` (la coda che spedisce), `lib/circ-lettore.js` (la casella:
 ricevute, risposte, scaricamenti), `lib/circ-bozze.js` (la bozza delle nuove
 lettere, salvata sul portale), `lib/circ-registro.js` (il registro delle
-operazioni: chi ha fatto che cosa). La parte a video e' in
+operazioni: chi ha fatto che cosa), `lib/circ-inoltri.js` (le risposte
+inoltrate per email a chi ha la revisione legale, negli incarichi "per conto
+di"). La parte a video e' in
 `area-riservata/app.js`, blocco "CIRCOLARIZZAZIONI VIA PEC".
 
 ### Le variabili da impostare su Vercel
@@ -956,6 +958,9 @@ la funzione risponde "non ancora attiva" e non spedisce niente.
 | `CIRC_PEC_SMTP_HOST`, `CIRC_PEC_SMTP_PORT` | *(facoltative)* senza: `smtps.pec.aruba.it`, `465` |
 | `CIRC_PEC_IMAP_HOST`, `CIRC_PEC_IMAP_PORT`, `CIRC_PEC_IMAP_CARTELLA` | *(facoltative)* senza: `imaps.pec.aruba.it`, `993`, `INBOX` |
 | `CIRC_PEC_IMAP_USER`, `CIRC_PEC_IMAP_PASS` | *(facoltative)* solo se la lettura ha credenziali diverse dall'invio |
+| `CIRC_PEC2_USER`, `CIRC_PEC2_PASS` | *(facoltative)* una **seconda casella PEC**, per gli incarichi "per conto di" (il collegio sindacale, il sindaco unico o un'altra societa' di revisione): le lettere di quegli incarichi partono da qui e le risposte si leggono qui. Per altre caselle: `CIRC_PEC3_…`, `CIRC_PEC4_…`, fino a `CIRC_PEC9_…`. Vedi "Gli incarichi per conto di" |
+| `CIRC_PEC2_NOME` | *(facoltativa)* come si chiama la casella nell'area riservata, per esempio `PEC del collegio sindacale`. Senza: `PEC 2` |
+| `CIRC_PEC2_SMTP_HOST`, `…_SMTP_PORT`, `…_IMAP_HOST`, `…_IMAP_PORT`, `…_IMAP_USER`, `…_IMAP_PASS`, `…_IMAP_CARTELLA`, `…_FROM_EMAIL`, `…_PROXY` | *(facoltative)* come le omonime della casella dello studio, per la seconda casella (e per le altre, con il loro numero). Senza `…_PROXY` vale il ponte della casella dello studio, se c'e' |
 | `CIRC_PDF_MAX_MB` | *(facoltativa)* quanto puo' pesare la lettera in PDF. Senza: `5` |
 | `CIRC_PDF_GIORNI` | *(facoltativa)* per quanti giorni, dalla preparazione della lettera, il suo PDF resta sul portale. Senza: `365` |
 | `CIRC_BOZZA_GIORNI` | *(facoltativa)* per quanti giorni dall'ultima modifica una bozza di nuove lettere non inviata (righe e PDF) resta sul portale. Senza: `30` |
@@ -971,8 +976,8 @@ la funzione risponde "non ancora attiva" e non spedisce niente.
 
 Servono anche `FIREBASE_SERVICE_ACCOUNT`, `ALLOWED_ORIGIN` e `CRON_SECRET`, che
 ci sono gia'. **Nessuna regola Firestore da aggiungere**: le raccolte
-`circInvii`, `circRiferimenti`, `circMessaggi`, `circIncarichi`, `circErrori`, `circAvvisi`, `circBozze`, `circRegistro` e i documenti
-`meta/circolarizzazioni`, `meta/circGiro`, `meta/circLettore` non hanno un
+`circInvii`, `circRiferimenti`, `circMessaggi`, `circIncarichi`, `circErrori`, `circAvvisi`, `circBozze`, `circRegistro`, `circInoltri` e i documenti
+`meta/circolarizzazioni`, `meta/circGiro`, `meta/circLettore` (e `meta/circLettore~pec2`… per le altre caselle) non hanno un
 `match`, quindi dal browser non si leggono e non si scrivono (stessa scelta di
 `sbloccoIncarichi`). Le interrogazioni usano solo uguaglianze, o un intervallo
 sullo stesso campo su cui si ordina: **nessun indice da creare a mano**.
@@ -1568,6 +1573,66 @@ ai supervisori se ricevono anche gli errori.
 - L'associazione si fa sempre dall'area riservata (amministratore o
   supervisori): l'email serve a saperlo subito e a leggere il messaggio.
 
+### Gli incarichi "per conto di": altre caselle, lettere inviate da altri, risposte inoltrate
+
+In alcuni incarichi lo studio lavora **per conto di chi ha la revisione
+legale**: il collegio sindacale, il sindaco unico o un'altra societa' di
+revisione. Per questi incarichi cambiano tre cose.
+
+**1. Le lettere partono da un'altra PEC, a nome di chi ha la revisione.**
+L'amministratore (o un supervisore della sezione) apre l'incarico e preme
+**«Indica per conto di chi»**: sceglie il tipo (collegio sindacale, sindaco
+unico, societa' di revisione, altro), scrive il nome come deve comparire sulle
+lettere (per esempio `Collegio sindacale di ALFA S.r.l.`), sceglie la casella
+PEC da cui partono e, se serve, fino a cinque indirizzi email a cui inoltrare
+le risposte. Il team vede il riquadro ma non lo modifica; ogni cambio resta nel
+registro delle operazioni (azione `committente`, con il prima e il dopo).
+
+Da quel momento le nuove lettere dell'incarico:
+
+- partono dalla casella scelta (`CIRC_PEC2_…`), con il nome di chi ha la
+  revisione come mittente;
+- hanno l'intestazione, il riquadro ("Soggetto incaricato della revisione
+  legale") e la firma a nome suo: il testo non presenta lo studio come
+  revisore. «Vedi il testo della PEC» mostra come arrivano;
+- portano con se' la casella e il nome: i solleciti partono dalla stessa
+  casella con lo stesso nome anche se l'impostazione cambia dopo. Le lettere
+  gia' partite restano sulla casella da cui sono partite.
+
+**Ogni casella e' letta e spedita per conto suo.** Il giro programmato legge
+tutte le caselle configurate (ricevute e risposte si abbinano solo alle lettere
+partite da quella casella); se il gestore sospende gli invii di una casella,
+la pausa vale solo per quella e le lettere delle altre continuano a partire.
+Lo stato di ogni casella e' nelle Impostazioni della sezione («Le caselle
+PEC»). La seconda casella, se e' di Aruba, ha lo stesso problema della prima
+con gli invii dall'estero: va autorizzata allo stesso modo, o passa dal ponte
+(`CIRC_PEC2_PROXY`, oppure quello dello studio). Vedi "Quando il gestore
+sospende gli invii".
+
+**2. Alcune lettere le manda qualcun altro.** In «Nuove lettere», con la
+spunta **«Alcune lettere le invia un altro soggetto»** (gia' accesa negli
+incarichi "per conto di"), compare la colonna **«Chi la invia»**: "Noi, dal
+portale" oppure la societa' di revisione, il collegio sindacale o il sindaco,
+il revisore del gruppo (EY, PwC, Deloitte, KPMG…: va scritto il nome) o un
+altro soggetto. Le lettere inviate da altri si registrano senza PEC, senza PDF
+e senza date: in tabella compaiono come **«A cura di altri»**. Quando la
+risposta arriva, si apre la lettera e si preme **«Risposta ricevuta»**,
+scrivendo come e' arrivata. Contano nei numeri e nel report (lettere, "a cura
+di altri", risposte). Nel registro: `lettera-esterna`.
+
+**3. Le risposte si inoltrano anche a chi ha la revisione.** Se sull'incarico
+ci sono indirizzi di inoltro, ogni risposta abbinata a una lettera (dal giro o
+associata a mano) entra in coda (`circInoltri`, una riga per lettera e
+messaggio: la stessa risposta non parte due volte). Il giro programmato prende
+dalla casella PEC il testo e gli allegati (nel database non ci sono) e li
+spedisce per posta ordinaria, con il messaggio originale `.eml` quando ci sta;
+oltre `CIRC_EMAIL_ALLEGATI_MB` le email diventano piu' d'una. Rispondi a: chi
+ha preparato la lettera. L'oggetto e' `Circolarizzazione <societa'>: risposta
+di <destinatario> (rif. <codice>)`. Se la casella o la posta non rispondono si
+riprova al giro dopo; dopo due ore l'inoltro va nel registro degli errori, e si
+continua a provare per tre giorni. L'inoltro fatto resta scritto sulla
+risposta ("inoltrata a … il …") e nel registro (`risposta-inoltrata`).
+
 ### I dati non restano sul portale
 
 Ai team l'area riservata lo dice in ogni pagina: ricevute e risposte vanno
@@ -1617,6 +1682,61 @@ ricevuta di consegna completa contiene la lettera con il suo PDF, e a quelle si
 aggiungono le risposte. Va tenuta d'occhio (e svuotata o archiviata): a casella
 piena le risposte dei terzi vengono respinte.
 
+### La verifica di magazzino: la check list dell'inventario per incarico
+
+La carta «Inventario di magazzino» degli Strumenti di revisione diventa una
+check list per incarico e per esercizio (`lib/circ-magazzino.js`), nella
+sezione **Verifica di magazzino** dell'area riservata (pulsante «Check list»
+accanto ad «Apri» nella riga dell'inventario del piano, e nella carta al
+passo 1). **Il portale non manda email**: il testo dell'email di inizio (quello
+della carta, con le date dell'esercizio scelto al posto di quelle del modello)
+e quello dei solleciti (con i soli documenti che mancano) li prepara l'area
+riservata; il team li copia, li manda dalla propria casella e segna nel
+portale che sono partiti.
+
+| Che cosa | Come si segna |
+|---|---|
+| Passi da 1 a 29 della carta, nelle sue quattro fasi (il 30, il modulo per i controlli di qualita', resta nella carta) | fatto, non necessario (con il perche', obbligatorio) o di nuovo da fare; alcuni chiedono una data o un testo (a chi e' stata mandata l'email, le merci di terzi in magazzino, chi ha partecipato alla conta, gli ultimi DDT di entrata e di uscita per il cut-off, la data del verbale) |
+| Passi dei documenti (2-6 e 15) | sono fatti quando i loro documenti sono arrivati o non servono: ogni documento si segna ricevuto (con la data) o non serve |
+| Dati dell'inventario | inizio e fine (con le due date il passo 2 e' fatto), luoghi, referente, merci presso terzi (con la risposta il passo 6 e' fatto; con «no» il passo 7, il depositario, non serve) |
+| Solleciti | i documenti sollecitati, chi e quando, una nota (a chi e' stato mandato) |
+| Incarico senza magazzino | per l'esercizio la verifica non si fa, con il motivo (obbligatorio); si riapre quando si vuole |
+
+Il depositario delle merci presso terzi (passo 7) si circolarizza dalle
+circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»:
+il pulsante del passo apre quella pagina.
+
+I passi della check list hanno gli stessi numeri della carta: se la carta
+cambia (passi aggiunti o tolti), `PASSI` in `lib/circ-magazzino.js` cambia
+insieme. Dicembre 2026: la carta e' passata da 22 a 30 passi dopo il confronto
+con il modello di revisione «Gestione incarichi» (memorandum della conta,
+merci di terzi, ultimi DDT, roll-back, market test, analisi finale); la check
+list non era ancora pubblicata, quindi nessuna scheda salvata e' cambiata di
+numero.
+
+**Chi vede e chi modifica** e' lo stesso delle circolarizzazioni: il team, il
+responsabile dell'incarico e quello della qualita' lavorano sui loro
+incarichi; equity e founding partner vedono gli altri in sola visualizzazione;
+l'amministratore e i supervisori vedono e modificano tutto. Lo controlla il
+servizio, azione per azione (`magazzino-stato`, `magazzino-incarico`,
+`magazzino-salva`, `magazzino-sollecito`, `magazzino-registro` di
+`/api/circolarizzazioni`).
+
+I dati stanno in `circMagazzino`, un documento per incarico ed esercizio
+(`<incarico>~<anno>`), **senza regole Firestore** come le altre raccolte delle
+circolarizzazioni. Ogni modifica si fa in una transazione (due persone che
+spuntano passi diversi nello stesso momento non si cancellano a vicenda) e
+lascia una voce nel registro delle operazioni (`circRegistro`, area
+`magazzino`), con il prima e il dopo di ogni campo; salvare la stessa cosa non
+scrive niente. Il registro di magazzino si legge a parte (scheda «Registro»
+nella pagina dell'incarico; quello di tutti gli incarichi, per chi vede tutto,
+nella pagina della sezione), e il registro delle PEC non mostra le voci di
+magazzino.
+
+La pagina dell'incarico stampa il **report della check list** (A4 verticale:
+dati dell'inventario, passi con chi li ha segnati e quando, documenti,
+solleciti, firme), da allegare nella carta 3.4.4.
+
 ### Le prove
 
     node prove/circolarizzazioni.prove.js
@@ -1645,6 +1765,29 @@ uscita rilevato al rifiuto, non mandato al team), l'amministratore che
 cancella e riassocia (solo lui, solleciti che ripartono, registro con il
 riepilogo), equity e founding partner in sola visualizzazione (leggono tutto,
 ogni modifica rifiutata), cancellazione.
+
+Gli incarichi "per conto di" hanno le loro prove:
+
+    node prove/circ-caselle.prove.js
+
+chi puo' impostarli, la lettera che parte dalla seconda casella con il nome di
+chi ha la revisione (anche i solleciti, anche se l'impostazione cambia dopo),
+ricevute e risposte lette e abbinate per casella, la pausa di una casella che
+non ferma l'altra, le lettere inviate da altri (senza PEC e senza PDF, segnate
+a mano, contate), l'inoltro delle risposte (allegati, una volta sola, diviso
+oltre il tetto, errori e ripresa), il registro.
+
+La verifica di magazzino ha le sue:
+
+    node prove/circ-magazzino.prove.js
+
+chi vede e chi modifica (il partner senza ruolo legge soltanto, chi non segue
+l'incarico non la vede), i passi con chi e quando, i passi dei documenti che si
+completano da soli, il depositario che non serve senza merci presso terzi,
+date e scelte sbagliate respinte, una voce di registro per ogni modifica (e
+nessuna per quelle che non cambiano niente), i solleciti, l'incarico senza
+magazzino, gli esercizi separati, tre modifiche insieme, i due registri
+separati.
 
 Per provare **la sezione nell'area riservata senza spedire niente** c'e' un
 banco di prova locale, con lo stesso codice e gli stessi finti:
