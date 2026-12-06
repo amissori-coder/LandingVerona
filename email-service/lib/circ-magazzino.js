@@ -15,8 +15,9 @@
    casella. Qui resta traccia di quando e di che cosa e' stato
    sollecitato.
 
-   Il passo 22 della carta (il modulo per i controlli di qualita')
-   non e' nella check list: resta nella carta.
+   Il passo 30 della carta (il modulo per i controlli di qualita')
+   non e' nella check list: resta nella carta. I passi seguono la
+   numerazione della carta: se la carta cambia, cambiano insieme.
 
    I dati stanno in `circMagazzino`, un documento per incarico ed
    esercizio (`<incarico>~<anno>`). Come le altre raccolte delle
@@ -38,7 +39,8 @@ const MAX_NOTA = 1000, MAX_TESTO = 300, MAX_SOLLECITI = 100;
 const FASI = [
     { id: 'prima', nome: 'Prima dell\'inizio dell\'inventario' },
     { id: 'durante', nome: 'Durante l\'inventario' },
-    { id: 'verifica', nome: 'Verifica del revisore' }
+    { id: 'verifica', nome: 'Verifica del revisore' },
+    { id: 'chiusura', nome: 'Analisi finale e chiusura' }
 ];
 /* I documenti e le risposte che si chiedono alla societa'. Le date
    dell'inventario e la risposta sulle merci presso terzi non sono un
@@ -49,14 +51,14 @@ const RICHIESTE = [
     { id: 'planimetrie', nome: 'Planimetrie dei locali del magazzino', passo: 4, quando: 'prima' },
     { id: 'perizia', nome: 'Perizia', passo: 5, quando: 'prima', nonServe: 'Non c\'è perizia' },
     { id: 'merciTerzi', nome: 'Risposta sulle merci di proprietà presso terzi', passo: 6, quando: 'prima', derivata: 'merciTerzi' },
-    { id: 'attestazione', nome: 'Attestazione firmata (allegato 2 dell\'email)', passo: 11, quando: 'dopo' },
-    { id: 'valorizzazione', nome: 'Valorizzazione del magazzino in Excel (allegato 4 dell\'email)', passo: 11, quando: 'dopo' },
-    { id: 'bilancio', nome: 'Bilancio di verifica alla data dell\'inventario, con il totale delle rimanenze', passo: 11, quando: 'dopo' },
-    { id: 'bolle', nome: 'Bolle (DDT) di entrata e di uscita a cavallo dell\'inventario', passo: 11, quando: 'dopo' },
-    { id: 'tabulati', nome: 'Tabulati usati per la conta', passo: 11, quando: 'dopo' },
-    { id: 'contabile', nome: 'Copia della contabilità di magazzino', passo: 11, quando: 'dopo' }
+    { id: 'attestazione', nome: 'Attestazione firmata (allegato 2 dell\'email)', passo: 15, quando: 'dopo' },
+    { id: 'valorizzazione', nome: 'Valorizzazione del magazzino in Excel (allegato 4 dell\'email)', passo: 15, quando: 'dopo' },
+    { id: 'bilancio', nome: 'Bilancio di verifica alla data dell\'inventario, con il totale delle rimanenze', passo: 15, quando: 'dopo' },
+    { id: 'bolle', nome: 'Bolle (DDT) di entrata e di uscita a cavallo dell\'inventario', passo: 15, quando: 'dopo' },
+    { id: 'tabulati', nome: 'Tabulati usati per la conta', passo: 15, quando: 'dopo' },
+    { id: 'contabile', nome: 'Copia della contabilità di magazzino', passo: 15, quando: 'dopo' }
 ];
-/* I passi della carta, dall'1 al 21. tipo:
+/* I passi della carta, dall'1 al 29. tipo:
      spunta     si segna fatto o non necessario (con il perche');
      richieste  e' fatto quando i suoi documenti sono arrivati (o non servono);
    campi: quello che si scrive oltre alla spunta (data, testo). */
@@ -68,20 +70,28 @@ const PASSI = [
     { n: 5, fase: 'prima', tipo: 'richieste', testo: 'Sollecitare l\'eventuale perizia.', richieste: ['perizia'] },
     { n: 6, fase: 'prima', tipo: 'richieste', testo: 'Chiedere se ci sono merci di proprietà presso terzi.', richieste: ['merciTerzi'] },
     { n: 7, fase: 'prima', tipo: 'spunta', testo: 'Eventualmente circolarizzare il depositario della merce presso terzi (riferire al responsabile qualità).', dipende: 'merciTerzi' },
-    { n: 8, fase: 'prima', tipo: 'spunta', testo: 'Completare, se non già fatto, la carta di lavoro 3.4.4 Pianificazione.' },
-    { n: 9, fase: 'durante', tipo: 'spunta', testo: 'Partecipare alla conta fisica del magazzino per verificare quanto indicato dalla società, nonché i tabulati ciechi.', campi: { data: 'Il', testo: 'Chi ha partecipato' } },
-    { n: 10, fase: 'durante', tipo: 'spunta', testo: 'Durante la conta verificare la presenza di merce obsoleta e di merci di terzi.' },
-    { n: 11, fase: 'verifica', tipo: 'richieste', testo: 'Chiedere l\'invio dell\'attestazione, della valorizzazione e di un bilancio di verifica (con bolle, tabulati e contabilità di magazzino).', richieste: ['attestazione', 'valorizzazione', 'bilancio', 'bolle', 'tabulati', 'contabile'] },
-    { n: 12, fase: 'verifica', tipo: 'spunta', testo: 'Importare la valorizzazione in Revisoft e fare il campionamento statistico (chi vuole fare anche quello ragionato faccia sempre prima lo statistico).' },
-    { n: 13, fase: 'verifica', tipo: 'spunta', testo: 'Tornare in azienda per la verifica del campione e riconciliare con DDT e fatture (conservare in Revisoft i documenti acquisiti).', campi: { data: 'Il' } },
-    { n: 14, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere la verifica dal fisico al contabile.' },
-    { n: 15, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere la verifica slow moving.' },
-    { n: 16, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere il price test.' },
-    { n: 17, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere il cut-off.' },
-    { n: 18, fase: 'verifica', tipo: 'spunta', testo: 'Segnalare all\'azienda gli eventuali errori al di sopra dell\'errore trascurabile e la merce obsoleta, per la svalutazione del magazzino.' },
-    { n: 19, fase: 'verifica', tipo: 'spunta', testo: 'Riportare nella scheda «Errori rilevati» di Revisoft le anomalie rilevate e non corrette.' },
-    { n: 20, fase: 'verifica', tipo: 'spunta', testo: 'Documentare nelle note di Revisoft le attività svolte, allegando carte di lavoro e documenti probativi (foto e altri documenti utili).' },
-    { n: 21, fase: 'verifica', tipo: 'spunta', testo: 'Redigere il verbale di verifica del magazzino.', campi: { data: 'Data del verbale' } }
+    { n: 8, fase: 'prima', tipo: 'spunta', testo: 'Chiedere se nei magazzini della società ci sono merci di terzi (conto deposito, conto lavorazione, vendite con consegna differita), da tenere separate ed escludere dalle rimanenze; se significative, chiederne conferma ai proprietari.', campi: { testo: 'Risposta della società' } },
+    { n: 9, fase: 'prima', tipo: 'spunta', testo: 'Valutare le istruzioni di inventario della società con il memorandum dell\'inventario fisico e, se la conta non è alla data di chiusura, prevedere il roll-back.' },
+    { n: 10, fase: 'prima', tipo: 'spunta', testo: 'Completare, se non già fatto, la carta di lavoro 3.4.4 Pianificazione.' },
+    { n: 11, fase: 'durante', tipo: 'spunta', testo: 'Partecipare alla conta fisica del magazzino per verificare quanto indicato dalla società, nonché i tabulati ciechi.', campi: { data: 'Il', testo: 'Chi ha partecipato' } },
+    { n: 12, fase: 'durante', tipo: 'spunta', testo: 'Verificare che la conta segua le istruzioni (cartellini quadrati, merci contrassegnate, seconda conta, nessun movimento non documentato, giro finale) e annotarlo nel memorandum.' },
+    { n: 13, fase: 'durante', tipo: 'spunta', testo: 'Durante la conta verificare la presenza di merce obsoleta, danneggiata o a lento rigiro e di merci di terzi, e documentarla.' },
+    { n: 14, fase: 'durante', tipo: 'spunta', testo: 'Prima di lasciare il magazzino annotare gli ultimi DDT di entrata e di uscita (per il cut-off) e prendere copia dei cartellini o dei tabulati.', campi: { testo: 'Ultimi DDT di entrata e di uscita' } },
+    { n: 15, fase: 'verifica', tipo: 'richieste', testo: 'Chiedere l\'invio dell\'attestazione, della valorizzazione e di un bilancio di verifica (con bolle, tabulati e contabilità di magazzino).', richieste: ['attestazione', 'valorizzazione', 'bilancio', 'bolle', 'tabulati', 'contabile'] },
+    { n: 16, fase: 'verifica', tipo: 'spunta', testo: 'Importare la valorizzazione in Revisoft e fare il campionamento statistico (o usare il foglio di campionamento MUS).' },
+    { n: 17, fase: 'verifica', tipo: 'spunta', testo: 'Tornare in azienda per la verifica del campione e riconciliare con DDT e fatture; se la verifica non è alla data di chiusura, fare il roll-back.', campi: { data: 'Il' } },
+    { n: 18, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere la verifica dal fisico al contabile, con almeno un articolo scelto sul posto fuori dal campione.' },
+    { n: 19, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere la verifica slow moving.' },
+    { n: 20, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere il price test (per prodotti finiti e semilavorati anche sulla distinta base).' },
+    { n: 21, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere il market test (costo confrontato con il valore di realizzo).' },
+    { n: 22, fase: 'verifica', tipo: 'spunta', testo: 'Svolgere il cut-off, partendo dagli ultimi DDT annotati durante la conta.' },
+    { n: 23, fase: 'chiusura', tipo: 'spunta', testo: 'Confrontare le rimanenze con l\'esercizio precedente (rotazione, giorni di giacenza, margine) e farsi spiegare le variazioni significative.' },
+    { n: 24, fase: 'chiusura', tipo: 'spunta', testo: 'Verificare gli acconti a fornitori per l\'acquisto di merci: documentazione e recuperabilità.' },
+    { n: 25, fase: 'chiusura', tipo: 'spunta', testo: 'Verificare che i criteri di valutazione siano costanti e che classificazione in bilancio e nota integrativa siano complete e coerenti.' },
+    { n: 26, fase: 'chiusura', tipo: 'spunta', testo: 'Segnalare all\'azienda gli eventuali errori al di sopra dell\'errore trascurabile e la merce obsoleta, per la svalutazione del magazzino.' },
+    { n: 27, fase: 'chiusura', tipo: 'spunta', testo: 'Riportare nella scheda «Errori rilevati» di Revisoft le anomalie rilevate e non corrette.' },
+    { n: 28, fase: 'chiusura', tipo: 'spunta', testo: 'Documentare nelle note di Revisoft le attività svolte, allegando carte di lavoro e documenti probativi (foto e altri documenti utili).' },
+    { n: 29, fase: 'chiusura', tipo: 'spunta', testo: 'Redigere il verbale di verifica del magazzino.', campi: { data: 'Data del verbale' } }
 ];
 const STATI_PASSO = { '': 'da fare', fatto: 'fatto', nonServe: 'non necessario' };
 const STATI_RICHIESTA = { attesa: 'in attesa', ricevuto: 'ricevuto', nonServe: 'non serve' };

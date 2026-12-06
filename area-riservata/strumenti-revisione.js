@@ -373,20 +373,22 @@ window.RV_STRUMENTI_REVISIONE = {
   "inventario": {
    "titolo": "Inventario di magazzino",
    "carta": "inventario",
-   "sintesi": "Il revisore assiste alla conta fisica di fine anno organizzata dalla società e poi svolge le proprie verifiche sulle rimanenze: campione della conta, confronto con la contabilità, valorizzazione (price test), prodotti a lento rigiro (slow moving) e competenza dei movimenti (cut-off).",
+   "sintesi": "Il revisore assiste alla conta fisica di fine anno organizzata dalla società e poi svolge le proprie verifiche sulle rimanenze: campione della conta con il roll-back alla chiusura, confronto con la contabilità, valorizzazione (price test e market test), prodotti a lento rigiro (slow moving), competenza dei movimenti (cut-off) e analisi finali.",
    "come": [
     "Si segue tutto dalla check list dell'incarico nell'area riservata («Check list» accanto ad «Apri» nel piano): ogni passo si segna fatto o non necessario, i documenti arrivati si spuntano, l'email e i solleciti si preparano da lì e si mandano dalla propria casella. Ogni modifica resta nel registro, con chi e quando.",
-    "Prima della conta: email con le istruzioni (fermo produzione, squadre di conta, tabulati ciechi, merci di terzi e beni obsoleti) e i quattro allegati; sollecitare date, procedura, planimetrie ed eventuale perizia.",
-    "Chiedere se ci sono merci presso terzi ed eventualmente circolarizzare il depositario a mezzo PEC dall'area riservata (circolarizzazioni obbligatorie, «Depositari di merci»).",
-    "Durante la conta: partecipare, verificare i tabulati ciechi, la merce obsoleta e le merci di terzi.",
-    "Dopo la conta: attestazione, valorizzazione in Excel e bilancio di verifica; campionamento statistico in Revisoft, verifica del campione con DDT e fatture, test slow moving, price test e cut-off.",
+    "Prima della conta: email con le istruzioni (fermo produzione, squadre di conta, tabulati ciechi, merci di terzi e beni obsoleti) e i quattro allegati; sollecitare date, procedura, planimetrie ed eventuale perizia; valutare le istruzioni della società con il memorandum dell'inventario fisico.",
+    "Chiedere se ci sono merci presso terzi (ed eventualmente circolarizzare il depositario a mezzo PEC dall'area riservata, «Depositari di merci») e se in magazzino ci sono merci di terzi, da tenere separate.",
+    "Durante la conta: partecipare, verificare con il memorandum che la conta segua le istruzioni, la merce obsoleta e le merci di terzi; prima di andare via annotare gli ultimi DDT di entrata e di uscita e prendere copia dei cartellini.",
+    "Dopo la conta: attestazione, valorizzazione in Excel e bilancio di verifica; campionamento statistico (Revisoft o foglio MUS), verifica del campione con DDT e fatture e roll-back alla chiusura, verifica dal fisico al contabile, slow moving, price test (anche sulla distinta base), market test e cut-off.",
+    "Analisi finale: confronto con l'anno precedente, acconti a fornitori, criteri di valutazione costanti e nota integrativa.",
     "Segnalare all'azienda errori sopra l'errore trascurabile e merce obsoleta; registrare le anomalie non corrette in «Errori rilevati»; redigere il verbale, stampare il report della check list e inviare il modulo per i controlli di qualità."
    ],
    "agliAtti": "Carta 3.4.4 con tutti i documenti (nomi dei file corretti), la descrizione dei controlli nelle memo, l'elenco degli allegati e il report della check list stampato dall'area riservata.",
    "attenzione": "Se l'inventario si fa entro il 31/12 servono le bolle in entrata e in uscita di subito prima e subito dopo la conta; se si fa a inizio gennaio, la società manda entro fine gennaio le bolle dal 31/12 fino al giorno dell'inventario.",
    "riferimenti": [
     "ISA Italia 501 (rimanenze)",
-    "ISA Italia 530 (campionamento)"
+    "ISA Italia 530 (campionamento)",
+    "OIC 13 (rimanenze)"
    ]
   },
   "circObbligatorie": {
@@ -894,6 +896,7 @@ window.RV_STRUMENTI_REVISIONE = {
       {
        "n": 1,
        "testo": "Inviare l'email alla società revisionata, con i quattro allegati.",
+       "nota": "Il testo dell'email, già con le date dell'esercizio, si copia dalla check list dell'incarico («Prepara l'email»), insieme agli allegati, e si manda dalla propria casella: il portale non manda email. Poi si segna il passo come fatto, con la data e a chi è stata mandata.",
        "doc": [
         {
          "p": "magazzino",
@@ -920,8 +923,7 @@ window.RV_STRUMENTI_REVISIONE = {
          "a": "allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente",
          "et": "Allegato 4"
         }
-       ],
-       "nota": "Il testo dell'email, già con le date dell'esercizio, si copia dalla check list dell'incarico («Prepara l'email»), insieme agli allegati, e si manda dalla propria casella: il portale non manda email. Poi si segna il passo come fatto, con la data e a chi è stata mandata."
+       ]
       },
       {
        "n": 2,
@@ -962,6 +964,21 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 8,
+       "testo": "Chiedere se nei magazzini della società ci sono merci di terzi (conto deposito, conto lavorazione, vendite con consegna differita): durante la conta vanno tenute separate ed escluse dalle rimanenze e, se significative, se ne chiede conferma ai proprietari.",
+       "nota": "La risposta si annota nella check list dell'incarico; la conferma ai proprietari si chiede con una lettera su carta intestata della società, come per i depositari."
+      },
+      {
+       "n": 9,
+       "testo": "Valutare le istruzioni di inventario della società con la prima parte del memorandum dell'inventario fisico (cartellini prenumerati, squadre di conta indipendenti, movimenti sospesi, merci di terzi e obsolete separate, giro finale) e, se la conta non è alla data di chiusura, prevedere il roll-back delle quantità.",
+       "doc": [
+        {
+         "a": "memorandum-dell-inventario-fisico",
+         "et": "Memorandum dell'inventario fisico"
+        }
+       ]
+      },
+      {
+       "n": 10,
        "testo": "Completare, se non già fatto, la carta di lavoro 3.4.4 Pianificazione.",
        "doc": [
         {
@@ -977,12 +994,27 @@ window.RV_STRUMENTI_REVISIONE = {
      "intro": "Il revisore osserva la conta e la verifica a campione.",
      "passi": [
       {
-       "n": 9,
+       "n": 11,
        "testo": "Partecipare alla conta fisica del magazzino per verificare quanto indicato dalla società secondo il punto 2, nonché i tabulati ciechi."
       },
       {
-       "n": 10,
-       "testo": "Durante la conta verificare la presenza di merce obsoleta e di merci di terzi."
+       "n": 12,
+       "testo": "Verificare che la conta segua le istruzioni: cartellini o tabulati compilati e quadrati, merci contate contrassegnate, seconda conta fatta da una persona diversa, nessun movimento di merci non documentato, giro finale dei magazzini. Annotare tutto nel memorandum.",
+       "doc": [
+        {
+         "a": "memorandum-dell-inventario-fisico",
+         "et": "Memorandum dell'inventario fisico"
+        }
+       ]
+      },
+      {
+       "n": 13,
+       "testo": "Durante la conta verificare la presenza di merce obsoleta, danneggiata o a lento rigiro e di merci di terzi, e documentarla (anche con foto) per la valutazione."
+      },
+      {
+       "n": 14,
+       "testo": "Prima di lasciare il magazzino annotare numero e data degli ultimi DDT di entrata e di uscita, che servono per il cut-off, e farsi dare copia dei cartellini o dei tabulati usati.",
+       "nota": "Gli ultimi DDT si scrivono anche nella check list dell'incarico, quando si segna il passo come fatto."
       }
      ]
     },
@@ -991,17 +1023,23 @@ window.RV_STRUMENTI_REVISIONE = {
      "intro": "Dopo la conta: le verifiche del revisore su quantità, valori e competenza.",
      "passi": [
       {
-       "n": 11,
+       "n": 15,
        "testo": "Chiedere l'invio dell'attestazione (allegato 2 dell'email), della valorizzazione (allegato 4) e di un bilancio di verifica al 31/12.",
        "nota": "I documenti arrivati si segnano nella check list dell'incarico, uno per uno; quelli che mancano si sollecitano con «Prepara il sollecito»."
       },
       {
-       "n": 12,
-       "testo": "Importare la valorizzazione in Revisoft e fare il campionamento statistico (chi vuole fare anche quello ragionato faccia sempre prima lo statistico)."
+       "n": 16,
+       "testo": "Importare la valorizzazione in Revisoft e fare il campionamento statistico (chi vuole fare anche quello ragionato faccia sempre prima lo statistico). In alternativa a Revisoft si può usare il foglio Excel di campionamento MUS.",
+       "doc": [
+        {
+         "a": "campionamento-mus-degli-articoli-di-magazzino",
+         "et": "Campionamento MUS"
+        }
+       ]
       },
       {
-       "n": 13,
-       "testo": "Tornare in azienda per la verifica del campione e riconciliare con DDT e fatture (conservare in Revisoft i documenti acquisiti).",
+       "n": 17,
+       "testo": "Tornare in azienda per la verifica del campione e riconciliare con DDT e fatture (conservare in Revisoft i documenti acquisiti). Se la verifica non è alla data di chiusura, riportare le quantità contate alla chiusura con il roll-back.",
        "doc": [
         {
          "a": "carta-di-lavoro-conta-fisica-del-revisore",
@@ -1010,11 +1048,11 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 14,
-       "testo": "Svolgere la verifica dal fisico al contabile."
+       "n": 18,
+       "testo": "Svolgere la verifica dal fisico al contabile, scegliendo sul posto almeno un articolo fuori dal campione e ritrovandolo nel tabulato."
       },
       {
-       "n": 15,
+       "n": 19,
        "testo": "Svolgere la verifica slow moving.",
        "doc": [
         {
@@ -1024,8 +1062,8 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 16,
-       "testo": "Svolgere il price test.",
+       "n": 20,
+       "testo": "Svolgere il price test; per prodotti finiti e semilavorati anche sulla distinta base.",
        "doc": [
         {
          "a": "carta-di-lavoro-price-test",
@@ -1034,40 +1072,68 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 17,
-       "testo": "Svolgere il cut-off.",
+       "n": 21,
+       "testo": "Svolgere il market test: confrontare il costo con il valore di realizzo (prezzi di vendita dell'esercizio successivo, costo di sostituzione per le materie prime) e verificare che le rimanenze siano al minore tra i due.",
+       "doc": [
+        {
+         "a": "carta-di-lavoro-market-test",
+         "et": "Market test"
+        }
+       ]
+      },
+      {
+       "n": 22,
+       "testo": "Svolgere il cut-off, partendo dagli ultimi DDT di entrata e di uscita annotati durante la conta.",
        "doc": [
         {
          "a": "carta-di-lavoro-cut-off",
          "et": "Cut-off"
         }
        ]
+      }
+     ]
+    },
+    {
+     "titolo": "Analisi finale e chiusura",
+     "intro": "Le analisi sulle rimanenze nel loro insieme, le segnalazioni alla società e la documentazione della verifica.",
+     "passi": [
+      {
+       "n": 23,
+       "testo": "Confrontare le rimanenze con l'esercizio precedente (variazioni per categoria, indice di rotazione, giorni di giacenza, margine lordo) e farsi spiegare dalla società le variazioni significative."
       },
       {
-       "n": 18,
+       "n": 24,
+       "testo": "Verificare gli acconti a fornitori per l'acquisto di merci iscritti in bilancio: documentazione e recuperabilità."
+      },
+      {
+       "n": 25,
+       "testo": "Verificare che i criteri di valutazione delle rimanenze siano gli stessi dell'esercizio precedente (OIC 13; se cambiati, effetti e informativa secondo OIC 29) e che classificazione in bilancio e nota integrativa siano complete e coerenti con le verifiche svolte."
+      },
+      {
+       "n": 26,
        "testo": "Segnalare all'azienda gli eventuali errori al di sopra dell'errore trascurabile e la merce obsoleta, per la svalutazione del magazzino."
       },
       {
-       "n": 19,
+       "n": 27,
        "testo": "Riportare nella scheda «Errori rilevati» di Revisoft le anomalie rilevate e non corrette."
       },
       {
-       "n": 20,
+       "n": 28,
        "testo": "Documentare nelle note di Revisoft le attività sopra indicate, allegando carte di lavoro e documenti probativi (foto e altri documenti utili)."
       },
       {
-       "n": 21,
+       "n": 29,
        "testo": "Redigere il verbale di verifica del magazzino.",
+       "nota": "Con il verbale si stampa il report della check list («Stampa il report» nella pagina dell'incarico) e lo si allega nella carta 3.4.4.",
        "doc": [
         {
          "a": "verbale-di-verifica-del-magazzino",
          "et": "Verbale"
         }
-       ],
-       "nota": "Con il verbale si stampa il report della check list («Stampa il report» nella pagina dell'incarico) e lo si allega nella carta 3.4.4."
+       ]
       },
       {
-       "n": 22,
+       "n": 30,
        "testo": "Inviare il modulo per i controlli di qualità.",
        "doc": [
         {
@@ -2539,10 +2605,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze": {
    "nome": "Lettera di circolarizzazione ai depositari delle rimanenze",
-   "descrizione": "Lettera ai depositari delle merci della società, da far firmare su carta intestata.",
+   "descrizione": "Lettera ai depositari delle merci della società, da far firmare su carta intestata: chiede le quantità giacenti e gli ultimi documenti di carico e scarico alla data di chiusura (informativa privacy aggiornata al GDPR).",
    "file": "strumenti-revisione/allegati/lettera-di-circolarizzazione-ai-depositari-delle-rimanenze.docx",
    "tipo": "docx",
-   "kb": 319,
+   "kb": 318,
    "testo": true
   },
   "esempio-della-carta-di-lavoro-3-4-4-pianificazione": {
@@ -2554,24 +2620,24 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "carta-di-lavoro-conta-fisica-del-revisore": {
    "nome": "Carta di lavoro: conta fisica del revisore",
-   "descrizione": "Carta di lavoro per il riepilogo della conta fisica campionaria: differenze di quantità e di valore, ricalcolo del tabulato, copertura e confronto con l'errore trascurabile, con istruzioni ed esempio compilato.",
+   "descrizione": "Carta di lavoro per il riepilogo della conta fisica campionaria (differenze di quantità e di valore, ricalcolo del tabulato, copertura e confronto con l'errore trascurabile) e foglio «Roll-back» che riporta alla data di chiusura le quantità contate in un'altra data, con istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-conta-fisica-del-revisore.xlsx",
    "tipo": "xlsx",
-   "kb": 67
+   "kb": 110
   },
   "carta-di-lavoro-slow-moving": {
    "nome": "Carta di lavoro: slow moving",
    "descrizione": "Carta di lavoro per l'analisi dei prodotti a lento rigiro: indice di rotazione, giorni di giacenza, esito rispetto alla soglia e congruità del fondo obsolescenza, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-slow-moving.xlsx",
    "tipo": "xlsx",
-   "kb": 72
+   "kb": 71
   },
   "carta-di-lavoro-price-test": {
    "nome": "Carta di lavoro: price test",
-   "descrizione": "Carta di lavoro per ricalcolare il costo medio ponderato di un articolo sui carichi dell'esercizio e confrontarlo con il tabulato della società, con istruzioni ed esempio compilato.",
+   "descrizione": "Carta di lavoro per ricalcolare il costo medio ponderato di un articolo sui carichi dell'esercizio e, nel foglio «Distinta base», il costo di produzione di prodotti finiti e semilavorati componente per componente, con il confronto con il tabulato della società, istruzioni ed esempi compilati.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-price-test.xlsx",
    "tipo": "xlsx",
-   "kb": 63
+   "kb": 103
   },
   "carta-di-lavoro-cut-off": {
    "nome": "Carta di lavoro: cut-off",
@@ -3235,7 +3301,28 @@ window.RV_STRUMENTI_REVISIONE = {
    "tipo": "docx",
    "kb": 127,
    "testo": true
+  },
+  "memorandum-dell-inventario-fisico": {
+   "nome": "Memorandum dell'inventario fisico",
+   "descrizione": "Il memorandum dell'osservazione della conta: logistica dell'inventario e 37 controlli (Sì, No, N.A.) prima, durante e dopo la conta, dalle istruzioni della società ai cartellini, ai movimenti di merci, alle merci di terzi e agli ultimi DDT per il cut-off, con istruzioni ed esempio compilato.",
+   "file": "strumenti-revisione/allegati/memorandum-dell-inventario-fisico.xlsx",
+   "tipo": "xlsx",
+   "kb": 65
+  },
+  "campionamento-mus-degli-articoli-di-magazzino": {
+   "nome": "Campionamento MUS degli articoli di magazzino",
+   "descrizione": "Il foglio senza macro che sceglie dal tabulato valorizzato i codici da contare con il campionamento per unità monetarie (MUS): intervallo dalla significatività operativa e dal rischio, punto di partenza casuale, codici chiave, riconciliazione e copertura, con istruzioni ed esempio compilato.",
+   "file": "strumenti-revisione/allegati/campionamento-mus-degli-articoli-di-magazzino.xlsx",
+   "tipo": "xlsx",
+   "kb": 345
+  },
+  "carta-di-lavoro-market-test": {
+   "nome": "Carta di lavoro: market test",
+   "descrizione": "Carta di lavoro per confrontare il costo degli articoli selezionati con il valore di realizzo (prezzi di vendita dell'esercizio successivo, costo di sostituzione per le materie prime) e misurare la svalutazione necessaria e quella mancante rispetto all'errore trascurabile, con istruzioni ed esempio compilato.",
+   "file": "strumenti-revisione/allegati/carta-di-lavoro-market-test.xlsx",
+   "tipo": "xlsx",
+   "kb": 68
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=1dba3f61b9", "pagine": 67, "kb": 1311, "documenti": 12}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=e68410ed4e", "pagine": 89, "kb": 1531, "documenti": 15}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};

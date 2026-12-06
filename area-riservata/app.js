@@ -37549,7 +37549,7 @@
     /* I dati si scaricano solo quando si apre la sezione: chi non la vede non li
        carica. Va cambiata a ogni modifica di strumenti-revisione.js, come la "v="
        degli script in index.html. */
-    const SR_DATI_VERSIONE = '20261206c';
+    const SR_DATI_VERSIONE = '20261206d';
     const SR_TIPI = { pdf: 'PDF', docx: 'Word', xlsx: 'Excel' };
     const SR_LINK = { modulo: 'Modulo Google', web: 'Sito esterno' };
     const SR_LINK_BREVE = { modulo: 'Modulo', web: 'Web' };
@@ -40595,7 +40595,7 @@
        dell'incarico: il servizio e' lo stesso (le azioni magazzino-*
        di email-service/api/circolarizzazioni.js), che controlla i
        permessi e lascia ogni modifica nel registro, area «magazzino».
-       Il passo 22 della carta (il modulo per i controlli di qualita')
+       Il passo 30 della carta (il modulo per i controlli di qualita')
        resta nella carta.
        ========================================================= */
     const MG = { di: '', stato: null, quando: 0, esercizio: 0, scheda: 'incarichi', ruolo: '', cerca: '', tutti: false, registro: null, tab: 'check' };
@@ -40817,7 +40817,7 @@
 
     /* ---------- la pagina di un incarico: la check list ----------
        In cima i numeri e i dati dell'inventario (date, luoghi, referente,
-       merci presso terzi); poi le tre fasi della carta con i loro passi.
+       merci presso terzi); poi le fasi della carta con i loro passi.
        Un passo «da spuntare» si segna fatto o non necessario (con il
        perche'); un passo «di documenti» e' fatto quando i suoi documenti
        sono arrivati o non servono. In fondo i solleciti mandati. */
@@ -41273,7 +41273,7 @@
 
     /* ---------- il report della check list ----------
        La carta di lavoro da allegare: i dati dell'incarico e dell'inventario,
-       i numeri, le tre fasi con ogni passo (stato, dettagli, chi e quando), i
+       i numeri, le fasi con ogni passo (stato, dettagli, chi e quando), i
        documenti chiesti e i solleciti. Anteprima A4 verticale, come il report
        degli invii PEC. */
     function mgStampa(E) {

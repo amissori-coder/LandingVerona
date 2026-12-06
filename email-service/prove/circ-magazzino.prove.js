@@ -65,7 +65,7 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
 
 (async () => {
     /* ============ 1. le definizioni e l'esercizio ============ */
-    verifica('21 passi: il modulo per i controlli di qualità non c\'è', MAG.PASSI.length === 21 && MAG.PASSI.every((p, i) => p.n === i + 1) && !MAG.PASSI.some(p => /modulo/i.test(p.testo)));
+    verifica('29 passi: il modulo per i controlli di qualità (passo 30) non c\'è', MAG.PASSI.length === 29 && MAG.PASSI.every((p, i) => p.n === i + 1) && !MAG.PASSI.some(p => /modulo/i.test(p.testo)));
     verifica('ogni documento chiesto sta in un passo', MAG.RICHIESTE.every(r => MAG.PASSI.some(p => (p.richieste || []).indexOf(r.id) >= 0 && p.n === r.passo)));
     verifica('a dicembre l\'esercizio è quello dell\'anno', MAG.esercizioCorrente() === 2026);
     F.orologioFinto('2027-03-10T10:00:00+01:00');
@@ -75,7 +75,7 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
     /* ============ 2. chi vede che cosa ============ */
     let st = await chiama('marta@studio.it', { azione: 'magazzino-stato' });
     verifica('il team vede i suoi incarichi, senza check list ancora', st.ok && st.esercizio === 2026 && st.incarichi.length === 1 && st.incarichi[0].id === 'inc-alfa' && st.incarichi[0].magazzino === null, st);
-    verifica('con le definizioni dei passi e dei documenti', st.passi.length === 21 && st.richieste.length === 11 && st.fasi.length === 3 && st.esercizi.indexOf(2026) >= 0);
+    verifica('con le definizioni dei passi e dei documenti', st.passi.length === 29 && st.richieste.length === 11 && st.fasi.length === 4 && st.esercizi.indexOf(2026) >= 0);
     const stLuca = await chiama('luca@studio.it', { azione: 'magazzino-stato' });
     verifica('chi è in un altro team non vede Alfa', stLuca.ok && stLuca.incarichi.map(i => i.id).join() === 'inc-beta');
     const stGiulia = await chiama('giulia@studio.it', { azione: 'magazzino-stato' });
@@ -90,7 +90,7 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
     r = await salva('giulia@studio.it', { cosa: 'passo', n: 1, stato: 'fatto' });
     verifica('il partner senza ruolo non la modifica', r.http === 403 && /sola visualizzazione/.test(r.msg) && voci().length === 0, r);
     r = await chiama('giulia@studio.it', { azione: 'magazzino-incarico', incaricoId: 'inc-alfa' });
-    verifica('ma la legge', r.ok && r.incarico.soloLettura && r.scheda.esiste === false && r.scheda.passi.length === 21, r);
+    verifica('ma la legge', r.ok && r.incarico.soloLettura && r.scheda.esiste === false && r.scheda.passi.length === 29, r);
     r = await chiama(null, { azione: 'magazzino-stato' });
     verifica('senza accesso niente', r.http === 401);
 
@@ -103,24 +103,24 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
         && v[0].campi.some(c => c.campo === 'Stato' && c.prima === 'da fare' && c.dopo === 'fatto') && v[0].campi.some(c => c.campo === 'Inviata il' && c.dopo === '02/12/2026') && v[0].dati.esercizio === 2026, v);
     r = await salva('marta@studio.it', { cosa: 'passo', n: 1, stato: 'fatto', data: '2026-12-02', testo: 'mario.bianchi@alfa.it', nota: 'Con i quattro allegati' });
     verifica('salvare di nuovo la stessa cosa non scrive niente', r.ok && voci('magazzino-modifica').length === 1);
-    r = await salva('anna@studio.it', { cosa: 'passo', n: 8, stato: 'nonServe' });
+    r = await salva('anna@studio.it', { cosa: 'passo', n: 10, stato: 'nonServe' });
     verifica('«non necessario» vuole il perché', r.http === 400 && /perché/.test(r.msg), r);
-    r = await salva('anna@studio.it', { cosa: 'passo', n: 8, stato: 'nonServe', nota: 'Già fatta in pianificazione' });
-    verifica('la responsabile lo segna con il perché', r.ok && passo(r.scheda, 8).stato === 'nonServe' && passo(r.scheda, 8).da === 'anna@studio.it');
+    r = await salva('anna@studio.it', { cosa: 'passo', n: 10, stato: 'nonServe', nota: 'Già fatta in pianificazione' });
+    verifica('la responsabile lo segna con il perché', r.ok && passo(r.scheda, 10).stato === 'nonServe' && passo(r.scheda, 10).da === 'anna@studio.it');
     r = await salva('marta@studio.it', { cosa: 'passo', n: 3, stato: 'fatto' });
     verifica('i passi dei documenti non si spuntano a mano', r.http === 400, r);
-    r = await salva('marta@studio.it', { cosa: 'passo', n: 22, stato: 'fatto' });
-    verifica('il passo 22 non esiste', r.http === 400);
-    r = await salva('marta@studio.it', { cosa: 'passo', n: 9, stato: 'fatto', data: '2026-02-30' });
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 30, stato: 'fatto' });
+    verifica('il passo 30 non esiste', r.http === 400);
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 11, stato: 'fatto', data: '2026-02-30' });
     verifica('una data che non esiste è respinta', r.http === 400);
-    r = await salva('marta@studio.it', { cosa: 'passo', n: 9, stato: 'boh' });
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 11, stato: 'boh' });
     verifica('uno stato inventato è respinto', r.http === 400);
-    r = await salva('marta@studio.it', { cosa: 'passo', n: 9, stato: 'fatto' }, { esercizio: 1999 });
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 11, stato: 'fatto' }, { esercizio: 1999 });
     verifica('un esercizio fuori misura è respinto', r.http === 400);
-    r = await salva('marta@studio.it', { cosa: 'passo', n: 9, stato: 'fatto', data: '2026-12-29', testo: 'Marta Rossi\u0007, Luca Bianchi', nota: 'x'.repeat(3000) });
-    verifica('testi puliti e note tagliate', r.ok && passo(r.scheda, 9).testo === 'Marta Rossi , Luca Bianchi' && passo(r.scheda, 9).nota.length === 1000, passo(r.scheda, 9));
-    r = await salva('marta@studio.it', { cosa: 'passo', n: 9, stato: '', data: '', testo: '', nota: '' });
-    verifica('un passo si può rimettere da fare, e resta nel registro', r.ok && passo(r.scheda, 9).stato === '' && voci('magazzino-modifica').slice(-1)[0].campi.some(c => c.campo === 'Stato' && c.prima === 'fatto' && c.dopo === 'da fare'));
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 11, stato: 'fatto', data: '2026-12-29', testo: 'Marta Rossi\u0007, Luca Bianchi', nota: 'x'.repeat(3000) });
+    verifica('testi puliti e note tagliate', r.ok && passo(r.scheda, 11).testo === 'Marta Rossi , Luca Bianchi' && passo(r.scheda, 11).nota.length === 1000, passo(r.scheda, 11));
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 11, stato: '', data: '', testo: '', nota: '' });
+    verifica('un passo si può rimettere da fare, e resta nel registro', r.ok && passo(r.scheda, 11).stato === '' && voci('magazzino-modifica').slice(-1)[0].campi.some(c => c.campo === 'Stato' && c.prima === 'fatto' && c.dopo === 'da fare'));
 
     /* ============ 4. dati dell'inventario e documenti ============ */
     r = await salva('marta@studio.it', { cosa: 'dati', campi: { inizio: '2026-12-30', fine: '2026-12-28' } });
@@ -148,12 +148,12 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
     r = await salva('marta@studio.it', { cosa: 'richiesta', id: 'boh', stato: 'ricevuto' });
     verifica('un documento inventato è respinto', r.http === 400);
     r = await salva('marta@studio.it', { cosa: 'richiesta', id: 'attestazione', stato: 'ricevuto', data: '2027-01-20' });
-    verifica('il passo 11 è in corso con una parte dei documenti', r.ok && passo(r.scheda, 11).stato === 'inCorso');
+    verifica('il passo 15 è in corso con una parte dei documenti', r.ok && passo(r.scheda, 15).stato === 'inCorso');
     for (const id of ['valorizzazione', 'bilancio', 'bolle', 'tabulati']) await salva('marta@studio.it', { cosa: 'richiesta', id: id, stato: 'ricevuto', data: '2027-01-20' });
     r = await salva('marta@studio.it', { cosa: 'richiesta', id: 'contabile', stato: 'nonServe', nota: 'La tiene la società' });
-    verifica('e fatto quando sono arrivati tutti (o non servono)', r.ok && passo(r.scheda, 11).stato === 'fatto', passo(r.scheda, 11));
+    verifica('e fatto quando sono arrivati tutti (o non servono)', r.ok && passo(r.scheda, 15).stato === 'fatto', passo(r.scheda, 15));
     const rie = r.scheda.riepilogo;
-    verifica('il riepilogo conta passi e documenti', rie.passiTotali === 21 && rie.passiFatti === 7 && rie.documentiChiesti === 9 && rie.documentiArrivati === 8 && rie.inizio === '2026-12-28', rie);
+    verifica('il riepilogo conta passi e documenti', rie.passiTotali === 29 && rie.passiFatti === 7 && rie.documentiChiesti === 9 && rie.documentiArrivati === 8 && rie.inizio === '2026-12-28', rie);
 
     /* ============ 5. solleciti ============ */
     r = await chiama('marta@studio.it', { azione: 'magazzino-sollecito', incaricoId: 'inc-alfa', esercizio: 2026, richieste: [] });
@@ -179,12 +179,12 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
 
     /* ============ 7. due modifiche insieme ============ */
     const insieme = await Promise.all([
-        salva('marta@studio.it', { cosa: 'passo', n: 14, stato: 'fatto' }),
-        salva('anna@studio.it', { cosa: 'passo', n: 15, stato: 'fatto' }),
+        salva('marta@studio.it', { cosa: 'passo', n: 18, stato: 'fatto' }),
+        salva('anna@studio.it', { cosa: 'passo', n: 19, stato: 'fatto' }),
         salva('marta@studio.it', { cosa: 'richiesta', id: 'planimetrie', stato: 'ricevuto' })
     ]);
     r = await chiama('anna@studio.it', { azione: 'magazzino-incarico', incaricoId: 'inc-alfa', esercizio: 2026 });
-    verifica('tre modifiche insieme restano tutte', insieme.every(x => x.ok) && passo(r.scheda, 14).stato === 'fatto' && passo(r.scheda, 15).stato === 'fatto' && richiesta(r.scheda, 'planimetrie').stato === 'ricevuto' && passo(r.scheda, 14).da === 'marta@studio.it' && passo(r.scheda, 15).da === 'anna@studio.it');
+    verifica('tre modifiche insieme restano tutte', insieme.every(x => x.ok) && passo(r.scheda, 18).stato === 'fatto' && passo(r.scheda, 19).stato === 'fatto' && richiesta(r.scheda, 'planimetrie').stato === 'ricevuto' && passo(r.scheda, 18).da === 'marta@studio.it' && passo(r.scheda, 19).da === 'anna@studio.it');
     verifica('la scheda ricorda chi l\'ha aperta', r.scheda.creato && r.scheda.creato.da === 'marta@studio.it');
 
     /* ============ 8. i registri ============ */
@@ -207,6 +207,12 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
     verifica('il registro PEC dell\'incarico non mostra la check list di magazzino', r.ok && r.voci.length === 1 && r.voci[0].id === 'pec-1', r.voci);
     r = await chiama('admin@studio.it', { azione: 'registro', limite: 5 });
     verifica('neanche quello generale, anche se le ultime voci sono tutte di magazzino', r.ok && r.voci.length === 1 && r.voci[0].id === 'pec-1', r);
+
+    /* ============ i passi aggiunti dopo il confronto con il modello di revisione ============ */
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 14, stato: 'fatto', testo: 'Entrata DDT 982 del 22/12; uscita DDT 700 del 30/12' });
+    verifica('il passo 14 tiene gli ultimi DDT per il cut-off', r.ok && passo(r.scheda, 14).testo === 'Entrata DDT 982 del 22/12; uscita DDT 700 del 30/12');
+    r = await salva('marta@studio.it', { cosa: 'passo', n: 25, stato: 'fatto' });
+    verifica('i passi della fase di chiusura si spuntano', r.ok && passo(r.scheda, 25).stato === 'fatto' && MAG.PASSI.filter(p => p.fase === 'chiusura').length === 7);
 
     console.log('\nverifica di magazzino: ' + passate + ' verifiche passate' + (fallite ? ', ' + fallite + ' FALLITE' : ''));
     process.exit(fallite ? 1 : 0);

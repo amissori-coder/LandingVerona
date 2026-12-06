@@ -1696,8 +1696,8 @@ portale che sono partiti.
 
 | Che cosa | Come si segna |
 |---|---|
-| Passi da 1 a 21 della carta (il 22, il modulo per i controlli di qualita', resta nella carta) | fatto, non necessario (con il perche', obbligatorio) o di nuovo da fare; alcuni chiedono una data o un testo (a chi e' stata mandata l'email, chi ha partecipato alla conta, la data del verbale) |
-| Passi dei documenti (2-6 e 11) | sono fatti quando i loro documenti sono arrivati o non servono: ogni documento si segna ricevuto (con la data) o non serve |
+| Passi da 1 a 29 della carta, nelle sue quattro fasi (il 30, il modulo per i controlli di qualita', resta nella carta) | fatto, non necessario (con il perche', obbligatorio) o di nuovo da fare; alcuni chiedono una data o un testo (a chi e' stata mandata l'email, le merci di terzi in magazzino, chi ha partecipato alla conta, gli ultimi DDT di entrata e di uscita per il cut-off, la data del verbale) |
+| Passi dei documenti (2-6 e 15) | sono fatti quando i loro documenti sono arrivati o non servono: ogni documento si segna ricevuto (con la data) o non serve |
 | Dati dell'inventario | inizio e fine (con le due date il passo 2 e' fatto), luoghi, referente, merci presso terzi (con la risposta il passo 6 e' fatto; con «no» il passo 7, il depositario, non serve) |
 | Solleciti | i documenti sollecitati, chi e quando, una nota (a chi e' stato mandato) |
 | Incarico senza magazzino | per l'esercizio la verifica non si fa, con il motivo (obbligatorio); si riapre quando si vuole |
@@ -1705,6 +1705,14 @@ portale che sono partiti.
 Il depositario delle merci presso terzi (passo 7) si circolarizza dalle
 circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»:
 il pulsante del passo apre quella pagina.
+
+I passi della check list hanno gli stessi numeri della carta: se la carta
+cambia (passi aggiunti o tolti), `PASSI` in `lib/circ-magazzino.js` cambia
+insieme. Dicembre 2026: la carta e' passata da 22 a 30 passi dopo il confronto
+con il modello di revisione «Gestione incarichi» (memorandum della conta,
+merci di terzi, ultimi DDT, roll-back, market test, analisi finale); la check
+list non era ancora pubblicata, quindi nessuna scheda salvata e' cambiata di
+numero.
 
 **Chi vede e chi modifica** e' lo stesso delle circolarizzazioni: il team, il
 responsabile dell'incarico e quello della qualita' lavorano sui loro
