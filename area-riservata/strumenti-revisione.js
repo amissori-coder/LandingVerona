@@ -2302,7 +2302,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Testo dell'email al cliente per l'aggiornamento annuale di adeguata verifica e privacy.",
    "file": "strumenti-revisione/allegati/email-aggiornamento-annuale-di-adeguata-verifica-e-privacy.docx",
    "tipo": "docx",
-   "kb": 8,
+   "kb": 7,
    "testo": true
   },
   "allegati-di-adeguata-verifica-privacy-e-raccolta-dati": {
@@ -2341,7 +2341,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Il modello dell'attestazione di indipendenza firmata dall'amministratore di Revilaw.",
    "file": "strumenti-revisione/allegati/attestazione-di-indipendenza-revilaw.docx",
    "tipo": "docx",
-   "kb": 41,
+   "kb": 40,
    "testo": true
   },
   "addendum-alla-lettera-di-incarico-variazione-del-responsabile": {
@@ -2506,7 +2506,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Il modello dell'attestazione di indipendenza per la revisione del bilancio.",
    "file": "strumenti-revisione/allegati/attestazione-di-indipendenza.docx",
    "tipo": "docx",
-   "kb": 13,
+   "kb": 12,
    "testo": true
   },
   "email-richiesta-di-incontro-e-documenti-per-la-verifica-trimestrale": {
@@ -2583,7 +2583,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Frontespizio su carta intestata che la società manda con il bilancio: valore delle rimanenze e data della conta.",
    "file": "strumenti-revisione/allegati/allegato-2-attestazione-frontespizio-da-inviare-con-il-bilancio.docx",
    "tipo": "docx",
-   "kb": 249,
+   "kb": 248,
    "testo": true
   },
   "allegato-3-focus-sulla-revisione-delle-rimanenze-di-magazzino": {
@@ -2619,7 +2619,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Carta di lavoro per l'analisi dei prodotti a lento rigiro: indice di rotazione, giorni di giacenza, esito rispetto alla soglia e congruità del fondo obsolescenza, con istruzioni ed esempio compilato.",
    "file": "strumenti-revisione/allegati/carta-di-lavoro-slow-moving.xlsx",
    "tipo": "xlsx",
-   "kb": 71
+   "kb": 72
   },
   "carta-di-lavoro-price-test": {
    "nome": "Carta di lavoro: price test",
@@ -2836,7 +2836,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Verbale della verifica fisica dei beni strumentali presso la società.",
    "file": "strumenti-revisione/allegati/verbale-di-verifica-dei-beni-strumentali.docx",
    "tipo": "docx",
-   "kb": 485,
+   "kb": 484,
    "testo": true
   },
   "email-richiesta-della-documentazione-per-la-circolarizzazione-clienti-e": {
@@ -3034,7 +3034,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Format della relazione con dichiarazione di impossibilità di esprimere un giudizio, bilancio abbreviato senza collegio.",
    "file": "strumenti-revisione/allegati/impossibilita-di-esprimere-un-giudizio-bilancio-abbreviato-senza-collegi.docx",
    "tipo": "docx",
-   "kb": 466,
+   "kb": 465,
    "testo": true
   },
   "report-of-the-independent-legal-auditor-in-inglese": {
@@ -3042,7 +3042,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "La relazione di revisione in inglese.",
    "file": "strumenti-revisione/allegati/report-of-the-independent-legal-auditor-in-inglese.docx",
    "tipo": "docx",
-   "kb": 2347,
+   "kb": 2334,
    "testo": true
   },
   "ciclo-delle-verifiche-periodiche-area-4": {
@@ -3065,7 +3065,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Quando completare la carta della materialità, dopo l'import del bilancio nella 3.1.1.",
    "file": "strumenti-revisione/allegati/materialita-di-bilancio.docx",
    "tipo": "docx",
-   "kb": 7,
+   "kb": 6,
    "testo": true
   },
   "carte-di-lavoro-pianificazione-e-controllo": {
@@ -3152,7 +3152,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Cosa verificare per questa voce nelle carte Revisoft: in pianificazione materialità, rischio di individuazione, R-factor e verifiche obbligatorie; nel controllo le voci da controllare, le conclusioni con gli errori e gli allegati obbligatori nella carta Ctrl.",
    "file": "strumenti-revisione/allegati/controlli-crediti-e-debiti-infragruppo.docx",
    "tipo": "docx",
-   "kb": 12,
+   "kb": 11,
    "testo": true
   },
   "controlli-crediti-tributari-e-per-imposte-anticipate": {
@@ -3184,7 +3184,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Cosa verificare per questa voce nelle carte Revisoft: in pianificazione materialità, rischio di individuazione, R-factor e verifiche obbligatorie; nel controllo le voci da controllare, le conclusioni con gli errori e gli allegati obbligatori nella carta Ctrl.",
    "file": "strumenti-revisione/allegati/controlli-ratei-e-risconti-attivi-e-passivi.docx",
    "tipo": "docx",
-   "kb": 12,
+   "kb": 11,
    "testo": true
   },
   "controlli-patrimonio-netto": {
@@ -3192,7 +3192,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Cosa verificare per questa voce nelle carte Revisoft: in pianificazione materialità, rischio di individuazione, R-factor e verifiche obbligatorie; nel controllo le voci da controllare, le conclusioni con gli errori e gli allegati obbligatori nella carta Ctrl.",
    "file": "strumenti-revisione/allegati/controlli-patrimonio-netto.docx",
    "tipo": "docx",
-   "kb": 12,
+   "kb": 11,
    "testo": true
   },
   "controlli-fondi-per-rischi-e-oneri": {
@@ -3208,7 +3208,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Cosa verificare per questa voce nelle carte Revisoft: in pianificazione materialità, rischio di individuazione, R-factor e verifiche obbligatorie; nel controllo le voci da controllare, le conclusioni con gli errori e gli allegati obbligatori nella carta Ctrl.",
    "file": "strumenti-revisione/allegati/controlli-t-f-r.docx",
    "tipo": "docx",
-   "kb": 12,
+   "kb": 11,
    "testo": true
   },
   "controlli-mutui-e-finanziamenti-non-bancari": {
@@ -3216,7 +3216,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Cosa verificare per questa voce nelle carte Revisoft: in pianificazione materialità, rischio di individuazione, R-factor e verifiche obbligatorie; nel controllo le voci da controllare, le conclusioni con gli errori e gli allegati obbligatori nella carta Ctrl.",
    "file": "strumenti-revisione/allegati/controlli-mutui-e-finanziamenti-non-bancari.docx",
    "tipo": "docx",
-   "kb": 12,
+   "kb": 11,
    "testo": true
   },
   "controlli-debiti-commerciali-fornitori": {
@@ -3232,7 +3232,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Cosa verificare per questa voce nelle carte Revisoft: in pianificazione materialità, rischio di individuazione, R-factor e verifiche obbligatorie; nel controllo le voci da controllare, le conclusioni con gli errori e gli allegati obbligatori nella carta Ctrl.",
    "file": "strumenti-revisione/allegati/controlli-debiti-tributari.docx",
    "tipo": "docx",
-   "kb": 12,
+   "kb": 11,
    "testo": true
   },
   "controlli-debiti-verso-altri": {
@@ -3240,7 +3240,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Cosa verificare per questa voce nelle carte Revisoft: in pianificazione materialità, rischio di individuazione, R-factor e verifiche obbligatorie; nel controllo le voci da controllare, le conclusioni con gli errori e gli allegati obbligatori nella carta Ctrl.",
    "file": "strumenti-revisione/allegati/controlli-debiti-verso-altri.docx",
    "tipo": "docx",
-   "kb": 12,
+   "kb": 11,
    "testo": true
   },
   "controlli-ce-valore-della-produzione": {
@@ -3314,4 +3314,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=0b2ed21da4", "pagine": 88, "kb": 1502, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=8079040acd", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=06cdc23291", "pagine": 37, "kb": 1381, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=3cb455848a", "pagine": 88, "kb": 1501, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=bbc0800e43", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=460ed0e572", "pagine": 37, "kb": 1381, "documenti": 11}}};
