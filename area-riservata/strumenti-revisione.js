@@ -3314,4 +3314,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=0b2ed21da4", "pagine": 88, "kb": 1502, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=6b94fe6eee", "pagine": 39, "kb": 827, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=92c1157029", "pagine": 37, "kb": 1380, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=0b2ed21da4", "pagine": 88, "kb": 1502, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=8079040acd", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=06cdc23291", "pagine": 37, "kb": 1381, "documenti": 11}}};
