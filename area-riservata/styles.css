@@ -4862,3 +4862,86 @@ body.pc-stampa-report { overflow: hidden; }
     .pc-avviso, .pc-kpi .kpi { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .pc-fatti { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* =========================================================
+   VERIFICA DI MAGAZZINO (Strumenti di revisione): la check list
+   dell'inventario per incarico, il sollecito, il report
+   ========================================================= */
+.sr-doc-tipo.t-check { background: var(--verde); color: #fff; }
+.mg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mg-esercizio { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; color: var(--grigio-600); }
+.mg-esercizio select { min-width: 92px; padding: 7px 10px; border: 1px solid var(--grigio-200); border-radius: 8px; background: #fff; font: inherit; color: var(--blu-900); }
+.mg-av { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.mg-av-barra { display: inline-block; width: 76px; height: 6px; border-radius: 3px; background: var(--grigio-200); overflow: hidden; }
+.mg-av-barra i { display: block; height: 100%; background: var(--blu-500); }
+.mg-av.finito .mg-av-barra i { background: var(--verde); }
+.mg-av b { font-size: 0.84rem; font-variant-numeric: tabular-nums; color: var(--blu-900); }
+.mg-dati-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 16px; }
+.mg-dati-griglia .campo { margin-bottom: 8px; }
+.mg-dati-griglia .mg-largo { grid-column: span 2; }
+.mg-dati-griglia .mg-tutto { grid-column: 1 / -1; }
+.mg-dati-griglia textarea, .mg-dati-griglia input[type="text"] { width: 100%; box-sizing: border-box; }
+.mg-dati-az { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.mg-dati-az .hint { margin: 0; }
+.mg-fase h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mg-fase-conto { font-size: 0.85rem; font-weight: 600; color: var(--grigio-600); white-space: nowrap; }
+.card > .mg-passi { list-style: none; max-width: none; margin: 0; padding: 0; }
+.mg-passo { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--grigio-200); }
+.mg-passo:first-child { border-top: 0; padding-top: 4px; }
+.mg-n { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1.5px solid var(--grigio-200); border-radius: 50%; background: var(--grigio-100); color: var(--grigio-700); font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mg-passo.st-fatto .mg-n { border-color: var(--verde); background: var(--verde-bg); color: var(--verde); }
+.mg-passo.st-nonServe .mg-n { border-style: dashed; color: var(--grigio-500); }
+.mg-passo.st-inCorso .mg-n { border-color: #C28A00; background: var(--ambra-bg); color: var(--ambra); }
+.mg-passo-testa { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: start; }
+.mg-passo-testo { margin: 4px 0 0; text-align: justify; hyphens: manual; }
+.mg-passo.st-nonServe .mg-passo-testo { color: var(--grigio-600); }
+.mg-passo-stato { padding-top: 3px; }
+.mg-passo-az, .mg-doc-az { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.mg-passo-info { margin: 5px 0 0; font-size: 0.84rem; color: var(--grigio-700); text-align: justify; }
+.mg-chi { color: var(--grigio-500); }
+.mg-nota { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--grigio-200); background: var(--grigio-050); font-size: 0.84rem; white-space: pre-line; text-align: justify; }
+.mg-docs { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--grigio-200); border-radius: 8px; background: #fff; }
+.mg-doc { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--grigio-200); }
+.mg-doc:first-child { border-top: 0; }
+.mg-doc-nome strong { font-weight: 600; color: var(--blu-900); }
+.mg-doc-info { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--grigio-600); text-align: justify; }
+.mg-scelta { display: inline-flex; gap: 6px; }
+.mg-attrezzi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mg-fondo { text-align: right; }
+.mg-senza h2 { margin-bottom: 6px; }
+.mg-attesa { opacity: 0.55; pointer-events: none; }
+.mg-stati { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 0 14px; }
+.mg-stato-opz { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; }
+.mg-copia-riga { display: flex; gap: 8px; }
+.mg-copia-riga input { flex: 1; min-width: 0; max-width: none; width: auto; }
+.mg-email-testo { max-height: 340px; overflow: auto; white-space: pre-wrap; }
+.mg-sotto-tit { margin: 18px 0 8px; font-size: 1rem; }
+.mg-allegati { list-style: none; margin: 0 0 12px; padding: 0; }
+.mg-allegati li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--grigio-200); }
+.mg-allegati li:first-child { border-top: 0; }
+.mg-sol-gruppo { margin: 0 0 12px; padding: 8px 12px 10px; border: 1px solid var(--grigio-200); border-radius: 8px; }
+.mg-sol-gruppo legend { padding: 0 4px; font-size: 0.85rem; font-weight: 700; color: var(--blu-900); }
+.mg-sol-gruppo .pc-spunta { display: flex; align-items: flex-start; gap: 8px; margin: 5px 0; }
+#mg-sol-testo { width: 100%; font: inherit; font-size: 0.88rem; line-height: 1.5; }
+/* il report della check list: A4 verticale */
+.pc-rep-foglio.verticale { width: 210mm; min-height: 297mm; padding: 12mm 12mm 14mm; }
+.mg-rep .pc-rep-numeri { grid-template-columns: repeat(4, 1fr); }
+.mg-rep .pc-rep-testa { gap: 14pt; }
+.mg-rep .pc-rep-tab td, .mg-rep .pc-rep-tab th { vertical-align: top; }
+.mg-rep .pc-rep-tab td { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.mg-rep-tab .mg-c-passo { width: 38%; }
+.mg-rep-tab .mg-c-stato { width: 13%; }
+.mg-rep-tab .mg-c-chi { width: 16%; }
+@media (max-width: 900px) {
+    .mg-dati-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .mg-dati-griglia { grid-template-columns: minmax(0, 1fr); }
+    .mg-dati-griglia .mg-largo { grid-column: auto; }
+    .mg-passo-testa, .mg-doc { grid-template-columns: minmax(0, 1fr); }
+    .mg-passo-az, .mg-doc-az { justify-content: flex-start; }
+    .mg-copia-riga { flex-direction: column; }
+}
+@media print {
+    .mg-passo-az, .mg-doc-az, .mg-attrezzi, .mg-dati-az, .mg-fondo, .mg-esercizio { display: none !important; }
+}

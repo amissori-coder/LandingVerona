@@ -40,6 +40,7 @@ const AVVISI = require('../lib/circ-avvisi');
 const BOZZE = require('../lib/circ-bozze');
 const REGISTRO = require('../lib/circ-registro');
 const INOLTRI = require('../lib/circ-inoltri');
+const MAG = require('../lib/circ-magazzino');
 
 function leggiServiceAccount() {
     const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
@@ -608,14 +609,82 @@ const AZIONI = {
     async registro(db, prof, b) {
         if (String(b.incaricoId || '')) {
             if (!DATI.incaricoDi(prof, b.incaricoId) && !prof.vedeTutto) esci(403, 'Non segui questo incarico.');
-            const r = await REGISTRO.elenco(db, { incaricoId: String(b.incaricoId) });
+            const r = await REGISTRO.elenco(db, { incaricoId: String(b.incaricoId), senzaAmbito: MAG.AREA });
             return { ok: true, voci: r.voci.map(REGISTRO.perArea), totale: r.totale, altre: false, prima: 0 };
         }
         soloChiVedeTutto(prof);
-        const r = await REGISTRO.elenco(db, { prima: b.prima, limite: b.limite });
+        const r = await REGISTRO.elenco(db, { prima: b.prima, limite: b.limite, senzaAmbito: MAG.AREA });
+        return { ok: true, voci: r.voci.map(REGISTRO.perArea), altre: r.altre, prima: r.prima };
+    },
+
+    /* ---------- la verifica di magazzino (lib/circ-magazzino.js) ----------
+       La check list dell'inventario, incarico per incarico. Vede e modifica
+       chi vede e modifica le circolarizzazioni dell'incarico: team,
+       responsabile dell'incarico e della qualita'; equity e founding partner
+       in sola visualizzazione sugli altri; amministratore e supervisori tutto.
+       Il portale non manda email: i testi li copia il team. */
+    async 'magazzino-stato'(db, prof, b) {
+        const es = MAG.esercizioValido(b.esercizio) || MAG.esercizioCorrente();
+        const schede = await MAG.perEsercizio(db, es);
+        return Object.assign(magazzinoDefinizioni(prof, es), {
+            incarichi: prof.incarichi.map(i => Object.assign({}, i, { magazzino: MAG.riepilogo(schede.get(i.id) || null) }))
+        });
+    },
+    async 'magazzino-incarico'(db, prof, b) {
+        const inc = DATI.incaricoDi(prof, b.incaricoId);
+        if (!inc) esci(403, 'Non segui questo incarico.');
+        const es = MAG.esercizioValido(b.esercizio) || MAG.esercizioCorrente();
+        return Object.assign(magazzinoDefinizioni(prof, es), { incarico: inc, scheda: MAG.perArea(await MAG.leggi(db, inc.id, es), inc.id, es) });
+    },
+    async 'magazzino-salva'(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        const es = MAG.esercizioValido(b.esercizio);
+        if (!es) esci(400, 'Esercizio non valido.');
+        const r = daEsito(await MAG.salva(db, inc, es, b.modifica || {}, prof));
+        if (!r.invariata) {
+            await traccia(db, prof, r.azione || 'magazzino-modifica', {
+                incaricoId: inc.id, cliente: inc.cliente, ambito: MAG.AREA,
+                dettaglio: 'Esercizio ' + es + ' · ' + r.oggetto, campi: r.campi, dati: Object.assign({ esercizio: es }, r.dati || {})
+            });
+        }
+        return { ok: true, scheda: r.scheda };
+    },
+    async 'magazzino-sollecito'(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        const es = MAG.esercizioValido(b.esercizio);
+        if (!es) esci(400, 'Esercizio non valido.');
+        const r = daEsito(await MAG.sollecito(db, inc, es, b.richieste, b.nota, prof));
+        await traccia(db, prof, 'magazzino-sollecito', {
+            incaricoId: inc.id, cliente: inc.cliente, ambito: MAG.AREA,
+            dettaglio: 'Esercizio ' + es + ' · Sollecito mandato alla società dalla casella di chi lo segna, per: ' + r.nomi.join('; ') + '.' + (r.voce.nota ? ' Nota: «' + C.unaRiga(r.voce.nota, 300) + '».' : ''),
+            dati: { esercizio: es, documenti: r.voce.richieste.join(', ') }
+        });
+        return { ok: true, scheda: r.scheda };
+    },
+    /* Il registro della verifica di magazzino: di un incarico lo legge chi lo
+       segue, quello di tutti gli incarichi chi vede tutto. Sono voci del
+       registro delle operazioni, con l'area «magazzino». */
+    async 'magazzino-registro'(db, prof, b) {
+        if (String(b.incaricoId || '')) {
+            if (!DATI.incaricoDi(prof, b.incaricoId) && !prof.vedeTutto) esci(403, 'Non segui questo incarico.');
+            const r = await REGISTRO.elenco(db, { incaricoId: String(b.incaricoId), ambito: MAG.AREA });
+            return { ok: true, voci: r.voci.map(REGISTRO.perArea), totale: r.totale, altre: false, prima: 0 };
+        }
+        soloChiVedeTutto(prof);
+        const r = await REGISTRO.elenco(db, { prima: b.prima, limite: b.limite, ambito: MAG.AREA });
         return { ok: true, voci: r.voci.map(REGISTRO.perArea), altre: r.altre, prima: r.prima };
     }
 };
+/* Quello che serve all'area riservata per disegnare la check list: i passi, i
+   documenti, gli esercizi fra cui scegliere e chi sta guardando. */
+function magazzinoDefinizioni(prof, es) {
+    return {
+        ok: true, esercizio: es, esercizi: MAG.esercizi().filter(x => x !== es).concat([es]).sort((a, b) => b - a), oggi: C.giornoRoma(),
+        profilo: { nome: prof.nome, email: prof.email, admin: prof.admin, supervisore: prof.supervisore, vedeTutto: prof.vedeTutto, partner: !!prof.partner },
+        fasi: MAG.FASI, passi: MAG.PASSI, richieste: MAG.RICHIESTE,
+        statiPasso: MAG.STATI_PASSO, statiRichiesta: MAG.STATI_RICHIESTA, merciTerzi: MAG.MERCI_TERZI, area: MAG.NOME_AREA
+    };
+}
 /* I titoli di qualche errore, per dire nel registro quali sono stati spuntati. */
 async function titoliErrori(db, ids) {
     const titoli = [];

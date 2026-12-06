@@ -1682,6 +1682,53 @@ ricevuta di consegna completa contiene la lettera con il suo PDF, e a quelle si
 aggiungono le risposte. Va tenuta d'occhio (e svuotata o archiviata): a casella
 piena le risposte dei terzi vengono respinte.
 
+### La verifica di magazzino: la check list dell'inventario per incarico
+
+La carta «Inventario di magazzino» degli Strumenti di revisione diventa una
+check list per incarico e per esercizio (`lib/circ-magazzino.js`), nella
+sezione **Verifica di magazzino** dell'area riservata (pulsante «Check list»
+accanto ad «Apri» nella riga dell'inventario del piano, e nella carta al
+passo 1). **Il portale non manda email**: il testo dell'email di inizio (quello
+della carta, con le date dell'esercizio scelto al posto di quelle del modello)
+e quello dei solleciti (con i soli documenti che mancano) li prepara l'area
+riservata; il team li copia, li manda dalla propria casella e segna nel
+portale che sono partiti.
+
+| Che cosa | Come si segna |
+|---|---|
+| Passi da 1 a 21 della carta (il 22, il modulo per i controlli di qualita', resta nella carta) | fatto, non necessario (con il perche', obbligatorio) o di nuovo da fare; alcuni chiedono una data o un testo (a chi e' stata mandata l'email, chi ha partecipato alla conta, la data del verbale) |
+| Passi dei documenti (2-6 e 11) | sono fatti quando i loro documenti sono arrivati o non servono: ogni documento si segna ricevuto (con la data) o non serve |
+| Dati dell'inventario | inizio e fine (con le due date il passo 2 e' fatto), luoghi, referente, merci presso terzi (con la risposta il passo 6 e' fatto; con «no» il passo 7, il depositario, non serve) |
+| Solleciti | i documenti sollecitati, chi e quando, una nota (a chi e' stato mandato) |
+| Incarico senza magazzino | per l'esercizio la verifica non si fa, con il motivo (obbligatorio); si riapre quando si vuole |
+
+Il depositario delle merci presso terzi (passo 7) si circolarizza dalle
+circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»:
+il pulsante del passo apre quella pagina.
+
+**Chi vede e chi modifica** e' lo stesso delle circolarizzazioni: il team, il
+responsabile dell'incarico e quello della qualita' lavorano sui loro
+incarichi; equity e founding partner vedono gli altri in sola visualizzazione;
+l'amministratore e i supervisori vedono e modificano tutto. Lo controlla il
+servizio, azione per azione (`magazzino-stato`, `magazzino-incarico`,
+`magazzino-salva`, `magazzino-sollecito`, `magazzino-registro` di
+`/api/circolarizzazioni`).
+
+I dati stanno in `circMagazzino`, un documento per incarico ed esercizio
+(`<incarico>~<anno>`), **senza regole Firestore** come le altre raccolte delle
+circolarizzazioni. Ogni modifica si fa in una transazione (due persone che
+spuntano passi diversi nello stesso momento non si cancellano a vicenda) e
+lascia una voce nel registro delle operazioni (`circRegistro`, area
+`magazzino`), con il prima e il dopo di ogni campo; salvare la stessa cosa non
+scrive niente. Il registro di magazzino si legge a parte (scheda «Registro»
+nella pagina dell'incarico; quello di tutti gli incarichi, per chi vede tutto,
+nella pagina della sezione), e il registro delle PEC non mostra le voci di
+magazzino.
+
+La pagina dell'incarico stampa il **report della check list** (A4 verticale:
+dati dell'inventario, passi con chi li ha segnati e quando, documenti,
+solleciti, firme), da allegare nella carta 3.4.4.
+
 ### Le prove
 
     node prove/circolarizzazioni.prove.js
@@ -1721,6 +1768,18 @@ ricevute e risposte lette e abbinate per casella, la pausa di una casella che
 non ferma l'altra, le lettere inviate da altri (senza PEC e senza PDF, segnate
 a mano, contate), l'inoltro delle risposte (allegati, una volta sola, diviso
 oltre il tetto, errori e ripresa), il registro.
+
+La verifica di magazzino ha le sue:
+
+    node prove/circ-magazzino.prove.js
+
+chi vede e chi modifica (il partner senza ruolo legge soltanto, chi non segue
+l'incarico non la vede), i passi con chi e quando, i passi dei documenti che si
+completano da soli, il depositario che non serve senza merci presso terzi,
+date e scelte sbagliate respinte, una voce di registro per ogni modifica (e
+nessuna per quelle che non cambiano niente), i solleciti, l'incarico senza
+magazzino, gli esercizi separati, tre modifiche insieme, i due registri
+separati.
 
 Per provare **la sezione nell'area riservata senza spedire niente** c'e' un
 banco di prova locale, con lo stesso codice e gli stessi finti:

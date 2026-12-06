@@ -56,6 +56,9 @@ const AZIONI = {
     'committente': 'Per conto di chi si lavora cambiato',
     'lettera-esterna': 'Lettera a cura di un altro soggetto registrata',
     'risposta-inoltrata': 'Risposta inoltrata a chi ha la revisione legale',
+    'magazzino-modifica': 'Verifica di magazzino aggiornata',
+    'magazzino-sollecito': 'Verifica di magazzino: sollecito alla società segnato come inviato',
+    'magazzino-applicabile': 'Verifica di magazzino: si fa o non si fa',
     'pulizie': 'Pulizie automatiche'
 };
 /* Il servizio quando agisce da solo (le pulizie del giro programmato). */
@@ -101,7 +104,8 @@ async function scrivi(db, prof, v) {
         perConto: prof.effettivo && prof.effettivo !== prof.email ? String(prof.effettivo) : '',
         azione: azione, titolo: AZIONI[azione] || azione,
         incaricoId: String(v.incaricoId || ''), cliente: riga(v.cliente, 160),
-        ambito: Object.prototype.hasOwnProperty.call(C.AMBITI, String(v.ambito)) ? String(v.ambito) : '',
+        // le due aree delle circolarizzazioni, o la verifica di magazzino (lib/circ-magazzino.js)
+        ambito: Object.prototype.hasOwnProperty.call(C.AMBITI, String(v.ambito)) || String(v.ambito) === 'magazzino' ? String(v.ambito) : '',
         invio: String(v.invio || ''), codice: riga(v.codice, 20), destinatario: riga(v.destinatario, 160), pec: riga(v.pec, 200),
         dettaglio: riga(v.dettaglio, 700),
         campi: (Array.isArray(v.campi) ? v.campi : []).slice(0, 30).map(c => ({ campo: riga(c.campo, 80), prima: riga(c.prima, 300) || 'vuoto', dopo: riga(c.dopo, 300) || 'vuoto' })),
@@ -155,22 +159,42 @@ function conId(s) { return Object.assign({ id: s.id }, s.data() || {}); }
 /* Per un incarico: tutte le sue voci, dalla piu' recente. Per tutti: una
    pagina per volta, dalla piu' recente (`prima` e' il segno da cui ripartire).
    Solo uguaglianze, o un intervallo sullo stesso campo su cui si ordina:
-   nessun indice da creare a mano. */
+   nessun indice da creare a mano.
+   `ambito`: solo le voci di quell'area (la verifica di magazzino ha il suo
+   registro); `senzaAmbito`: tutte tranne quelle di quell'area (il registro
+   delle circolarizzazioni non mostra le check list di magazzino). */
 async function elenco(db, opz) {
     opz = opz || {};
+    const tieni = v => (!opz.ambito || v.ambito === opz.ambito) && (!opz.senzaAmbito || v.ambito !== opz.senzaAmbito);
     if (opz.incaricoId) {
         const q = await db.collection(REG).where('incaricoId', '==', String(opz.incaricoId)).get();
-        const tutte = q.docs.map(conId).sort((a, b) => (b.quando || 0) - (a.quando || 0));
+        const tutte = q.docs.map(conId).filter(tieni).sort((a, b) => (b.quando || 0) - (a.quando || 0));
         return { voci: tutte.slice(0, 2000), totale: tutte.length, altre: false, prima: 0 };
     }
     const limite = Math.max(1, Math.min(500, Math.round(Number(opz.limite) || 200)));
-    const prima = Math.round(Number(opz.prima) || 0);
-    let q = db.collection(REG);
-    if (prima > 0) q = q.where('quando', '<=', prima);
-    const s = await q.orderBy('quando', 'desc').limit(limite + 1).get();
-    const voci = s.docs.map(conId);
-    const altre = voci.length > limite;
-    return { voci: voci.slice(0, limite), altre: altre, prima: altre ? (voci[limite].quando || 0) : 0 };
+    let prima = Math.round(Number(opz.prima) || 0);
+    if (opz.ambito) {
+        // un'uguaglianza sola, senza ordinare nella lettura: l'ordine si fa qui
+        const q = await db.collection(REG).where('ambito', '==', String(opz.ambito)).get();
+        const tutte = q.docs.map(conId).filter(v => !prima || (v.quando || 0) <= prima).sort((a, b) => (b.quando || 0) - (a.quando || 0));
+        const altre = tutte.length > limite;
+        return { voci: tutte.slice(0, limite), altre: altre, prima: altre ? (tutte[limite].quando || 0) : 0 };
+    }
+    /* Le pagine si leggono dalla piu' recente; con `senzaAmbito` una pagina
+       puo' restare vuota (tutte voci dell'altra area): si legge la successiva,
+       fino a cinque volte, per non mostrare un registro vuoto che non lo e'. */
+    let voci = [], altre = false;
+    for (let giro = 0; giro < 5; giro++) {
+        let q = db.collection(REG);
+        if (prima > 0) q = q.where('quando', '<=', prima);
+        const s = await q.orderBy('quando', 'desc').limit(limite + 1).get();
+        const lette = s.docs.map(conId);
+        altre = lette.length > limite;
+        voci = voci.concat(lette.slice(0, limite).filter(tieni));
+        prima = altre ? (lette[limite].quando || 0) : 0;
+        if (!altre || voci.length) break;
+    }
+    return { voci: voci, altre: altre, prima: prima };
 }
 /* La voce come la vede l'area riservata. */
 function perArea(v) {

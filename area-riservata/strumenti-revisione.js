@@ -19,7 +19,8 @@
    aggiungerlo in "allegati" e citarlo nel passo con { a: 'nome-file', et: 'Etichetta' }.
    Collegamento esterno: { l: 'https://...', et: 'Etichetta', tipo: 'modulo' | 'drive' | 'web' }.
    { p: 'obbligatorie' | 'clientiFornitori', et: 'Etichetta' } apre le circolarizzazioni via PEC
-   dell'area riservata, in quell'area.
+   dell'area riservata, in quell'area; { p: 'magazzino', et: 'Etichetta' } apre la check list
+   della verifica di magazzino, incarico per incarico.
    I PDF «Stampa tutto» (scheda + documenti di ogni attivita' aperta) li
    prepara scripts/strumenti-revisione/fascicoli.py, che aggiunge in fondo
    a questo file la riga «fascicoli»: va rilanciato dopo ogni modifica.
@@ -27,7 +28,7 @@
    modifica cambiare SR_DATI_VERSIONE in app.js (e la ?v= di app.js in index.html).
 ========================================================= */
 window.RV_STRUMENTI_REVISIONE = {
- "aggiornato": "2026-11-27",
+ "aggiornato": "2026-12-06",
  "fasi": {
   "interim": "Fase interim",
   "final": "Fase final",
@@ -143,8 +144,7 @@ window.RV_STRUMENTI_REVISIONE = {
      "attivita": "inventario",
      "nome": "Inventario magazzino",
      "inizio": "2026-12-27",
-     "fine": "2027-01-16",
-     "scheda": "disattiva"
+     "fine": "2027-01-16"
     },
     {
      "fase": "final",
@@ -375,13 +375,14 @@ window.RV_STRUMENTI_REVISIONE = {
    "carta": "inventario",
    "sintesi": "Il revisore assiste alla conta fisica di fine anno organizzata dalla società e poi svolge le proprie verifiche sulle rimanenze: campione della conta, confronto con la contabilità, valorizzazione (price test), prodotti a lento rigiro (slow moving) e competenza dei movimenti (cut-off).",
    "come": [
+    "Si segue tutto dalla check list dell'incarico nell'area riservata («Check list» accanto ad «Apri» nel piano): ogni passo si segna fatto o non necessario, i documenti arrivati si spuntano, l'email e i solleciti si preparano da lì e si mandano dalla propria casella. Ogni modifica resta nel registro, con chi e quando.",
     "Prima della conta: email con le istruzioni (fermo produzione, squadre di conta, tabulati ciechi, merci di terzi e beni obsoleti) e i quattro allegati; sollecitare date, procedura, planimetrie ed eventuale perizia.",
-    "Chiedere se ci sono merci presso terzi ed eventualmente circolarizzare il depositario.",
+    "Chiedere se ci sono merci presso terzi ed eventualmente circolarizzare il depositario a mezzo PEC dall'area riservata (circolarizzazioni obbligatorie, «Depositari di merci»).",
     "Durante la conta: partecipare, verificare i tabulati ciechi, la merce obsoleta e le merci di terzi.",
     "Dopo la conta: attestazione, valorizzazione in Excel e bilancio di verifica; campionamento statistico in Revisoft, verifica del campione con DDT e fatture, test slow moving, price test e cut-off.",
-    "Segnalare all'azienda errori sopra l'errore trascurabile e merce obsoleta; registrare le anomalie non corrette in «Errori rilevati»; redigere il verbale e inviare il modulo per i controlli di qualità."
+    "Segnalare all'azienda errori sopra l'errore trascurabile e merce obsoleta; registrare le anomalie non corrette in «Errori rilevati»; redigere il verbale, stampare il report della check list e inviare il modulo per i controlli di qualità."
    ],
-   "agliAtti": "Carta 3.4.4 con tutti i documenti (nomi dei file corretti), la descrizione dei controlli nelle memo e l'elenco degli allegati.",
+   "agliAtti": "Carta 3.4.4 con tutti i documenti (nomi dei file corretti), la descrizione dei controlli nelle memo, l'elenco degli allegati e il report della check list stampato dall'area riservata.",
    "attenzione": "Se l'inventario si fa entro il 31/12 servono le bolle in entrata e in uscita di subito prima e subito dopo la conta; se si fa a inizio gennaio, la società manda entro fine gennaio le bolle dal 31/12 fino al giorno dell'inventario.",
    "riferimenti": [
     "ISA Italia 501 (rimanenze)",
@@ -892,8 +893,13 @@ window.RV_STRUMENTI_REVISIONE = {
      "passi": [
       {
        "n": 1,
-       "testo": "Inviare l'email alla società revisionata",
+       "testo": "Inviare l'email alla società revisionata, con i quattro allegati.",
        "doc": [
+        {
+         "p": "magazzino",
+         "et": "Check list per incarico",
+         "descrizione": "Nell'area riservata, la check list della verifica di magazzino di ogni incarico: passi, documenti arrivati dalla società e solleciti, con chi li ha segnati e quando."
+        },
         {
          "a": "email-inventario-di-fine-anno",
          "et": "Email"
@@ -914,11 +920,13 @@ window.RV_STRUMENTI_REVISIONE = {
          "a": "allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente",
          "et": "Allegato 4"
         }
-       ]
+       ],
+       "nota": "Il testo dell'email, già con le date dell'esercizio, si copia dalla check list dell'incarico («Prepara l'email»), insieme agli allegati, e si manda dalla propria casella: il portale non manda email. Poi si segna il passo come fatto, con la data e a chi è stata mandata."
       },
       {
        "n": 2,
-       "testo": "Sollecitare la conferma della data di inizio e di fine dell'inventario."
+       "testo": "Sollecitare la conferma della data di inizio e di fine dell'inventario.",
+       "nota": "I solleciti dei passi da 2 a 5 si preparano dalla check list dell'incarico («Prepara il sollecito»): il testo elenca solo i documenti che mancano, si manda dalla propria casella e si segna come inviato. Con le due date dell'inventario il passo 2 risulta fatto."
       },
       {
        "n": 3,
@@ -934,7 +942,8 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 6,
-       "testo": "Chiedere se ci sono merci di proprietà presso terzi."
+       "testo": "Chiedere se ci sono merci di proprietà presso terzi.",
+       "nota": "La risposta si segna nella check list: se non ci sono merci presso terzi, il passo 7 risulta non necessario."
       },
       {
        "n": 7,
@@ -943,6 +952,11 @@ window.RV_STRUMENTI_REVISIONE = {
         {
          "a": "lettera-di-circolarizzazione-ai-depositari-delle-rimanenze",
          "et": "Lettera di circolarizzazione"
+        },
+        {
+         "p": "obbligatorie",
+         "et": "Invia le PEC al depositario",
+         "descrizione": "Nelle circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»: la lettera firmata in PDF parte a mezzo PEC, con i solleciti programmati, e la risposta arriva nell'area riservata."
         }
        ]
       },
@@ -978,7 +992,8 @@ window.RV_STRUMENTI_REVISIONE = {
      "passi": [
       {
        "n": 11,
-       "testo": "Chiedere l'invio dell'attestazione (allegato 2 dell'email), della valorizzazione (allegato 4) e di un bilancio di verifica al 31/12."
+       "testo": "Chiedere l'invio dell'attestazione (allegato 2 dell'email), della valorizzazione (allegato 4) e di un bilancio di verifica al 31/12.",
+       "nota": "I documenti arrivati si segnano nella check list dell'incarico, uno per uno; quelli che mancano si sollecitano con «Prepara il sollecito»."
       },
       {
        "n": 12,
@@ -1048,7 +1063,8 @@ window.RV_STRUMENTI_REVISIONE = {
          "a": "verbale-di-verifica-del-magazzino",
          "et": "Verbale"
         }
-       ]
+       ],
+       "nota": "Con il verbale si stampa il report della check list («Stampa il report» nella pagina dell'incarico) e lo si allega nella carta 3.4.4."
       },
       {
        "n": 22,
@@ -3222,4 +3238,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=19cb2742af", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=a48132c5cd", "pagine": 29, "kb": 1247, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=662dc6800c", "pagine": 49, "kb": 1168, "documenti": 12}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=95bbf7bd3e", "pagine": 39, "kb": 825, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=a48132c5cd", "pagine": 29, "kb": 1247, "documenti": 11}}};
