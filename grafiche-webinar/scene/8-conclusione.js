@@ -5,7 +5,7 @@
     G.scena({
         id: 'conclusione', cap: 8, chi: 'M', rif: 'Conclusione',
         nome: 'Conclusione · Le idee da portarsi a casa',
-        quando: 'Miele: «Stefano, Vincenzo, grazie. Prima di salutarci vi chiedo uno sforzo di sintesi…»',
+        quando: 'Miele: «…prima di salutarci vi chiedo uno sforzo di sintesi…»',
         durata: 8.5,
         fai: function (S) {
             S.cornice = 'logo';
@@ -20,7 +20,8 @@
     G.scena({
         id: 'the-future-is-unwritten', cap: 8, chi: 'P', rif: 'Conclusione',
         nome: 'Joe Strummer: «The future is unwritten»',
-        quando: 'Pizzutelli: «Voglio citare un grande cantante, Joe Strummer. The future is unwritten.»',
+        quando: 'Pizzutelli: «Guarda, mi viene in mente un grande cantante, uno dei miei idoli, che diceva che il futuro non è scritto…»',
+        nota: 'Il relatore non fa il nome né cita la frase in inglese: la scheda li aggiunge (Joe Strummer, «The Future Is Unwritten»).',
         fai: function (S) {
             S.fondo = 'centro';
             S.centro();
@@ -37,19 +38,20 @@
     G.scena({
         id: 'tre-idee-una-riga-ciascuna', cap: 8, chi: 'N', rif: 'Conclusione',
         nome: 'Le tre idee di Napolitano, tutte insieme',
-        quando: 'Napolitano: «Ne lascio tre, una riga ciascuna.»',
-        nota: 'In alternativa alle tre schede singole che seguono: questa le mostra tutte e tre, una ogni cinque secondi circa.',
+        quando: 'Napolitano: «Lancio e lascio tre idee: la prima è che la banca compra il futuro…» (entra un secondo prima)',
+        nota: 'In alternativa alle tre schede singole che seguono: le mostra tutte e tre, con i tempi del parlato (la seconda dopo 7,6 secondi, la terza dopo 16,2).',
         durata: 20,
         fai: function (S) {
+            S.ora(.3);
             S.occhiello('Tre idee, una riga ciascuna');
             var idee = [
                 ['La banca compra il futuro, ma lo misura *sul passato*', 'Il futuro lo costruiscono gli assetti; il passato deve essere vero.'],
                 ['La revisione non cambia i numeri: *li rende credibili*', 'Ed è la credibilità che si traduce in tempi, condizioni e garanzie.'],
                 ['Il tempo finisce *prima della cassa*', 'Chi vede presto ha molte strade; chi vede tardi ne ha poche.']
-            ], t = S.t;
+            ], t = S.t, quando = [0, 7.6, 16.2];
             S.html('<div class="idee">' + idee.map(function (x, i) {
-                var q = t + i * 5;
-                return '<div class="idea vetro a-sali" style="--d:' + G.sec(q) + '"><b>' + (i + 1) + '</b><div><div class="idea-t">' + G.fmt(x[0], q + .8) + '</div><div class="idea-s a-appari" style="--d:' + G.sec(q + 1.6) + '">' + x[1] + '</div></div></div>';
+                var q = t + quando[i];
+                return '<div class="idea vetro a-sali" style="--d:' + G.sec(q) + '"><b>' + (i + 1) + '</b><div><div class="idea-t">' + G.fmt(x[0], q + .8) + '</div><div class="idea-s a-appari" style="--d:' + G.sec(q + .7) + '">' + x[1] + '</div></div></div>';
             }).join('') + '</div>');
             S.passa(14);
         }

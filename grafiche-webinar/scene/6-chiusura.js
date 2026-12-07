@@ -61,60 +61,60 @@
     G.scena({
         id: 'esg-il-mese-prossimo', cap: 6, chi: 'P', rif: 'Domanda 30',
         nome: 'ESG: non è una questione del 2040, ma del mese prossimo',
-        quando: 'Pizzutelli: «Pensiamo ad una azienda… nella filiera di fornitura di una multinazionale, nel settore dell’energia o nel settore farmaceutico.»',
+        quando: 'Pizzutelli: «…sembra che stiamo parlando di problematiche del 2040 e del 2050…» (entra quattro secondi prima)',
         fai: function (S) {
             S.occhiello('Le informazioni non finanziarie');
             S.titolo('Non è una questione ~del 2040~,|ma *del mese prossimo*', { taglia: '' });
             S.passa(.8);
             S.schede([
-                { icona: 'factory', titolo: 'Le grandi aziende della filiera', testo: 'Chiedono già la rendicontazione non finanziaria' },
-                { icona: 'leaf', titolo: 'Scelgono i fornitori', testo: 'Anche su ambiente, sociale e governance', colore: 'menta' },
-                { icona: 'trending-down', titolo: 'Chi non presidia', testo: 'Perde occasioni, o vede ridimensionate le forniture', colore: 'corallo' }
+                { icona: 'factory', titolo: 'Le grandi aziende della filiera', testo: 'Energia, farmaceutica: fanno già questo tipo di richieste ai fornitori' },
+                { icona: 'leaf', titolo: 'Che cosa chiedono', testo: 'Ambiente, rapporto con il territorio, sicurezza sul lavoro, governance', colore: 'menta' },
+                { icona: 'truck', titolo: 'A chi lo chiedono', testo: 'Anche al trasportatore, o a chi fa le manutenzioni negli impianti' }
             ], { passo: 1.6 });
         }
     });
 
     G.scena({
         id: 'vsme-pochi-dati-rigorosi', cap: 6, chi: 'N', rif: 'Domanda 30',
-        nome: 'Lo standard VSME: pochi dati, raccolti con rigore',
-        quando: 'Napolitano: «Per le PMI esiste ora un riferimento europeo volontario, lo standard VSME, raccomandato dalla Commissione europea nel 2025.»',
+        nome: 'Un dato ESG verificabile: oggi un vantaggio, domani un requisito',
+        quando: 'Napolitano: «…il consiglio e il compito del revisore è quello di fare in modo che l’informativa che viene data sia coerente…»',
+        durata: 14,
         fai: function (S) {
-            S.occhiello('Standard VSME · Raccomandato dalla Commissione europea nel 2025');
-            S.titolo('La strada *proporzionata*', { taglia: 'm' });
-            S.confronto(
-                { tipo: 'no', etichetta: 'Il rischio', icona: 'circle-x', titolo: 'Stime improvvisate', testo: 'Diverse da un questionario all’altro, per clienti e banche' },
-                { tipo: 'si', etichetta: 'La strada', icona: 'circle-check', titolo: 'Pochi dati, sempre uguali', testo: 'Raccolti con lo stesso rigore dei dati contabili, e documentati' },
-                { centro: 'arrow-right', classe: 'p', attesa: 2.4 }
-            );
-            S.chiusa('Oggi un dato ESG verificabile è un vantaggio; domani, probabilmente, _un requisito_.', { classe: 'p', icona: 'leaf' });
+            S.fondo = 'centro';
+            S.centro();
+            S.occhiello('I questionari ESG · Il punto di vista del revisore');
+            S.titolo('Un’informativa *coerente con i dati aziendali*', { taglia: 'm' });
+            S.passa(6.5);
+            S.spazio(44);
+            S.citazione('Oggi un dato ESG verificabile è *un vantaggio*.|Domani, probabilmente, *un requisito*.', { virgolette: false, taglia: 'm' });
         }
     });
 
     G.scena({
         id: 'assetti-quando-le-cose-vanno-bene', cap: 6, chi: 'P', rif: 'Domanda 31',
-        nome: 'Gli adeguati assetti si costruiscono quando le società vanno bene',
-        quando: 'Pizzutelli: «…come dice la migliore giurisprudenza sull’argomento, bisogna costruire gli adeguati assetti quando le società vanno bene e non quando già sono in crisi…»',
+        nome: 'La grande sfida: un sistema di bilanci preventivi',
+        quando: 'Pizzutelli: «Io direi che la grande sfida dei prossimi anni è la costruzione di un sistema di bilanci preventivi…»',
         fai: function (S) {
             S.fondo = 'centro';
             S.centro();
-            S.occhiello('Come dice la migliore giurisprudenza');
-            S.citazione('Gli adeguati assetti si costruiscono|*quando le società vanno bene*,|non quando sono già in crisi.', { virgolette: false });
-            S.sotto('Perché i primi indizi di difficoltà non sfuggano,|e non si reagisca ^quando è ormai troppo tardi^.', { classe: 'mt3' });
+            S.occhiello('La grande sfida dei prossimi anni');
+            S.citazione('Costruire *un sistema di bilanci preventivi*,|per la liquidità e per le scelte di gestione.', { virgolette: false });
+            S.sotto('Per fare scelte consapevoli e intercettare per tempo|^i primi indizi di difficoltà^.', { classe: 'mt3' });
         }
     });
 
     G.scena({
         id: 'tre-azioni-per-i-prossimi-sei-mesi', cap: 6, chi: 'N', rif: 'Domanda 31',
         nome: 'Tre azioni per i prossimi sei mesi',
-        quando: 'Napolitano: «Stefano ha indicato l’azione più importante… Io ne aggiungo due, sul bilancio.»',
+        quando: 'Napolitano: «Mi aggancio alla tua per dire che, da un punto di vista del revisore, oggi è l’approvazione del bilancio… la nuova sfida.» (entra cinque secondi prima)',
         fai: function (S) {
             S.occhiello('Nei prossimi sei mesi');
             S.titolo('Tre azioni per essere *più solidi e più credibili*', { taglia: 's' });
             S.schede([
-                { icona: 'blocks', etichetta: 'La prima', titolo: 'Costruire gli assetti', testo: 'Quando le cose vanno bene, non quando la crisi è già arrivata' },
-                { icona: 'calendar-check', etichetta: 'La seconda', titolo: 'Chiudere il bilancio prima', testo: 'In primavera, con un rendiconto finanziario commentato e una nota integrativa che spiega' },
-                { icona: 'badge-check', etichetta: 'La terza', titolo: 'Farlo verificare', testo: 'Per togliere alla banca la domanda: «posso fidarmi di questi numeri?»', colore: 'menta' }
-            ], { passo: 2.4 });
+                { icona: 'blocks', etichetta: 'La prima', titolo: 'Costruire gli assetti', testo: 'E un sistema di bilanci preventivi, per la liquidità e per il business' },
+                { icona: 'calendar-check', etichetta: 'La seconda', titolo: 'Approvare il bilancio prima', testo: 'Nei quattro mesi: pronto ad aprile, non a ottobre o novembre' },
+                { icona: 'badge-check', etichetta: 'La terza', titolo: 'Farlo verificare', testo: 'La revisione è il bollino che lo rende spendibile verso i terzi', colore: 'menta' }
+            ], { passo: 5 });
         }
     });
 
@@ -122,6 +122,7 @@
         id: 'il-compito-per-questa-settimana', cap: 6, chi: 'N', rif: 'Domanda 31',
         nome: 'Il compito per questa settimana: i tre parametri dell’art. 2477',
         quando: 'Napolitano: «E un compito per questa settimana: controllare i tre parametri dell’articolo 2477 sugli ultimi due bilanci.»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.fondo = 'centro';
             S.centro();

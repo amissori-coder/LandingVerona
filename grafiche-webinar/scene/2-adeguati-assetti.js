@@ -13,44 +13,36 @@
     });
 
     G.scena({
-        id: 'dalla-contabilita-al-previsionale', cap: 2, chi: 'P', rif: 'Domanda 6',
-        nome: 'Dalla sola contabilità al bilancio previsionale',
-        quando: 'Pizzutelli: «…superare la fase della sola gestione della contabilità… e concentrare i suoi sforzi sulla costruzione di un sistema di bilancio previsionale.»',
+        id: 'dalla-contabilita-al-previsionale', cap: 2, chi: 'P', rif: 'Domanda 7',
+        nome: 'Non si cresce destinando tutto alla produzione',
+        quando: 'Pizzutelli: «Una qualsiasi azienda, magari fra i 5 e i 20 milioni di euro di fatturato, che è in crescita impetuosa…»',
         fai: function (S) {
-            S.occhiello('PMI fra 5 e 20 milioni di fatturato');
-            S.titolo('Dalla contabilità che *registra il passato*|a un sistema che *prevede*', { taglia: 'm' });
+            S.occhiello('PMI fra 5 e 20 milioni di fatturato, in crescita');
+            S.titolo('Non si cresce *destinando tutto alla produzione*', { taglia: 'm' });
             S.confronto(
-                { tipo: 'ambra', etichetta: 'Fin qui', icona: 'history', titolo: 'La sola contabilità', testo: 'Rileva i fatti di gestione dopo che sono avvenuti' },
-                { tipo: 'si', etichetta: 'Il passo da fare', icona: 'telescope', titolo: 'Il bilancio previsionale', testo: 'Contabilità previsionale e un serio controllo di gestione' },
+                { tipo: 'ambra', etichetta: 'Il rischio', icona: 'factory', titolo: 'Tutte le risorse alla produzione', testo: 'Senza un’organizzazione che segua la crescita, ci si trova in difficoltà' },
+                { tipo: 'si', etichetta: 'Che cosa serve', icona: 'telescope', titolo: 'Previsioni attendibili', testo: 'Senza previsioni credibili nessuna azienda può più lavorare' },
                 { centro: 'arrow-right' }
             );
-            S.chiusa('Non è un costo, ma un _investimento_: come un nuovo macchinario.', { icona: 'trending-up' });
+            S.chiusa('Aziende più solide, e più solido _il sistema Paese_.', { icona: 'trending-up' });
         }
     });
 
     G.scena({
-        id: 'caso-grande-appalto', cap: 2, chi: 'P', rif: 'Domanda 7',
-        nome: 'Il caso: un grande appalto senza pianificazione della liquidità',
-        quando: 'Pizzutelli: «Il caso concreto che mi viene in mente è una società che operava in un settore già di per sé complesso…»',
+        id: 'caso-crescita-senza-assetti', cap: 2, chi: 'P', rif: 'Domanda 7',
+        nome: 'Il caso: la filiale che cresce più in fretta dei suoi assetti',
+        quando: 'Pizzutelli: «…è stata una crescita impetuosa da parte di un’azienda, una subsidiary in Italia di una nota azienda americana…»',
         fai: function (S) {
+            S.centro();
             S.occhiello('Un caso concreto');
-            S.titolo('Un grande appalto, *nessun piano della liquidità*', { taglia: 'm' });
-            var t = S.t;
-            S.html('<div class="corsie">' +
-                '<div class="corsia a-sali" style="--d:' + G.sec(t) + '"><b>Pagamenti ai fornitori</b><div class="corsia-pista"><i class="corallo a-crescih" style="width:24%;--d:' + G.sec(t + .4) + '">tempi molto brevi</i>' +
-                '<div class="corsia-vuoto a-tendina" style="left:24%;width:62%;--d:' + G.sec(t + 2.4) + '"><span>Il vuoto di cassa: costa oneri finanziari</span></div></div></div>' +
-                '<div class="corsia a-sali" style="--d:' + G.sec(t + .5) + '"><b>Incassi dalle municipalizzate</b><div class="corsia-pista"><i class="azzurro a-crescih" style="width:86%;--d:' + G.sec(t + .9) + ';--t:1.8s">tempi molto più lunghi</i></div></div>' +
-                '</div>');
-            S.passa(3.4);
-            t = S.t;
-            S.html('<div class="tappe">' +
-                '<div class="tappe-linea a-riga" style="--d:' + G.sec(t) + '"></div>' +
-                '<div class="tappe-fatta a-riga" style="width:75%;--d:' + G.sec(t + .5) + ';--t:2.4s"></div>' +
-                '<div class="tappa ambra a-pop" style="left:50%;--d:' + G.sec(t + 1.5) + '"><i></i><b>A metà fornitura</b><span>margini erosi dagli oneri finanziari</span></div>' +
-                '<div class="tappa corallo a-pop" style="left:86%;--d:' + G.sec(t + 2.6) + '"><i></i><b>A tre quarti</b><span>recesso dal contratto, con penali</span></div>' +
-                '<div class="tappa a-pop" style="left:6%;--d:' + G.sec(t + .3) + ';--acc:var(--azzurro)"><i></i><b>L’avvio</b><span>nessuna contabilità previsionale</span></div>' +
-                '</div>');
-            S.passa(3.4);
+            S.titolo('Cresce in fretta, *ma gli assetti restano fermi*', { taglia: 'm' });
+            S.flusso([
+                { icona: 'globe', titolo: 'La filiale italiana', testo: 'Di un noto gruppo americano: arriva e comincia a produrre' },
+                { icona: 'factory', titolo: 'Tutto sulla produzione', testo: 'Le risorse vanno a produzione e vendita, non agli assetti' },
+                { icona: 'calculator', titolo: 'Solo il commercialista esterno', testo: 'Per la gestione contabile', colore: 'ambra' },
+                { icona: 'triangle-alert', titolo: 'La crescita li travolge', testo: 'Non sono più in grado di gestire la situazione', colore: 'corallo' }
+            ], { larghezza: 340, passo: 1.9 });
+            S.chiusa('Un’azienda in crescita _non se lo può permettere_.', { icona: 'trending-up', classe: 'p mt4' });
         }
     });
 
@@ -58,6 +50,7 @@
         id: 'separare-le-funzioni', cap: 2, chi: 'P', rif: 'Domanda 7',
         nome: 'Separare le funzioni è la base degli adeguati assetti',
         quando: 'Pizzutelli: «…non possono accentrare sia il potere di eseguire i pagamenti che quello di dirigere le registrazioni contabili: separare le funzioni è la base degli adeguati assetti.»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.centro();
             S.occhiello('L’intervento più difficile da far accettare');
@@ -74,8 +67,7 @@
     G.scena({
         id: 'definizione-di-crisi', cap: 2, chi: 'P', rif: 'Domanda 8 (e ancora 10 e 12)',
         nome: 'La definizione di crisi: i flussi di cassa dei dodici mesi',
-        quando: 'Pizzutelli: «Se la crisi è definita dalla legge come lo stato del debitore che rende probabile l’insolvenza…»',
-        nota: 'Pizzutelli ripete la stessa definizione nelle domande 10 e 12: la scheda si può riusare.',
+        quando: 'Pizzutelli: «…la definizione che il codice della crisi di impresa dà della crisi è lo stato del debitore che rende probabile l’insolvenza…»',
         fai: function (S) {
             S.colonne('minmax(0, 1fr) 420px', function (S) {
                 S.occhiello('La crisi, secondo il Codice della crisi');
@@ -94,28 +86,28 @@
                     '<text x="200" y="278" text-anchor="middle" font-size="34" font-weight="700" fill="#B9DAF7" letter-spacing="6">MESI</text></svg>');
                 S.passa(3.6);
             });
-            S.html('<div class="r mt3"><span class="c-velo a-sali" ' + S.d() + ' style="--d:' + S.at() + ';font-size:34px;font-weight:600">Per misurarli servono</span></div>');
+            S.html('<div class="r mt3"><span class="c-velo a-sali" ' + S.d() + ' style="--d:' + S.at() + ';font-size:34px;font-weight:600">Strumenti non più riservati alle grandi aziende</span></div>');
             S.passa(.3);
-            S.pillole([{ t: 'Budget', icona: 'chart-column' }, { t: 'Piano di tesoreria', icona: 'wallet' }, { t: 'Indicatori', icona: 'gauge' }], { taglia: 'g', classe: 'mt1' });
+            S.pillole([{ t: 'Budget di tesoreria', icona: 'wallet' }, { t: 'Liquidity plan', icona: 'chart-line' }, { t: 'Business plan', icona: 'map' }], { taglia: 'g', classe: 'mt1' });
         }
     });
 
     G.scena({
         id: 'segnali-ogni-mese', cap: 2, chi: 'P', rif: 'Domanda 9',
         nome: 'I segnali si raccolgono ogni mese',
-        quando: 'Pizzutelli: «I segnali che consentono di intercettare tempestivamente la crisi non sono solo contabili.»',
+        quando: 'Pizzutelli: «Non sono più segnali che possono semplicemente essere ritratti dalla contabilità aziendale.»',
         fai: function (S) {
             S.centro();
-            S.occhiello('Dai segnali al controllo operativo');
+            S.occhiello('I segnali dell’art. 3, comma 4 del Codice della crisi');
             S.titolo('I segnali *non sono solo contabili*', { taglia: 'm' });
             S.flusso([
                 { icona: 'clipboard-list', titolo: 'Raccogliere', testo: 'Dati extracontabili: i fornitori scaduti da oltre 90 giorni' },
-                { icona: 'calculator', titolo: 'Calcolare', testo: 'I segnali, e i debiti verso Inps, Inail e Agenzia delle Entrate' },
-                { icona: 'zap', titolo: 'Reagire', testo: 'Subito, a ogni anomalia', colore: 'ambra' }
+                { icona: 'calculator', titolo: 'Controllare', testo: 'Il fuori fido con le banche, i debiti verso Inps, Inail e Agenzia delle Entrate' },
+                { icona: 'users', titolo: 'Chi lo fa', testo: 'Amministrazione e controllo dell’azienda, insieme al commercialista' }
             ], { larghezza: 400 });
-            S.html('<div class="r c mt3"><span class="pillola g menta a-pop" ' + S.d() + '>' + G.icona('repeat', S.t + .1) + 'Ogni mese, in amministrazione</span></div>');
+            S.html('<div class="r c mt3"><span class="pillola g menta a-pop" ' + S.d() + '>' + G.icona('repeat', S.t + .1) + 'Ogni mese</span></div>');
             S.passa(.6);
-            S.chiusa('Ogni ritardo espone la società al _default_ e gli amministratori alla _responsabilità_.', { icona: 'triangle-alert', classe: 'mt2 ambra p' });
+            S.chiusa('Senza questa analisi continua si rischia di _scivolare inconsapevolmente_ verso la crisi.', { icona: 'triangle-alert', classe: 'mt2 ambra p' });
         }
     });
 
@@ -123,6 +115,7 @@
         id: 'flussi-di-cassa-prospettici', cap: 2, chi: 'P', rif: 'Domanda 10',
         nome: 'I flussi di cassa prospettici: la gestione caratteristica deve pagare anche il resto',
         quando: 'Pizzutelli: «La società deve comprendere quali siano le entrate e le uscite che derivano dalla gestione caratteristica…»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.occhiello('Una previsione attendibile dei flussi di cassa');
             S.titolo('Il saldo della gestione caratteristica|*basta a pagare il resto?*', { taglia: 'm' });
@@ -140,52 +133,48 @@
     });
 
     G.scena({
-        id: 'previsione-attendibile', cap: 2, chi: 'N', rif: 'Domanda 10',
-        nome: 'Come si capisce se una previsione è attendibile',
-        quando: 'Napolitano: «Io aggiungo come si capisce se è attendibile.»',
+        id: 'previsione-credibile', cap: 2, chi: 'P', rif: 'Domanda 10',
+        nome: 'Quando una previsione è credibile: da 5 a 6,5 milioni',
+        quando: 'Pizzutelli: «Faccio un esempio banale: se una società sono tre anni che fattura 5 milioni di euro…»',
+        nota: 'Costruita sui tempi del parlato: il 6,5 arriva a 9,5 secondi, la prima riga a 11,3, la seconda a 17,8.',
+        durata: 20,
         fai: function (S) {
-            S.occhiello('Come si capisce se una previsione è attendibile');
-            S.colonne('minmax(0, 1fr) minmax(0, 1fr)', function (S) {
-                S.riquadro('Prima prova: le previsioni passate', 'history', function (S) {
-                    S.html('<p class="scheda-testo a-sali" ' + S.d() + ' style="--d:' + S.at() + ';font-size:32px">Ogni anno budget e consuntivo a confronto, con gli scostamenti spiegati.</p>');
-                    S.passa(.5);
-                    S.html('<p class="frase a-sali mt2" ' + S.d() + '>È un ' + G.fmt('_archivio di credibilità_.', S.t + .7) + '<br><span class="c-velo" style="font-size:32px;font-weight:600">La banca lo nota.</span></p>');
-                    S.passa(.9);
-                });
+            S.occhiello('Come si costruisce una previsione attendibile');
+            S.titolo('La stessa previsione, *due assunzioni*', { taglia: 'm' });
+            S.colonne('600px minmax(0, 1fr)', function (S) {
+                var d = function (t) { return 'style="--d:' + G.sec(t) + '"'; };
+                S.html('<svg class="barre mt2" viewBox="0 0 600 350">' +
+                    '<line x1="10" y1="290" x2="590" y2="290" stroke="rgba(255,255,255,.35)" stroke-width="2"/>' +
+                    [0, 1, 2].map(function (i) {
+                        return '<rect class="b storico" ' + d(1.8 + i * .25) + ' x="' + (40 + i * 120) + '" y="110" width="92" height="180" rx="3"/>' +
+                            '<text class="a-appari" ' + d(2.3 + i * .25) + ' x="' + (86 + i * 120) + '" y="96" text-anchor="middle" font-size="34" font-weight="800">5</text>';
+                    }).join('') +
+                    '<text class="a-appari" ' + d(2.6) + ' x="206" y="330" text-anchor="middle" font-size="23" font-weight="600" style="fill:rgba(255,255,255,.72)">tre anni a 5 milioni</text>' +
+                    '<rect class="b piano" ' + d(9.5) + ' x="440" y="56" width="112" height="234" rx="3"/>' +
+                    '<text class="a-pop" style="--d:' + G.sec(10.1) + ';transform-box:fill-box;transform-origin:50% 50%;fill:#EEBB5E" x="496" y="42" text-anchor="middle" font-size="46" font-weight="900">6,5</text>' +
+                    '<text class="a-appari" ' + d(9.8) + ' x="496" y="330" text-anchor="middle" font-size="23" font-weight="600" style="fill:rgba(255,255,255,.72)">l’anno prossimo</text>' +
+                    '</svg>');
             }, function (S) {
-                S.passa(.4);
-                S.riquadro('Seconda prova: i dati storici', 'chart-column', function (S) {
-                    var d = function (dt) { return 'style="--d:' + S.at(dt) + '"'; };
-                    S.html('<svg class="barre mt1" viewBox="0 0 720 330">' +
-                        '<line x1="20" y1="290" x2="700" y2="290" stroke="rgba(255,255,255,.35)" stroke-width="2"/>' +
-                        '<rect class="b storico" ' + d(.2) + ' x="60" y="150" width="96" height="140" rx="3"/>' +
-                        '<rect class="b storico" ' + d(.35) + ' x="190" y="130" width="96" height="160" rx="3"/>' +
-                        '<rect class="b storico" ' + d(.5) + ' x="320" y="142" width="96" height="148" rx="3"/>' +
-                        '<line class="soglia a-traccia" pathLength="1" ' + d(.9) + ' x1="40" y1="130" x2="440" y2="130"/>' +
-                        '<text class="a-appari" ' + d(1.2) + ' x="238" y="112" text-anchor="middle" font-size="28" font-weight="800" fill="#B9DAF7">mai sopra l’8%</text>' +
-                        '<text class="a-appari" ' + d(.8) + ' x="238" y="324" text-anchor="middle" font-size="22" fill="rgba(255,255,255,.7)" font-weight="600">ultimi tre bilanci</text>' +
-                        '<rect class="b piano" ' + d(1.7) + ' x="520" y="50" width="120" height="240" rx="3"/>' +
-                        '<text class="a-pop" style="--d:' + S.at(2.4) + ';transform-box:fill-box;transform-origin:50% 50%" x="580" y="36" text-anchor="middle" font-size="46" font-weight="900" fill="#F5C06A">12%</text>' +
-                        '<text class="a-appari" ' + d(1.9) + ' x="580" y="324" text-anchor="middle" font-size="22" fill="rgba(255,255,255,.7)" font-weight="600">il piano</text>' +
-                        '</svg>');
-                    S.passa(2.8);
-                });
-            }).style.alignItems = 'start';
-            S.chiusa('Serve una _spiegazione documentata_, non un auspicio.', { classe: 'mt3' });
+                S.ora(11.3);
+                S.elenco([
+                    { t: 'Stesso modello, stessi clienti, stesso mercato', s: 'La banca rimanda il business plan a casa', icona: 'circle-x', colore: 'corallo' },
+                    { t: 'Un nuovo prodotto, già sviluppato, con gli ordini acquisiti', s: 'In quel caso siamo credibili', icona: 'circle-check', colore: 'menta' }
+                ], { passo: 6.5, classe: 'mt0' });
+            });
         }
     });
 
     G.scena({
         id: 'un-click-o-adeguati-assetti', cap: 2, chi: 'P', rif: 'Domanda 11',
-        nome: 'Bilancio di verifica o situazione infrannuale: un click o adeguati assetti',
-        quando: 'Pizzutelli: «Poniamoci una semplice domanda: io sono il direttore della banca…»',
+        nome: 'La situazione infrannuale da portare in banca',
+        quando: 'Pizzutelli: «…noi dobbiamo portare dati aggiornati, accompagnati da una previsione a 12 mesi…» (entra tre secondi prima)',
         fai: function (S) {
             S.occhiello('La situazione infrannuale da portare in banca');
             S.titolo('Che cosa preferirebbe *il direttore della banca?*', { taglia: 'm' });
             S.confronto(
-                { tipo: 'no', etichetta: 'Basta un click', icona: 'mouse-pointer-click', titolo: 'Un bilancio di verifica al 30 giugno', voci: ['Dati non aggiornati', 'Rimanenze stimate alla buona, su un foglio attaccato'] },
-                { tipo: 'si', etichetta: 'Ci vogliono adeguati assetti', icona: 'network', titolo: 'Un bilancio infrannuale', voci: ['Scritture di integrazione e rettifica', 'Budget finanziario a 12 mesi', 'Relazione con le assunzioni di piano'] },
-                { centro: 'o' }
+                { tipo: 'no', etichetta: 'Quello che si è sempre fatto', icona: 'history', titolo: 'Un bilancio di verifica infrannuale', voci: ['Contabilità magari non aggiornata', 'Rimanenze stimate, senza alcuna verifica'] },
+                { tipo: 'si', etichetta: 'Quello che serve', icona: 'file-check-2', titolo: 'Dati aggiornati', voci: ['Con le scritture di integrazione e rettifica', 'Una previsione a 12 mesi, almeno', 'Una relazione con le assunzioni'] },
+                { centro: 'arrow-right', attesa: 2.2 }
             );
         }
     });
@@ -193,12 +182,12 @@
     G.scena({
         id: 'rettifiche-e-controlli', cap: 2, chi: 'N', rif: 'Domanda 11',
         nome: 'Situazione infrannuale: le rettifiche e i controlli che fanno la differenza',
-        quando: 'Napolitano: «Vediamo quali fanno la differenza, perché sono quelle che vedo mancare più spesso…»',
+        quando: 'Napolitano: «…cerchiamo di capire quali possono essere quelle che fanno la differenza, perché poi come revisore sono quelle che io più spesso vedo mancare nelle infrannuali…»',
         fai: function (S) {
             S.occhiello('Situazione infrannuale · Che cosa fa la differenza');
             S.colonne('minmax(0, 1.08fr) minmax(0, 1fr)', function (S) {
                 S.riquadro('Le rettifiche', 'file-pen-line', function (S) {
-                    S.elenco(['Ammortamenti del periodo', 'Ratei e risconti', 'Rimanenze: inventario o stima documentata', 'Fatture da ricevere e da emettere', 'TFR e ferie maturate', 'Stima delle imposte', 'Svalutazione dei crediti'],
+                    S.elenco(['Ammortamenti', 'Ratei e risconti', 'Rimanenze da inventario', 'Fatture da ricevere', 'TFR e ferie maturate', 'Stima delle imposte'],
                         { fitto: true, icona: 'check', colore: 'menta', passo: .3 });
                 });
             }, function (S) {
@@ -206,7 +195,7 @@
                     S.elenco(['Riconciliazione dei conti bancari', 'Confronto con la Centrale Rischi', 'Saldi dei principali clienti e fornitori', 'Confronto con lo stesso periodo dell’anno prima'],
                         { fitto: true, icona: 'check', passo: .3 });
                 });
-                S.html('<div class="chiusa banda a-sali mt2" style="--d:' + S.at() + ';font-size:30px">' + G.icona('badge-check', S.t + .2) + '<p>Per un’operazione rilevante: la ' + G.fmt('_revisione contabile limitata_', S.t + .8) + '</p></div>');
+                S.html('<div class="chiusa banda a-sali mt2" style="--d:' + S.at() + ';font-size:30px">' + G.icona('badge-check', S.t + .2) + '<p>Per un’operazione importante: anche il ' + G.fmt('_parere del revisore_', S.t + .8) + '</p></div>');
                 S.passa(.8);
             }).style.alignItems = 'start';
         }
@@ -215,7 +204,7 @@
     G.scena({
         id: 'tribunale-di-cagliari', cap: 2, chi: 'P', rif: 'Domanda 11bis',
         nome: 'Il Tribunale di Cagliari sugli adeguati assetti',
-        quando: 'Pizzutelli: «C’è un interessantissimo decreto del tribunale di Cagliari…» (la frase in scheda arriva a «Ritiene il Tribunale che altrettanto…»)',
+        quando: 'Pizzutelli: «…che è un decreto del Tribunale di Cagliari interessantissimo…»',
         fai: function (S) {
             S.fondo = 'angolo';
             S.html('<div class="r" style="margin-bottom:30px"><div class="tondo a-pop" ' + S.d() + '>' + G.icona('gavel', S.t + .2) + '</div><div class="occhiello mt0" style="margin-bottom:0"><span class="a-sx" ' + S.d(.15) + '>Tribunale di Cagliari · Il decreto sugli adeguati assetti</span></div></div>');
@@ -227,27 +216,27 @@
 
     G.scena({
         id: 'amministratore-giudiziario', cap: 2, chi: 'P', rif: 'Domanda 11bis',
-        nome: 'Dalla denunzia all’azione di responsabilità',
-        quando: 'Pizzutelli: «Se non ci sono adeguati assetti il Tribunale, su denunzia di un socio o del collegio sindacale, può arrivare a nominare un amministratore giudiziario…»',
-        nota: 'Sul copione c’è «art. 2396 quater c.c.»: in scheda non ho messo il numero dell’articolo (vedi le note).',
+        nome: 'Dalla denuncia all’azione di responsabilità',
+        quando: 'Pizzutelli: «Che succede in questo caso? …C’è una denuncia al tribunale perché mancano gli adeguati assetti…»',
+        nota: 'Il relatore cita l’articolo («2396-quater del codice civile, il vecchio 2409»): in scheda il numero non c’è.',
         fai: function (S) {
             S.centro();
             S.occhiello('Se gli adeguati assetti mancano');
-            S.titolo('Dalla denunzia *all’azione di responsabilità*', { taglia: 'm' });
+            S.titolo('Dalla denuncia *all’azione di responsabilità*', { taglia: 'm' });
             S.flusso([
-                { icona: 'megaphone', titolo: 'La denunzia', testo: 'Di un socio o del collegio sindacale' },
-                { icona: 'gavel', titolo: 'Il Tribunale', testo: 'Nomina un amministratore giudiziario' },
-                { icona: 'user-cog', titolo: 'L’amministratore giudiziario', testo: 'Costruisce gli adeguati assetti' },
-                { icona: 'scale', titolo: 'L’azione di responsabilità', testo: 'L’amministratore risponde con tutto il suo patrimonio', colore: 'corallo' }
-            ], { larghezza: 330, passo: .7 });
-            S.chiusa('«Non è terrorismo, è il _codice civile_.»', { icona: false, classe: 'mt4' });
+                { icona: 'megaphone', titolo: 'La denuncia', testo: 'Al tribunale, perché mancano gli adeguati assetti' },
+                { icona: 'search', titolo: 'L’ispettore giudiziale', testo: 'Nominato dal tribunale: constata e riferisce' },
+                { icona: 'user-cog', titolo: 'L’amministratore giudiziario', testo: 'Nominato dal tribunale: può agire contro gli amministratori' },
+                { icona: 'scale', titolo: 'L’azione di responsabilità', testo: 'Gli amministratori rispondono con tutto il patrimonio', colore: 'corallo' }
+            ], { larghezza: 330, passo: 1.7 });
+            S.chiusa('Per l’amministratore non c’è un tetto: il limite è _il danno provocato alla società_.', { icona: 'triangle-alert', classe: 'p mt4 corallo' });
         }
     });
 
     G.scena({
         id: 'scudo-tre-punti-scoperti', cap: 2, chi: 'N', rif: 'Domanda 11bis',
         nome: 'La società di capitali è uno scudo, con tre punti scoperti',
-        quando: 'Napolitano: «La società di capitali è uno scudo. Ma ha almeno tre punti scoperti…»',
+        quando: 'Napolitano: «Il primo è quello più frequente e non passa dai tribunali, ed è la firma.» (entra due secondi e mezzo prima)',
         fai: function (S) {
             S.fondo = 'sinistra';
             S.colonne('500px minmax(0, 1fr)', function (S) {
@@ -265,7 +254,7 @@
                 S.ora(2.6);
                 S.elenco([
                     { t: 'La firma', s: 'Con una fideiussione, per quel debito lo scudo non esiste più' },
-                    { t: 'Chi amministra', s: 'Risponde se non si è messo in condizione di sapere, o se va avanti come se niente fosse' },
+                    { t: 'Chi amministra', s: 'Le scelte ragionevoli e informate sono protette; chi prosegue dopo una causa di scioglimento risponde del danno' },
                     { t: 'Il socio', s: 'Atti dannosi decisi o autorizzati, socio unico, beni ricevuti in liquidazione' }
                 ], { colore: 'corallo', passo: 1.8, classe: 'mt2' });
             });

@@ -15,11 +15,11 @@
     /* ------------------------------------------------------------ domanda 16 */
     G.scena({
         id: 'paradosso-della-crescita', cap: 4, chi: 'N', rif: 'Domanda 16',
-        nome: 'Il paradosso: resta senza cassa proprio chi cresce',
-        quando: 'Napolitano: «Parto da un paradosso: le imprese che rischiano di più di restare senza cassa, spesso, sono quelle che crescono.»',
+        nome: 'Il bilancio festeggia, la cassa no',
+        quando: 'Napolitano: «Un esempio. Un’impresa passa da 8 a 10 milioni di fatturato e chiude con 400 mila euro di utile.»',
         fai: function (S) {
-            S.occhiello('Un paradosso');
-            S.titolo('Rischia di restare senza cassa|*proprio chi cresce*', { taglia: 'm' });
+            S.occhiello('Come la banca legge la crescita');
+            S.titolo('Il bilancio festeggia.|*La cassa no*', { taglia: 'm' });
             S.cifre([
                 { da: 8, a: 10, unita: 'milioni', etichetta: 'Fatturato', titolo: 'Da 8 a 10 milioni', colore: 'menta' },
                 { a: 400000, unita: '€', etichetta: 'Utile', titolo: 'Il bilancio festeggia', colore: 'menta' },
@@ -90,7 +90,7 @@
     G.scena({
         id: 'non-nascondere-anticipare', cap: 4, chi: 'N', rif: 'Domanda 16',
         nome: 'Non nascondere, anticipare',
-        quando: 'Napolitano: «Cosa può fare l’impresa? Non nascondere, anticipare.»',
+        quando: 'Napolitano: «A questo punto cosa può fare l’impresa? Non deve sicuramente nascondere, ma deve anticipare.»',
         fai: function (S) {
             S.fondo = 'sinistra';
             S.occhiello('Che cosa può fare l’impresa');
@@ -98,9 +98,9 @@
             S.elenco([
                 { t: 'Spiegare in nota integrativa perché i crediti sono cresciuti', s: 'E con quali tempi di incasso', icona: 'file-text' },
                 { t: 'Separare le componenti straordinarie', icona: 'split' },
-                { t: 'Presentare un rendiconto finanziario commentato', icona: 'activity' }
-            ], { passo: 1.2 });
-            S.chiusa('La distanza diventa una _conversazione_, invece che un sospetto.', { icona: 'handshake' });
+                { t: 'Dare una spiegazione ai numeri, in modo trasparente', icona: 'eye' }
+            ], { passo: 2.4 });
+            S.chiusa('La distanza non scompare: diventa _un dialogo_.', { icona: 'handshake' });
         }
     });
 
@@ -133,12 +133,12 @@
     G.scena({
         id: 'che-cosa-legge-l-analista', cap: 4, chi: 'N', rif: 'Domanda 17',
         nome: 'Che cosa interessa all’analista in nota integrativa, rendiconto e relazione sulla gestione',
-        quando: 'Napolitano: «Quello che interessa all’analista è altro. In nota integrativa: i crediti per scadenza…»',
+        quando: 'Napolitano: «Il dato che interessa all’analista invece è un altro: nella nota integrativa i crediti in scadenza…»',
         fai: function (S) {
             S.occhiello('Quello che interessa davvero all’analista');
             var c = S.colonne('minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 1fr)', function (S) {
                 S.riquadro('Nota integrativa', 'file-text', function (S) {
-                    S.elenco(['Crediti per scadenza e fondo svalutazione', 'Debiti con garanzie reali e oltre i cinque anni', 'Finanziamenti dei soci e postergazione', 'Impegni e garanzie fuori bilancio', 'Fatti successivi alla chiusura'],
+                    S.elenco(['Crediti per scadenza', 'Movimentazione del fondo svalutazione', 'Come si è giunti a quella valutazione', 'Fatti successivi alla chiusura'],
                         { fitto: true, icona: 'check', passo: .55 });
                 }).classList.add('p');
             }, function (S) {
@@ -148,12 +148,12 @@
                 }, { colore: 'menta' }).classList.add('p');
             }, function (S) {
                 S.riquadro('Relazione sulla gestione', 'book-open', function (S) {
-                    S.elenco(['Rischi ed evoluzione prevedibile', 'Scritti per questa azienda e per questo anno'],
+                    S.elenco(['I rischi', 'L’evoluzione prevedibile'],
                         { fitto: true, icona: 'check', colore: 'ambra', passo: .55 });
                 }, { colore: 'ambra' }).classList.add('p');
             });
             c.style.alignItems = 'start'; c.style.gap = '24px';
-            S.chiusa('Il rendiconto finanziario: redigetelo sempre. È la pagina che l’analista _legge per prima_.', { classe: 'p', icona: 'lightbulb' });
+            S.chiusa('Il rendiconto finanziario: redigetelo e commentatelo, anche quando non è obbligatorio. È la pagina _letta per prima_.', { classe: 'p', icona: 'lightbulb' });
         }
     });
 
@@ -293,39 +293,38 @@
 
     G.scena({
         id: 'il-valore-per-l-imprenditore', cap: 4, chi: 'N', rif: 'Domanda 19',
-        nome: 'Per l’imprenditore il valore è doppio (più la disciplina)',
-        quando: 'Napolitano: «Per l’imprenditore il valore è doppio. Un secondo paio d’occhi indipendente…»',
+        nome: 'Che cosa ci guadagna l’impresa: tre effetti',
+        quando: 'Napolitano: «…il revisore è arrivato prima che vi arrivi qualcun altro.»',
         fai: function (S) {
             S.occhiello('Il bilancio revisionato, visto dall’impresa');
-            S.titolo('Per l’imprenditore *il valore è doppio*', { taglia: 'm' });
+            S.titolo('Per l’impresa, *tre effetti*', { taglia: 'm' });
             S.schede([
-                { icona: 'eye', etichetta: 'Uno', titolo: 'Un secondo paio d’occhi', testo: 'Indipendente: trova gli errori prima che li trovi qualcun altro' },
-                { icona: 'mail', etichetta: 'Due', titolo: 'La lettera di suggerimenti', testo: 'Controllo interno, processi, rischi: spesso il documento più utile' },
+                { icona: 'eye', etichetta: 'Uno', titolo: 'Arriva prima', testo: 'Il revisore trova l’errore prima che ci arrivi qualcun altro' },
+                { icona: 'mail', etichetta: 'Due', titolo: 'La management letter', testo: 'Accompagna l’azienda verso la corretta espressione dei valori in bilancio' },
                 { icona: 'list-checks', etichetta: 'E un effetto meno visibile', titolo: 'La disciplina', testo: 'Sapere che qualcuno verificherà cambia il modo di chiudere i conti', colore: 'menta' }
-            ], { passo: 2 });
-            S.chiusa('La revisione _migliora i numeri_ prima ancora di controllarli.');
+            ], { passo: 5.5 });
+            S.chiusa('Sentirsi sotto esame porta a _valutazioni più corrette_.');
         }
     });
 
     G.scena({
         id: 'l-incertezza-ha-un-prezzo', cap: 4, chi: 'N', rif: 'Domanda 19',
         nome: 'Per chi concede credito: l’incertezza ha un prezzo',
-        quando: 'Napolitano: «Per chi concede credito il valore è altrettanto concreto. L’analista sa che crediti, debiti, magazzino e liquidità sono stati verificati…»',
+        quando: 'Napolitano: «Infatti l’analista sa che i crediti, il magazzino, la liquidità sono stati verificati da un soggetto terzo ed indipendente…»',
         fai: function (S) {
-            S.occhiello('Per chi concede credito · Numeri verificati da un soggetto indipendente');
+            S.occhiello('Per chi concede credito · Numeri verificati');
             S.pillole([
+                { t: 'Un soggetto terzo e indipendente', icona: 'user-check' },
                 { t: 'Iscritto in un registro pubblico', icona: 'book-open' },
-                { t: 'Sottoposto a controlli di qualità', icona: 'shield-check' },
-                { t: 'Responsabile per legge del proprio giudizio', icona: 'scale' }
-            ], { passo: .7, classe: 'mt0' });
-            S.passa(.6);
+                { t: 'Sottoposto a controlli di qualità', icona: 'shield-check' }
+            ], { passo: 1.6, classe: 'mt0' });
+            S.passa(3.5);
             S.titolo('Meno incertezza. E l’incertezza *ha un prezzo*', { taglia: 'm', classe: 'mt3' });
+            S.passa(1.5);
             S.schede([
-                { icona: 'minus', titolo: 'Rettifiche prudenziali', colore: 'corallo' },
-                { icona: 'message-circle-question', titolo: 'Richieste di chiarimento', colore: 'corallo' },
-                { icona: 'hourglass', titolo: 'Tempi più lunghi', colore: 'corallo' },
-                { icona: 'lock', titolo: 'Garanzie aggiuntive', colore: 'corallo' }
-            ], { classe: 'compatte', passo: .8 });
+                { icona: 'minus', titolo: 'Meno rettifiche prudenziali', colore: 'menta' },
+                { icona: 'gauge', titolo: 'Un minore indice di rischio', colore: 'menta' }
+            ], { classe: 'compatte', passo: 2 });
         }
     });
 
@@ -345,16 +344,16 @@
     /* ------------------------------------------------------------ domanda 20 */
     G.scena({
         id: 'revisione-solo-formale', cap: 4, chi: 'N', rif: 'Domanda 20',
-        nome: 'La revisione solo formale: tre indizi',
-        quando: 'Napolitano: «Una revisione solo formale si riconosce da tre indizi: arriva tardi, chiede poco e non dice niente.»',
+        nome: 'Il revisore che arriva tardi e chiede poco',
+        quando: 'Napolitano: «Quando un revisore arriva tardi, e quindi compare solo a ridosso dell’assemblea…»',
+        durata: 13,
         fai: function (S) {
-            S.occhiello('Una revisione solo formale si riconosce da tre indizi');
-            S.titolo('Arriva tardi, chiede poco|e *non dice niente*', { taglia: 'm' });
+            S.occhiello('Quello che il revisore non deve fare');
+            S.titolo('Arriva tardi *e chiede poco*', { taglia: 'm' });
             S.schede([
                 { icona: 'alarm-clock', colore: 'corallo', titolo: 'Arriva tardi', testo: 'A ridosso dell’assemblea, quando non c’è più tempo per correggere nulla' },
-                { icona: 'file-text', colore: 'corallo', titolo: 'Chiede poco', testo: 'Nessuna conferma esterna, nessuna presenza all’inventario' },
-                { icona: 'volume-x', colore: 'corallo', titolo: 'Non dice niente', testo: 'In un anno nessuna osservazione, nessun suggerimento, nessuna domanda scomoda' }
-            ], { passo: 1.8 });
+                { icona: 'file-text', colore: 'corallo', titolo: 'Chiede poco', testo: 'Nessuna conferma esterna, nessuna presenza all’inventario' }
+            ], { passo: 5.5 });
         }
     });
 
@@ -385,28 +384,29 @@
             S.occhiello('Nella scelta del revisore');
             S.titolo('Non partire dal prezzo, ma da *cinque domande*', { taglia: 's' });
             S.elenco([
-                'Chi farà materialmente il lavoro, e con quale esperienza nel mio settore?',
+                'Chi fa materialmente il lavoro?',
                 'Quante ore prevedete?',
                 'Con quale calendario?',
                 'Che cosa riceverò oltre alla relazione?',
                 'Come gestite i rapporti con il collegio sindacale e con i miei consulenti?'
             ], { fitto: true, passo: 1.2, classe: 'mt1' });
-            S.chiusa('Un’offerta molto più bassa, di solito, significa meno ore. E le ore _sono controlli_.', { classe: 'p', banda: true, icona: 'clock' });
+            S.chiusa('Un’offerta molto più bassa delle altre _non è un segno di qualità_.', { classe: 'p', banda: true, icona: 'clock' });
         }
     });
 
     G.scena({
-        id: 'che-cosa-legge-la-banca-nella-relazione', cap: 4, chi: 'N', rif: 'Domanda 20',
-        nome: 'Che cosa legge la banca nella relazione: giudizio, data, firma',
-        quando: 'Napolitano: «E la banca, cosa capisce dalla relazione? Il formato è standard, ma tre cose si leggono…»',
+        id: 'due-documenti-del-revisore', cap: 4, chi: 'N', rif: 'Domanda 20',
+        nome: 'Alla fine, due documenti: la relazione e la management letter',
+        quando: 'Napolitano: «…il revisore deve lasciare due documenti: il primo che è la relazione, e una seconda riservata, la cosiddetta management letter…»',
+        durata: 14,
         fai: function (S) {
-            S.occhiello('Il formato è standard, ma tre cose si leggono');
-            S.titolo('Che cosa capisce la banca *dalla relazione*', { taglia: 'm' });
+            S.occhiello('Che cosa deve lasciare il revisore');
+            S.titolo('Alla fine, *due documenti*', { taglia: 'm' });
             S.schede([
-                { icona: 'stamp', titolo: 'Il giudizio', testo: 'Il tipo di giudizio e gli eventuali paragrafi aggiuntivi' },
-                { icona: 'calendar-check', titolo: 'La data', testo: 'Una relazione emessa per tempo racconta un’azienda organizzata' },
-                { icona: 'signature', titolo: 'La firma', testo: 'Chi lavora con molte imprese di un territorio impara presto quali firme pesano' }
-            ], { passo: 1.6 });
+                { icona: 'stamp', etichetta: 'Il primo', titolo: 'La relazione', testo: 'Con il giudizio sul bilancio' },
+                { icona: 'mail', etichetta: 'Il secondo, riservato', titolo: 'La management letter', testo: 'Le osservazioni e i suggerimenti di fine anno', colore: 'menta' }
+            ], { passo: 3 });
+            S.chiusa('Se arriva solo la prima, conviene _chiedersi perché_.', { classe: 'p' });
         }
     });
 
@@ -452,13 +452,13 @@
     G.scena({
         id: 'organo-di-controllo-o-revisore', cap: 4, chi: 'N', rif: 'Domanda 21',
         nome: 'Organo di controllo o revisore: la scelta non è indifferente',
-        quando: 'Napolitano: «La scelta non è indifferente. Il sindaco unico o il collegio vigilano anche sulla gestione e sugli assetti…»',
+        quando: 'Napolitano: «La scelta non è indifferente, perché questo comporta anche una variabilità dei controlli.»',
         fai: function (S) {
             S.occhiello('La scelta non è indifferente');
             S.titolo('Organo di controllo *o revisore?*', { taglia: 'm' });
             S.confronto(
-                { tipo: 'si', etichetta: 'Sindaco unico o collegio', icona: 'eye', titolo: 'Un presidio completo', voci: ['Vigila anche sulla gestione e sugli assetti', 'Può svolgere anche la revisione, se lo statuto lo consente', 'Riceve le comunicazioni delle banche previste dal Codice della crisi'] },
-                { tipo: 'blu', etichetta: 'Il revisore', icona: 'calculator', titolo: 'Si occupa solo dei conti' },
+                { tipo: 'si', etichetta: 'Sindaco unico o collegio', icona: 'eye', titolo: 'Un presidio completo', voci: ['Come un collegio sindacale, con in più la revisione', 'Vigila sull’osservanza della legge e dello statuto', 'Verifica tutti gli ambiti dell’attività'] },
+                { tipo: 'blu', etichetta: 'Il solo revisore', icona: 'calculator', titolo: 'Il controllo contabile', testo: 'Soltanto il controllo dei conti' },
                 { centro: 'o', classe: 'p', attesa: 2.6 }
             );
         }
@@ -561,16 +561,16 @@
     G.scena({
         id: 'tre-cose-davanti-all-incertezza', cap: 4, chi: 'P', rif: 'Domanda 23',
         nome: 'Davanti a un’incertezza sulla continuità: presentarsi con tre cose',
-        quando: 'Pizzutelli: «Aggiungo le azioni, che sono la parte che la banca guarda davvero.»',
+        quando: 'Pizzutelli: «Tra queste informative c’è sicuramente il piano d’azione con cui ritiene di poter uscire dalla problematica dell’incertezza…»',
         fai: function (S) {
-            S.occhiello('Davanti a un’incertezza sulla continuità');
-            S.titolo('Presentarsi *con tre cose*', { taglia: 'm' });
+            S.occhiello('Davanti a un’incertezza sulla continuità · OIC 11');
+            S.titolo('Spiegare la crisi, *prima che la banca la scopra*', { taglia: 'm' });
             S.schede([
-                { icona: 'wallet', etichetta: 'Uno', titolo: 'Una tesoreria a dodici mesi', testo: 'Aggiornata: mostra dove e quando manca la liquidità' },
-                { icona: 'list-checks', etichetta: 'Due', titolo: 'Le misure già decise', testo: 'Un versamento dei soci, la cessione di un bene non strategico, una rinegoziazione' },
-                { icona: 'calendar-range', etichetta: 'Tre', titolo: 'Un calendario di verifica', testo: 'Con indicatori mensili da condividere' }
-            ], { passo: 1.8 });
-            S.chiusa('La decisione resta degli amministratori: il revisore la verifica, _non la scrive_.', { classe: 'p' });
+                { icona: 'list-checks', etichetta: 'Uno', titolo: 'Il piano d’azione', testo: 'In nota integrativa: come l’impresa ritiene di uscire dall’incertezza' },
+                { icona: 'file-text', etichetta: 'Due', titolo: 'Le assunzioni', testo: 'Su che cosa poggia il piano: condivise e ben documentate' },
+                { icona: 'wallet', etichetta: 'Tre', titolo: 'Un piano di liquidità annuale', testo: 'Un budget di tesoreria messo a disposizione della banca' }
+            ], { passo: 4 });
+            S.chiusa('Non dare informazioni è _un pessimo curriculum_.', { classe: 'p' });
         }
     });
 
@@ -578,36 +578,33 @@
     G.scena({
         id: 'ha-il-controllo-della-situazione', cap: 4, chi: 'N', rif: 'Domanda 24',
         nome: 'Ritardo, perdita, patrimonio eroso: l’impresa ha il controllo?',
-        quando: 'Napolitano: «Ritardo, perdita, patrimonio eroso: tre fatti diversi, che la banca legge con la stessa domanda…»',
+        quando: 'Napolitano: «Allora, ritardo, perdita e patrimonio eroso sono tre fatti diversi che la banca legge sempre con la stessa domanda.»',
         fai: function (S) {
             S.centro();
             S.occhiello('Ritardo, perdita, patrimonio eroso · Una sola domanda');
             S.titolo('«L’impresa ha *il controllo della situazione?*»', { taglia: 'm' });
-            S.sotto('Per rispondere servono quattro passaggi');
+            S.passa(6.5);
             S.flusso([
-                { icona: 'search', titolo: 'La causa', testo: 'Specifica e quantificata' },
-                { icona: 'repeat', titolo: 'Ricorrente o no', testo: 'Che cosa lo è, e che cosa non lo è' },
-                { icona: 'wallet', titolo: 'L’effetto sulla cassa', testo: 'A volte molto diverso dall’effetto sul risultato' },
-                { icona: 'database', titolo: 'La coerenza', testo: 'Con gli altri dati, a partire dalla Centrale Rischi' }
-            ], { larghezza: 340, passo: 1.4 });
+                { icona: 'search', titolo: 'La causa', testo: 'Specifica e quantificata: sempre causa ed effetto' },
+                { icona: 'calendar-clock', titolo: 'I tempi', testo: 'Il maggior termine non può diventare un’abitudine' },
+                { icona: 'list-checks', titolo: 'La coerenza', testo: 'Con quello che l’impresa indica, e gli eventi successivi esposti in modo trasparente' }
+            ], { larghezza: 420, passo: 1.6 });
         }
     });
 
     G.scena({
         id: 'la-causa-quantificata', cap: 4, chi: 'N', rif: 'Domanda 24',
-        nome: 'La causa quantificata: una perdita di 600.000 euro spiegata',
-        quando: 'Napolitano: «…non “la congiuntura”, ma “la perdita di 600.000 euro deriva per 400.000 dalla svalutazione di un credito…”»',
+        nome: 'La causa: non «la congiuntura», ma causa ed effetto',
+        quando: 'Napolitano: «…non certo la congiuntura, ma la perdita riportata in bilancio deriva da una svalutazione del credito o da costi di avvio di una nuova linea…»',
         fai: function (S) {
             S.occhiello('La causa: specifica e quantificata');
-            S.titolo('Non «la congiuntura»: *i numeri*', { taglia: 'm' });
-            var t = S.t;
-            S.html('<div class="totale a-sali" style="--d:' + G.sec(t) + '"><div class="cambia-n" style="margin:0"><span data-conta="0;600000;' + (t + .2) + ';1.6;0" data-post=" €">600.000 €</span></div><span>la perdita dell’esercizio</span></div>');
-            S.html('<div class="spezzata">' +
-                '<div style="flex:2"><div class="pezzo corallo a-crescih" style="--d:' + G.sec(t + 2) + '">400.000 €</div><p class="a-sali" style="--d:' + G.sec(t + 2.5) + '">dalla svalutazione di un credito</p></div>' +
-                '<div style="flex:1"><div class="pezzo ambra a-crescih" style="--d:' + G.sec(t + 3.4) + '">200.000 €</div><p class="a-sali" style="--d:' + G.sec(t + 3.9) + '">dai costi di avvio della nuova linea</p></div>' +
-                '</div>');
-            S.passa(5.4);
-            S.chiusa('Il maggior termine di 180 giorni: solo se lo statuto lo prevede e ci sono _ragioni particolari_.', { classe: 'p', icona: 'calendar-clock' });
+            S.titolo('Non «la congiuntura»: *causa ed effetto*', { taglia: 'm' });
+            S.schede([
+                { icona: 'file-warning', etichetta: 'La perdita deriva da', titolo: 'Una svalutazione del credito', colore: 'corallo' },
+                { icona: 'rocket', etichetta: 'Oppure da', titolo: 'I costi di avvio di una nuova linea', colore: 'ambra' }
+            ], { passo: 2.2 });
+            S.passa(5);
+            S.chiusa('Il maggior termine di 180 giorni: solo se lo statuto lo prevede e ci sono _ragioni particolari_. Usarlo ogni anno è un segnale.', { classe: 'p', icona: 'calendar-clock' });
         }
     });
 
@@ -615,6 +612,7 @@
         id: 'i-soci-devono-decidere', cap: 4, chi: 'P', rif: 'Domanda 24',
         nome: 'Se il patrimonio è eroso, i soci devono decidere',
         quando: 'Pizzutelli: «Le spiegazioni però devono essere accompagnate da fatti. Se il patrimonio è eroso, i soci devono decidere…»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.occhiello('Le spiegazioni vanno accompagnate da fatti');
             S.titolo('Se il patrimonio è eroso, *i soci devono decidere*', { taglia: 's' });
@@ -637,6 +635,7 @@
         nome: 'La banca non accetta una perdita senza un programma',
         quando: 'Pizzutelli: «La banca può accettare una perdita; difficilmente accetta una perdita senza un programma.»',
         durata: 10,
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.fondo = 'centro';
             S.centro();

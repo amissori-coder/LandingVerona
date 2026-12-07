@@ -5,10 +5,10 @@
     G.scena({
         id: 'capitolo-7', cap: 7, chi: 'M', rif: 'Apertura del capitolo 7',
         nome: 'Capitolo 7 · Le domande dei partecipanti',
-        quando: 'Miele: «Prima di chiudere, diamo spazio alle domande arrivate in fase di iscrizione. Ne abbiamo scelte otto…»',
+        quando: 'Miele: «Dunque, in fase di iscrizione abbiamo ricevuto tantissime domande…»',
         durata: 8.5,
         fai: function (S) {
-            S.capitolo(7, 'Le domande|*dei partecipanti*', 'Otto domande arrivate in fase di iscrizione:|per ciascuna risponde un solo relatore.');
+            S.capitolo(7, 'Le domande|*dei partecipanti*', 'Alcune delle tantissime domande|arrivate in fase di iscrizione.');
         }
     });
 
@@ -72,28 +72,27 @@
     risposte.stefano = [{
         id: 'liquidita-in-eccesso', cap: 7, chi: 'P', rif: 'Domanda dei partecipanti 5',
         nome: 'La liquidità in eccesso: consolidarsi e investire',
-        quando: 'Pizzutelli: «Io direi: dipende dal settore.»',
-        nota: 'La risposta di Pizzutelli parte con un aneddoto: la scheda entra su «Io direi: dipende dal settore».',
+        quando: 'Pizzutelli: «…la liquidità in eccesso dipende molto dal settore.»',
         fai: function (S) {
             S.occhiello('Dipende dal settore. Ma in generale');
             S.titolo('L’idea è sempre *consolidarsi*', { taglia: 'm' });
             S.schede([
                 { icona: 'rocket', titolo: 'Investire per non restare indietro rispetto ai concorrenti' },
                 { icona: 'shield', titolo: 'Più strumenti di difesa dai cyber attacchi' },
-                { icona: 'zap', titolo: 'Flessibilità e velocità di decisione' },
-                { icona: 'network', titolo: 'Assetti organizzativi e amministrativi', colore: 'menta' }
-            ], { colonne: 2, classe: 'compatte', passo: 1.5 });
-            S.chiusa('Per prendere _decisioni informate_ in tempi brevissimi.', { icona: 'lightbulb' });
+                { icona: 'lightbulb', titolo: 'Lavorare al meglio con l’intelligenza artificiale' },
+                { icona: 'network', titolo: 'Un investimento in adeguati assetti', colore: 'menta' }
+            ], { colonne: 2, classe: 'compatte', passo: 3 });
+            S.chiusa('Per fare scelte di gestione _informate e consapevoli_.', { icona: 'eye' });
         }
     }];
 
     risposte.katia = [{
         id: 'un-dossier-non-una-richiesta', cap: 7, chi: 'N', rif: 'Domanda dei partecipanti 6',
         nome: 'In banca con un dossier di cinque documenti',
-        quando: 'Napolitano: «Katia, il consiglio principale è uno: presentarsi prima di averne bisogno, e con un dossier, non con una richiesta.»',
+        quando: 'Napolitano: «Il consiglio principale è quello di presentarsi con un dossier, non con una richiesta.»',
         fai: function (S) {
             S.fondo = 'sinistra';
-            S.occhiello('Presentarsi prima di averne bisogno');
+            S.occhiello('Il consiglio principale');
             S.titolo('Con un dossier, *non con una richiesta*', { taglia: 's' });
             S.elenco([
                 'L’ultimo bilancio, con il rendiconto finanziario commentato e la relazione del revisore',
@@ -146,32 +145,34 @@
 
     risposte.valentino = [{
         id: 'un-biglietto-da-visita-decisivo', cap: 7, chi: 'P', rif: 'Domanda dei partecipanti 8',
-        nome: 'La PMI in crescita che si presenta con un biglietto da visita decisivo',
-        quando: 'Pizzutelli: «Immaginiamo di essere una PMI in crescita: 2024 3 milioni di fatturato, 2025 5 milioni, 2026 6 milioni.»',
+        nome: 'La società in crescita che va in banca con tutto il pacchetto',
+        quando: 'Pizzutelli: «Immaginiamo una società che nel 2024 ha fatto 3 milioni di fatturato, nel 2025 4 milioni, 4 milioni e mezzo…»',
+        durata: 20,
         fai: function (S) {
             S.fondo = 'sinistra';
             S.colonne('560px minmax(0, 1fr)', function (S) {
                 var d = function (dt) { return 'style="--d:' + S.at(dt) + '"'; };
-                var barre = [[2024, 3, 130], [2025, 5, 217], [2026, 6, 260]].map(function (b, i) {
+                var barre = [[2024, '3', 136, 1.3], [2025, '4,5', 204, 4.4], ['2026 · previsto', '5,5', 250, 7.8]].map(function (b, i) {
                     var x = 40 + i * 180;
-                    return '<rect class="b" ' + d(.3 + i * .5) + ' x="' + x + '" y="' + (360 - b[2]) + '" width="120" height="' + b[2] + '" rx="3"/>' +
-                        '<text class="a-appari" ' + d(.9 + i * .5) + ' x="' + (x + 60) + '" y="' + (340 - b[2]) + '" font-size="44" font-weight="900">' + b[1] + '</text>' +
-                        '<text class="a-appari" ' + d(.5 + i * .5) + ' x="' + (x + 60) + '" y="402" font-size="26" font-weight="700" fill="#B9DAF7" style="fill:#B9DAF7">' + b[0] + '</text>';
+                    return '<rect class="b" ' + d(b[3]) + ' x="' + x + '" y="' + (360 - b[2]) + '" width="120" height="' + b[2] + '" rx="3"/>' +
+                        '<text class="a-appari" ' + d(b[3] + .6) + ' x="' + (x + 60) + '" y="' + (340 - b[2]) + '" font-size="44" font-weight="900">' + b[1] + '</text>' +
+                        '<text class="a-appari" ' + d(b[3] + .2) + ' x="' + (x + 60) + '" y="402" font-size="' + (i === 2 ? 21 : 26) + '" font-weight="700" fill="#B9DAF7" style="fill:#B9DAF7">' + b[0] + '</text>';
                 }).join('');
                 S.html('<svg class="crescita" viewBox="0 0 560 420"><defs><linearGradient id="crescita-sfuma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9DAF7"/><stop offset="1" stop-color="#3F7FBD"/></linearGradient></defs>' +
                     '<line x1="20" y1="362" x2="540" y2="362" stroke="rgba(255,255,255,.3)" stroke-width="2"/>' + barre +
                     '<text class="a-appari" ' + d(2.4) + ' x="280" y="26" font-size="24" font-weight="700" style="fill:rgba(255,255,255,.7)" letter-spacing="3">MILIONI DI FATTURATO</text></svg>');
             }, function (S) {
                 S.ora(1);
-                S.occhiello('Una PMI in crescita, in banca');
-                S.titolo('Un biglietto da visita *decisivo*', { taglia: 's' });
-                S.passa(1.4);
+                S.occhiello('In crescita, ancora sotto i limiti');
+                S.titolo('In banca *con tutto il pacchetto*', { taglia: 's' });
+                S.ora(10.5);
                 S.elenco([
-                    { t: 'Una parte sulla sostenibilità', s: 'Nella relazione sulla gestione, anche se non è obbligatoria' },
-                    { t: 'Un bilancio rivisto da un revisore', s: 'Anche se la società è ancora sotto i limiti' },
-                    { t: 'Un budget annuale e triennale', s: 'Finanziario e di investimenti' }
-                ], { icona: 'check', colore: 'menta', passo: 1.6, classe: 'mt1' });
-                S.chiusa('Non il bilancio abbreviato, _la stretta di mano_ e nient’altro.', { classe: 'p', icona: 'handshake' });
+                    { t: 'Il bilancio ordinario, non l’abbreviato', s: 'Con la relazione sulla gestione' },
+                    { t: 'Le informazioni sulla sostenibilità', s: 'Per esempio con i principi semplificati VSME' },
+                    { t: 'Un revisore che firma il bilancio', s: 'Anche se non è obbligato' },
+                    { t: 'Un budget economico-finanziario' }
+                ], { icona: 'check', colore: 'menta', passo: 1.3, classe: 'mt1', fitto: true });
+                S.chiusa('Meglio che andarci con _la pacca sulla spalla_.', { classe: 'p', icona: 'handshake' });
             });
         }
     }];

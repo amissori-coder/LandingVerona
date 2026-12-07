@@ -9,6 +9,11 @@ trasparente, una per ogni passaggio del copione che merita di essere visto oltre
 ascoltato: aperture dei capitoli, schemi, numeri, confronti, casi, citazioni, le domande
 dei partecipanti, la sintesi finale.
 
+Dopo la registrazione le schede sono state riviste sul parlato: dove i relatori si sono
+scostati dal copione (esempi e numeri diversi, passaggi saltati) la scheda dice quello che
+è stato detto davvero. Nove schede non hanno più un passaggio corrispondente e non vanno
+usate: sono elencate in fondo a `MONTAGGIO.md`.
+
 ## Lo stile
 
 È quello della brochure Revilaw, messo in movimento: blu pieno con il marchio in filigrana
@@ -24,11 +29,13 @@ maschere che scoprono i titoli, numeri che salgono.
 |---|---|
 | `index.html` | L'anteprima: l'elenco delle grafiche, la scheda animata, la frase del copione su cui entra. |
 | `SCALETTA.md`, `scaletta.csv` | La scaletta per il montaggio: per ogni grafica il punto del copione, la durata e la colonna del minuto, da riempire sulla registrazione. |
+| `MONTAGGIO.md`, `montaggio.csv` | Il piano di montaggio: per ognuno dei cinque video della registrazione, il minuto in cui entra ogni grafica, quando esce e la frase su cui parte. I tempi (in `montaggio.json`) vengono dalla trascrizione parola per parola della registrazione. |
 | `scene/` | Le grafiche, un file per capitolo. Ogni scena dice su quale frase entra (`quando`) e come si compone (`fai`). |
 | `motore.js` | I pezzi con cui si scrivono le scene (titoli, schede, elenchi, confronti, flussi, cifre, citazioni…) e il tempo. |
 | `grafiche.css` | L'aspetto e il movimento: colori e caratteri del sito, animazioni. |
 | `genera.cjs` | Trasforma le scene in video e immagini. |
 | `catalogo.cjs` | Dopo la generazione, impagina due PDF: il catalogo (miniatura di ogni grafica, frase su cui entra, spazio per il minuto) e le schede ferme una per pagina, in 16:9. |
+| `montaggio.cjs` | Riscrive il piano di montaggio da `montaggio.json` e ne impagina il PDF con le miniature (`out/piano-di-montaggio.pdf`). |
 | `prepara-risorse.cjs` | Prepara caratteri, icone e cartina (già nel repository: serve solo per aggiungerne). |
 
 I video non stanno nel repository: si generano in `out/`, che git ignora.

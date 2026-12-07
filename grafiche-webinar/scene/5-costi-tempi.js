@@ -29,21 +29,22 @@
 
     G.scena({
         id: 'il-costo-sono-le-ore', cap: 5, chi: 'N', rif: 'Domanda 25',
-        nome: 'Il costo della revisione dipende dalle ore, e le ore da tre fattori',
-        quando: 'Napolitano: «Il costo di una revisione dipende dalle ore necessarie, e le ore da tre fattori: dimensione, complessità e ordine dei conti.»',
+        nome: 'Il costo della revisione non si valuta a peso: si valuta in ore',
+        quando: 'Napolitano: «Allora, il prezzo e il costo di una revisione non si valuta a peso, si valuta in termini orari.»',
         fai: function (S) {
             S.occhiello('Il costo della revisione');
-            S.titolo('Dipende dalle ore. E le ore, *da tre fattori*', { taglia: 'm' });
+            S.titolo('Non si valuta a peso: *si valuta in ore*', { taglia: 'm' });
+            S.passa(4);
             S.equazione([
-                { icona: 'building-2', t: 'La dimensione' },
+                { icona: 'boxes', t: 'Il magazzino', s: 'Più ore per le attività di inventario' },
                 'plus',
-                { icona: 'network', t: 'La complessità', s: 'Un gruppo, il magazzino, le commesse, le parti correlate' },
+                { icona: 'network', t: 'Le società correlate', s: 'Più tempo per verificare i rapporti' },
                 'plus',
-                { icona: 'folder-open', t: 'L’ordine dei conti', s: 'Contabilità tempestiva, documenti organizzati' },
+                { icona: 'users', t: 'Clienti e fornitori', s: 'Tante controparti, più attenzione' },
                 'equal',
-                { icona: 'clock', colore: 'ambra', etichetta: 'Il costo', t: 'Le ore' }
-            ], { passo: .7 });
-            S.chiusa('Un compenso molto basso, di solito, significa _poche ore_.', { icona: 'circle-alert', classe: 'mt3' });
+                { icona: 'clock', colore: 'ambra', etichetta: 'Il costo', t: 'Il monte ore' }
+            ], { passo: .9 });
+            S.chiusa('Un prezzo più basso non significa una revisione migliore: _semmai il contrario_.', { icona: 'circle-alert', classe: 'mt3 p' });
         }
     });
 
@@ -51,6 +52,7 @@
         id: 'come-leggere-un-offerta', cap: 5, chi: 'N', rif: 'Domanda 25',
         nome: 'In un’offerta di revisione, guardare tre cose',
         quando: 'Napolitano: «Quando ricevete un’offerta, guardate tre cose…»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.occhiello('Quando ricevete un’offerta');
             S.titolo('Guardate *tre cose*', { taglia: 'm' });
@@ -67,6 +69,7 @@
         id: 'benefici-misurabili', cap: 5, chi: 'N', rif: 'Domanda 25',
         nome: 'I benefici misurabili: diretti, organizzativi, sul credito',
         quando: 'Napolitano: «I benefici misurabili sono di tre tipi.»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.occhiello('Che cosa si può misurare');
             S.titolo('I benefici sono *di tre tipi*', { taglia: 'm' });
@@ -82,6 +85,7 @@
         id: 'che-cosa-non-promettere', cap: 5, chi: 'N', rif: 'Domanda 25',
         nome: 'Che cosa non sarebbe corretto promettere',
         quando: 'Napolitano: «Cosa non sarebbe corretto promettere? Che la revisione faccia ottenere il finanziamento…»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.colonne('minmax(0, 1.05fr) minmax(0, 1fr)', function (S) {
                 S.occhiello('Non sarebbe corretto promettere');
@@ -102,6 +106,7 @@
         id: 'li-rende-credibili', cap: 5, chi: 'N', rif: 'Domanda 25',
         nome: 'La revisione non cambia i numeri: li rende credibili',
         quando: 'Napolitano: «La revisione non cambia i numeri: li rende credibili.»',
+        nota: 'Non usata: nella registrazione questo passaggio non c’è.',
         fai: function (S) {
             S.fondo = 'centro';
             S.centro();
@@ -145,7 +150,7 @@
     G.scena({
         id: 'lo-stesso-lavoro-serve-due-volte', cap: 5, chi: 'P', rif: 'Domanda 26',
         nome: 'Adeguati assetti e revisione: lo stesso lavoro serve due volte',
-        quando: 'Pizzutelli: «Aggiungo una cosa che può sorprendere: buona parte di questo lavoro è lo stesso richiesto dagli adeguati assetti.»',
+        quando: 'Pizzutelli: «Ma buona parte del lavoro che il revisore deve fare… è lo stesso lavoro che deve fare l’azienda quando fa un’attività di autorevisione e di autocontrollo.»',
         fai: function (S) {
             S.fondo = 'sinistra';
             S.colonne('640px minmax(0, 1fr)', function (S) {
@@ -160,10 +165,10 @@
                     '</svg>');
             }, function (S) {
                 S.ora(1);
-                S.occhiello('Una cosa che può sorprendere');
+                S.occhiello('Revisione e adeguati assetti');
                 S.titolo('Lo stesso lavoro|*serve due volte*', { taglia: 'm' });
                 S.passa(1.2);
-                S.elenco(['Riconciliazioni periodiche', 'Scadenzario dei debiti', 'Chiusure infrannuali', 'Responsabilità chiare'], { fitto: true, icona: 'check', colore: 'menta', passo: .8, classe: 'mt2' });
+                S.elenco(['Riconciliazioni bancarie', 'Separazione delle funzioni', 'Scadenzario dei debiti e dei crediti', 'Anzianità dei crediti'], { fitto: true, icona: 'check', colore: 'menta', passo: 2.2, classe: 'mt2' });
             });
         }
     });
@@ -203,7 +208,7 @@
     G.scena({
         id: 'due-orologi-con-la-banca', cap: 5, chi: 'N', rif: 'Domanda 28',
         nome: 'Con la banca, due orologi: l’informazione e i risultati',
-        quando: 'Napolitano: «Con la banca, però, bisogna distinguere due orologi.»',
+        quando: 'Napolitano: «Con la banca però dobbiamo distinguere due orologi.»',
         fai: function (S) {
             S.occhiello('Con la banca, bisogna distinguere');
             S.titolo('Due orologi: *uno veloce, uno lento*', { taglia: 'm' });
@@ -213,7 +218,7 @@
                 '<div><div class="scheda-etichetta">L’informazione · veloce</div><div class="orologio-n">Tre-sei mesi</div>' +
                 '<ul><li>Chiusure periodiche affidabili</li><li>Centrale Rischi controllata, senza anomalie</li><li>Una nota integrativa che spiega</li><li>Un dossier pronto da presentare</li></ul></div></div>' +
                 '<div class="orologio vetro ambra a-dx" style="--d:' + G.sec(t + 3.4) + '">' + quadrante(t + 3.8, 1, 2) +
-                '<div><div class="scheda-etichetta">I risultati di bilancio · più lento</div><div class="orologio-n">Uno o due esercizi</div>' +
+                '<div><div class="scheda-etichetta">I risultati di bilancio · più lento</div><div class="orologio-n">Due o tre esercizi</div>' +
                 '<ul><li>Margini</li><li>Patrimonio</li><li>Indebitamento</li></ul></div></div>' +
                 '</div>');
             S.passa(7);

@@ -1,0 +1,1335 @@
+{
+ "video": [
+  {
+   "n": 1,
+   "file": "2026-12-07 14-51-30.mp4",
+   "durata": 1292.2,
+   "titolo": "Apertura e capitolo 1"
+  },
+  {
+   "n": 2,
+   "file": "2026-12-07 15-20-45.mp4",
+   "durata": 1956.7,
+   "titolo": "Capitoli 2 e 3"
+  },
+  {
+   "n": 3,
+   "file": "2026-12-07 16-03-53.mp4",
+   "durata": 1017.8,
+   "titolo": "Capitolo 4, prima parte"
+  },
+  {
+   "n": 4,
+   "file": "2026-12-07 16-30-17.mp4",
+   "durata": 2403.8,
+   "titolo": "Capitolo 4 (seconda parte), capitoli 5 e 6, domande dei partecipanti"
+  },
+  {
+   "n": 5,
+   "file": "2026-12-07 17-11-18.mp4",
+   "durata": 293.4,
+   "titolo": "Ultima domanda, conclusione e saluti"
+  }
+ ],
+ "righe": [
+  {
+   "video": 1,
+   "entra": 16.0,
+   "grafica": "001",
+   "frase": "«…che abbiamo intitolato Come migliorare il merito creditizio…»",
+   "taglia": 24.4,
+   "fino": null,
+   "nota": "Meglio ancora come cartello di apertura, prima che il video cominci: in quel caso dura tutti i suoi 10 secondi.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 24.5,
+   "grafica": "124",
+   "frase": "«Sono Sergio Miele, Revilaw, mi occupo di marketing, comunicazione…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 33.0,
+   "grafica": "002",
+   "frase": "«Oggi avrò il piacere di condurre questo incontro insieme a due professionisti di Revilaw…»",
+   "taglia": null,
+   "fino": 59.0,
+   "nota": "Presenta Napolitano a 00:39,9 e Pizzutelli a 00:47,6: se si preferisce vederli in volto, si esce a 00:39,5.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 648.7,
+   "grafica": "003",
+   "frase": "«La mia impresa è sana e la banca mi conosce da vent’anni.» (la domanda comincia a 10:44,4)",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 667.3,
+   "grafica": "125",
+   "frase": "«Il rapporto diretto non basta più.» (prima frase di Pizzutelli)",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 677.1,
+   "grafica": "004",
+   "frase": "«Le società non vengono più affidate perché l’amministratore ha un rapporto diretto, personale…»",
+   "taglia": null,
+   "fino": 701.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 736.5,
+   "grafica": "126",
+   "frase": "«Grazie Sergio. Stefano ha spiegato brevemente…» (prima frase di Napolitano)",
+   "taglia": 741.6,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 741.8,
+   "grafica": "005",
+   "frase": "«Aggiungo che cosa succede quando una pratica di fido lascia la filiale…»",
+   "taglia": 757.5,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 757.6,
+   "grafica": "006",
+   "frase": "«Gli assetti producono quei numeri, la revisione invece aggiunge un passaggio, li rende spendibili con chiunque…»",
+   "taglia": null,
+   "fino": 772.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 778.9,
+   "grafica": "007",
+   "frase": "«…quando invece lo facciamo in modo volontario è perché noi vogliamo dimostrare a chiunque che i numeri sono veri…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "Il relatore non dice «quanto costa» e «quanto vale»: la scheda riassume il concetto. Si può anche non usare.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 844.7,
+   "grafica": "008",
+   "frase": "«Le norme di comportamento del collegio sindacale emesse dal Consiglio nazionale dei dottori commercialisti…»",
+   "taglia": null,
+   "fino": 887.0,
+   "nota": "«Cash is king» arriva a 15:12,1: lì si può riprendere l’immagine ferma per qualche secondo.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 937.9,
+   "grafica": "010",
+   "frase": "«Dal 2021 le linee guida EBA chiedono alle banche di valutare la capacità di rimborso futura…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "Nella registrazione viene prima della 009 (il navigatore).",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 956.5,
+   "grafica": "009",
+   "frase": "«Pensate ad un navigatore…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 1021.5,
+   "grafica": "011",
+   "frase": "«…pensiamo a tre strumenti: una fotografia, una telecamera e un progetto.»",
+   "taglia": null,
+   "fino": 1045.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 1047.5,
+   "grafica": "012",
+   "frase": "«…ogni banca ha dei propri modelli interni…» (poi «Per un fido di cassa conta molto la telecamera», 17:36,3)",
+   "taglia": null,
+   "fino": 1081.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 1107.0,
+   "grafica": "013",
+   "frase": "«…un’azienda che incrementa il proprio fatturato ma che non riesce a incassare i crediti…»",
+   "taglia": null,
+   "fino": 1142.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 1227.3,
+   "grafica": "014",
+   "frase": "«Il modello del fondo di garanzia combina più moduli…»",
+   "taglia": null,
+   "fino": 1245.9,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 1246.0,
+   "grafica": "015",
+   "frase": "«Le criticità che vedo più spesso sono tre…»",
+   "taglia": null,
+   "fino": 1280.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1.8,
+   "grafica": "016",
+   "frase": "«A questo punto parliamo in maniera più approfondita degli adeguati assetti.»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 134.8,
+   "grafica": "018",
+   "frase": "«…è stata una crescita impetuosa da parte di un’azienda, una subsidiary in Italia di una nota azienda americana…»",
+   "taglia": null,
+   "fino": 177.0,
+   "nota": "Scheda nuova: sostituisce il caso del grande appalto, che nella registrazione non c’è.",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 177.2,
+   "grafica": "017",
+   "frase": "«Una qualsiasi azienda, magari fra i 5 e i 20 milioni di euro di fatturato, che è in crescita impetuosa…»",
+   "taglia": null,
+   "fino": 237.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 295.7,
+   "grafica": "020",
+   "frase": "«…la definizione che il codice della crisi di impresa dà della crisi è lo stato del debitore che rende probabile l’insolvenza…»",
+   "taglia": null,
+   "fino": 343.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 401.0,
+   "grafica": "021",
+   "frase": "«Non sono più segnali che possono semplicemente essere ritratti dalla contabilità aziendale.»",
+   "taglia": null,
+   "fino": 476.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 593.5,
+   "grafica": "023",
+   "frase": "«…se una società sono tre anni che fattura 5 milioni di euro…»",
+   "taglia": null,
+   "fino": 639.0,
+   "nota": "Scheda nuova, costruita sui tempi del parlato: il «6,5» compare a 10:03, la seconda riga a 10:11.",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 776.5,
+   "grafica": "024",
+   "frase": "«…noi dobbiamo portare dati aggiornati, accompagnati da una previsione a 12 mesi…» (12:59,3)",
+   "taglia": null,
+   "fino": 799.5,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 864.5,
+   "grafica": "025",
+   "frase": "«…parliamo degli ammortamenti, dei ratei e dei risconti, delle rimanenze da inventario…»",
+   "taglia": null,
+   "fino": 926.0,
+   "nota": "I controlli (colonna di destra) vengono detti da 14:57.",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1015.4,
+   "grafica": "026",
+   "frase": "«…che è un decreto del Tribunale di Cagliari interessantissimo…»",
+   "taglia": null,
+   "fino": 1053.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1070.5,
+   "grafica": "027",
+   "frase": "«C’è una denuncia al tribunale perché mancano gli adeguati assetti…»",
+   "taglia": null,
+   "fino": 1094.0,
+   "nota": "La riga finale (il danno senza tetto) viene detta a 18:35: lì si può riprendere l’immagine ferma.",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1154.4,
+   "grafica": "028",
+   "frase": "«Il primo è quello più frequente e non passa dai tribunali, ed è la firma.» (19:17,0)",
+   "taglia": 1172.5,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1172.6,
+   "grafica": "029",
+   "frase": "«È per questo che un bilancio credibile conviene prima di tutto a chi garantisce.»",
+   "taglia": 1181.3,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1181.4,
+   "grafica": "028",
+   "frase": "«Il secondo riguarda chi amministra.» (il terzo, il socio, a 20:21,5)",
+   "taglia": null,
+   "fino": 1261.0,
+   "nota": "",
+   "ferma": true
+  },
+  {
+   "video": 2,
+   "entra": 1264.1,
+   "grafica": "030",
+   "frase": "«La lezione pratica, dal mio punto di vista, è una sola.»",
+   "taglia": null,
+   "fino": 1291.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1301.0,
+   "grafica": "031",
+   "frase": "«Intendo riferirmi alla continuità aziendale.»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1351.0,
+   "grafica": "032",
+   "frase": "«All’interno di questo principio contabile OIC 11 c’è l’indicazione…»",
+   "taglia": null,
+   "fino": 1410.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1447.4,
+   "grafica": "033",
+   "frase": "«…che si è risposto alla domanda basilare, e cioè: la mia azienda sarà o non sarà ancora attiva e funzionante fra 12 mesi?»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1466.9,
+   "grafica": "034",
+   "frase": "«Stefano ha descritto quello che è il primo orologio, che è quello degli amministratori…»",
+   "taglia": null,
+   "fino": 1502.8,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1502.9,
+   "grafica": "035",
+   "frase": "«Le differenze vanno dette con chiarezza: il giudizio del revisore non è una garanzia di continuità futura…»",
+   "taglia": null,
+   "fino": 1522.8,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1522.9,
+   "grafica": "034",
+   "frase": "«…la tesoreria a 12 mesi… è la stessa che il revisore esaminerà e che la banca vorrà vedere. Un solo documento per tre lettori diversi.»",
+   "taglia": null,
+   "fino": 1537.0,
+   "nota": "",
+   "ferma": true
+  },
+  {
+   "video": 2,
+   "entra": 1598.5,
+   "grafica": "036",
+   "frase": "«…esistenza di debiti per retribuzioni scadute da almeno 30 giorni…»",
+   "taglia": null,
+   "fino": 1627.4,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1650.0,
+   "grafica": "037",
+   "frase": "«Questa segnalazione è tempestiva, dice il codice della crisi, se interviene entro 60 giorni dalla conoscenza della crisi.» (27:33,1)",
+   "taglia": null,
+   "fino": 1700.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1705.1,
+   "grafica": "038",
+   "frase": "«Dal settembre 2024, con il correttivo-ter, l’obbligo di segnalare per iscritto agli amministratori riguarda anche il revisore legale…»",
+   "taglia": null,
+   "fino": 1748.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1748.2,
+   "grafica": "039",
+   "frase": "«Perché quindi intervenire presto tutela l’impresa? Perché il tempo è la risorsa che finisce prima della cassa.»",
+   "taglia": 1765.9,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1766.0,
+   "grafica": "040",
+   "frase": "«Ed ecco perché un consiglio operativo…: ogni comunicazione rilevante va messa per iscritto e verbalizzata.»",
+   "taglia": null,
+   "fino": 1780.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1835.1,
+   "grafica": "041",
+   "frase": "«L’articolo 25-decies che cosa dice? Dice che nel caso in cui vi sia un peggioramento…»",
+   "taglia": null,
+   "fino": 1876.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1909.0,
+   "grafica": "042",
+   "frase": "«…se l’organo di controllo e il revisore dialogano in modo sano, questa notizia raggiunge anche il revisore esterno…»",
+   "taglia": 1928.2,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 2,
+   "entra": 1928.3,
+   "grafica": "043",
+   "frase": "«Per esempio, se… viene meno un covenant e quindi viene revocato un finanziamento, il debito diventa breve…»",
+   "taglia": 1943.5,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 4.8,
+   "grafica": "044",
+   "frase": "«Bene, dopo aver parlato di adeguati assetti, parliamo ora del bilancio.»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 69.5,
+   "grafica": "045",
+   "frase": "«Un esempio. Un’impresa passa da 8 a 10 milioni di fatturato e chiude con 400 mila euro di utile.»",
+   "taglia": null,
+   "fino": 96.5,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 96.6,
+   "grafica": "046",
+   "frase": "«L’imprenditore ha visto l’utile; l’analista invece ha visto un’impresa che si finanzia a breve…»",
+   "taglia": 111.9,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 112.0,
+   "grafica": "047",
+   "frase": "«…e nel leggerli fa tre operazioni.»",
+   "taglia": null,
+   "fino": 159.4,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 159.5,
+   "grafica": "048",
+   "frase": "«Un indicatore che l’analista calcola subito è il rapporto tra debiti finanziari netti e margine operativo lordo.»",
+   "taglia": null,
+   "fino": 190.5,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 190.6,
+   "grafica": "049",
+   "frase": "«A questo punto cosa può fare l’impresa? Non deve sicuramente nascondere, ma deve anticipare.»",
+   "taglia": null,
+   "fino": 232.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 320.6,
+   "grafica": "050",
+   "frase": "«…io vi propongo un test che uso spesso, che è il test della sostituzione.»",
+   "taglia": null,
+   "fino": 358.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 358.2,
+   "grafica": "051",
+   "frase": "«Il dato che interessa all’analista invece è un altro…»",
+   "taglia": null,
+   "fino": 396.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 396.5,
+   "grafica": "052",
+   "frase": "«…la regola è semplice: ogni variazione rilevante deve avere una causa, un importo e un effetto sulla cassa.»",
+   "taglia": null,
+   "fino": 422.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 422.1,
+   "grafica": "051",
+   "frase": "«Sul rendiconto finanziario, infine, mi permetto di dare un consiglio…»",
+   "taglia": null,
+   "fino": 435.0,
+   "nota": "",
+   "ferma": true
+  },
+  {
+   "video": 3,
+   "entra": 465.9,
+   "grafica": "053",
+   "frase": "«L’errore è sicuramente una violazione dei principi contabili…»",
+   "taglia": null,
+   "fino": 504.5,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 507.5,
+   "grafica": "054",
+   "frase": "«…un magazzino di ricambi per macchinari fuori produzione, iscritto a 300.000 euro…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 526.0,
+   "grafica": "055",
+   "frase": "«La riclassificazione invece… non è un errore, è una scelta dell’analista sui dati corretti.»",
+   "taglia": null,
+   "fino": 582.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 601.6,
+   "grafica": "056",
+   "frase": "«Il revisore non dice che l’azienda va bene…»",
+   "taglia": null,
+   "fino": 639.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 639.2,
+   "grafica": "057",
+   "frase": "«Per arrivare a dirlo non si limita a guardare i conti…»",
+   "taglia": null,
+   "fino": 664.9,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 676.4,
+   "grafica": "058",
+   "frase": "«Un esempio. In una circolarizzazione un cliente risponde che il debito non è di 180.000 euro ma di 60.000…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 710.2,
+   "grafica": "059",
+   "frase": "«…il revisore è arrivato prima che vi arrivi qualcun altro.» (11:51,6)",
+   "taglia": null,
+   "fino": 754.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 764.0,
+   "grafica": "060",
+   "frase": "«Infatti l’analista sa che i crediti, il magazzino, la liquidità sono stati verificati da un soggetto terzo ed indipendente…» (12:41,5)",
+   "taglia": null,
+   "fino": 793.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 793.1,
+   "grafica": "061",
+   "frase": "«Una precisazione però dobbiamo farla: nessuno può promettere che un bilancio revisionato ottenga automaticamente un tasso… migliore.»",
+   "taglia": null,
+   "fino": 811.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 849.1,
+   "grafica": "062",
+   "frase": "«Quando un revisore arriva tardi, e quindi compare solo a ridosso dell’assemblea…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 862.4,
+   "grafica": "063",
+   "frase": "«Un revisore di qualità invece parte dalla comprensione dell’azienda…»",
+   "taglia": null,
+   "fino": 913.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 915.5,
+   "grafica": "064",
+   "frase": "«…non partire dal prezzo ma da 5 domande.» (15:17,7)",
+   "taglia": null,
+   "fino": 940.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 3,
+   "entra": 954.1,
+   "grafica": "065",
+   "frase": "«…il revisore deve lasciare due documenti…»",
+   "taglia": null,
+   "fino": 974.0,
+   "nota": "Scheda nuova: sostituisce «giudizio, data, firma», che nella registrazione non viene detto.",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 21.1,
+   "grafica": "066",
+   "frase": "«La regola è nell’articolo 2477 del Codice Civile.»",
+   "taglia": null,
+   "fino": 49.3,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 49.4,
+   "grafica": "067",
+   "frase": "«L’obbligo cessa… solo se per tre esercizi consecutivi non si supera nessuno dei limiti. Quando scatta, l’assemblea…»",
+   "taglia": 65.0,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 65.1,
+   "grafica": "068",
+   "frase": "«La scelta non è indifferente…»",
+   "taglia": null,
+   "fino": 112.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 140.7,
+   "grafica": "069",
+   "frase": "«Se la nomina viene omessa, poi vi può provvedere il Tribunale…»",
+   "taglia": null,
+   "fino": 174.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 194.0,
+   "grafica": "070",
+   "frase": "«…la revisione volontaria ha senso in momenti precisi…»",
+   "taglia": null,
+   "fino": 219.5,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 219.6,
+   "grafica": "071",
+   "frase": "«L’alternativa è l’esame limitato, che costa meno ma offre una sicurezza diversa.»",
+   "taglia": null,
+   "fino": 274.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 292.7,
+   "grafica": "072",
+   "frase": "«…sono tre espressioni che sembrano simili, ma per chi legge invece hanno un peso molto diverso.»",
+   "taglia": null,
+   "fino": 358.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 358.4,
+   "grafica": "073",
+   "frase": "«Come si gestisce tutto ciò? …con il tempo.»",
+   "taglia": null,
+   "fino": 404.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 409.5,
+   "grafica": "074",
+   "frase": "«…la banca non deve scoprire la relazione leggendola…» (06:51,0)",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 447.0,
+   "grafica": "075",
+   "frase": "«Tra queste informative c’è sicuramente il piano d’azione…»",
+   "taglia": null,
+   "fino": 519.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 543.7,
+   "grafica": "076",
+   "frase": "«…ritardo, perdita e patrimonio eroso sono tre fatti diversi che la banca legge sempre con la stessa domanda.»",
+   "taglia": 558.0,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 558.1,
+   "grafica": "077",
+   "frase": "«…non certo la congiuntura, ma la perdita riportata in bilancio deriva da una svalutazione del credito…»",
+   "taglia": null,
+   "fino": 585.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 611.3,
+   "grafica": "080",
+   "frase": "«Bene, passiamo ora ad esaminare un altro argomento molto interessante, e cioè quanto costa una revisione…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 653.1,
+   "grafica": "081",
+   "frase": "«…il prezzo e il costo di una revisione non si valuta a peso, si valuta in termini orari.»",
+   "taglia": null,
+   "fino": 713.0,
+   "nota": "Gli esempi (magazzino, società correlate, clienti e fornitori) vengono detti da 11:20.",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 804.5,
+   "grafica": "086",
+   "frase": "«…servono tre scelte.» (13:26,6)",
+   "taglia": null,
+   "fino": 837.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 837.1,
+   "grafica": "087",
+   "frase": "«Quando queste tre cose funzionano, la revisione smette di essere un’interruzione e diventa una scadenza come le altre.»",
+   "taglia": null,
+   "fino": 851.7,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 873.8,
+   "grafica": "088",
+   "frase": "«Ma buona parte del lavoro che il revisore deve fare… è lo stesso lavoro che deve fare l’azienda…»",
+   "taglia": null,
+   "fino": 914.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 994.0,
+   "grafica": "089",
+   "frase": "«…molte agevolazioni lavorano fuori dal bilancio civilistico.»",
+   "taglia": null,
+   "fino": 1047.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1117.3,
+   "grafica": "090",
+   "frase": "«…di riuscire a implementare un sistema di pianificazione finanziaria e di pianificazione economica…»",
+   "taglia": null,
+   "fino": 1182.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1193.8,
+   "grafica": "091",
+   "frase": "«Con la banca però dobbiamo distinguere due orologi.»",
+   "taglia": null,
+   "fino": 1240.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1242.0,
+   "grafica": "092",
+   "frase": "«Bene, ci stiamo lentamente avvicinando alla chiusura del webinar…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1276.7,
+   "grafica": "093",
+   "frase": "«…l’errore più costoso che ho visto non era un errore di calcolo, ma un errore di tempo.»",
+   "taglia": 1283.3,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1283.4,
+   "grafica": "094",
+   "frase": "«…ad esempio un’impresa di costruzioni, bilanci in utile, buoni rapporti con tre banche…»",
+   "taglia": null,
+   "fino": 1318.8,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1318.9,
+   "grafica": "095",
+   "frase": "«Cosa avrebbe cambiato tutto questo? Un budget di commessa aggiornato ogni trimestre…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1487.5,
+   "grafica": "096",
+   "frase": "«…sembra che stiamo parlando di problematiche del 2040 e del 2050…»",
+   "taglia": null,
+   "fino": 1510.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1527.8,
+   "grafica": "097",
+   "frase": "«…il consiglio e il compito del revisore è quello di fare in modo che l’informativa che viene data sia coerente…»",
+   "taglia": null,
+   "fino": 1546.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1585.5,
+   "grafica": "098",
+   "frase": "«Io direi che la grande sfida dei prossimi anni è la costruzione di un sistema di bilanci preventivi…»",
+   "taglia": null,
+   "fino": 1610.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1657.8,
+   "grafica": "099",
+   "frase": "«…approvare il bilancio nei quattro mesi, quindi in primavera…» (27:44,2)",
+   "taglia": null,
+   "fino": 1690.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1691.0,
+   "grafica": "101",
+   "frase": "«Dunque, in fase di iscrizione abbiamo ricevuto tantissime domande…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1714.4,
+   "grafica": "102",
+   "frase": "«Allora inizierei con Mirella dall’Aquila…»",
+   "taglia": null,
+   "fino": 1726.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1744.6,
+   "grafica": "036",
+   "frase": "«…se i debiti per retribuzione scaduti da oltre 30 giorni siano superiori…» (29:06,3)",
+   "taglia": null,
+   "fino": 1773.0,
+   "nota": "La stessa scheda dei segnali di allarme, usata una seconda volta: Pizzutelli ripete qui i tre indicatori.",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1822.0,
+   "grafica": "103",
+   "frase": "«Bene, Antonello da Catania ci chiede come fa a revocare garanzie personali precedentemente concesse.»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1902.0,
+   "grafica": "104",
+   "frase": "«Stefania da Fano ci chiede quale può essere il valore aggiunto per l’impresa che è soggetta a revisione…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1927.0,
+   "grafica": "105",
+   "frase": "«…aggiungo però tre vantaggi meno evidenti.» (32:09,5)",
+   "taglia": null,
+   "fino": 1980.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1980.8,
+   "grafica": "106",
+   "frase": "«Maria Cristina da Milano ci chiede quali responsabilità incombono sul revisore e quali sull’amministratore…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 1996.4,
+   "grafica": "107",
+   "frase": "«L’amministratore risponde dell’errore, il revisore risponde di non averlo visto…»",
+   "taglia": null,
+   "fino": 2064.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 2064.4,
+   "grafica": "108",
+   "frase": "«Stefano, c’è un tuo omonimo, Stefano da Genova, che chiede come utilizzare la liquidità in eccesso.»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 2105.9,
+   "grafica": "109",
+   "frase": "«…a non restare indietro rispetto ai concorrenti…» (35:07,3)",
+   "taglia": null,
+   "fino": 2161.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 2198.0,
+   "grafica": "110",
+   "frase": "«…come presentarsi al meglio per una richiesta di credito alle banche.» (36:43,8)",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 2208.6,
+   "grafica": "111",
+   "frase": "«Il consiglio principale è quello di presentarsi con un dossier, non con una richiesta.»",
+   "taglia": null,
+   "fino": 2235.8,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 2236.0,
+   "grafica": "112",
+   "frase": "«E poi andare avanti con due regole.»",
+   "taglia": null,
+   "fino": 2273.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 2280.0,
+   "grafica": "113",
+   "frase": "«Quali sono le azioni da compiere in modo da avere sempre un rating positivo?» (38:05,0)",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 4,
+   "entra": 2291.4,
+   "grafica": "114",
+   "frase": "«Il rating non si costruisce una volta all’anno con il bilancio, ma si costruisce ogni mese…»",
+   "taglia": null,
+   "fino": 2359.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 10.0,
+   "grafica": "115",
+   "frase": "«Valentino, dalla bellissima Palau, ci chiede…» (00:11,0)",
+   "taglia": null,
+   "fino": 25.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 61.5,
+   "grafica": "116",
+   "frase": "«Immaginiamo una società che nel 2024 ha fatto 3 milioni di fatturato, nel 2025 4 milioni, 4 milioni e mezzo…»",
+   "taglia": null,
+   "fino": 122.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 149.5,
+   "grafica": "117",
+   "frase": "«…prima di salutarci vi chiedo uno sforzo di sintesi…»",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 164.8,
+   "grafica": "118",
+   "frase": "«…mi viene in mente un grande cantante, uno dei miei idoli, che diceva che il futuro non è scritto…»",
+   "taglia": null,
+   "fino": 210.0,
+   "nota": "Il relatore non fa il nome né cita la frase in inglese: la scheda li aggiunge.",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 216.1,
+   "grafica": "120",
+   "frase": "«La prima è che la banca compra il futuro, ma lo misura sul passato.» (03:36,9)",
+   "taglia": 223.6,
+   "fino": null,
+   "nota": "In alternativa alle tre schede singole: la 119 a 03:36,4, che le mostra tutte e tre con questi stessi tempi.",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 223.7,
+   "grafica": "121",
+   "frase": "«La seconda è che la revisione non cambia i numeri, li rende credibili…» (03:44,5)",
+   "taglia": 232.2,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 232.3,
+   "grafica": "122",
+   "frase": "«La terza ed ultima: il tempo finisce prima della cassa.» (03:53,1)",
+   "taglia": null,
+   "fino": null,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 5,
+   "entra": 287.9,
+   "grafica": "123",
+   "frase": "«Grazie a tutti e buona serata.»",
+   "taglia": null,
+   "fino": null,
+   "nota": "Il video finisce a 04:53: la scheda prosegue da sola come cartello di chiusura.",
+   "ferma": false
+  }
+ ],
+ "tagli": [
+  {
+   "video": 1,
+   "da": 1280.0,
+   "a": null,
+   "nota": "Dopo la risposta sul Fondo di Garanzia Miele comincia una frase e chiama la pausa: da tagliare."
+  },
+  {
+   "video": 2,
+   "da": 1943.6,
+   "a": null,
+   "nota": "Fine della risposta di Napolitano: quello che segue è la pausa."
+  },
+  {
+   "video": 3,
+   "da": 974.4,
+   "a": null,
+   "nota": "L’ultimo passaggio (da «E un ultimo pensiero…») è confuso e si interrompe con la pausa: valutare se tenerlo."
+  },
+  {
+   "video": 4,
+   "da": 2359.6,
+   "a": null,
+   "nota": "Falso avvio dell’ultima domanda (Valentino): è rifatta per intero all’inizio del quinto video."
+  }
+ ],
+ "senza_grafica": [
+  {
+   "video": 1,
+   "da": 88.0,
+   "frase": "«Revilaw nasce nel 2019 su iniziativa di Pierluigi Sterzi…» e, a 02:00, «Oggi la rete riunisce oltre 130 commercialisti e revisori legali»",
+   "idea": "Revilaw in tre numeri: dal 2019, oltre 130 professionisti, una rete nazionale"
+  },
+  {
+   "video": 1,
+   "da": 180.9,
+   "frase": "«Il webinar di oggi rappresenta un’anticipazione del convegno Next Generation Business che si terrà il 26 febbraio 2027 a Milano…»",
+   "idea": "Il convegno di Milano: 26 febbraio 2027, Excelsior Hotel Gallia"
+  },
+  {
+   "video": 1,
+   "da": 224.1,
+   "frase": "«Su questo tema nel corso degli ultimi decenni c’è stata una profonda evoluzione…»",
+   "idea": "Come è cambiata la valutazione: andamento storico e garanzie, poi capacità di rimborso, oggi anche sostenibilità"
+  },
+  {
+   "video": 1,
+   "da": 311.3,
+   "frase": "«…oggi all’impresa viene chiesto di essere sostenibile…»",
+   "idea": "I rischi ESG che la banca guarda: ambiente, sociale, governance"
+  },
+  {
+   "video": 1,
+   "da": 459.1,
+   "frase": "«Le linee guida dell’autorità bancaria europea… la Bibbia per le banche di tutta Europa»",
+   "idea": "Le linee guida EBA"
+  },
+  {
+   "video": 1,
+   "da": 537.8,
+   "frase": "«La Regione Lombardia… ci ha dunque concesso il suo patrocinio.»",
+   "idea": "Con il patrocinio di Regione Lombardia"
+  },
+  {
+   "video": 1,
+   "da": 600.1,
+   "frase": "«Oggi ci concentreremo su due pilastri della struttura aziendale…»",
+   "idea": "I due pilastri di oggi: adeguati assetti e revisione legale"
+  },
+  {
+   "video": 2,
+   "da": 51.1,
+   "frase": "«…abbiamo un articolo del codice civile che è il 2086, secondo comma…»",
+   "idea": "Art. 2086 c.c.: assetti adeguati alla natura e alla dimensione dell’impresa"
+  },
+  {
+   "video": 4,
+   "da": 925.6,
+   "frase": "«…la statistica che dice che le società soggette a revisione e a organi di controllo falliscono di meno…»",
+   "idea": "Chi ha un controllo fallisce di meno"
+  },
+  {
+   "video": 4,
+   "da": 1840.0,
+   "frase": "La risposta di Pizzutelli sulle garanzie personali (fino a 31:40)",
+   "idea": "Le garanzie personali: facili da dare, difficili da farsi restituire"
+  }
+ ],
+ "non_usate": [
+  "019",
+  "022",
+  "078",
+  "079",
+  "082",
+  "083",
+  "084",
+  "085",
+  "100"
+ ]
+}

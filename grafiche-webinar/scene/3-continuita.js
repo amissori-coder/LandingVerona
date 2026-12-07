@@ -29,33 +29,32 @@
 
     G.scena({
         id: 'tre-norme-una-verifica', cap: 3, chi: 'P', rif: 'Domanda 12',
-        nome: 'Tre norme, una verifica continua della continuità',
-        quando: 'Pizzutelli: «Il principio contabile OIC 11 dice che in ogni bilancio gli amministratori devono valutare la continuità aziendale…»',
+        nome: 'La continuità si valuta tutto l’anno',
+        quando: 'Pizzutelli: «…la risposta sta tutta nel principio contabile OIC 11…»',
         fai: function (S) {
-            S.occhiello('La continuità aziendale');
-            S.titolo('Tre norme, *una verifica continua*', { taglia: 'm' });
+            S.occhiello('La continuità aziendale · OIC 11');
+            S.titolo('Una valutazione da fare *tutto l’anno*', { taglia: 'm' });
             S.schede([
-                { icona: 'book-open', etichetta: 'OIC 11', titolo: 'In ogni bilancio', testo: 'Gli amministratori valutano la continuità con un orizzonte di ^12 mesi^' },
-                { icona: 'network', etichetta: 'Art. 2086 c.c.', titolo: 'Adeguati assetti', testo: 'Anche per ^rilevare tempestivamente^ la crisi' },
-                { icona: 'scale', etichetta: 'Art. 2 Codice della crisi', titolo: 'Flussi di cassa prospettici', testo: 'Devono far fronte alle obbligazioni dei ^successivi dodici mesi^' }
-            ], { passo: .9 });
-            S.chiusa('Una verifica _continua_: non solo alla chiusura del bilancio.', { icona: 'repeat' });
+                { icona: 'book-open', etichetta: 'In ogni bilancio', titolo: 'I dodici mesi successivi', testo: 'Gli amministratori valutano se la continuità aziendale sussiste' },
+                { icona: 'repeat', etichetta: 'Durante l’anno', titolo: 'In ogni momento', testo: 'Non soltanto quando si fa il bilancio' },
+                { icona: 'calendar-range', etichetta: 'L’orizzonte', titolo: 'Dalla data del bilancio', testo: 'Chiuso il 2026, fino al ^31 dicembre 2027^. E occorre guardare ancora più avanti' }
+            ], { passo: 3 });
         }
     });
 
     G.scena({
         id: 'attiva-tra-dodici-mesi', cap: 3, chi: 'P', rif: 'Domanda 12',
         nome: 'La prima domanda: «La mia azienda sarà ancora attiva tra 12 mesi?»',
-        quando: 'Pizzutelli: «…non affideranno con facilità soggetti che non sono in grado di rispondere quantomeno alla prima domanda basica…»',
+        quando: 'Pizzutelli: «…la banca sa, confida che si è risposto alla domanda basilare, e cioè: la mia azienda sarà o non sarà ancora attiva e funzionante fra 12 mesi?»',
         fai: function (S) {
             S.fondo = 'sinistra';
             S.colonne('380px minmax(0, 1fr)', function (S) {
                 S.anello(12, 'mesi', { passo: .2 });
             }, function (S) {
                 S.ora(.8);
-                S.occhiello('La prima domanda di chi affida');
+                S.occhiello('La domanda basilare');
                 S.citazione('La mia azienda sarà ancora *attiva e funzionante* tra _12 mesi_?', { taglia: 'l', virgolette: false });
-                S.sotto('Le banche non affidano con facilità chi non sa rispondere.', { classe: 'mt3' });
+                S.sotto('La banca confida che l’impresa si sia già data la risposta.', { classe: 'mt3' });
             });
         }
     });
@@ -118,8 +117,7 @@
     G.scena({
         id: 'segnalazione-tempestiva', cap: 3, chi: 'P', rif: 'Domanda 13',
         nome: 'La segnalazione è tempestiva entro 60 giorni',
-        quando: 'Pizzutelli: «Ricordiamo che il codice della crisi stabilisce che una segnalazione è tempestiva se interviene entro 60 giorni dalla conoscenza della crisi.»',
-        nota: 'Può entrare qualche secondo prima, su «Se gli assetti funzionano e i sindaci ne constatano come per legge l’adeguatezza…».',
+        quando: 'Pizzutelli: «Questa segnalazione è tempestiva, dice il codice della crisi, se interviene entro 60 giorni dalla conoscenza della crisi.»',
         fai: function (S) {
             S.fondo = 'sinistra';
             S.colonne('380px minmax(0, 1fr)', function (S) {
@@ -130,8 +128,8 @@
                 S.titolo('È tempestiva *entro 60 giorni*|dalla conoscenza della crisi', { taglia: 's' });
                 S.passa(.6);
                 S.elenco([
-                    { t: 'Se gli assetti funzionano', s: 'Organi di controllo e revisori hanno tutte le possibilità di segnalare', icona: 'circle-check', colore: 'menta' },
-                    { t: 'Se gli assetti sono inadeguati', s: 'Emergono le responsabilità degli amministratori e, di conseguenza, di sindaci e revisori', icona: 'triangle-alert', colore: 'corallo' }
+                    { t: 'Sindaci e revisori segnalano', s: 'Per iscritto agli amministratori, con un termine non superiore a 30 giorni per riferire', icona: 'mail' },
+                    { t: 'Se è intempestiva, o manca', s: 'Ne risponde chi doveva segnalare: organi di controllo e revisori', icona: 'triangle-alert', colore: 'corallo' }
                 ], { passo: 1.6, classe: 'mt2' });
             });
         }
@@ -233,17 +231,17 @@
 
     G.scena({
         id: 'il-revisore-non-resta-all-oscuro', cap: 3, chi: 'N', rif: 'Domanda 15',
-        nome: 'Il revisore non resta all’oscuro',
-        quando: 'Napolitano: «La comunicazione della banca… arriva all’organo di controllo, non al revisore esterno. Il revisore però non resta all’oscuro.»',
+        nome: 'Se dialogano, la notizia arriva anche al revisore',
+        quando: 'Napolitano: «…se l’organo di controllo e il revisore dialogano in modo sano, questa notizia raggiunge anche il revisore esterno…»',
         fai: function (S) {
-            S.occhiello('La comunicazione arriva all’organo di controllo, non al revisore esterno');
-            S.titolo('Il revisore però *non resta all’oscuro*', { taglia: 'm' });
-            S.schede([
-                { icona: 'arrow-left-right', etichetta: 'Lo informa', titolo: 'Lo scambio con il collegio sindacale' },
-                { icona: 'mail', etichetta: 'Lo vede nelle sue procedure', titolo: 'Le conferme scritte delle banche' },
-                { icona: 'database', etichetta: 'Lo vede nelle sue procedure', titolo: 'La Centrale Rischi' }
-            ], { passo: .8 });
-            S.chiusa('E ne deve valutare _gli effetti sul bilancio_.', { icona: 'file-search' });
+            S.centro();
+            S.occhiello('La comunicazione della banca arriva all’organo di controllo');
+            S.titolo('Se dialogano, la notizia|raggiunge *anche il revisore*', { taglia: 'm' });
+            S.flusso([
+                { icona: 'landmark', titolo: 'La banca', testo: 'Comunica la variazione o la revoca' },
+                { icona: 'eye', titolo: 'L’organo di controllo', testo: 'Riceve la comunicazione' },
+                { icona: 'scan-search', titolo: 'Il revisore esterno', testo: 'Informato del cambiamento di scenario finanziario', colore: 'menta' }
+            ], { larghezza: 400, passo: 1.2 });
         }
     });
 
