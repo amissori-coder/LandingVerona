@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Grafiche del webinar · Anteprima</title>
+    <!-- L'anteprima delle grafiche del webinar del 10 dicembre 2026: l'elenco a sinistra,
+         la scheda animata a destra con la frase del copione su cui farla entrare.
+         Le scene sono le stesse che genera.cjs trasforma in video (motore.js + scene/). -->
+    <link rel="stylesheet" href="grafiche.css">
+    <style>
+        :root { color-scheme: dark; --fondo: #061425; --pannello: #0A1F36; --filo: rgba(255, 255, 255, .12); --azzurro: #7DB8EE; --tenue: rgba(255, 255, 255, .6); }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body { display: grid; grid-template-columns: 380px minmax(0, 1fr); background: var(--fondo); color: #fff; font: 15px/1.45 'Inter', 'Segoe UI', sans-serif; }
+        button, input { font: inherit; color: inherit; }
+        [hidden] { display: none !important; }
+
+        /* l'elenco */
+        .elenco-scene { display: flex; flex-direction: column; min-height: 0; height: 100vh; border-right: 1px solid var(--filo); background: var(--pannello); }
+        .elenco-testa { padding: 20px 20px 14px; border-bottom: 1px solid var(--filo); }
+        .elenco-testa img { height: 30px; display: block; margin-bottom: 14px; }
+        .elenco-testa h1 { margin: 0 0 4px; font: 800 17px/1.25 'Montserrat', sans-serif; }
+        .elenco-testa p { margin: 0 0 12px; color: var(--tenue); font-size: 13px; }
+        .elenco-testa input { width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--filo); background: rgba(255, 255, 255, .06); outline: none; }
+        .elenco-testa input:focus { border-color: var(--azzurro); }
+        .elenco-lista { overflow-y: auto; padding: 6px 10px 30px; flex: 1; }
+        .elenco-cap { margin: 18px 10px 6px; font: 700 11px/1.3 'Montserrat', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--azzurro); }
+        .riga-elenco { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
+        .riga-elenco:hover { background: rgba(255, 255, 255, .06); }
+        .riga-elenco[aria-current="true"] { background: rgba(125, 184, 238, .18); }
+        .riga-elenco b { font: 700 12px 'Montserrat', sans-serif; color: var(--tenue); font-variant-numeric: tabular-nums; }
+        .riga-elenco span { font-size: 14px; }
+        .riga-elenco i { font-style: normal; font-size: 12px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+
+        /* la scheda */
+        .vista { display: flex; flex-direction: column; min-width: 0; height: 100vh; padding: 22px 26px 18px; gap: 14px; }
+        .quadro { flex: 1; min-height: 0; display: grid; place-items: center; }
+        .cornice { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .5), 0 0 0 1px var(--filo); }
+        .cornice[data-alfa="si"] { background: #3c3c3c repeating-conic-gradient(#4a4a4a 0% 25%, transparent 0% 50%) 0 0 / 28px 28px; }
+        .cornice .palco { transform-origin: 0 0; }
+        .cornice[data-alfa="si"] .palco { background: transparent; }
+
+        .comandi { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+        .comandi button { height: 38px; min-width: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--filo); background: rgba(255, 255, 255, .06); cursor: pointer; }
+        .comandi button:hover { background: rgba(255, 255, 255, .12); }
+        .comandi button.principale { background: var(--azzurro); border-color: var(--azzurro); color: #06203a; font-weight: 700; min-width: 96px; }
+        .comandi input[type="range"] { width: 100%; accent-color: var(--azzurro); }
+        .comandi output { font-variant-numeric: tabular-nums; color: var(--tenue); min-width: 96px; text-align: right; }
+
+        .quando { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; padding: 14px 18px; border: 1px solid var(--filo); border-radius: 12px; background: rgba(255, 255, 255, .04); }
+        .quando h2 { margin: 0; font: 800 18px/1.3 'Montserrat', sans-serif; }
+        .quando dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; grid-column: 1; }
+        .quando dt { color: var(--azzurro); font: 700 11px/1.9 'Montserrat', sans-serif; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+        .quando dd { margin: 0; }
+        .quando .file { grid-column: 2; grid-row: 1 / span 2; align-self: start; text-align: right; color: var(--tenue); font-size: 13px; }
+        .quando .file code { display: block; font: 600 13px ui-monospace, Menlo, Consolas, monospace; color: #fff; }
+
+        @media (max-width: 900px) {
+            body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+            .elenco-scene { height: 38vh; border-right: 0; border-bottom: 1px solid var(--filo); }
+            .vista { height: auto; min-height: 62vh; padding: 14px; }
+            .quando { grid-template-columns: 1fr; }
+            .quando .file { grid-column: 1; grid-row: auto; text-align: left; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="elenco-scene" aria-label="Le grafiche">
+        <div class="elenco-testa">
+            <img src="../assets/logo-revilaw-bianco.png" alt="Revilaw">
+            <h1>Grafiche del webinar</h1>
+            <p>Come migliorare il merito creditizio · 10 dicembre 2026</p>
+            <input type="search" id="cerca" placeholder="Cerca una grafica…" aria-label="Cerca una grafica">
+        </div>
+        <div class="elenco-lista" id="lista"></div>
+    </nav>
+
+    <main class="vista">
+        <div class="quadro" id="quadro">
+            <div class="cornice" id="cornice"><div class="palco" id="palco"></div></div>
+        </div>
+        <div class="comandi">
+            <button type="button" id="prima" title="La grafica precedente (freccia su)" aria-label="La grafica precedente">↑</button>
+            <button type="button" id="dopo" title="La grafica successiva (freccia giù)" aria-label="La grafica successiva">↓</button>
+            <button type="button" id="suona" class="principale" title="Spazio">Pausa</button>
+            <input type="range" id="barra" min="0" max="1" step="0.01" value="0" aria-label="Il punto della grafica">
+            <output id="tempo">0,0 / 0,0 s</output>
+        </div>
+        <section class="quando" aria-live="polite">
+            <h2 id="nome"></h2>
+            <div class="file"><code id="file"></code><span id="durata"></span></div>
+            <dl>
+                <dt>Entra quando</dt><dd id="quando"></dd>
+                <dt>Copione</dt><dd id="rif"></dd>
+                <dt id="nota-t" hidden>Nota</dt><dd id="nota" hidden></dd>
+            </dl>
+        </section>
+    </main>
+
+    <script src="icone.js"></script>
+    <script src="italia.js"></script>
+    <script src="motore.js"></script>
+    <script src="scene/0-apertura.js"></script>
+    <script src="scene/1-merito-creditizio.js"></script>
+    <script src="scene/2-adeguati-assetti.js"></script>
+    <script src="scene/3-continuita.js"></script>
+    <script src="scene/4-bilancio-revisione.js"></script>
+    <script src="scene/5-costi-tempi.js"></script>
+    <script src="scene/6-chiusura.js"></script>
+    <script src="scene/7-partecipanti.js"></script>
+    <script src="scene/8-conclusione.js"></script>
+    <script src="scene/9-sottopancia.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var G = window.NGBGrafiche;
+        var scene = G.scene();
+        var el = function (id) { return document.getElementById(id); };
+        var palco = el('palco'), cornice = el('cornice'), quadro = el('quadro'), lista = el('lista'), barra = el('barra');
+        var corrente = -1, montata = null, t = 0, suona = true, ultimo = 0;
+        var numero = function (x) { return x.toFixed(1).replace('.', ','); };
+
+        // l'elenco, capitolo per capitolo (i sottopancia in fondo, a parte)
+        var gruppo = null;
+        scene.forEach(function (s, i) {
+            var titolo = s.tipo === 'alfa' ? 'Sottopancia' : (s.cap >= 1 && s.cap <= 7 ? s.cap + ' · ' : '') + s.capitolo;
+            if (titolo !== gruppo) {
+                gruppo = titolo;
+                var h = document.createElement('div');
+                h.className = 'elenco-cap';
+                h.textContent = titolo;
+                lista.appendChild(h);
+            }
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'riga-elenco';
+            b.dataset.i = i;
+            b.dataset.cerca = (s.nome + ' ' + s.id + ' ' + s.rif + ' ' + s.chi + ' ' + s.quando).toLowerCase();
+            b.innerHTML = '<b></b><span></span>';
+            b.firstChild.textContent = s.file.slice(0, 3);
+            b.lastChild.textContent = s.nome;
+            b.addEventListener('click', function () { scegli(i, true); });
+            lista.appendChild(b);
+        });
+
+        function misura() {
+            var k = Math.min(quadro.clientWidth / 1920, quadro.clientHeight / 1080);
+            if (!(k > 0)) return;
+            cornice.style.width = Math.floor(1920 * k) + 'px';
+            cornice.style.height = Math.floor(1080 * k) + 'px';
+            palco.style.transform = 'scale(' + k + ')';
+        }
+
+        function scegli(i, riparti) {
+            if (i < 0 || i >= scene.length) return;
+            var s = scene[i];
+            corrente = i;
+            montata = G.monta(palco, s.id);
+            misura();                       // monta() azzera lo stile del palco
+            cornice.dataset.alfa = s.tipo === 'alfa' ? 'si' : 'no';
+            t = 0;
+            if (riparti) suona = true;
+            barra.max = montata.durata;
+            el('nome').textContent = s.nome;
+            el('quando').textContent = s.quando;
+            el('rif').textContent = s.rif + ' · ' + s.chi;
+            el('file').textContent = s.file + (s.tipo === 'alfa' ? '.mov' : '.mp4');
+            el('durata').textContent = numero(montata.durata) + ' secondi';
+            el('nota').hidden = el('nota-t').hidden = !s.nota;
+            el('nota').textContent = s.nota || '';
+            [].forEach.call(lista.querySelectorAll('.riga-elenco'), function (b) {
+                var qui = Number(b.dataset.i) === i;
+                if (qui) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest' }); }
+                else b.removeAttribute('aria-current');
+            });
+            history.replaceState(null, '', '#' + s.id);
+            disegna();
+        }
+
+        function disegna() {
+            if (!montata) return;
+            montata.vai(t);
+            barra.value = t;
+            el('tempo').textContent = numero(t) + ' / ' + numero(montata.durata) + ' s';
+            el('suona').textContent = suona ? 'Pausa' : (t >= montata.durata ? 'Da capo' : 'Avvia');
+        }
+
+        function passo(adesso) {
+            var dt = Math.min(.1, (adesso - ultimo) / 1000);
+            ultimo = adesso;
+            if (montata && suona) {
+                t += dt;
+                if (t >= montata.durata) { t = montata.durata; suona = false; }
+                disegna();
+            }
+            requestAnimationFrame(passo);
+        }
+
+        el('suona').addEventListener('click', function () {
+            if (!suona && t >= montata.durata) t = 0;
+            suona = !suona;
+            disegna();
+        });
+        el('prima').addEventListener('click', function () { scegli(corrente - 1, true); });
+        el('dopo').addEventListener('click', function () { scegli(corrente + 1, true); });
+        barra.addEventListener('input', function () { suona = false; t = Number(barra.value); disegna(); });
+        el('cerca').addEventListener('input', function () {
+            var q = this.value.trim().toLowerCase();
+            [].forEach.call(lista.querySelectorAll('.riga-elenco'), function (b) { b.hidden = !!q && b.dataset.cerca.indexOf(q) < 0; });
+            [].forEach.call(lista.querySelectorAll('.elenco-cap'), function (h) { h.hidden = !!q; });
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.target.tagName === 'INPUT' && e.target.type === 'search') return;
+            if (e.key === ' ') { e.preventDefault(); el('suona').click(); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); scegli(corrente + 1, true); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); scegli(corrente - 1, true); }
+            else if (e.key === 'ArrowRight') { suona = false; t = Math.min(montata.durata, t + .5); disegna(); }
+            else if (e.key === 'ArrowLeft') { suona = false; t = Math.max(0, t - .5); disegna(); }
+        });
+        window.addEventListener('resize', misura);
+
+        function avvia() {
+            var id = decodeURIComponent(location.hash.slice(1));
+            var da = Math.max(0, scene.findIndex(function (s) { return s.id === id; }));
+            scegli(da, true);
+            ultimo = performance.now();
+            requestAnimationFrame(passo);
+        }
+        // i caratteri prima di tutto: le misure delle schede dipendono da quelli
+        var pesi = ['400', '500', '600', '700', '800', '900'];
+        Promise.all(pesi.map(function (p) { return document.fonts.load(p + ' 40px Montserrat'); })
+            .concat(pesi.map(function (p) { return document.fonts.load(p + ' 40px Inter'); })))
+            .then(avvia, avvia);
+    })();
+    </script>
+</body>
+</html>

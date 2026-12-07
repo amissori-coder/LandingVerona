@@ -29,3 +29,9 @@ scripts/regole/node_modules/
 scripts/regole/package-lock.json
 firestore-debug.log
 firebase-debug.log
+
+# Grafiche del webinar: i video generati non si versionano (si consegnano a parte),
+# e nemmeno le dipendenze di chi li genera.
+grafiche-webinar/out/
+grafiche-webinar/node_modules
+grafiche-webinar/package-lock.json
