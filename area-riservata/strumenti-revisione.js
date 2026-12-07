@@ -2307,10 +2307,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "allegati-di-adeguata-verifica-privacy-e-raccolta-dati": {
    "nome": "Allegati di adeguata verifica, privacy e raccolta dati",
-   "descrizione": "Scheda di identificazione del cliente (D.Lgs. 231/2007) e documenti privacy da far compilare.",
+   "descrizione": "Scheda di identificazione del cliente (D.Lgs. 231/2007), informativa privacy (Regolamento UE 2016/679) con il consenso e raccolta dei dati per la fatturazione elettronica: i campi si compilano a video.",
    "file": "strumenti-revisione/allegati/allegati-di-adeguata-verifica-privacy-e-raccolta-dati.pdf",
    "tipo": "pdf",
-   "kb": 801
+   "kb": 543
   },
   "dati-email-comunicazione-dell-indirizzo-email-amministrativo": {
    "nome": "Dati email: comunicazione dell'indirizzo email amministrativo",
@@ -2591,7 +2591,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Il documento Revilaw per i clienti su inventario e valutazione delle rimanenze.",
    "file": "strumenti-revisione/allegati/allegato-3-focus-sulla-revisione-delle-rimanenze-di-magazzino.pdf",
    "tipo": "pdf",
-   "kb": 661
+   "kb": 649
   },
   "allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente": {
    "nome": "Allegato 4: valorizzazione dell'inventario di magazzino (cliente)",
@@ -2874,14 +2874,14 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Le istruzioni Revisoft per il campionamento di clienti (3.4.7), fornitori (3.4.17) e magazzino (3.4.4).",
    "file": "strumenti-revisione/allegati/istruzioni-revisoft-campionamento.pdf",
    "tipo": "pdf",
-   "kb": 771
+   "kb": 763
   },
   "chiarimenti-per-il-campionamento": {
    "nome": "Chiarimenti per il campionamento",
    "descrizione": "Suggerimenti sul metodo di campionamento, anche alla luce del documento CNDCEC del 2018.",
    "file": "strumenti-revisione/allegati/chiarimenti-per-il-campionamento.pdf",
    "tipo": "pdf",
-   "kb": 164
+   "kb": 142
   },
   "xls-per-il-campionamento-pec-di-clienti-e-fornitori": {
    "nome": "Xls per il campionamento: PEC di clienti e fornitori",
@@ -2974,7 +2974,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Il modello dell'attestazione sui controlli delle parti correlate (ISA Italia 550).",
    "file": "strumenti-revisione/allegati/attestazione-dei-controlli-sulle-parti-correlate-modello.pdf",
    "tipo": "pdf",
-   "kb": 279
+   "kb": 261
   },
   "lettera-di-attestazione-bilancio-abbreviato": {
    "nome": "Lettera di attestazione: bilancio abbreviato",
@@ -3314,4 +3314,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=b712c7dcac", "pagine": 88, "kb": 1502, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=f6f1e25904", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=2833e6f2dd", "pagine": 37, "kb": 1381, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=5df022817a", "pagine": 88, "kb": 1497, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=f6f1e25904", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=c32deb6f2b", "pagine": 37, "kb": 1358, "documenti": 11}}};
