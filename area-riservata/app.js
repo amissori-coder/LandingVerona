@@ -1531,6 +1531,8 @@
             // firma). SR_ANTEPRIMA serve a rimetterli in prova: con degli indirizzi dentro, la
             // sezione compare solo a quelli.
             if (sez === 'strumenti') return SR_ANTEPRIMA.length ? SR_ANTEPRIMA.includes(this.emailSessione()) : this.puoUsareRichieste();
+            // Le Utilita' non leggono e non scrivono dati dell'area: le usa chiunque ci lavori
+            if (sez === 'utilita') return this.puoUsareRichieste();
             // I Controlli qualita hanno un filtro in piu' sulla PERSONA: la sezione compare
             // solo a chi in Aderenti Revilaw e' responsabile qualita o equity partner
             // (e ad amministratore e titolare). Vedi cqProfilo().
@@ -1546,6 +1548,7 @@
             if (sez === 'newsletter') return puoVedereNewsletter();
             if (sez === 'richieste') return this.puoUsareRichieste();
             if (sez === 'firma') return this.puoUsareRichieste();
+            if (sez === 'utilita') return this.puoUsareRichieste();
             return this.accessoSezione(sez) === 'scrittura';
         },
         puoUsareRichieste() {
@@ -4300,6 +4303,10 @@
         /* Le carte di lavoro del piano di revisione, con i documenti da scaricare:
            servono a chiunque lavori in un team di revisione, quindi le vedono tutti. */
         { id: 'strumenti', nome: 'Strumenti di revisione', icona: 'M3 7h18v13H3zM8 7V4h8v3M3 13h18M11 12h2v2h-2z' },
+        /* Le utilita' per i revisori: piccoli strumenti di lavoro che girano nel
+           browser e non salvano niente (la prima: le fatture XML in PDF). Come gli
+           strumenti di revisione, le vede chiunque lavori nell'area. */
+        { id: 'utilita', nome: 'Utilità', icona: 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z' },
         /* MACROAREA DEGLI ADERENTI. L'anagrafica e le due viste che ne derivano
            (chi coordina un territorio, chi e' responsabile di qualita o incarico)
            sono la stessa scheda letta in tre modi: stanno insieme, cosi' si vede
@@ -4352,7 +4359,7 @@
 
     // dettaglio/wizard/lettera sono sottopagine degli incarichi: valgono il permesso "incarichi".
     // La sezione Coordinatori e' una vista dell'anagrafica: valgono i permessi di "persone".
-    const SEZIONE_DI_VISTA = { dettaglio: 'incarichi', wizard: 'incarichi', lettera: 'incarichi', coordinatori: 'persone', responsabili: 'persone', ratingScheda: 'rating', ratingReport: 'rating', ratingMetodo: 'rating', ratingVerbale: 'rating', controlloQualitaScheda: 'controlloQualita', strumentiAttivita: 'strumenti', strumentiPec: 'strumenti', strumentiPecIncarico: 'strumenti', strumentiMagazzino: 'strumenti', strumentiMagazzinoIncarico: 'strumenti' };
+    const SEZIONE_DI_VISTA = { dettaglio: 'incarichi', wizard: 'incarichi', lettera: 'incarichi', coordinatori: 'persone', responsabili: 'persone', ratingScheda: 'rating', ratingReport: 'rating', ratingMetodo: 'rating', ratingVerbale: 'rating', controlloQualitaScheda: 'controlloQualita', strumentiAttivita: 'strumenti', strumentiPec: 'strumenti', strumentiPecIncarico: 'strumenti', strumentiMagazzino: 'strumenti', strumentiMagazzinoIncarico: 'strumenti', utilitaFatture: 'utilita' };
     function primaVistaVisibile() { const v = VOCI_NAV.find(x => Auth.puoVedere(SEZIONE_DI_VISTA[x.id] || x.id)); return v ? v.id : null; }
 
     /* =========================================================
@@ -4476,6 +4483,15 @@
     }
 
     function naviga(id, parametri, ripristinaScroll) {
+        /* Utilita': le elaborazioni stanno solo in memoria. Uscendo dal convertitore con
+           un lavoro in corso o con file non scaricati si chiede conferma; poi la memoria
+           si libera (i processi si fermano, i file elaborati si buttano). */
+        if (vistaCorrente === 'utilitaFatture' && id !== 'utilitaFatture' && window.RVFatture) {
+            if ((RVFatture.inCorso() || RVFatture.daScaricare())
+                && !confirm(RVFatture.inCorso() ? 'L\'elaborazione è ancora in corso: uscendo si interrompe e i file vanno persi. Uscire lo stesso?'
+                    : 'I file elaborati non sono stati scaricati e non vengono salvati: uscendo vanno persi. Uscire lo stesso?')) { disegnaNav(); return; }
+            RVFatture.chiudi();
+        }
         statoModifica = null;   // cambiando vista non sto piu modificando (il wizard lo re-imposta)
         const viste = {
             dashboard: vistaDashboard,
@@ -4511,7 +4527,9 @@
             strumentiPec: vistaStrumentiPec,
             strumentiPecIncarico: vistaStrumentiPecIncarico,
             strumentiMagazzino: vistaStrumentiMagazzino,
-            strumentiMagazzinoIncarico: vistaStrumentiMagazzinoIncarico
+            strumentiMagazzinoIncarico: vistaStrumentiMagazzinoIncarico,
+            utilita: vistaUtilita,
+            utilitaFatture: vistaUtilitaFatture
         };
         // guardia permessi: la sezione richiesta deve essere consentita dal ruolo
         const sez = SEZIONE_DI_VISTA[id] || id;
@@ -4569,7 +4587,7 @@
        campo (bastava che un collega facesse qualunque cosa nell'area riservata). */
     /* Strumenti di revisione: dati fissi, non condivisi; ridisegnarli chiudeva i
        testi aperti ogni volta che un collega salvava qualcosa. */
-    const VISTE_SENZA_RIDISEGNO = ['wizard', 'ratingScheda', 'firma', 'strumenti', 'strumentiAttivita', 'strumentiPec', 'strumentiPecIncarico', 'strumentiMagazzino', 'strumentiMagazzinoIncarico'];
+    const VISTE_SENZA_RIDISEGNO = ['wizard', 'ratingScheda', 'firma', 'strumenti', 'strumentiAttivita', 'strumentiPec', 'strumentiPecIncarico', 'strumentiMagazzino', 'strumentiMagazzinoIncarico', 'utilita', 'utilitaFatture'];
     function ridisegnaDaSync() {
         if (!Auth.utenteCorrente || VISTE_SENZA_RIDISEGNO.includes(vistaCorrente)) return;
         if (staModificando()) {
@@ -38023,6 +38041,110 @@
             + voce('Prossima', prossime.length ? nomi(prossime, r => 'dal ' + esc(fmtData(r.inizio)) + senza(r)) : '<span class="sr-oggi-sub">Nessuna attività da iniziare</span>')
             + '</div>';
     }
+    /* =========================================================
+       UTILITA'
+       Piccoli strumenti di lavoro per i revisori. Girano nel browser di chi li
+       usa e NON salvano niente: ne' nel database dell'area, ne' nella memoria del
+       browser, ne' nel registro. I file elaborati restano nella pagina finche' e'
+       aperta: si scaricano alla fine, poi si buttano. Il codice di ogni utilita'
+       sta nella cartella utilita/ e si scarica solo quando la si apre.
+    ========================================================= */
+    const UT_VERSIONE = '20261207a';
+    const UT_STRUMENTI = [
+        { id: 'fatture', vista: 'utilitaFatture', nome: 'Fatture elettroniche XML in PDF',
+          descr: 'Converte gli ZIP del download massivo del cassetto fiscale (file XML e P7M, anche firmati) in PDF leggibili, divisi per trimestre e per ciclo attivo e passivo, con un indice Excel di tutti i documenti. Alla fine elenca cartelle e file creati, scarica tutto in una volta e stampa il riepilogo con il nome del revisore, la data e l\'ora.',
+          punti: ['ZIP, cartelle, XML e P7M', 'PDF per trimestre e ciclo', 'Indice Excel con i link ai PDF', 'Riepilogo stampabile'],
+          icona: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>' }
+    ];
+    const UT_AVVISO_DATI = '<div class="ut-avviso" role="note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>'
+        + '<div><strong>I dati non vengono salvati.</strong> I file vengono letti ed elaborati solo in questo browser: non sono inviati a nessun server '
+        + 'e né i file né i risultati restano nell\'area riservata. Quello che elabori esiste solo finché la pagina è aperta: '
+        + '<strong>scarica i file e stampa il riepilogo prima di cambiare sezione o chiudere la finestra</strong>, perché dopo non si possono recuperare.</div></div>';
+
+    function vistaUtilita() {
+        $vista().innerHTML = `
+            <header>
+                <div>
+                    <h1>Utilità</h1>
+                    <p class="descrizione">Strumenti di lavoro per i revisori, da usare durante gli incarichi. Funzionano nel browser e non salvano nulla.</p>
+                </div>
+            </header>
+            ${UT_AVVISO_DATI}
+            <div class="ut-elenco">
+                ${UT_STRUMENTI.map(t => `<article class="card ut-strumento">
+                    <div class="ut-strumento-ico">${t.icona}</div>
+                    <div class="ut-strumento-corpo">
+                        <h2>${esc(t.nome)}</h2>
+                        <p class="descrizione">${esc(t.descr)}</p>
+                        <ul class="ut-punti">${t.punti.map(x => '<li>' + esc(x) + '</li>').join('')}</ul>
+                    </div>
+                    <div class="ut-strumento-az"><button type="button" class="btn btn-primary ut-apri" data-vista="${esc(t.vista)}">Apri</button></div>
+                </article>`).join('')}
+            </div>`;
+        $vista().querySelectorAll('.ut-apri').forEach(b => b.addEventListener('click', () => naviga(b.dataset.vista)));
+    }
+
+    /* Il convertitore si scarica solo quando si apre: fflate (ZIP), il nucleo che legge
+       le fatture, lo scrittore dell'indice Excel e l'interfaccia. I PDF li crea un
+       processo a parte (utilita/fatture-worker.js), che carica da se' jsPDF. */
+    let _utCaricamento = null;
+    function utCaricaFatture() {
+        if (window.RVFatture && window.FECore && window.XLSXW && window.fflate) return Promise.resolve();
+        if (!_utCaricamento) {
+            const file = ['lib/fflate.min.js', 'fatture-core.js', 'fatture-xlsx.js', 'fatture.js'];
+            _utCaricamento = file.reduce((p, f) => p.then(() => new Promise((ok, ko) => {
+                const sc = document.createElement('script');
+                sc.src = 'utilita/' + f + '?v=' + UT_VERSIONE;
+                sc.onload = ok;
+                sc.onerror = () => ko(new Error('file non raggiungibile: ' + f));
+                document.head.appendChild(sc);
+            })), Promise.resolve()).catch(e => { _utCaricamento = null; throw e; });
+        }
+        return _utCaricamento;
+    }
+
+    function vistaUtilitaFatture() {
+        $vista().innerHTML = `
+            <header>
+                <div>
+                    <button type="button" class="btn btn-sm btn-ghost sr-indietro" id="ut-indietro">← Utilità</button>
+                    <h1>Fatture elettroniche XML in PDF</h1>
+                    <p class="descrizione">Dagli ZIP del download massivo del cassetto fiscale ai PDF di cortesia, classificati per trimestre e per ciclo attivo e passivo, con l'indice Excel e la stampa di riepilogo.</p>
+                </div>
+            </header>
+            ${UT_AVVISO_DATI}
+            <div id="ut-fatture"><div class="card"><p class="descrizione">Caricamento del convertitore…</p></div></div>
+            <div class="card ut-come">
+                <h2>Come ottenere gli ZIP</h2>
+                <ol>
+                    <li>Dal cassetto fiscale dell'Agenzia delle Entrate scarica le fatture con il download massivo: ogni richiesta produce uno o più ZIP.</li>
+                    <li>Se gli ZIP sono su Google Drive, seleziona la cartella e scegli «Scarica»: Drive crea uno o più ZIP, da selezionare qui senza estrarli. Con Drive per desktop puoi scegliere direttamente la cartella sincronizzata.</li>
+                    <li>Ogni PDF riporta a piè di pagina il nome del file SdI, l'identificativo SdI e la data di ricezione; gli allegati contenuti negli XML sono elencati ma non riprodotti.</li>
+                </ol>
+            </div>`;
+        document.getElementById('ut-indietro').addEventListener('click', () => naviga('utilita'));
+        utCaricaFatture().then(() => {
+            if (vistaCorrente !== 'utilitaFatture') return;
+            const el = document.getElementById('ut-fatture');
+            if (!el) return;
+            const u = Auth.utenteCorrente || {};
+            RVFatture.monta(el, {
+                // nel riepilogo compare chi ha lavorato davvero (il collaboratore, con il titolare per cui lavora)
+                revisore: { nome: Auth.nomeSessione(), perConto: Auth.eCollaboratore() ? (u.nome || '') : '' },
+                base: 'utilita/',
+                versione: UT_VERSIONE,
+                stampa: pcAnteprimaStampa
+            });
+        }).catch(e => {
+            const el = document.getElementById('ut-fatture');
+            if (el) el.innerHTML = '<div class="card"><p class="descrizione">Il convertitore non si è caricato (' + esc(e.message) + '): controlla la connessione e ricarica la pagina.</p></div>';
+        });
+    }
+    // chiudendo o ricaricando la pagina con un lavoro in corso o file non scaricati, il browser chiede conferma
+    window.addEventListener('beforeunload', ev => {
+        if (window.RVFatture && (RVFatture.inCorso() || RVFatture.daScaricare())) { ev.preventDefault(); ev.returnValue = ''; }
+    });
+
     function vistaStrumenti() {
         const d = srDati();
         if (!d) { srAttendiDati('strumenti', vistaStrumenti); return; }
