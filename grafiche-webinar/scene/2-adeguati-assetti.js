@@ -158,13 +158,13 @@
                     var d = function (dt) { return 'style="--d:' + S.at(dt) + '"'; };
                     S.html('<svg class="barre mt1" viewBox="0 0 720 330">' +
                         '<line x1="20" y1="290" x2="700" y2="290" stroke="rgba(255,255,255,.35)" stroke-width="2"/>' +
-                        '<rect class="b storico" ' + d(.2) + ' x="60" y="150" width="96" height="140" rx="10"/>' +
-                        '<rect class="b storico" ' + d(.35) + ' x="190" y="130" width="96" height="160" rx="10"/>' +
-                        '<rect class="b storico" ' + d(.5) + ' x="320" y="142" width="96" height="148" rx="10"/>' +
+                        '<rect class="b storico" ' + d(.2) + ' x="60" y="150" width="96" height="140" rx="3"/>' +
+                        '<rect class="b storico" ' + d(.35) + ' x="190" y="130" width="96" height="160" rx="3"/>' +
+                        '<rect class="b storico" ' + d(.5) + ' x="320" y="142" width="96" height="148" rx="3"/>' +
                         '<line class="soglia a-traccia" pathLength="1" ' + d(.9) + ' x1="40" y1="130" x2="440" y2="130"/>' +
                         '<text class="a-appari" ' + d(1.2) + ' x="238" y="112" text-anchor="middle" font-size="28" font-weight="800" fill="#B9DAF7">mai sopra l’8%</text>' +
                         '<text class="a-appari" ' + d(.8) + ' x="238" y="324" text-anchor="middle" font-size="22" fill="rgba(255,255,255,.7)" font-weight="600">ultimi tre bilanci</text>' +
-                        '<rect class="b piano" ' + d(1.7) + ' x="520" y="50" width="120" height="240" rx="10"/>' +
+                        '<rect class="b piano" ' + d(1.7) + ' x="520" y="50" width="120" height="240" rx="3"/>' +
                         '<text class="a-pop" style="--d:' + S.at(2.4) + ';transform-box:fill-box;transform-origin:50% 50%" x="580" y="36" text-anchor="middle" font-size="46" font-weight="900" fill="#F5C06A">12%</text>' +
                         '<text class="a-appari" ' + d(1.9) + ' x="580" y="324" text-anchor="middle" font-size="22" fill="rgba(255,255,255,.7)" font-weight="600">il piano</text>' +
                         '</svg>');
@@ -285,8 +285,8 @@
                 '<path class="perno a-pop" ' + d(.2, 'transform-box:fill-box;transform-origin:50% 100%') + ' d="M550 196 L 610 330 H 490 Z"/>' +
                 '<g class="trave" ' + d(1.3) + '>' +
                 '<line class="asse a-traccia" pathLength="1" ' + d(.4) + ' x1="150" y1="190" x2="950" y2="190"/>' +
-                '<g class="a-pop" ' + d(.8, 'transform-box:fill-box;transform-origin:50% 100%') + '><rect x="96" y="98" width="230" height="88" rx="16" fill="#12406B" stroke="#7DB8EE" stroke-width="3"/><text x="211" y="153" font-size="32">I numeri</text></g>' +
-                '<g class="a-pop" ' + d(1, 'transform-box:fill-box;transform-origin:50% 100%') + '><rect x="740" y="38" width="270" height="148" rx="16" fill="#3D3320" stroke="#F5C06A" stroke-width="3"/><text x="875" y="100" font-size="32">Le garanzie</text><text x="875" y="142" font-size="32">personali</text></g>' +
+                '<g class="a-pop" ' + d(.8, 'transform-box:fill-box;transform-origin:50% 100%') + '><rect x="96" y="98" width="230" height="88" rx="6" fill="#12406B" stroke="#7DB8EE" stroke-width="3"/><text x="211" y="153" font-size="32">I numeri</text></g>' +
+                '<g class="a-pop" ' + d(1, 'transform-box:fill-box;transform-origin:50% 100%') + '><rect x="740" y="38" width="270" height="148" rx="6" fill="#3D3320" stroke="#F5C06A" stroke-width="3"/><text x="875" y="100" font-size="32">Le garanzie</text><text x="875" y="142" font-size="32">personali</text></g>' +
                 '</g>' +
                 '<g class="a-sali" ' + d(2.4) + '><path d="M211 296 V 372 M185 346 L 211 372 L 237 346" fill="none" stroke="#FF8E7C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="211" y="424" font-size="32" style="fill:#FF8E7C">meno fiducia</text></g>' +
                 '<g class="a-sali" ' + d(2.8) + '><path d="M875 372 V 296 M849 322 L 875 296 L 901 322" fill="none" stroke="#F5C06A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="875" y="424" font-size="32" style="fill:#F5C06A">più richieste</text></g>' +

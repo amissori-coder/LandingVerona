@@ -112,8 +112,8 @@
                 for (var x = 60; x < 780; x += 60) griglia += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="600"/>';
                 for (var y = 60; y < 600; y += 60) griglia += '<line x1="0" y1="' + y + '" x2="780" y2="' + y + '"/>';
                 S.html('<svg class="disegno mappa a-zoom" ' + d(0) + ' viewBox="0 0 780 600">' +
-                    '<defs><clipPath id="mappaRitaglio"><rect width="780" height="600" rx="28"/></clipPath></defs>' +
-                    '<rect class="mappa-fondo" width="780" height="600" rx="28"/>' +
+                    '<defs><clipPath id="mappaRitaglio"><rect width="780" height="600" rx="6"/></clipPath></defs>' +
+                    '<rect class="mappa-fondo" width="780" height="600" rx="6"/>' +
                     '<g clip-path="url(#mappaRitaglio)"><g class="mappa-griglia">' + griglia + '</g>' +
                     '<path class="mappa-strada" d="M-10 470 C 160 430, 250 520, 400 440 S 640 300, 800 330"/>' +
                     '<path class="mappa-strada" d="M210 -10 C 230 150, 330 260, 300 400 S 380 560, 360 620"/>' +

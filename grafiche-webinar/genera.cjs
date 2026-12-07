@@ -23,10 +23,10 @@
 // Come funziona. Apre palco.html con Chromium (Playwright), monta la scena e la
 // porta avanti un fotogramma alla volta (NGBGrafiche.monta -> vai(t)): il video
 // non dipende dalla velocita' del computer ed e' uguale a ogni generazione.
-// Il fondo animato e' la parte lenta da disegnare, ed e' uguale per tutte le
-// schede che hanno gli anelli nello stesso punto: si registra una volta per
-// posizione (out/.fondi/), poi ffmpeg ci appoggia sopra la scena, fotografata
-// su trasparente, e la grana.
+// Il fondo (le luci lente, il marchio in filigrana, la grana) e' uguale per
+// tutte le schede che hanno il marchio nello stesso punto: si registra una
+// volta per posizione (out/.fondi/), poi ffmpeg ci appoggia sopra la scena,
+// fotografata su trasparente.
 //
 // Richiede Playwright (npm i playwright) e ffmpeg.
 'use strict';
@@ -41,7 +41,7 @@ const USCITA = path.join(__dirname, 'out');
 const FONDI = path.join(USCITA, '.fondi');
 const LARGHEZZA = 1920, ALTEZZA = 1080;
 const DURATA_FONDO = 20;      // secondi: nessuna scena dura di piu'
-const GRANA = 0.10;           // come .fondo-grana in grafiche.css
+const GRANA = 0.08;           // come .fondo-grana in grafiche.css
 
 const argomenti = process.argv.slice(2);
 const opzione = (nome, serie) => {
@@ -50,7 +50,7 @@ const opzione = (nome, serie) => {
     return a.includes('=') ? a.split('=')[1] : true;
 };
 const FPS = Number(opzione('fps', 30));
-const CRF = String(opzione('crf', 23));
+const CRF = String(opzione('crf', 21));
 const SOLO_FONDI = !!opzione('fondi', false);
 const SOLO_FOTO = !!opzione('foto', false);
 const PROVE = opzione('prove', '') ? String(opzione('prove')).split(',').map(Number) : null;
@@ -121,22 +121,24 @@ function ffmpeg(args, conIngresso) {
 const fileFondo = (posizione) => path.join(FONDI, posizione + '-' + FPS + '.mkv');
 const fileGrana = path.join(FONDI, 'grana-' + LARGHEZZA + '.png');
 
-// il fondo animato di una posizione, senza perdita di qualita' (si riusa per tutte le sue schede)
+// il fondo animato di una posizione, con la sua grana (si riusa per tutte le sue schede):
+// in RGB e a qualita' altissima, cosi' la scheda finale si comprime una volta sola
 async function generaFondo(p, posizione) {
     await trasparente(p, false);
     await p.pagina.evaluate((posizione) => { window.__scena = window.NGBGrafiche.montaFondo(document.getElementById('palco'), posizione); }, posizione);
     const provvisorio = fileFondo(posizione) + '.parziale.mkv';
     const video = ffmpeg(['-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
-        '-c:v', 'libx264rgb', '-preset', 'veryfast', '-qp', '0', '-an', provvisorio], true);
+        '-loop', '1', '-framerate', String(FPS), '-i', fileGrana,
+        '-filter_complex', '[0:v]format=gbrp[f];[1:v]format=gbrp[g];[f][g]blend=all_mode=overlay:all_opacity=' + GRANA + ':shortest=1[o]', '-map', '[o]',
+        '-c:v', 'libx264rgb', '-preset', 'fast', '-crf', '8', '-tune', 'fastdecode', '-an', provvisorio], true);
     const fotogrammi = DURATA_FONDO * FPS;
     for (let f = 0; f < fotogrammi; f++) await video.scrivi(await fotogramma(p, f / FPS));
     await video.chiudi();
     fs.renameSync(provvisorio, fileFondo(posizione));
 }
 
-// scena + fondo + grana -> un solo filtro di ffmpeg; tutto in RGB, si passa a YUV solo alla fine
-const FILTRO = '[0:v]format=gbrp[f];[1:v]format=gbrap[s];[f][s]overlay=format=gbrp:shortest=1[v];' +
-    '[2:v]format=gbrp[g];[v][g]blend=all_mode=overlay:all_opacity=' + GRANA + ':shortest=1';
+// scena sopra il fondo, in RGB; si passa a YUV (4:2:0, pixel quadrati: 16:9) solo alla fine
+const FILTRO = '[0:v]format=gbrp[f];[1:v]format=gbrap[s];[f][s]overlay=format=gbrp:eof_action=repeat';
 
 async function genera(p, scena) {
     const alfa = scena.tipo === 'alfa';
@@ -169,16 +171,16 @@ async function genera(p, scena) {
     }
 
     // l'immagine ferma: la scena al secondo "fermo", sul suo fondo dello stesso istante
-    const ferma = ffmpeg(['-ss', String(info.fermo), '-i', fileFondo(info.fondo), '-f', 'image2pipe', '-c:v', 'png', '-i', '-', '-i', fileGrana,
-        '-filter_complex', FILTRO + ',format=yuvj444p[o]', '-map', '[o]', '-frames:v', '1', '-q:v', '3', path.join(USCITA, 'jpg', scena.file + '.jpg')], true);
+    const ferma = ffmpeg(['-ss', String(info.fermo), '-i', fileFondo(info.fondo), '-f', 'image2pipe', '-c:v', 'png', '-i', '-',
+        '-filter_complex', FILTRO + ',format=yuvj444p[o]', '-map', '[o]', '-frames:v', '1', '-q:v', '2', path.join(USCITA, 'jpg', scena.file + '.jpg')], true);
     await ferma.scrivi(await fotogramma(p, info.fermo));
     await ferma.chiudi();
     if (SOLO_FOTO) return;
 
-    const video = ffmpeg(['-t', String(info.durata), '-i', fileFondo(info.fondo),
+    const video = ffmpeg(['-i', fileFondo(info.fondo),
         '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
-        '-loop', '1', '-framerate', String(FPS), '-i', fileGrana,
-        '-filter_complex', FILTRO + ',scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p[o]', '-map', '[o]',
+        '-filter_complex', FILTRO + ',scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1[o]', '-map', '[o]',
+        '-frames:v', String(fotogrammi), '-aspect', '16:9',
         '-c:v', 'libx264', '-preset', 'medium', '-crf', CRF, '-r', String(FPS),
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
         '-movflags', '+faststart', '-an', path.join(USCITA, 'mp4', scena.file + '.mp4')], true);

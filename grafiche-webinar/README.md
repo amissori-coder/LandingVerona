@@ -4,10 +4,19 @@ Le grafiche animate da inserire nella registrazione del webinar del 10 dicembre 
 **«Come migliorare il merito creditizio. Il ruolo del bilancio, della revisione legale e
 degli adeguati assetti»** (Sergio Miele con Stefano Pizzutelli e Vincenzo A. Napolitano).
 
-Sono 123 schede animate a tutto schermo e 3 sottopancia con il fondo trasparente,
-una per ogni passaggio del copione che merita di essere visto oltre che ascoltato:
-aperture dei capitoli, schemi, numeri, confronti, casi, citazioni, le domande dei
-partecipanti, la sintesi finale.
+Sono 123 schede animate a tutto schermo (1920 × 1080, 16:9) e 3 sottopancia con il fondo
+trasparente, una per ogni passaggio del copione che merita di essere visto oltre che
+ascoltato: aperture dei capitoli, schemi, numeri, confronti, casi, citazioni, le domande
+dei partecipanti, la sintesi finale.
+
+## Lo stile
+
+È quello della brochure Revilaw, messo in movimento: blu pieno con il marchio in filigrana
+e la cornice a filo, azzurro per le parole in evidenza, riquadri squadrati con il filetto
+d'accento in alto, numeri d'ordine (01, 02, 03), Montserrat per i titoli e Inter per i testi.
+I simboli sono pittogrammi a due toni (tratto bianco, piano azzurro). Niente sfumature nei
+testi, niente bagliori, niente sfocature: il movimento è fatto di linee che si tirano,
+maschere che scoprono i titoli, numeri che salgono.
 
 ## Che cosa c'è
 
@@ -19,7 +28,7 @@ partecipanti, la sintesi finale.
 | `motore.js` | I pezzi con cui si scrivono le scene (titoli, schede, elenchi, confronti, flussi, cifre, citazioni…) e il tempo. |
 | `grafiche.css` | L'aspetto e il movimento: colori e caratteri del sito, animazioni. |
 | `genera.cjs` | Trasforma le scene in video e immagini. |
-| `catalogo.cjs` | Dopo la generazione, impagina un PDF con la miniatura di ogni grafica, la frase su cui entra e lo spazio per il minuto. |
+| `catalogo.cjs` | Dopo la generazione, impagina due PDF: il catalogo (miniatura di ogni grafica, frase su cui entra, spazio per il minuto) e le schede ferme una per pagina, in 16:9. |
 | `prepara-risorse.cjs` | Prepara caratteri, icone e cartina (già nel repository: serve solo per aggiungerne). |
 
 I video non stanno nel repository: si generano in `out/`, che git ignora.
@@ -36,7 +45,7 @@ node genera.cjs
 
 In `out/` si trovano:
 
-- `mp4/NNN-nome.mp4`: la scheda animata, 1920 × 1080, 30 fotogrammi al secondo, H.264;
+- `mp4/NNN-nome.mp4`: la scheda animata, 1920 × 1080 (16:9), 30 fotogrammi al secondo, H.264;
 - `jpg/NNN-nome.jpg`: la stessa scheda completa e ferma, per allungarla in montaggio;
 - `alfa/NNN-nome.mov` (ProRes 4444), `.webm` (VP9) e `.png`: i sottopancia con il fondo trasparente.
 
@@ -50,10 +59,11 @@ node genera.cjs --scaletta                 # riscrive solo la scaletta
 node genera.cjs --prove=2,-1.3 navigatore  # fotografie di controllo in out/prove/
 ```
 
-Finita la generazione, `node catalogo.cjs` scrive `out/catalogo.pdf`: il catalogo da sfogliare
-o stampare, con la miniatura di ogni grafica.
+Finita la generazione, `node catalogo.cjs` scrive `out/catalogo.pdf` (il catalogo da sfogliare
+o stampare, con la miniatura di ogni grafica) e `out/slide-16x9.pdf` (le schede ferme, una per
+pagina, in 16:9: per sfogliarle tutte o proiettarle come diapositive).
 
-Tutte le grafiche insieme richiedono circa un'ora. Il video è uguale a ogni generazione:
+Tutte le grafiche insieme richiedono circa cinquanta minuti. Il video è uguale a ogni generazione:
 le animazioni non vanno a tempo reale, il generatore le porta avanti un fotogramma alla volta.
 
 ## Usarle nel montaggio
@@ -86,10 +96,11 @@ Nei testi `*così*` mette in evidenza, `_così_` sottolinea, `~così~` cancella,
 grassetto e `|` va a capo. Dopo una modifica si guarda il risultato in `index.html` (aperto da
 un piccolo server locale, per esempio `npx serve ..` dalla cartella) e si rigenera la sola scena.
 
-Le icone sono quelle di [Lucide](https://lucide.dev/icons): per usarne una nuova si aggiunge il
-nome all'elenco in `prepara-risorse.cjs` e si lancia `node prepara-risorse.cjs`.
+I simboli sono pittogrammi a due toni di [Phosphor](https://phosphoricons.com): per usarne uno
+nuovo si aggiunge una riga all'elenco in `prepara-risorse.cjs` (il nome usato nelle scene e il
+pittogramma che lo disegna) e si lancia `node prepara-risorse.cjs`.
 
 ## Crediti
 
-Caratteri Montserrat e Inter (licenza OFL), icone Lucide (licenza ISC), profilo dell'Italia
-da Natural Earth (pubblico dominio).
+Caratteri Montserrat e Inter (licenza OFL), pittogrammi Phosphor Icons (licenza MIT), profilo
+dell'Italia da Natural Earth (pubblico dominio).

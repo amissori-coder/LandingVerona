@@ -113,9 +113,11 @@
         });
         return { html: html, fine: t };
     }
+    // un pittogramma: quelli senza piano di colore sono i "segni" (spunte, frecce, piu' e meno)
     function icona(nome, t, classe) {
         if (!ICONE[nome]) throw new Error('Icona mancante: ' + nome + ' (aggiungerla in prepara-risorse.cjs)');
-        return '<svg class="icona' + (classe ? ' ' + classe : '') + '" viewBox="0 0 24 24" style="--d:' + sec(t || 0) + '">' + ICONE[nome] + '</svg>';
+        var segno = ICONE[nome].indexOf('class="piano"') < 0 ? ' mono' : '';
+        return '<svg class="icona' + segno + (classe ? ' ' + classe : '') + '" viewBox="0 0 256 256" style="--d:' + sec(t || 0) + '">' + ICONE[nome] + '</svg>';
     }
     // i numeri all'italiana: 900.000 e 3,5
     function numero(v, dec) {
@@ -141,34 +143,14 @@
     }
 
     // ------------------------------------------------------------- il fondo
-    // Le particelle dipendono solo da dove stanno gli anelli (centro, destra...): cosi' il
+    // Dipende solo da dove sta il marchio in filigrana (centro, destra...): cosi' il
     // generatore fa il fondo una volta per posizione e lo riusa per tutte le schede.
     function fondo(posizione) {
-        var c = caso(impronta('fondo-' + posizione));
-        var particelle = '';
-        for (var i = 0; i < 34; i++) {
-            var lato = 2 + c() * 5;
-            var durata = 9 + c() * 12;
-            particelle += '<i style="left:' + Math.round(c() * 1920) + 'px;top:' + Math.round(120 + c() * 1080) + 'px;width:' + lato.toFixed(1) +
-                'px;height:' + lato.toFixed(1) + 'px;--o:' + (.12 + c() * .42).toFixed(2) + ';--dx:' + Math.round(-60 + c() * 120) +
-                'px;animation-duration:' + durata.toFixed(1) + 's;animation-delay:' + (-c() * durata).toFixed(1) + 's"></i>';
-        }
         return '<div class="fondo">' +
             '<div class="fondo-base"></div>' +
-            '<div class="fondo-aurora a1"></div><div class="fondo-aurora a2"></div><div class="fondo-aurora a3"></div>' +
-            '<div class="fondo-punti"></div>' +
-            '<svg class="fondo-anelli" viewBox="0 0 1800 1800">' +
-            '<defs>' +
-            '<linearGradient id="ngbArco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9DAF7" stop-opacity="0"/><stop offset=".5" stop-color="#B9DAF7" stop-opacity=".9"/><stop offset="1" stop-color="#6FD6C4" stop-opacity="0"/></linearGradient>' +
-            '<linearGradient id="ngbNumero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9DAF7"/><stop offset=".6" stop-color="#7DB8EE"/><stop offset="1" stop-color="#6FD6C4"/></linearGradient>' +
-            '</defs>' +
-            '<circle class="an1" cx="900" cy="900" r="330"/><circle class="an2" cx="900" cy="900" r="470"/>' +
-            '<circle class="an3" cx="900" cy="900" r="620"/><circle class="an4" cx="900" cy="900" r="800"/>' +
-            '<circle class="arco" cx="900" cy="900" r="470"/>' +
-            '</svg>' +
+            '<div class="fondo-luce l1"></div><div class="fondo-luce l2"></div>' +
             '<div class="fondo-marchio"></div>' +
-            '<div class="fondo-particelle">' + particelle + '</div>' +
-            '<div class="fondo-luce"></div><div class="fondo-grana"></div><div class="fondo-vignetta"></div>' +
+            '<div class="fondo-grana"></div><div class="fondo-vignetta"></div>' +
             '</div>';
     }
 
@@ -298,7 +280,7 @@
             var html = lista.map(function (s, i) {
                 var t = io.t + i * passo;
                 return '<div class="scheda vetro ' + (opz.entra || 'a-sali') + ' ' + (s.colore || '') + '" style="--d:' + sec(t) + '">' +
-                    (s.numero ? '<div class="scheda-numero">' + esc(s.numero) + '</div>' : '') +
+                    (s.numero ? '<div class="scheda-numero">' + esc(/^\d$/.test(s.numero) ? '0' + s.numero : s.numero) + '</div>' : '') +
                     (s.icona ? '<div class="tondo ' + (s.colore || '') + '">' + icona(s.icona, t + .3) + '</div>' : '') +
                     (s.etichetta ? '<div class="scheda-etichetta">' + fmt(s.etichetta) + '</div>' : '') +
                     (s.titolo ? '<div class="scheda-titolo">' + fmt(s.titolo, t + .9) + '</div>' : '') +
@@ -319,7 +301,7 @@
                 var t = io.t + i * passo;
                 var segno = v.icona || opz.icona
                     ? '<span class="voce-i">' + icona(v.icona || opz.icona, t + .15) + '</span>'
-                    : '<b class="voce-n">' + (opz.da != null ? opz.da + i : i + 1) + '</b>';
+                    : '<b class="voce-n">' + ('0' + (opz.da != null ? opz.da + i : i + 1)).slice(-2) + '</b>';
                 return '<li class="voce a-sali ' + (v.colore || opz.colore || '') + '" style="--d:' + sec(t) + '">' + segno +
                     '<div><div class="voce-t">' + fmt(v.t, t + .8) + '</div>' + (v.s ? '<div class="voce-s">' + fmt(v.s, t + 1) + '</div>' : '') + '</div></li>';
             }).join('');
@@ -404,7 +386,7 @@
         for (var i = 1; i <= 7; i++) {
             passi += '<span class="a-pop ' + (i < n ? 'fatto' : i === n ? 'ora' : '') + '" style="--d:' + sec(1.5 + i * .07) + '"></span>';
         }
-        var el = this.html('<div class="capitolo"><div class="capitolo-numero"><i class="v-gira"></i><span class="riga"><b class="a-maschera" style="--d:.35s;--t:1.5s">' + n + '</b></span></div><div class="capitolo-testo"></div></div>');
+        var el = this.html('<div class="capitolo"><div class="capitolo-numero"><span class="riga"><b class="a-maschera" style="--d:.35s;--t:1.5s">' + n + '</b></span></div><div class="capitolo-testo"></div></div>');
         this.dentro(el.querySelector('.capitolo-testo'), function (S) {
             S.t = .9;
             S.occhiello('Capitolo ' + n + ' di 7');
@@ -505,7 +487,7 @@
         var el = this.html('<div class="raggiera" style="width:' + L + 'px;height:' + A + 'px">' +
             '<svg viewBox="0 0 ' + L + ' ' + A + '">' + linee + '</svg>' +
             '<div class="raggiera-centro a-zoom" style="left:' + cx + 'px;top:' + cy + 'px;--d:' + sec(io.t) + '">' +
-            '<i class="v-gira"></i><div>' + icona(centro.icona, io.t + .3) + '<b>' + fmt(centro.t) + '</b></div></div>' +
+            '<div>' + icona(centro.icona, io.t + .3) + '<b>' + fmt(centro.t) + '</b></div></div>' +
             nodi + '</div>');
         this.t += .8 + satelliti.length * .3 + .5;
         return el;
@@ -575,6 +557,9 @@
             scenaEl.insertAdjacentHTML('afterbegin', testa);
             scenaEl.insertAdjacentHTML('beforeend', piede);
         }
+
+        // la cornice a filo: si tira lato dopo lato all'inizio, e resta quando la scheda esce
+        if (!alfa) palco.insertAdjacentHTML('beforeend', '<div class="filo-cornice"><i></i><i></i><i></i><i></i></div>');
 
         // la durata: il tempo di comporre la scheda piu' quello di leggerla
         var durata = S.durata;

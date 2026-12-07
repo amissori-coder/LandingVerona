@@ -2,7 +2,7 @@
 // Prepara le risorse delle grafiche del webinar, una volta sola:
 //   font/      i caratteri del sito (Montserrat e Inter, licenza OFL) in locale,
 //              perche' le grafiche si generano anche senza rete;
-//   icone.js   le icone al tratto usate nelle schede (Lucide, licenza ISC);
+//   icone.js   i pittogrammi a due toni usati nelle schede (Phosphor, licenza MIT);
 //   italia.js  il profilo dell'Italia (Natural Earth, pubblico dominio) e la
 //              posizione delle citta' dei partecipanti.
 //
@@ -16,7 +16,14 @@ const fs = require('fs');
 const path = require('path');
 
 const qui = __dirname;
-const trova = (pacchetto) => path.dirname(require.resolve(pacchetto + '/package.json'));
+// la cartella di un pacchetto installato (alcuni non lasciano leggere il loro package.json con require)
+const trova = (pacchetto) => {
+    try { return path.dirname(require.resolve(pacchetto + '/package.json')); } catch (e) { /* si cerca a mano */ }
+    for (const base of module.paths) {
+        if (fs.existsSync(path.join(base, pacchetto, 'package.json'))) return path.join(base, pacchetto);
+    }
+    throw new Error('Pacchetto non installato: ' + pacchetto + ' (npm install)');
+};
 
 // ------------------------------------------------------------------ caratteri
 fs.mkdirSync(path.join(qui, 'font'), { recursive: true });
@@ -30,35 +37,67 @@ for (const [pacchetto, file, nome] of caratteri) {
 }
 
 // ---------------------------------------------------------------------- icone
-// il nome qui e' quello di Lucide (https://lucide.dev/icons)
-const ICONE = `
-activity alarm-clock arrow-down arrow-left-right arrow-right arrow-up arrow-up-right award badge-check ban
-banknote bell-ring binoculars blocks book-open boxes briefcase building-2 calculator calendar calendar-check
-calendar-clock calendar-days calendar-range camera chart-column chart-line chart-no-axes-combined chart-pie
-check chevrons-right circle-alert circle-check circle-dollar-sign circle-help circle-x clipboard-check
-clipboard-list clipboard-paste clock coins construction copy crown database drafting-compass equal equal-not
-euro eye eye-off factory file-check-2 file-pen-line file-search file-spreadsheet file-text file-warning files
-fingerprint flag folder folder-open gauge gavel globe hand-coins handshake hard-hat history hourglass info key
-landmark layers leaf lightbulb link list-checks lock mail map map-pin megaphone merge message-circle-question
-message-square-off mic milestone minus mouse-pointer-click navigation network notebook-pen octagon-alert
-package pen-line pencil-ruler percent piggy-bank play plus presentation puzzle quote receipt refresh-cw repeat
-rocket route scale scan-search scroll-text search send settings share-2 shield shield-alert shield-check
-shield-off signature signpost split sprout stamp star store target telescope timer trending-down trending-up
-triangle-alert truck undo-2 unlink user user-check user-cog users video volume-x wallet warehouse waypoints
-workflow x zap
-`.trim().split(/\s+/);
+// A sinistra il nome usato nelle scene, a destra il pittogramma di Phosphor che lo disegna
+// (https://phosphoricons.com). Sono a due toni: un tratto e, sotto, un piano di colore.
+const ICONE = {
+    'activity': 'pulse', 'alarm-clock': 'alarm', 'arrow-down': 'arrow-down', 'arrow-left-right': 'arrows-left-right',
+    'arrow-right': 'arrow-right', 'arrow-up': 'arrow-up', 'arrow-up-right': 'arrow-up-right', 'award': 'medal',
+    'badge-check': 'seal-check', 'ban': 'prohibit', 'banknote': 'money', 'bell-ring': 'bell-ringing',
+    'binoculars': 'binoculars', 'blocks': 'squares-four', 'book-open': 'book-open-text', 'boxes': 'package',
+    'briefcase': 'briefcase', 'building-2': 'buildings', 'calculator': 'calculator', 'calendar': 'calendar-blank',
+    'calendar-check': 'calendar-check', 'calendar-clock': 'clock-countdown', 'calendar-days': 'calendar-dots',
+    'calendar-range': 'calendar-dots', 'camera': 'camera', 'chart-column': 'chart-bar',
+    'chart-line': 'chart-line-up', 'chart-no-axes-combined': 'chart-line', 'chart-pie': 'chart-pie-slice',
+    'check': 'check', 'chevrons-right': 'caret-double-right', 'circle-alert': 'warning-circle',
+    'circle-check': 'check-circle', 'circle-dollar-sign': 'currency-eur', 'circle-help': 'question',
+    'circle-x': 'x-circle', 'clipboard-check': 'clipboard-text', 'clipboard-list': 'clipboard-text',
+    'clipboard-paste': 'clipboard', 'clock': 'clock', 'coins': 'coins', 'construction': 'barricade', 'copy': 'copy',
+    'crown': 'crown', 'database': 'database', 'drafting-compass': 'compass-tool', 'equal': 'equals',
+    'equal-not': 'not-equals', 'euro': 'currency-eur', 'eye': 'eye', 'eye-off': 'eye-slash', 'factory': 'factory',
+    'file-check-2': 'certificate', 'file-pen-line': 'note-pencil', 'file-search': 'file-magnifying-glass',
+    'file-spreadsheet': 'table', 'file-text': 'file-text', 'file-warning': 'file-x', 'files': 'files',
+    'fingerprint': 'fingerprint', 'flag': 'flag', 'folder': 'folder', 'folder-open': 'folder-open', 'gauge': 'gauge',
+    'gavel': 'gavel', 'globe': 'globe', 'hand-coins': 'hand-coins', 'handshake': 'handshake', 'hard-hat': 'hard-hat',
+    'history': 'clock-counter-clockwise', 'hourglass': 'hourglass', 'info': 'info', 'key': 'key', 'landmark': 'bank',
+    'layers': 'stack', 'leaf': 'leaf', 'lightbulb': 'lightbulb', 'link': 'link', 'list-checks': 'list-checks',
+    'lock': 'lock', 'mail': 'envelope-simple', 'map': 'map-trifold', 'map-pin': 'map-pin', 'megaphone': 'megaphone',
+    'merge': 'arrows-merge', 'message-circle-question': 'chat-circle-dots', 'message-square-off': 'chat-slash',
+    'mic': 'microphone', 'milestone': 'signpost', 'minus': 'minus', 'mouse-pointer-click': 'cursor-click',
+    'navigation': 'navigation-arrow', 'network': 'tree-structure', 'notebook-pen': 'notebook',
+    'octagon-alert': 'warning-octagon', 'package': 'package', 'pen-line': 'pen-nib', 'pencil-ruler': 'pencil-ruler',
+    'percent': 'percent', 'piggy-bank': 'piggy-bank', 'play': 'play', 'plus': 'plus',
+    'presentation': 'presentation-chart', 'puzzle': 'puzzle-piece', 'quote': 'quotes', 'receipt': 'receipt',
+    'refresh-cw': 'arrows-clockwise', 'repeat': 'repeat', 'rocket': 'rocket-launch', 'route': 'path',
+    'scale': 'scales', 'scan-search': 'list-magnifying-glass', 'scroll-text': 'scroll', 'search': 'magnifying-glass',
+    'send': 'paper-plane-tilt', 'settings': 'gear', 'share-2': 'share-network', 'shield': 'shield',
+    'shield-alert': 'shield-warning', 'shield-check': 'shield-check', 'shield-off': 'shield-slash',
+    'signature': 'signature', 'signpost': 'signpost', 'split': 'arrows-split', 'sprout': 'plant', 'stamp': 'stamp',
+    'star': 'star', 'store': 'storefront', 'target': 'target', 'telescope': 'binoculars', 'timer': 'timer',
+    'trending-down': 'trend-down', 'trending-up': 'trend-up', 'triangle-alert': 'warning', 'truck': 'truck',
+    'undo-2': 'arrow-u-up-left', 'unlink': 'link-break', 'user': 'user', 'user-check': 'user-check',
+    'user-cog': 'user-gear', 'users': 'users-three', 'video': 'video-camera', 'volume-x': 'speaker-x',
+    'wallet': 'wallet', 'warehouse': 'warehouse', 'waypoints': 'graph', 'workflow': 'flow-arrow', 'x': 'x',
+    'zap': 'lightning',
+};
+// i segni (spunte, frecce, piu' e meno...) non hanno un piano: si prendono nel peso forte
+const SEGNI = new Set(`
+arrow-down arrow-left-right arrow-right arrow-up arrow-up-right check chevrons-right equal equal-not merge minus
+percent plus refresh-cw repeat split trending-down trending-up undo-2 x
+`.trim().split(/\s+/));
 
-const cartellaIcone = path.join(trova('lucide-static'), 'icons');
+const cartellaIcone = path.join(trova('@phosphor-icons/core'), 'assets');
 const icone = {};
-for (const nome of ICONE) {
-    const file = path.join(cartellaIcone, nome + '.svg');
-    if (!fs.existsSync(file)) throw new Error('Icona non trovata in Lucide: ' + nome);
-    const dentro = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '');
-    // pathLength="1": ogni tratto si puo' disegnare con la stessa animazione
-    icone[nome] = dentro.replace(/\s*\/>/g, ' pathLength="1"/>').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
+for (const [nome, disegno] of Object.entries(ICONE)) {
+    const peso = SEGNI.has(nome) ? 'bold' : 'duotone';
+    const file = path.join(cartellaIcone, peso, disegno + '-' + peso + '.svg');
+    if (!fs.existsSync(file)) throw new Error('Pittogramma non trovato in Phosphor: ' + disegno + ' (per ' + nome + ')');
+    const dentro = fs.readFileSync(file, 'utf8').replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '');
+    // il piano di colore (in Phosphor e' il tracciato con opacity) prende la classe "piano"
+    icone[nome] = dentro.replace(/<path d="([^"]+)" opacity="0\.2"\/>/g, '<path class="piano" d="$1"/>').trim();
+    if (/opacity/.test(icone[nome])) throw new Error('Pittogramma con una struttura inattesa: ' + disegno);
 }
 fs.writeFileSync(path.join(qui, 'icone.js'),
-    '// Generato da prepara-risorse.cjs: icone al tratto di Lucide (licenza ISC, https://lucide.dev).\n' +
+    '// Generato da prepara-risorse.cjs: pittogrammi di Phosphor Icons (licenza MIT, https://phosphoricons.com).\n' +
     'window.NGB_ICONE = ' + JSON.stringify(icone, null, 0).replace(/","/g, '",\n"') + ';\n');
 
 // --------------------------------------------------------------------- Italia
@@ -90,4 +129,4 @@ fs.writeFileSync(path.join(qui, 'italia.js'),
     'window.NGB_ITALIA = ' + JSON.stringify({ larghezza: L, altezza: A, tracciato, citta }) + ';\n');
 
 console.log('Risorse pronte: font/ (%d file), icone.js (%d icone), italia.js (%d citta\')',
-    caratteri.length, ICONE.length, Object.keys(citta).length);
+    caratteri.length, Object.keys(ICONE).length, Object.keys(citta).length);

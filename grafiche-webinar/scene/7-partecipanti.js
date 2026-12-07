@@ -154,7 +154,7 @@
                 var d = function (dt) { return 'style="--d:' + S.at(dt) + '"'; };
                 var barre = [[2024, 3, 130], [2025, 5, 217], [2026, 6, 260]].map(function (b, i) {
                     var x = 40 + i * 180;
-                    return '<rect class="b" ' + d(.3 + i * .5) + ' x="' + x + '" y="' + (360 - b[2]) + '" width="120" height="' + b[2] + '" rx="14"/>' +
+                    return '<rect class="b" ' + d(.3 + i * .5) + ' x="' + x + '" y="' + (360 - b[2]) + '" width="120" height="' + b[2] + '" rx="3"/>' +
                         '<text class="a-appari" ' + d(.9 + i * .5) + ' x="' + (x + 60) + '" y="' + (340 - b[2]) + '" font-size="44" font-weight="900">' + b[1] + '</text>' +
                         '<text class="a-appari" ' + d(.5 + i * .5) + ' x="' + (x + 60) + '" y="402" font-size="26" font-weight="700" fill="#B9DAF7" style="fill:#B9DAF7">' + b[0] + '</text>';
                 }).join('');

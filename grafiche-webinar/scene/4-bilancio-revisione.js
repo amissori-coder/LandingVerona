@@ -338,7 +338,7 @@
             S.centro();
             S.occhiello('La domanda più importante della banca');
             S.citazione('«Posso fidarmi|di *questi numeri*?»', { taglia: 'xl', virgolette: false });
-            S.sotto('Il bilancio revisionato gliela toglie. Nessuno può promettere un tasso migliore,|ma il resto della conversazione ^parte da lì^.', { classe: 'mt3' });
+            S.sotto('Il bilancio revisionato gliela toglie.|Nessuno può promettere un tasso migliore, ma il resto|della conversazione ^parte da lì^.', { classe: 'mt3' });
         }
     });
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Il catalogo delle grafiche: un PDF da sfogliare (o stampare) con la miniatura di
-// ogni grafica, la frase del copione su cui entra, la durata e lo spazio per
-// segnare il minuto della registrazione.
+// Due PDF da sfogliare, fatti con le immagini ferme delle grafiche:
 //
-//   out/catalogo.pdf
+//   out/catalogo.pdf       il catalogo (A4): la miniatura di ogni grafica, la frase del
+//                          copione su cui entra, la durata e lo spazio per il minuto;
+//   out/slide-16x9.pdf     le schede ferme, una per pagina, in 16:9: per sfogliarle
+//                          tutte o proiettarle come diapositive.
 //
 // Va lanciato dopo genera.cjs: usa le immagini ferme di out/jpg e out/alfa
 // e l'elenco di out/scaletta.json.
@@ -122,7 +123,29 @@ function miniatura(s) {
     await p.goto(pathToFileURL(pagina).href);
     await p.evaluate(() => document.fonts.ready);
     await p.pdf({ path: path.join(USCITA, 'catalogo.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true });
-    await browser.close();
     fs.unlinkSync(pagina);
     console.log('Catalogo scritto: %d pagine, out/catalogo.pdf%s', pagine.length + 1, mancanti ? ' (' + mancanti + ' grafiche non ancora generate)' : '');
+
+    // le schede ferme, una per pagina, in 16:9 (a 1600 punti di base bastano per lo schermo)
+    const DIAPOSITIVE = path.join(USCITA, '.diapositive');
+    fs.mkdirSync(DIAPOSITIVE, { recursive: true });
+    const fogli = [];
+    for (const s of schede) {
+        const origine = path.join(USCITA, 'jpg', s.file + '.jpg');
+        if (!fs.existsSync(origine)) continue;
+        const file = path.join(DIAPOSITIVE, s.file + '.jpg');
+        spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', origine, '-vf', 'scale=1600:900', '-frames:v', '1', '-q:v', '3', file], { stdio: 'inherit' });
+        fogli.push('<img src="' + pathToFileURL(file).href + '" alt="">');
+    }
+    if (fogli.length) {
+        const pagina2 = path.join(USCITA, 'slide.html');
+        fs.writeFileSync(pagina2, '<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Grafiche del webinar · Le schede in 16:9</title><style>' +
+            '@page{size:1600px 900px;margin:0}*{margin:0;padding:0}img{display:block;width:1600px;height:900px;page-break-after:always}img:last-child{page-break-after:auto}' +
+            '</style></head><body>' + fogli.join('') + '</body></html>');
+        await p.goto(pathToFileURL(pagina2).href);
+        await p.pdf({ path: path.join(USCITA, 'slide-16x9.pdf'), width: '1600px', height: '900px', printBackground: true, preferCSSPageSize: true });
+        fs.unlinkSync(pagina2);
+        console.log('Schede in 16:9 scritte: %d pagine, out/slide-16x9.pdf', fogli.length);
+    }
+    await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });
