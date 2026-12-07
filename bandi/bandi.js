@@ -139,6 +139,20 @@
     var griglia = $('griglia');
     var conta = $('conta');
     var vuoto = $('vuoto');
+    var campoOrdina = $('ordina');
+    var btnElenco = $('vistaElenco');
+    var btnSchede = $('vistaSchede');
+    /* Come si vede l'elenco: 'elenco' e' la vista compatta, una riga per
+       bando; 'schede' le card con la sintesi. La scelta resta nel browser di
+       chi guarda (localStorage): dove non si puo' leggere, vale l'elenco. */
+    var VISTE = ['elenco', 'schede'];
+    var ORDINI = ['scadenza', 'regione', 'nome'];
+    var CHIAVE_VISTA = 'ngbBandiVista';
+    var vista = 'elenco';
+    try {
+        var salvata = window.localStorage.getItem(CHIAVE_VISTA);
+        if (VISTE.indexOf(salvata) >= 0) vista = salvata;
+    } catch (_) { /* navigazione privata, dati del sito bloccati */ }
 
     function opzione(valore, testo) {
         var o = document.createElement('option');
@@ -297,6 +311,88 @@
         return art;
     }
 
+    // ---------- l'elenco compatto: una riga per bando ----------
+    var FRECCIA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
+    /* Sotto lo stato, la data che conta: fino a quando si puo' fare domanda.
+       Senza data di chiusura lo sportello resta aperto fino a esaurimento
+       delle risorse (come dice dati.js); dei bandi solo annunciati non si sa. */
+    function finoA(x) {
+        var b = x.b;
+        if (x.stato.id === 'chiuso' || x.stato.id === 'in-arrivo') return '';
+        if (b.chiusura) return (x.stato.id === 'in-scadenza' ? 'il ' : 'fino al ') + dataEstesa(b.chiusura);
+        return 'fino a esaurimento risorse';
+    }
+    function riga(x) {
+        var b = x.b;
+        var art = crea('article', 'bando-riga' + (x.stato.id === 'chiuso' ? ' bando-riga--chiuso' : '') + (b.revisore ? ' bando-riga--revisore' : ''));
+        art.id = 'riga-' + b.id;
+
+        var nome = crea('div', 'bando-riga-nome');
+        var titolo = crea('h3', 'bando-riga-titolo');
+        /* un collegamento solo, che copre tutta la riga (style.css): si apre
+           la scheda toccando un punto qualsiasi, e con la tastiera c'e' una
+           sola fermata per bando */
+        var apri = crea('a', '', b.titolo);
+        apri.href = '#' + b.id;
+        apri.setAttribute('data-scheda', b.id);
+        titolo.appendChild(apri);
+        nome.appendChild(titolo);
+        if (b.beneficiari) {
+            var chi = crea('div', 'bando-riga-chi', b.beneficiari);
+            chi.title = b.beneficiari;   // la riga e' tagliata a una sola: qui il testo intero
+            nome.appendChild(chi);
+        }
+        if (b.revisore) nome.appendChild(etichettaRevisore(true));
+        art.appendChild(nome);
+
+        var regione = crea('div', 'bando-riga-regione');
+        regione.appendChild(crea('span', 'bando-regione' + (x.nazionale ? ' bando-regione--nazionale' : ''), b.regione));
+        art.appendChild(regione);
+
+        art.appendChild(crea('div', 'bando-riga-importo', b.importo || ''));
+
+        var quando = crea('div', 'bando-riga-quando');
+        quando.appendChild(etichettaStato(x.stato));
+        var fino = finoA(x);
+        if (fino) quando.appendChild(crea('span', 'bando-riga-fino', fino));
+        art.appendChild(quando);
+
+        var freccia = crea('span', 'bando-riga-freccia');
+        freccia.innerHTML = FRECCIA;
+        art.appendChild(freccia);
+        return art;
+    }
+
+    /* I gruppi dell'elenco, secondo l'ordine scelto: per scadenza i bandi
+       stanno insieme per stato (BANDI e' gia' in quell'ordine), per regione
+       prima i nazionali e poi le regioni dalla A alla Z, per nome un gruppo
+       solo senza titolo. */
+    var NOMI_STATI = { 'in-scadenza': 'In scadenza', 'in-apertura': 'In apertura', 'in-arrivo': 'In arrivo', 'aperto': 'Aperti', 'chiuso': 'Chiusi' };
+    function gruppi(visti, ordine) {
+        if (ordine === 'nome') {
+            return [{ nome: '', voci: visti.slice().sort(function (x, y) { return x.b.titolo.localeCompare(y.b.titolo, 'it'); }) }];
+        }
+        var perChiave = {}, elenco = [];
+        visti.forEach(function (x) {
+            var k = ordine === 'regione' ? x.regioneChiave : x.stato.id;
+            if (!perChiave[k]) {
+                perChiave[k] = {
+                    nome: ordine === 'regione' ? (x.nazionale ? 'Nazionali, tutta Italia' : x.b.regione) : NOMI_STATI[k],
+                    nazionale: x.nazionale, voci: []
+                };
+                elenco.push(perChiave[k]);
+            }
+            perChiave[k].voci.push(x);
+        });
+        if (ordine === 'regione') {
+            elenco.sort(function (a, b) {
+                if (a.nazionale !== b.nazionale) return a.nazionale ? -1 : 1;
+                return a.nome.localeCompare(b.nome, 'it');
+            });
+        }
+        return elenco;
+    }
+
     function scriviIndirizzo(f) {
         var q = new URLSearchParams();
         if (f.q) q.set('q', f.q);
@@ -306,6 +402,8 @@
         if (f.regione && !f.nazionali) q.set('nazionali', 'no');
         if (f.chiusi) q.set('chiusi', 'si');
         if (f.revisore) q.set('revisore', 'si');
+        if (campoOrdina.value !== 'scadenza') q.set('ordina', campoOrdina.value);
+        if (vista !== 'elenco') q.set('vista', vista);
         var s = q.toString();
         try { history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (_) { /* file:// */ }
     }
@@ -317,7 +415,20 @@
         var visti = BANDI.filter(function (x) { return passa(x, f); });
 
         griglia.textContent = '';
-        visti.forEach(function (x) { griglia.appendChild(card(x)); });
+        griglia.className = 'bandi-griglia bandi-griglia--' + vista + (campoOrdina.value === 'regione' ? ' bandi-griglia--per-regione' : '');
+        gruppi(visti, campoOrdina.value).forEach(function (g) {
+            if (g.nome) {
+                var testa = crea('h2', 'bandi-gruppo');
+                testa.appendChild(crea('span', 'bandi-gruppo-nome', g.nome));
+                testa.appendChild(crea('span', 'bandi-gruppo-conto', String(g.voci.length)));
+                griglia.appendChild(testa);
+            }
+            var corpo = crea('div', vista === 'elenco' ? 'bandi-lista' : 'bandi-carte');
+            g.voci.forEach(function (x) { corpo.appendChild(vista === 'elenco' ? riga(x) : card(x)); });
+            griglia.appendChild(corpo);
+        });
+        btnElenco.setAttribute('aria-pressed', vista === 'elenco' ? 'true' : 'false');
+        btnSchede.setAttribute('aria-pressed', vista === 'schede' ? 'true' : 'false');
         vuoto.hidden = visti.length > 0;
 
         var aperti = BANDI.filter(function (x) { return x.stato.id !== 'chiuso'; }).length;
@@ -355,7 +466,22 @@
         campoNazionali.checked = q.get('nazionali') !== 'no';
         campoChiusi.checked = q.get('chiusi') === 'si';
         campoRevisore.checked = q.get('revisore') === 'si';
+        // l'ordine e la vista scritti nell'indirizzo valgono piu' della scelta salvata
+        var o = String(q.get('ordina') || '');
+        campoOrdina.value = ORDINI.indexOf(o) >= 0 ? o : 'scadenza';
+        var v = String(q.get('vista') || '');
+        if (VISTE.indexOf(v) >= 0) vista = v;
     })();
+
+    function scegliVista(nuova) {
+        if (VISTE.indexOf(nuova) < 0 || nuova === vista) return;
+        vista = nuova;
+        try { window.localStorage.setItem(CHIAVE_VISTA, vista); } catch (_) { /* la vista vale comunque per questa visita */ }
+        aggiorna();
+    }
+    btnElenco.addEventListener('click', function () { scegliVista('elenco'); });
+    btnSchede.addEventListener('click', function () { scegliVista('schede'); });
+    campoOrdina.addEventListener('change', aggiorna);
 
     filtri.addEventListener('submit', function (e) { e.preventDefault(); });
     var attesaCerca = 0;
