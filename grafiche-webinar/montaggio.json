@@ -64,6 +64,176 @@
   },
   {
    "video": 1,
+   "entra": 86.5,
+   "grafica": "127",
+   "frase": "«Revilaw nasce nel 2019 su iniziativa di Pier Luigi Sterzi, un commercialista di Verona…» (01:28,0)",
+   "taglia": null,
+   "fino": 118.9,
+   "nota": "Da qui a 10:24 le schede dell’introduzione si susseguono senza vuoti e sono già a tempo con il parlato. Per rivedere Miele in volto basta uscire prima: dopo i 20 secondi di animazione ogni scheda è ferma.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 119.0,
+   "grafica": "128",
+   "frase": "«Oggi la rete riunisce oltre 130 commercialisti e revisori legali presenti sul territorio nazionale.» (02:00,0)",
+   "taglia": null,
+   "fino": 147.9,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 148.0,
+   "grafica": "129",
+   "frase": "«Il valore distintivo di Revilaw sta nel coniugare un rapporto di vicinanza alle PMI…»",
+   "taglia": null,
+   "fino": 180.5,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 182.5,
+   "grafica": "130",
+   "frase": "«…un’anticipazione del convegno Next Generation Business, che si terrà il 26 febbraio 2027 a Milano…» (la frase comincia a 03:00,9)",
+   "taglia": null,
+   "fino": null,
+   "nota": "«Milano · 26 febbraio 2027» compare a 03:09,5, le tappe di Verona, Roma e Napoli a 03:18,7.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 204.0,
+   "grafica": "131",
+   "frase": "«Alla base di questo progetto c’è una domanda molto concreta…»",
+   "taglia": null,
+   "fino": 226.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 226.5,
+   "grafica": "132",
+   "frase": "«Su questo tema nel corso degli ultimi decenni c’è stata una profonda evoluzione.» (la frase comincia a 03:44,1)",
+   "taglia": null,
+   "fino": 253.8,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 253.9,
+   "grafica": "133",
+   "frase": "«…nel corso dei decenni si è data sempre più importanza alla valutazione della capacità di rimborso…»",
+   "taglia": null,
+   "fino": 285.9,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 286.0,
+   "grafica": "134",
+   "frase": "«…una patrimonializzazione adeguata, una redditività soddisfacente…»",
+   "taglia": null,
+   "fino": 311.2,
+   "nota": "La domanda finale («…anche se cambiano le condizioni in cui l’impresa opera?») compare a 05:02,3, con il parlato.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 311.3,
+   "grafica": "135",
+   "frase": "«In altre parole, oggi all’impresa viene chiesto di essere sostenibile…»",
+   "taglia": null,
+   "fino": 365.8,
+   "nota": "Le tre schede E, S e G entrano fra 05:22,8 e 05:25,4.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 365.9,
+   "grafica": "136",
+   "frase": "«La missione di Revilaw è aiutare le imprese a costruire questa solidità.»",
+   "taglia": null,
+   "fino": 402.3,
+   "nota": "La revisione legale (riquadro di destra) entra a 06:22,2.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 402.4,
+   "grafica": "137",
+   "frase": "«Un’impresa che conosce i propri rischi, li governa e sa documentare come intenda garantire i flussi di cassa…»",
+   "taglia": null,
+   "fino": 427.2,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 427.3,
+   "grafica": "138",
+   "frase": "«L’integrazione della sostenibilità nella gestione dell’impresa e nella valutazione del credito dunque è oggi un processo irreversibile.»",
+   "taglia": null,
+   "fino": 459.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 459.1,
+   "grafica": "139",
+   "frase": "«Le linee guida dell’autorità bancaria europea, che praticamente costituiscono la Bibbia per le banche di tutta Europa…»",
+   "taglia": null,
+   "fino": 503.4,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 503.5,
+   "grafica": "140",
+   "frase": "«Parleremo di adeguati assetti, continuità aziendale, revisione legale, sostenibilità…» (08:24,0)",
+   "taglia": null,
+   "fino": 537.7,
+   "nota": "Il pomeriggio (gli incontri B2B) entra a 08:40,0.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 537.8,
+   "grafica": "141",
+   "frase": "«La Regione Lombardia ha riconosciuto la rilevanza degli argomenti trattati nel convegno…»",
+   "taglia": null,
+   "fino": 564.2,
+   "nota": "Solo testo, senza il marchio della Regione: ogni materiale con il marchio va prima autorizzato dalla Regione.",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 564.3,
+   "grafica": "142",
+   "frase": "«Torniamo dunque al webinar: abbiamo scelto di impostare il webinar come un dialogo…»",
+   "taglia": null,
+   "fino": 600.0,
+   "nota": "",
+   "ferma": false
+  },
+  {
+   "video": 1,
+   "entra": 600.1,
+   "grafica": "143",
+   "frase": "«Oggi ci concentreremo su due pilastri della struttura aziendale…»",
+   "taglia": null,
+   "fino": 624.0,
+   "nota": "Poi si torna su Miele per la prima domanda (10:44,4) e, a 10:48,7, entra la scheda 003.",
+   "ferma": false
+  },
+  {
+   "video": 1,
    "entra": 648.7,
    "grafica": "003",
    "frase": "«La mia impresa è sana e la banca mi conosce da vent’anni.» (la domanda comincia a 10:44,4)",
@@ -1260,48 +1430,6 @@
   }
  ],
  "senza_grafica": [
-  {
-   "video": 1,
-   "da": 88.0,
-   "frase": "«Revilaw nasce nel 2019 su iniziativa di Pierluigi Sterzi…» e, a 02:00, «Oggi la rete riunisce oltre 130 commercialisti e revisori legali»",
-   "idea": "Revilaw in tre numeri: dal 2019, oltre 130 professionisti, una rete nazionale"
-  },
-  {
-   "video": 1,
-   "da": 180.9,
-   "frase": "«Il webinar di oggi rappresenta un’anticipazione del convegno Next Generation Business che si terrà il 26 febbraio 2027 a Milano…»",
-   "idea": "Il convegno di Milano: 26 febbraio 2027, Excelsior Hotel Gallia"
-  },
-  {
-   "video": 1,
-   "da": 224.1,
-   "frase": "«Su questo tema nel corso degli ultimi decenni c’è stata una profonda evoluzione…»",
-   "idea": "Come è cambiata la valutazione: andamento storico e garanzie, poi capacità di rimborso, oggi anche sostenibilità"
-  },
-  {
-   "video": 1,
-   "da": 311.3,
-   "frase": "«…oggi all’impresa viene chiesto di essere sostenibile…»",
-   "idea": "I rischi ESG che la banca guarda: ambiente, sociale, governance"
-  },
-  {
-   "video": 1,
-   "da": 459.1,
-   "frase": "«Le linee guida dell’autorità bancaria europea… la Bibbia per le banche di tutta Europa»",
-   "idea": "Le linee guida EBA"
-  },
-  {
-   "video": 1,
-   "da": 537.8,
-   "frase": "«La Regione Lombardia… ci ha dunque concesso il suo patrocinio.»",
-   "idea": "Con il patrocinio di Regione Lombardia"
-  },
-  {
-   "video": 1,
-   "da": 600.1,
-   "frase": "«Oggi ci concentreremo su due pilastri della struttura aziendale…»",
-   "idea": "I due pilastri di oggi: adeguati assetti e revisione legale"
-  },
   {
    "video": 2,
    "da": 51.1,

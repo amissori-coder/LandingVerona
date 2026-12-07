@@ -932,3 +932,40 @@
 .idea-s { margin-top: 8px; font-size: 28px; line-height: 1.36; color: var(--velo); }
 .numerone { font-family: var(--titoli); font-weight: 900; font-size: 250px; line-height: .9; letter-spacing: -.05em; color: #1A4B7C; -webkit-text-stroke: 4px var(--azzurro); paint-order: stroke fill; }
 .grazie { font-family: var(--titoli); font-weight: 800; font-size: 190px; line-height: 1; letter-spacing: -.04em; }
+
+/* ============================================================
+   L'INTRODUZIONE (scene/10-introduzione.js)
+   ============================================================ */
+/* la striscia «in passato · poi · oggi»: il passo in corso si accende */
+.tempi { display: flex; gap: 18px; margin: 30px 0 34px; }
+.tempi span {
+    position: relative; flex: 0 0 300px; padding: 0 0 18px;
+    font-family: var(--titoli); font-weight: 700; font-size: 30px; letter-spacing: .02em;
+    color: rgba(255, 255, 255, .34);
+    box-shadow: inset 0 -3px 0 rgba(255, 255, 255, .16);
+}
+.tempi span.fatto { color: rgba(185, 218, 247, .7); box-shadow: inset 0 -3px 0 rgba(125, 184, 238, .55); }
+.tempi span.ora { color: #fff; }
+.tempi span.ora::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--azzurro); transform-origin: 0 50%; animation: riga 1.6s cubic-bezier(.3, 0, .2, 1) 1.1s both; }
+
+/* il grande numero della rete */
+.grande-n { display: flex; align-items: baseline; gap: 26px; margin: 14px 0 6px; font-family: var(--titoli); font-weight: 800; font-size: 250px; line-height: .92; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.grande-n small { font-size: 54px; font-weight: 700; letter-spacing: -.01em; color: var(--azzurro); }
+
+/* la data e il luogo del convegno */
+.evento-data { margin-top: 34px; font-family: var(--titoli); font-weight: 700; font-size: 58px; line-height: 1.1; letter-spacing: -.016em; color: var(--azzurro-chiaro); }
+.evento-luogo { display: flex; align-items: center; gap: 14px; margin-top: 18px; font-size: 38px; font-weight: 600; }
+.evento-luogo .icona { font-size: 52px; margin-left: -6px; }
+
+/* le città e le tappe sulla cartina */
+.cartina .citta { font-family: var(--titoli); font-weight: 700; font-size: 30px; fill: #fff; letter-spacing: .01em; }
+.cartina .tratta { stroke: rgba(185, 218, 247, .75); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.cartina .punto.meta { fill: #fff; stroke: var(--azzurro); stroke-width: 7; paint-order: stroke fill; }
+
+/* i due pilastri: crescono dal basso, in fondo a che cosa servono */
+.pilastri { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; width: 100%; margin-top: 44px; align-items: stretch; }
+.pilastro { display: flex; flex-direction: column; padding: 40px 44px 0; min-height: 470px; }
+.pilastro .tondo { margin: -4px 0 24px -4px; }
+.pilastro .scheda-titolo { font-size: 52px; }
+.pilastro-scopo { display: flex; align-items: center; gap: 18px; min-height: 134px; margin: auto -44px 0; padding: 26px 44px 28px; background: rgba(125, 184, 238, .1); box-shadow: inset 0 1px 0 rgba(185, 218, 247, .3); font-family: var(--titoli); font-weight: 700; font-size: 31px; line-height: 1.22; }
+.pilastro-scopo .icona { flex: none; font-size: 34px; color: var(--acc); }

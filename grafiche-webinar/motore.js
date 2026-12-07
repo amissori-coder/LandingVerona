@@ -40,7 +40,7 @@
     var PER_ID = {};
 
     var CAPITOLI = [
-        { n: 0, titolo: 'Apertura', breve: '' },
+        { n: 0, titolo: 'Apertura', breve: 'Introduzione' },
         { n: 1, titolo: 'Breve premessa sul merito creditizio', breve: 'Il merito creditizio' },
         { n: 2, titolo: 'Adeguati assetti nella pratica', breve: 'Adeguati assetti nella pratica' },
         { n: 3, titolo: 'Continuità e raccordo con la revisione', breve: 'Continuità e revisione' },

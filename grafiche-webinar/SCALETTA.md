@@ -2,7 +2,7 @@
 
 **Come migliorare il merito creditizio. Il ruolo del bilancio, della revisione legale e degli adeguati assetti** · Next Generation Business, 10 dicembre 2026
 
-123 schede animate a tutto schermo (31 minuti e 43 secondi in tutto) e 3 sottopancia con il fondo trasparente.
+140 schede animate a tutto schermo (37 minuti e 23 secondi in tutto) e 3 sottopancia con il fondo trasparente.
 
 - **Entra quando…** è la frase del copione su cui far partire la grafica: la scheda si compone da sola mentre il relatore parla.
 - **Durata** è quella del video. Se il relatore parla più a lungo, si allunga in montaggio con l’immagine ferma che ha lo stesso nome (`jpg/`); se parla meno, si taglia la coda.
@@ -176,6 +176,28 @@
 | 121 | **Idea 2 · La revisione non cambia i numeri: li rende credibili**<br>`121-idea-2-li-rende-credibili-sintesi.mp4` | Conclusione<br>Vincenzo A. Napolitano | Napolitano: «La seconda: la revisione non cambia i numeri, li rende credibili.» | 10 s |  |
 | 122 | **Idea 3 · Il tempo finisce prima della cassa**<br>`122-idea-3-prima-della-cassa.mp4` | Conclusione<br>Vincenzo A. Napolitano | Napolitano: «La terza: il tempo finisce prima della cassa.» | 10 s |  |
 | 123 | **Grazie · La scheda di chiusura**<br>`123-grazie.mp4` | Saluti<br>Sergio Miele | Sui saluti finali di Sergio Miele. | 10 s |  |
+
+## Apertura
+
+| N. | Grafica | Copione | Entra quando… | Durata | Minuto |
+|---:|---|---|---|---:|---|
+| 127 | **Revilaw: una rete di professionisti, dal 2019**<br>`127-intro-revilaw-una-rete.mp4` | Introduzione<br>Sergio Miele | Miele: «Revilaw nasce nel 2019 su iniziativa di Pier Luigi Sterzi, un commercialista di Verona…» (entra un secondo e mezzo prima) | 20 s |  |
+| 128 | **Oltre 130 commercialisti e revisori legali**<br>`128-intro-oltre-130-professionisti.mp4` | Introduzione<br>Sergio Miele | Miele: «Oggi la rete riunisce oltre 130 commercialisti e revisori legali presenti sul territorio nazionale.» (entra un secondo prima) | 20 s |  |
+| 129 | **Il valore distintivo: vicinanza alle PMI e rigore di una grande società**<br>`129-intro-valore-distintivo.mp4` | Introduzione<br>Sergio Miele | Miele: «Il valore distintivo di Revilaw sta nel coniugare un rapporto di vicinanza alle PMI…» | 20 s |  |
+| 130 | **Il convegno Next Generation Business: Milano, 26 febbraio 2027**<br>`130-intro-convegno-milano.mp4` | Introduzione<br>Sergio Miele | Miele: «…un’anticipazione del convegno Next Generation Business, che si terrà il 26 febbraio 2027 a Milano…» (entra a metà della frase) | 20 s |  |
+| 131 | **La domanda da cui nasce il progetto**<br>`131-intro-la-domanda-di-partenza.mp4` | Introduzione<br>Sergio Miele | Miele: «Alla base di questo progetto c’è una domanda molto concreta…» | 19,5 s |  |
+| 132 | **Come si valutava il merito creditizio: l’andamento storico e le garanzie**<br>`132-intro-valutazione-ieri.mp4` | Introduzione<br>Sergio Miele | Miele: «Su questo tema nel corso degli ultimi decenni c’è stata una profonda evoluzione.» (entra due secondi dopo l’inizio della frase) | 20 s |  |
+| 133 | **Poi: la capacità di rimborso**<br>`133-intro-valutazione-poi.mp4` | Introduzione<br>Sergio Miele | Miele: «…nel corso dei decenni si è data sempre più importanza alla valutazione della capacità di rimborso…» (entra all’inizio della frase, su «e pur confermando») | 20 s |  |
+| 134 | **Oggi: e se cambiano le condizioni?**<br>`134-intro-valutazione-oggi.mp4` | Introduzione<br>Sergio Miele | Miele: «…una patrimonializzazione adeguata, una redditività soddisfacente…» (la domanda finale arriva a 16 secondi, con il parlato) | 20 s |  |
+| 135 | **All’impresa si chiede di essere sostenibile: i rischi ESG**<br>`135-intro-rischi-esg.mp4` | Introduzione<br>Sergio Miele | Miele: «In altre parole, oggi all’impresa viene chiesto di essere sostenibile…» (entra un secondo dopo) | 20 s |  |
+| 136 | **La missione di Revilaw: aiutare le imprese a costruire questa solidità**<br>`136-intro-missione-revilaw.mp4` | Introduzione<br>Sergio Miele | Miele: «La missione di Revilaw è aiutare le imprese a costruire questa solidità.» | 20 s |  |
+| 137 | **Dai rischi governati a un miglior merito creditizio**<br>`137-intro-dai-rischi-al-credito.mp4` | Introduzione<br>Sergio Miele | Miele: «Un’impresa che conosce i propri rischi, li governa e sa documentare come intenda garantire i flussi di cassa…» | 20 s |  |
+| 138 | **La sostenibilità nella valutazione del credito: un processo irreversibile**<br>`138-intro-processo-irreversibile.mp4` | Introduzione<br>Sergio Miele | Miele: «L’integrazione della sostenibilità nella gestione dell’impresa e nella valutazione del credito dunque è oggi un processo irreversibile.» | 20 s |  |
+| 139 | **Le linee guida dell’Autorità Bancaria Europea**<br>`139-intro-linee-guida-eba.mp4` | Introduzione<br>Sergio Miele | Miele: «Le linee guida dell’autorità bancaria europea, che praticamente costituiscono la Bibbia per le banche di tutta Europa…» | 20 s |  |
+| 140 | **Il convegno di Milano: il confronto la mattina, gli incontri B2B il pomeriggio**<br>`140-intro-programma-del-convegno.mp4` | Introduzione<br>Sergio Miele | Miele: «Parleremo di adeguati assetti, continuità aziendale, revisione legale, sostenibilità…» (entra mezzo secondo prima) | 20 s |  |
+| 141 | **Il patrocinio di Regione Lombardia al convegno di Milano**<br>`141-intro-patrocinio-regione-lombardia.mp4`<br>_Solo testo, senza il marchio della Regione: ogni materiale con il marchio va prima autorizzato dalla Regione, e il patrocinio vale per il solo convegno di Milano._ | Introduzione<br>Sergio Miele | Miele: «La Regione Lombardia ha riconosciuto la rilevanza degli argomenti trattati nel convegno…» | 20 s |  |
+| 142 | **Il webinar è impostato come un dialogo**<br>`142-intro-un-dialogo.mp4` | Introduzione<br>Sergio Miele | Miele: «Torniamo dunque al webinar: abbiamo scelto di impostare il webinar come un dialogo…» | 20 s |  |
+| 143 | **I due pilastri di oggi: adeguati assetti e revisione legale**<br>`143-intro-due-pilastri.mp4` | Introduzione<br>Sergio Miele | Miele: «Oggi ci concentreremo su due pilastri della struttura aziendale…» | 20 s |  |
 
 ## Sottopancia (fondo trasparente, da sovrapporre al video)
 

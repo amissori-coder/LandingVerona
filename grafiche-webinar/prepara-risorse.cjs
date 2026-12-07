@@ -109,7 +109,7 @@ const L = 620, A = 760; // il riquadro della cartina, in punti
 const proiezione = geoMercator().fitExtent([[10, 10], [L - 10, A - 10]], italia);
 const tracciato = geoPath(proiezione).digits(1)(italia);
 
-// le citta' dei partecipanti che hanno mandato una domanda: [longitudine, latitudine]
+// le citta' che compaiono sulla cartina: [longitudine, latitudine]
 const CITTA = {
     "L'Aquila": [13.399, 42.350],
     'Catania': [15.087, 37.502],
@@ -119,6 +119,9 @@ const CITTA = {
     'Besana in Brianza': [9.283, 45.701],
     'Roma': [12.496, 41.903],
     'Palau': [9.383, 41.180],
+    // le tappe di Next Generation Business (scheda del convegno di Milano)
+    'Verona': [10.992, 45.438],
+    'Napoli': [14.268, 40.852],
 };
 const citta = {};
 for (const [nome, coordinate] of Object.entries(CITTA)) {

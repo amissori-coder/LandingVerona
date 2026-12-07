@@ -4,10 +4,17 @@ Le grafiche animate da inserire nella registrazione del webinar del 10 dicembre 
 **«Come migliorare il merito creditizio. Il ruolo del bilancio, della revisione legale e
 degli adeguati assetti»** (Sergio Miele con Stefano Pizzutelli e Vincenzo A. Napolitano).
 
-Sono 123 schede animate a tutto schermo (1920 × 1080, 16:9) e 3 sottopancia con il fondo
+Sono 140 schede animate a tutto schermo (1920 × 1080, 16:9) e 3 sottopancia con il fondo
 trasparente, una per ogni passaggio del copione che merita di essere visto oltre che
-ascoltato: aperture dei capitoli, schemi, numeri, confronti, casi, citazioni, le domande
-dei partecipanti, la sintesi finale.
+ascoltato: l'introduzione, le aperture dei capitoli, schemi, numeri, confronti, casi,
+citazioni, le domande dei partecipanti, la sintesi finale.
+
+Le 17 schede dell'introduzione di Sergio Miele (Revilaw, il convegno di Milano, come è
+cambiata la valutazione del merito creditizio, i due pilastri di oggi) sono nate dopo la
+registrazione: stanno in `scene/10-introduzione.js`, hanno i numeri da 127 a 143 e i loro
+tempi interni seguono già il parlato, contando dall'ingresso indicato nel piano di montaggio.
+La scheda sul patrocinio di Regione Lombardia è solo testo: il marchio della Regione si usa
+solo sui materiali che la Regione ha autorizzato (vedi `assets/README.md`).
 
 Dopo la registrazione le schede sono state riviste sul parlato: dove i relatori si sono
 scostati dal copione (esempi e numeri diversi, passaggi saltati) la scheda dice quello che
