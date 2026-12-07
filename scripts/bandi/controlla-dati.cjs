@@ -75,6 +75,10 @@ if (letto) {
         if (!Array.isArray(g.tipologie) || !g.tipologie.length) problemi.push(id + ': manca la tipologia (serve al filtro).');
         if (!g.regione) problemi.push(id + ': manca la regione (o «Nazionale»).');
         if (!g.sintesi) note.push(id + ': manca la sintesi, che e\' anche il testo della newsletter.');
+        // "atteso" segna i bandi solo annunciati: vale true, e con la data di apertura non serve piu'
+        if (g.atteso != null && g.atteso !== true) problemi.push(id + ': «atteso» si scrive true, oppure si toglie (ora: «' + g.atteso + '»).');
+        if (g.atteso === true && g.apertura) note.push(id + ': ha la data di apertura, quindi «atteso» non serve piu\' e si puo\' togliere.');
+        if (g.atteso === true && !g.scadenza) note.push(id + ': e\' «atteso» ma in «scadenza» non c\'e\' scritto quando.');
         if (g.pdf) {
             if (g.pdf !== id + '.pdf') problemi.push(id + ': la scheda PDF si deve chiamare «' + id + '.pdf» (ora: «' + g.pdf + '»).');
             else if (!fs.existsSync(path.join(radice, 'bandi', 'schede', g.pdf))) problemi.push(id + ': manca il file bandi/schede/' + g.pdf + ' (si rifa\' con node scripts/bandi/genera-schede.cjs).');
