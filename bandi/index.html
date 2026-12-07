@@ -46,7 +46,7 @@
     <link rel="stylesheet" href="../zls_zes/style.css">
     <link rel="stylesheet" href="../assets/content-page.css">
     <link rel="stylesheet" href="../contatti/style.css?v=6">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -172,7 +172,32 @@
                     </div>
                 </form>
 
-                <div class="bandi-conta" id="conta" role="status" aria-live="polite"></div>
+                <!-- Sopra l'elenco: quanti bandi, in che ordine e come vederli.
+                     «Elenco» e' la vista compatta, una riga per bando; «Schede»
+                     le card con la sintesi. La scelta resta nel browser. -->
+                <div class="bandi-barra">
+                    <div class="bandi-conta" id="conta" role="status" aria-live="polite"></div>
+                    <div class="bandi-barra-comandi">
+                        <div class="bandi-ordina">
+                            <label for="ordina">Ordina per</label>
+                            <select id="ordina">
+                                <option value="scadenza">Scadenza</option>
+                                <option value="regione">Regione</option>
+                                <option value="nome">Nome</option>
+                            </select>
+                        </div>
+                        <div class="bandi-vista" role="group" aria-label="Come vedere i bandi">
+                            <button type="button" class="bandi-vista-voce" id="vistaElenco" aria-pressed="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+                                <span>Elenco</span>
+                            </button>
+                            <button type="button" class="bandi-vista-voce" id="vistaSchede" aria-pressed="false">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+                                <span>Schede</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="bandi-griglia" id="griglia"></div>
 
@@ -470,6 +495,6 @@
 
     <script src="../zls_zes/script.js"></script>
     <script src="dati.js?v=6"></script>
-    <script src="bandi.js?v=6"></script>
+    <script src="bandi.js?v=7"></script>
 </body>
 </html>
