@@ -76,6 +76,7 @@ const GUIDA = [
     { titolo: 'Come impostare il progetto', voci: [
         'Timeline a **' + REG.larghezza + ' × ' + REG.altezza + ', ' + REG.fps + ' fotogrammi al secondo**, come la registrazione. ' +
             (FPS_GRAFICHE === REG.fps ? 'Le grafiche sono nello stesso formato: non c’è niente da convertire.' : 'Le grafiche sono a ' + FPS_GRAFICHE + ' fotogrammi al secondo: il programma le adatta da solo.'),
+        '**Una timeline per ciascun video della registrazione**, che parte da 00:00:00:00: così i tempi del piano, contati dall’inizio di ogni file, si usano così come sono. Alla fine le ' + piano.video.length + ' timeline si mettono in fila in quella finale.',
         'Sulla prima traccia video (**V1**) va la registrazione, con il suo audio. Sulla traccia sopra (**V2**) vanno le grafiche.',
         'Le grafiche non hanno audio: mentre sono a schermo si continua a sentire il relatore. L’audio della registrazione non si tocca.'
     ] },
@@ -86,8 +87,14 @@ const GUIDA = [
         'Le righe **«solo immagine ferma»** usano soltanto il `jpg`, da Entra a Esce: il relatore torna su una scheda già vista.',
         'I **sottopancia** (`alfa/….mov`) vanno sulla traccia sopra il video e non lo coprono: il fondo è trasparente, entrano e escono da soli in 8 secondi. Se il programma non legge la trasparenza del `.mov` usa il `.webm`, oppure il `.png` con una dissolvenza in entrata e in uscita.',
         'L’ingresso di ogni grafica è già animato: non servono transizioni in entrata. In uscita va bene lo stacco netto; chi preferisce può mettere una dissolvenza di 8-10 fotogrammi verso il relatore.',
-        'Finite le grafiche di quel video, elimina la coda segnata come **da tagliare** (è la pausa fra una ripresa e l’altra: nessuna grafica ci cade dentro) e accoda il video successivo, ripartendo dal primo punto.'
-    ], dopo: 'In alternativa si mettono in fila i ' + piano.video.length + ' video interi e si usa il tempo «sul video unito»; le code si tolgono alla fine, con un taglio che sposta insieme tutte le tracce.' },
+        'Finite le grafiche di quel video, elimina la coda segnata come **da tagliare** (è la pausa fra una ripresa e l’altra: nessuna grafica ci cade dentro) e passa al video successivo, in una timeline nuova. Alla fine metti in fila le ' + piano.video.length + ' timeline.'
+    ], dopo: 'Chi preferisce una timeline sola può mettere in fila i ' + piano.video.length + ' video interi e usare il tempo «sul video unito», che è indicativo (al secondo); le code si tolgono alla fine, con un taglio che sposta insieme tutte le tracce.' },
+    { titolo: 'Nei programmi più usati', voci: [
+        '**DaVinci Resolve** (gratuito): quando importi il primo video e il programma chiede se adeguare il progetto ai suoi fotogrammi al secondo, rispondi di sì. La timeline di norma parte da 01:00:00:00: portala a 00:00:00:00 (clic destro sulla timeline nel Media Pool, Timelines, Starting Timecode). Per andare a un tempo, con la timeline attiva, digita il timecode e premi Invio.',
+        '**Final Cut Pro**: le grafiche si trascinano sopra il video principale, nel punto voluto, e gli restano agganciate. Per andare a un tempo premi Ctrl-P, digita il timecode e premi Invio.',
+        '**Premiere Pro**: crea la sequenza dal video della registrazione, così ne prende formato e fotogrammi. Per andare a un tempo fai clic sul timecode in alto a sinistra della timeline, digita e premi Invio.',
+        '**iMovie**: crea il progetto mettendo per primo il video della registrazione. Trascina la grafica sopra il video e, nelle impostazioni di sovrapposizione, scegli la modalità che copre tutto lo schermo («Cutaway»). Il tempo non si può digitare: ci si regola con il cursore.'
+    ] },
     { titolo: 'Come leggere i tempi', voci: [
         '`03:02,5` vuol dire 3 minuti, 2 secondi e 5 decimi **dall’inizio di quel video**. Nei programmi di montaggio lo stesso punto si scrive con i fotogrammi, `' + tc(182.5) + '`: è il **timecode**, già scritto sotto ogni tempo e nel CSV (a ' + REG.fps + ' fotogrammi al secondo un decimo vale ' + String(REG.fps / 10).replace('.', ',') + ' fotogrammi).',
         'I tempi vengono dalla trascrizione automatica della registrazione, parola per parola: sono precisi a due o tre decimi. Dove una scritta deve comparire proprio su una parola conviene un controllo a orecchio.',
@@ -177,11 +184,11 @@ function miniatura(s) {
         '<header class="secondo"><span>Grafiche da non usare</span><span>Nella registrazione il passaggio non c’è</span></header><ul>' +
         piano.non_usate.map((n) => '<li><code>' + esc(perNumero[n].file) + '</code> ' + esc(perNumero[n].nome) + '</li>').join('') + '</ul></section>';
 
-    // la guida: tre pagine dopo la copertina
+    // la guida: quattro pagine dopo la copertina
     const ricco = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
     const capitolo = (g, n) => '<div class="passo"><h3><i>' + n + '</i>' + esc(g.titolo) + '</h3><' + (g.numerate ? 'ol' : 'ul') + '>' +
         g.voci.map((v) => '<li>' + ricco(v) + '</li>').join('') + '</' + (g.numerate ? 'ol' : 'ul') + '>' + (g.dopo ? '<p class="dopo">' + ricco(g.dopo) + '</p>' : '') + '</div>';
-    const guida = [[0, 1], [2], [3, 4]].map((quali, i) => '<section class="guida"><header><span>Come si monta' + (i ? ' (segue)' : '') + '</span><span>Le grafiche nel video, passo per passo</span></header>' +
+    const guida = [[0, 1], [2], [3, 4], [5]].map((quali, i) => '<section class="guida"><header><span>Come si monta' + (i ? ' (segue)' : '') + '</span><span>Le grafiche nel video, passo per passo</span></header>' +
         quali.map((k) => capitolo(GUIDA[k], k + 1)).join('') + '</section>').join('');
 
     const carattere = (nome) => pathToFileURL(path.join(__dirname, 'font', nome)).href;
@@ -231,8 +238,11 @@ function miniatura(s) {
     const p = await browser.newPage();
     await p.goto(pathToFileURL(pagina).href);
     await p.evaluate(() => document.fonts.ready);
+    // una pagina troppo piena perderebbe le ultime righe senza dirlo
+    const piene = await p.evaluate(() => [].map.call(document.querySelectorAll('section'), (x, i) => x.scrollHeight > x.clientHeight + 1 ? i + 1 : 0).filter(Boolean));
+    if (piene.length) { console.error('Pagine troppo piene nel PDF: ' + piene.join(', ')); process.exitCode = 1; }
     await p.pdf({ path: path.join(USCITA, 'piano-di-montaggio.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true });
     await browser.close();
     fs.unlinkSync(pagina);
-    console.log('Piano di montaggio scritto: %d inserimenti (MONTAGGIO.md, montaggio.csv, out/piano-di-montaggio.pdf, %d pagine)', righe.length, pagine.length + 5);
+    console.log('Piano di montaggio scritto: %d inserimenti (MONTAGGIO.md, montaggio.csv, out/piano-di-montaggio.pdf, %d pagine)', righe.length, pagine.length + 6);
 })().catch((e) => { console.error(e); process.exit(1); });

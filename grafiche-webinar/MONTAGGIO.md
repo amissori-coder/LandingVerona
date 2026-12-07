@@ -19,6 +19,7 @@ Come si mettono le grafiche nel video e, per ogni video, il punto in cui entra c
 ### Come impostare il progetto
 
 - Timeline a **1920 × 1080, 25 fotogrammi al secondo**, come la registrazione. Le grafiche sono nello stesso formato: non c’è niente da convertire.
+- **Una timeline per ciascun video della registrazione**, che parte da 00:00:00:00: così i tempi del piano, contati dall’inizio di ogni file, si usano così come sono. Alla fine le 5 timeline si mettono in fila in quella finale.
 - Sulla prima traccia video (**V1**) va la registrazione, con il suo audio. Sulla traccia sopra (**V2**) vanno le grafiche.
 - Le grafiche non hanno audio: mentre sono a schermo si continua a sentire il relatore. L’audio della registrazione non si tocca.
 
@@ -30,9 +31,16 @@ Come si mettono le grafiche nel video e, per ogni video, il punto in cui entra c
 4. Le righe **«solo immagine ferma»** usano soltanto il `jpg`, da Entra a Esce: il relatore torna su una scheda già vista.
 5. I **sottopancia** (`alfa/….mov`) vanno sulla traccia sopra il video e non lo coprono: il fondo è trasparente, entrano e escono da soli in 8 secondi. Se il programma non legge la trasparenza del `.mov` usa il `.webm`, oppure il `.png` con una dissolvenza in entrata e in uscita.
 6. L’ingresso di ogni grafica è già animato: non servono transizioni in entrata. In uscita va bene lo stacco netto; chi preferisce può mettere una dissolvenza di 8-10 fotogrammi verso il relatore.
-7. Finite le grafiche di quel video, elimina la coda segnata come **da tagliare** (è la pausa fra una ripresa e l’altra: nessuna grafica ci cade dentro) e accoda il video successivo, ripartendo dal primo punto.
+7. Finite le grafiche di quel video, elimina la coda segnata come **da tagliare** (è la pausa fra una ripresa e l’altra: nessuna grafica ci cade dentro) e passa al video successivo, in una timeline nuova. Alla fine metti in fila le 5 timeline.
 
-In alternativa si mettono in fila i 5 video interi e si usa il tempo «sul video unito»; le code si tolgono alla fine, con un taglio che sposta insieme tutte le tracce.
+Chi preferisce una timeline sola può mettere in fila i 5 video interi e usare il tempo «sul video unito», che è indicativo (al secondo); le code si tolgono alla fine, con un taglio che sposta insieme tutte le tracce.
+
+### Nei programmi più usati
+
+- **DaVinci Resolve** (gratuito): quando importi il primo video e il programma chiede se adeguare il progetto ai suoi fotogrammi al secondo, rispondi di sì. La timeline di norma parte da 01:00:00:00: portala a 00:00:00:00 (clic destro sulla timeline nel Media Pool, Timelines, Starting Timecode). Per andare a un tempo, con la timeline attiva, digita il timecode e premi Invio.
+- **Final Cut Pro**: le grafiche si trascinano sopra il video principale, nel punto voluto, e gli restano agganciate. Per andare a un tempo premi Ctrl-P, digita il timecode e premi Invio.
+- **Premiere Pro**: crea la sequenza dal video della registrazione, così ne prende formato e fotogrammi. Per andare a un tempo fai clic sul timecode in alto a sinistra della timeline, digita e premi Invio.
+- **iMovie**: crea il progetto mettendo per primo il video della registrazione. Trascina la grafica sopra il video e, nelle impostazioni di sovrapposizione, scegli la modalità che copre tutto lo schermo («Cutaway»). Il tempo non si può digitare: ci si regola con il cursore.
 
 ### Come leggere i tempi
 
@@ -51,7 +59,7 @@ In alternativa si mettono in fila i 5 video interi e si usa il tempo «sul video
 
 ### Video 1 · `2026-12-07 14-51-30.mp4`
 
-Apertura e capitolo 1 · dura 21:32,2
+Apertura e capitolo 1 · dura 21:32,3
 
 | Entra | Grafica | Esce | Sulla frase | Note |
 |---|---|---|---|---|
@@ -95,7 +103,7 @@ Apertura e capitolo 1 · dura 21:32,2
 
 ### Video 2 · `2026-12-07 15-20-45.mp4`
 
-Capitoli 2 e 3 · dura 32:36,7 · sul video unito comincia a 0:21:32
+Capitoli 2 e 3 · dura 32:36,8 · sul video unito comincia a 0:21:32
 
 | Entra | Grafica | Esce | Sulla frase | Note |
 |---|---|---|---|---|
@@ -216,7 +224,7 @@ Capitolo 4 (seconda parte), capitoli 5 e 6, domande dei partecipanti · dura 40:
 
 ### Video 5 · `2026-12-07 17-11-18.mp4`
 
-Ultima domanda, conclusione e saluti · dura 04:53,4 · sul video unito comincia a 1:51:11
+Ultima domanda, conclusione e saluti · dura 04:53,5 · sul video unito comincia a 1:51:11
 
 | Entra | Grafica | Esce | Sulla frase | Note |
 |---|---|---|---|---|
