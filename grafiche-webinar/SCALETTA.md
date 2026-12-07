@@ -2,7 +2,7 @@
 
 **Come migliorare il merito creditizio. Il ruolo del bilancio, della revisione legale e degli adeguati assetti** · Next Generation Business, 10 dicembre 2026
 
-140 schede animate a tutto schermo (37 minuti e 23 secondi in tutto) e 3 sottopancia con il fondo trasparente.
+140 schede animate a tutto schermo (37 minuti e 23 secondi in tutto) e 7 sottopancia con il fondo trasparente.
 
 - **Entra quando…** è la frase del copione su cui far partire la grafica: la scheda si compone da sola mentre il relatore parla.
 - **Durata** è quella del video. Se il relatore parla più a lungo, si allunga in montaggio con l’immagine ferma che ha lo stesso nome (`jpg/`); se parla meno, si taglia la coda.
@@ -205,4 +205,8 @@
 |---:|---|---|---:|---|
 | 124 | **Sottopancia · Sergio Miele**<br>`124-sottopancia-miele.mov` · `.webm` · `.png` | La prima volta che parla Sergio Miele (e ogni volta che serve ricordare chi è). | 8 s |  |
 | 125 | **Sottopancia · Stefano Pizzutelli**<br>`125-sottopancia-pizzutelli.mov` · `.webm` · `.png` | La prima volta che parla Stefano Pizzutelli (e ogni volta che serve ricordare chi è). | 8 s |  |
-| 126 | **Sottopancia · Vincenzo A. Napolitano**<br>`126-sottopancia-napolitano.mov` · `.webm` · `.png` | La prima volta che parla Vincenzo A. Napolitano (e ogni volta che serve ricordare chi è). | 8 s |  |
+| 126 | **Sottopancia · Vincenzo Antonio Napolitano**<br>`126-sottopancia-napolitano.mov` · `.webm` · `.png` | La prima volta che parla Vincenzo A. Napolitano (e ogni volta che serve ricordare chi è). | 8 s |  |
+| 144 | **Sottopancia · I tre relatori (inquadratura larga)**<br>`144-sottopancia-tre-relatori.mov` · `.webm` · `.png` | Sull’inquadratura larga, quando i tre relatori sono al tavolo: per esempio mentre Miele li presenta. | 10 s |  |
+| 145 | **Sottopancia · Stefano Pizzutelli (inquadratura larga, a sinistra)**<br>`145-sottopancia-totale-pizzutelli.mov` · `.webm` · `.png` | Sull’inquadratura larga, quando parla Stefano Pizzutelli: la targa compare sotto di lui, a sinistra. | 8 s |  |
+| 146 | **Sottopancia · Sergio Miele (inquadratura larga, al centro)**<br>`146-sottopancia-totale-miele.mov` · `.webm` · `.png` | Sull’inquadratura larga, quando parla Sergio Miele: la targa compare sotto di lui, al centro. | 8 s |  |
+| 147 | **Sottopancia · Vincenzo Antonio Napolitano (inquadratura larga, a destra)**<br>`147-sottopancia-totale-napolitano.mov` · `.webm` · `.png` | Sull’inquadratura larga, quando parla Vincenzo A. Napolitano: la targa compare sotto di lui, a destra. | 8 s |  |

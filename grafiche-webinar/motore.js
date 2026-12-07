@@ -53,7 +53,8 @@
     var RELATORI = {
         M: { nome: 'Sergio Miele', ruolo: 'Responsabile marketing e comunicazione Revilaw' },
         P: { nome: 'Stefano Pizzutelli', ruolo: 'Presidente del Comitato Scientifico Revilaw' },
-        N: { nome: 'Vincenzo A. Napolitano', ruolo: 'Equity partner Revilaw' }
+        // «esteso» è il nome per intero: si usa nei sottopancia, dove la persona viene presentata
+        N: { nome: 'Vincenzo A. Napolitano', esteso: 'Vincenzo Antonio Napolitano', ruolo: 'Equity partner Revilaw' }
     };
     var LOGO = '../assets/logo-revilaw-bianco.png';
 

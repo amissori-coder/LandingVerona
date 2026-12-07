@@ -581,6 +581,23 @@
 .sottopancia-nome { font-family: var(--titoli); font-weight: 800; font-size: 46px; line-height: 1.1; letter-spacing: -.012em; }
 .sottopancia-ruolo { margin-top: 6px; font-size: 26px; font-weight: 500; color: var(--azzurro-chiaro); letter-spacing: .01em; }
 
+/* le targhe dei tre relatori, per l'inquadratura larga: una sotto ciascuno, da sinistra
+   Pizzutelli, Miele, Napolitano. Sono il sottopancia in piccolo: filetto azzurro, riquadro blu. */
+.targa { position: absolute; bottom: 80px; width: 556px; display: flex; align-items: stretch; filter: drop-shadow(0 12px 26px rgba(2, 10, 20, .4)); }
+.targa.sx { left: 90px; }
+.targa.centro { left: 682px; }
+.targa.dx { left: 1274px; }
+.targa > i { flex: none; width: 10px; background: var(--azzurro); animation: tendinav .6s var(--molla) var(--d, .2s) both; }
+.targa-testo {
+    flex: 1 1 0; min-width: 0; padding: 18px 22px 21px 24px;
+    background: #0E3154;
+    box-shadow: inset 0 -4px 0 var(--azzurro);
+    animation: tendina .9s var(--molla) calc(var(--d, .2s) + .15s) both;
+    overflow: hidden; white-space: nowrap;
+}
+.targa-nome { font-family: var(--titoli); font-weight: 800; font-size: 32px; line-height: 1.12; letter-spacing: -.012em; }
+.targa-ruolo { margin-top: 5px; font-size: 20px; line-height: 1.3; font-weight: 500; color: var(--azzurro-chiaro); letter-spacing: .01em; }
+
 /* ======================================================== UTILITA' */
 .r { display: flex; align-items: center; gap: 24px; }
 .r.c { justify-content: center; }

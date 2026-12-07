@@ -12,7 +12,7 @@ Come si mettono le grafiche nel video e, per ogni video, il punto in cui entra c
 - **`piano-di-montaggio.csv`**: la stessa tabella da aprire in Excel o Numbers, con i tempi scritti anche come timecode (ore:minuti:secondi:fotogrammi).
 - **`mp4/`**: le 131 schede animate, a tutto schermo: 1920 × 1080, 25 fotogrammi al secondo, senza audio.
 - **`jpg/`**: la stessa scheda, completa e ferma. Serve a prolungarla quando il relatore continua a parlarne.
-- **`alfa/`**: i 3 sottopancia con il fondo trasparente (`.mov` ProRes 4444; in alternativa `.webm` e, fermo, `.png`).
+- **`alfa/`**: i 7 sottopancia con il fondo trasparente (`.mov` ProRes 4444; in alternativa `.webm` e, fermo, `.png`).
 - **`slide-16x9.pdf`**: tutte le schede ferme, una per pagina, da sfogliare o far vedere ai relatori.
 - La registrazione non è in questa cartella: i 5 video restano dove sono.
 
@@ -65,7 +65,7 @@ Apertura e capitolo 1 · dura 21:32,3
 |---|---|---|---|---|
 | **00:16,0**<br>00:00:16:00 | `mp4/001-titolo.mp4`<br>Il titolo del webinar | 00:24,4 (tagliata) | «…che abbiamo intitolato Come migliorare il merito creditizio…» | Meglio ancora come cartello di apertura, prima che il video cominci: in quel caso dura tutti i suoi 10 secondi. |
 | **00:24,5**<br>00:00:24:13 | `alfa/124-sottopancia-miele.mov`<br>Sottopancia · Sergio Miele | 00:32,5 | «Sono Sergio Miele, Revilaw, mi occupo di marketing, comunicazione…» |  |
-| **00:33,0**<br>00:00:33:00 | `mp4/002-relatori.mp4`<br>Conduttore e relatori | 00:59,0 (video fino a 00:44,0, poi immagine ferma) | «Oggi avrò il piacere di condurre questo incontro insieme a due professionisti di Revilaw…» | Presenta Napolitano a 00:39,9 e Pizzutelli a 00:47,6: se si preferisce vederli in volto, si esce a 00:39,5. |
+| **00:33,0**<br>00:00:33:00 | `mp4/002-relatori.mp4`<br>Conduttore e relatori | 00:59,0 (video fino a 00:44,0, poi immagine ferma) | «Oggi avrò il piacere di condurre questo incontro insieme a due professionisti di Revilaw…» | Presenta Napolitano a 00:39,9 e Pizzutelli a 00:47,6: se si preferisce vederli in volto, si esce a 00:39,5 e sull’inquadratura larga si mette il sottopancia dei tre relatori (alfa/144-sottopancia-tre-relatori). |
 | **01:26,5**<br>00:01:26:13 | `mp4/127-intro-revilaw-una-rete.mp4`<br>Revilaw: una rete di professionisti, dal 2019 | 01:58,9 (video fino a 01:46,5, poi immagine ferma) | «Revilaw nasce nel 2019 su iniziativa di Pier Luigi Sterzi, un commercialista di Verona…» (01:28,0) | Da qui a 10:24 le schede dell’introduzione si susseguono senza vuoti e sono già a tempo con il parlato. Per rivedere Miele in volto basta uscire prima: dopo i 20 secondi di animazione ogni scheda è ferma. |
 | **01:59,0**<br>00:01:59:00 | `mp4/128-intro-oltre-130-professionisti.mp4`<br>Oltre 130 commercialisti e revisori legali | 02:27,9 (video fino a 02:19,0, poi immagine ferma) | «Oggi la rete riunisce oltre 130 commercialisti e revisori legali presenti sul territorio nazionale.» (02:00,0) |  |
 | **02:28,0**<br>00:02:28:00 | `mp4/129-intro-valore-distintivo.mp4`<br>Il valore distintivo: vicinanza alle PMI e rigore di una grande società | 03:00,5 (video fino a 02:48,0, poi immagine ferma) | «Il valore distintivo di Revilaw sta nel coniugare un rapporto di vicinanza alle PMI…» |  |
@@ -86,7 +86,7 @@ Apertura e capitolo 1 · dura 21:32,3
 | **10:48,7**<br>00:10:48:18 | `mp4/003-capitolo-1.mp4`<br>Capitolo 1 · Breve premessa sul merito creditizio | 10:56,7 | «La mia impresa è sana e la banca mi conosce da vent’anni.» (la domanda comincia a 10:44,4) |  |
 | **11:07,3**<br>00:11:07:08 | `alfa/125-sottopancia-pizzutelli.mov`<br>Sottopancia · Stefano Pizzutelli | 11:15,3 | «Il rapporto diretto non basta più.» (prima frase di Pizzutelli) |  |
 | **11:17,1**<br>00:11:17:03 | `mp4/004-rapporto-diretto.mp4`<br>Il rapporto diretto non basta più | 11:41,0 (video fino a 11:32,1, poi immagine ferma) | «Le società non vengono più affidate perché l’amministratore ha un rapporto diretto, personale…» |  |
-| **12:16,5**<br>00:12:16:13 | `alfa/126-sottopancia-napolitano.mov`<br>Sottopancia · Vincenzo A. Napolitano | 12:21,6 (tagliata) | «Grazie Sergio. Stefano ha spiegato brevemente…» (prima frase di Napolitano) |  |
+| **12:16,5**<br>00:12:16:13 | `alfa/126-sottopancia-napolitano.mov`<br>Sottopancia · Vincenzo Antonio Napolitano | 12:21,6 (tagliata) | «Grazie Sergio. Stefano ha spiegato brevemente…» (prima frase di Napolitano) |  |
 | **12:21,8**<br>00:12:21:20 | `mp4/005-pratica-lascia-la-filiale.mp4`<br>Quando la pratica lascia la filiale | 12:37,5 (tagliata) | «Aggiungo che cosa succede quando una pratica di fido lascia la filiale…» |  |
 | **12:37,6**<br>00:12:37:15 | `mp4/006-numeri-spendibili.mp4`<br>La revisione rende i numeri spendibili con chiunque | 12:52,0 (video fino a 12:48,1, poi immagine ferma) | «Gli assetti producono quei numeri, la revisione invece aggiunge un passaggio, li rende spendibili con chiunque…» |  |
 | **12:58,9**<br>00:12:58:23 | `mp4/007-quanto-vale.mp4`<br>Non «quanto costa», ma «quanto vale» | 13:10,4 | «…quando invece lo facciamo in modo volontario è perché noi vogliamo dimostrare a chiunque che i numeri sono veri…» | Il relatore non dice «quanto costa» e «quanto vale»: la scheda riassume il concetto. Si può anche non usare. |

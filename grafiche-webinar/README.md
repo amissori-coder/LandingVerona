@@ -4,7 +4,7 @@ Le grafiche animate da inserire nella registrazione del webinar del 10 dicembre 
 **«Come migliorare il merito creditizio. Il ruolo del bilancio, della revisione legale e
 degli adeguati assetti»** (Sergio Miele con Stefano Pizzutelli e Vincenzo A. Napolitano).
 
-Sono 140 schede animate a tutto schermo (1920 × 1080, 16:9) e 3 sottopancia con il fondo
+Sono 140 schede animate a tutto schermo (1920 × 1080, 16:9) e 7 sottopancia con il fondo
 trasparente, una per ogni passaggio del copione che merita di essere visto oltre che
 ascoltato: l'introduzione, le aperture dei capitoli, schemi, numeri, confronti, casi,
 citazioni, le domande dei partecipanti, la sintesi finale.
@@ -102,8 +102,12 @@ grafiche che il piano usa, `slide-16x9.pdf` e un `LEGGIMI.txt`. La registrazione
 - Le **schede** vanno a tutto schermo, sopra il video, mentre l'audio del relatore continua.
   Ognuna si compone da sola in pochi secondi e poi resta ferma: se serve più a lungo si
   prolunga con il suo `jpg`, se serve meno si taglia la coda.
-- I **sottopancia** si sovrappongono al video (in basso a sinistra): entrano, restano e
-  escono da soli in 8 secondi.
+- I **sottopancia** si sovrappongono al video: entrano, restano e escono da soli in 8 secondi
+  (10 quello con i tre relatori). Per i primi piani ci sono `124`, `125` e `126`, in basso a
+  sinistra, con il marchio. Per l'inquadratura larga, con i tre relatori al tavolo, c'è `144`:
+  una targa sotto ciascuno (a sinistra Pizzutelli, al centro Miele, a destra Napolitano);
+  `145`, `146` e `147` sono la stessa targa per uno solo, nello stesso posto. Di ognuno c'è
+  anche il `png` fermo, trasparente, in 16:9.
 - La scheda `119` mostra insieme le tre idee finali di Napolitano; le `120`, `121` e `122`
   le mostrano una alla volta. Si usa l'una o le altre.
 
