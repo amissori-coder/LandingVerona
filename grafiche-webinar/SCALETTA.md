@@ -2,7 +2,7 @@
 
 **Come migliorare il merito creditizio. Il ruolo del bilancio, della revisione legale e degli adeguati assetti** · Next Generation Business, 10 dicembre 2026
 
-123 schede animate a tutto schermo (31 minuti e 51 secondi in tutto) e 3 sottopancia con il fondo trasparente.
+123 schede animate a tutto schermo (31 minuti e 49 secondi in tutto) e 3 sottopancia con il fondo trasparente.
 
 - **Entra quando…** è la frase del copione su cui far partire la grafica: la scheda si compone da sola mentre il relatore parla.
 - **Durata** è quella del video. Se il relatore parla più a lungo, si allunga in montaggio con l’immagine ferma che ha lo stesso nome (`jpg/`); se parla meno, si taglia la coda.
@@ -171,7 +171,7 @@
 |---:|---|---|---|---:|---|
 | 117 | **Conclusione · Le idee da portarsi a casa**<br>`117-conclusione.mp4` | Conclusione<br>Sergio Miele | Miele: «Stefano, Vincenzo, grazie. Prima di salutarci vi chiedo uno sforzo di sintesi…» | 8,5 s |  |
 | 118 | **Joe Strummer: «The future is unwritten»**<br>`118-the-future-is-unwritten.mp4` | Conclusione<br>Stefano Pizzutelli | Pizzutelli: «Voglio citare un grande cantante, Joe Strummer. The future is unwritten.» | 15 s |  |
-| 119 | **Le tre idee di Napolitano, tutte insieme**<br>`119-tre-idee-una-riga-ciascuna.mp4`<br>_In alternativa alle tre schede singole che seguono: questa le mostra tutte e tre, una ogni cinque secondi circa._ | Conclusione<br>Vincenzo A. Napolitano | Napolitano: «Ne lascio tre, una riga ciascuna.» | 22 s |  |
+| 119 | **Le tre idee di Napolitano, tutte insieme**<br>`119-tre-idee-una-riga-ciascuna.mp4`<br>_In alternativa alle tre schede singole che seguono: questa le mostra tutte e tre, una ogni cinque secondi circa._ | Conclusione<br>Vincenzo A. Napolitano | Napolitano: «Ne lascio tre, una riga ciascuna.» | 20 s |  |
 | 120 | **Idea 1 · La banca compra il futuro, ma lo misura sul passato**<br>`120-idea-1-compra-il-futuro.mp4` | Conclusione<br>Vincenzo A. Napolitano | Napolitano: «La prima: la banca compra il futuro, ma lo misura sul passato.» | 10 s |  |
 | 121 | **Idea 2 · La revisione non cambia i numeri: li rende credibili**<br>`121-idea-2-li-rende-credibili-sintesi.mp4` | Conclusione<br>Vincenzo A. Napolitano | Napolitano: «La seconda: la revisione non cambia i numeri, li rende credibili.» | 10 s |  |
 | 122 | **Idea 3 · Il tempo finisce prima della cassa**<br>`122-idea-3-prima-della-cassa.mp4` | Conclusione<br>Vincenzo A. Napolitano | Napolitano: «La terza: il tempo finisce prima della cassa.» | 10 s |  |

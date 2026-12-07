@@ -39,7 +39,7 @@
         nome: 'Le tre idee di Napolitano, tutte insieme',
         quando: 'Napolitano: «Ne lascio tre, una riga ciascuna.»',
         nota: 'In alternativa alle tre schede singole che seguono: questa le mostra tutte e tre, una ogni cinque secondi circa.',
-        durata: 22,
+        durata: 20,
         fai: function (S) {
             S.occhiello('Tre idee, una riga ciascuna');
             var idee = [

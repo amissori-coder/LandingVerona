@@ -156,7 +156,6 @@ async function genera(p, scena) {
     await trasparente(p, true);
     const info = await monta(p, scena.id, alfa ? undefined : 'scena');
     scena.durata = info.durata;
-    if (info.durata > DURATA_FONDO) throw new Error(scena.id + ': dura ' + info.durata + 's, piu\' del fondo (' + DURATA_FONDO + 's)');
     const fotogrammi = Math.round(info.durata * FPS);
 
     if (alfa) {
@@ -278,7 +277,10 @@ function scriviScaletta(tutte) {
         if (SOLO_FONDI) ['centro', 'sinistra', 'destra', 'basso', 'angolo'].forEach((x) => posizioni.add(x));
         else for (const s of scene) {
             if (s.tipo === 'alfa') continue;
-            posizioni.add((await monta(prima, s.id, 'scena')).fondo);
+            const info = await monta(prima, s.id, 'scena');
+            // meglio saperlo subito che a meta' della generazione
+            if (info.durata > DURATA_FONDO) throw new Error(s.id + ': dura ' + info.durata + 's, piu\' del fondo (' + DURATA_FONDO + 's)');
+            posizioni.add(info.fondo);
         }
         const daFare = [...posizioni].filter((x) => RIFAI_FONDI || !fs.existsSync(fileFondo(x)));
         await inParallelo(daFare, async (p, posizione) => {
