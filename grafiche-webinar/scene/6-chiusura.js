@@ -61,7 +61,7 @@
     G.scena({
         id: 'esg-il-mese-prossimo', cap: 6, chi: 'P', rif: 'Domanda 30',
         nome: 'ESG: non è una questione del 2040, ma del mese prossimo',
-        quando: 'Pizzutelli: «Pensiamo ad una azienda che è nella filiera di fornitura di una multinazionale, nel settore dell’energia o nel settore farmaceutico.»',
+        quando: 'Pizzutelli: «Pensiamo ad una azienda… nella filiera di fornitura di una multinazionale, nel settore dell’energia o nel settore farmaceutico.»',
         fai: function (S) {
             S.occhiello('Le informazioni non finanziarie');
             S.titolo('Non è una questione ~del 2040~,|ma *del mese prossimo*', { taglia: '' });

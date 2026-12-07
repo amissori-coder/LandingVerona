@@ -31,7 +31,7 @@
     G.scena({
         id: 'caso-grande-appalto', cap: 2, chi: 'P', rif: 'Domanda 7',
         nome: 'Il caso: un grande appalto senza pianificazione della liquidità',
-        quando: 'Pizzutelli: «Il caso concreto che mi viene in mente è una società che operava… nelle forniture per le grandi aziende municipalizzate…»',
+        quando: 'Pizzutelli: «Il caso concreto che mi viene in mente è una società che operava in un settore già di per sé complesso…»',
         fai: function (S) {
             S.occhiello('Un caso concreto');
             S.titolo('Un grande appalto, *nessun piano della liquidità*', { taglia: 'm' });
