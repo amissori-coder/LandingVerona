@@ -36,13 +36,14 @@ maschere che scoprono i titoli, numeri che salgono.
 |---|---|
 | `index.html` | L'anteprima: l'elenco delle grafiche, la scheda animata, la frase del copione su cui entra. |
 | `SCALETTA.md`, `scaletta.csv` | La scaletta per il montaggio: per ogni grafica il punto del copione, la durata e la colonna del minuto, da riempire sulla registrazione. |
-| `MONTAGGIO.md`, `montaggio.csv` | Il piano di montaggio: per ognuno dei cinque video della registrazione, il minuto in cui entra ogni grafica, quando esce e la frase su cui parte. I tempi (in `montaggio.json`) vengono dalla trascrizione parola per parola della registrazione. |
+| `MONTAGGIO.md`, `montaggio.csv` | La guida al montaggio e il piano: come si mettono le grafiche nel video e, per ognuno dei cinque video della registrazione, il minuto in cui entra ogni grafica (anche come timecode), quando esce e la frase su cui parte. I tempi (in `montaggio.json`) vengono dalla trascrizione parola per parola della registrazione. |
 | `scene/` | Le grafiche, un file per capitolo. Ogni scena dice su quale frase entra (`quando`) e come si compone (`fai`). |
 | `motore.js` | I pezzi con cui si scrivono le scene (titoli, schede, elenchi, confronti, flussi, cifre, citazioni…) e il tempo. |
 | `grafiche.css` | L'aspetto e il movimento: colori e caratteri del sito, animazioni. |
 | `genera.cjs` | Trasforma le scene in video e immagini. |
 | `catalogo.cjs` | Dopo la generazione, impagina due PDF: il catalogo (miniatura di ogni grafica, frase su cui entra, spazio per il minuto) e le schede ferme una per pagina, in 16:9. |
-| `montaggio.cjs` | Riscrive il piano di montaggio da `montaggio.json` e ne impagina il PDF con le miniature (`out/piano-di-montaggio.pdf`). |
+| `montaggio.cjs` | Riscrive la guida e il piano di montaggio da `montaggio.json` e ne impagina il PDF con le miniature (`out/piano-di-montaggio.pdf`). |
+| `consegna.cjs` | Compone la cartella da dare a chi monta: le grafiche che il piano usa, la guida, il piano in CSV, le slide in PDF. Senza la registrazione. |
 | `prepara-risorse.cjs` | Prepara caratteri, icone e cartina (già nel repository: serve solo per aggiungerne). |
 
 I video non stanno nel repository: si generano in `out/`, che git ignora.
@@ -59,7 +60,7 @@ node genera.cjs
 
 In `out/` si trovano:
 
-- `mp4/NNN-nome.mp4`: la scheda animata, 1920 × 1080 (16:9), 30 fotogrammi al secondo, H.264;
+- `mp4/NNN-nome.mp4`: la scheda animata, 1920 × 1080 (16:9), H.264, 30 fotogrammi al secondo (25 con `--fps=25`: la registrazione di questo webinar è a 25);
 - `jpg/NNN-nome.jpg`: la stessa scheda completa e ferma, per allungarla in montaggio;
 - `alfa/NNN-nome.mov` (ProRes 4444), `.webm` (VP9) e `.png`: i sottopancia con il fondo trasparente.
 
@@ -79,6 +80,22 @@ pagina, in 16:9: per sfogliarle tutte o proiettarle come diapositive).
 
 Tutte le grafiche insieme richiedono circa cinquanta minuti. Il video è uguale a ogni generazione:
 le animazioni non vanno a tempo reale, il generatore le porta avanti un fotogramma alla volta.
+
+## La cartella per chi monta
+
+La registrazione di questo webinar è a 25 fotogrammi al secondo: le grafiche vanno generate
+allo stesso modo, così in montaggio non c'è niente da convertire.
+
+```bash
+node genera.cjs --fps=25        # video, immagini ferme, sottopancia
+node catalogo.cjs --usate       # le slide in PDF, senza le grafiche da non usare
+node montaggio.cjs              # la guida e il piano di montaggio
+node consegna.cjs "~/Downloads/Grafiche webinar"   # la cartella: grafiche, guida, piano
+```
+
+Nella cartella ci sono `GUIDA AL MONTAGGIO.pdf` (come si fa e, video per video, a che minuto
+entra ogni grafica), `piano-di-montaggio.csv`, le cartelle `mp4/`, `jpg/` e `alfa/` con le sole
+grafiche che il piano usa, `slide-16x9.pdf` e un `LEGGIMI.txt`. La registrazione non viene copiata.
 
 ## Usarle nel montaggio
 

@@ -10,6 +10,7 @@
 // e l'elenco di out/scaletta.json.
 //
 // Uso:  node catalogo.cjs
+//       node catalogo.cjs --usate    senza le grafiche che il piano di montaggio dice di non usare
 'use strict';
 
 const fs = require('fs');
@@ -39,6 +40,10 @@ function miniatura(s) {
 
 (async () => {
     const scaletta = JSON.parse(fs.readFileSync(path.join(USCITA, 'scaletta.json'), 'utf8'));
+    if (process.argv.includes('--usate')) {
+        const fuori = JSON.parse(fs.readFileSync(path.join(__dirname, 'montaggio.json'), 'utf8')).non_usate || [];
+        scaletta.scene = scaletta.scene.filter((x) => !fuori.includes(x.file.slice(0, 3)));
+    }
     fs.mkdirSync(MINIATURE, { recursive: true });
 
     // le grafiche, capitolo per capitolo; i sottopancia in fondo

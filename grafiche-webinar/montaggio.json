@@ -1,4 +1,9 @@
 {
+ "registrazione": {
+  "larghezza": 1920,
+  "altezza": 1080,
+  "fps": 25
+ },
  "video": [
   {
    "n": 1,

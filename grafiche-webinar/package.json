@@ -9,6 +9,7 @@
     "scaletta": "node genera.cjs --scaletta",
     "catalogo": "node catalogo.cjs",
     "montaggio": "node montaggio.cjs",
+    "consegna": "node consegna.cjs",
     "risorse": "node prepara-risorse.cjs"
   },
   "devDependencies": {
