@@ -10,7 +10,7 @@ Come si mettono le grafiche nel video e, per ogni video, il punto in cui entra c
 
 - **`GUIDA AL MONTAGGIO.pdf`**: questo documento. Prima come si procede, poi, video per video, il minuto in cui entra ogni grafica, con la sua miniatura.
 - **`piano-di-montaggio.csv`**: la stessa tabella da aprire in Excel o Numbers, con i tempi scritti anche come timecode (ore:minuti:secondi:fotogrammi).
-- **`mp4/`**: le 131 schede animate, a tutto schermo: 1920 × 1080, 30 fotogrammi al secondo, senza audio.
+- **`mp4/`**: le 131 schede animate, a tutto schermo: 1920 × 1080, 25 fotogrammi al secondo, senza audio.
 - **`jpg/`**: la stessa scheda, completa e ferma. Serve a prolungarla quando il relatore continua a parlarne.
 - **`alfa/`**: i 3 sottopancia con il fondo trasparente (`.mov` ProRes 4444; in alternativa `.webm` e, fermo, `.png`).
 - **`slide-16x9.pdf`**: tutte le schede ferme, una per pagina, da sfogliare o far vedere ai relatori.
@@ -18,7 +18,7 @@ Come si mettono le grafiche nel video e, per ogni video, il punto in cui entra c
 
 ### Come impostare il progetto
 
-- Timeline a **1920 × 1080, 25 fotogrammi al secondo**, come la registrazione. Le grafiche sono a 30 fotogrammi al secondo: il programma le adatta da solo.
+- Timeline a **1920 × 1080, 25 fotogrammi al secondo**, come la registrazione. Le grafiche sono nello stesso formato: non c’è niente da convertire.
 - Sulla prima traccia video (**V1**) va la registrazione, con il suo audio. Sulla traccia sopra (**V2**) vanno le grafiche.
 - Le grafiche non hanno audio: mentre sono a schermo si continua a sentire il relatore. L’audio della registrazione non si tocca.
 
