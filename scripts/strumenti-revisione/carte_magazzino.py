@@ -93,8 +93,8 @@ def val_foglio(wb, nome, es):
         ('Compilato da', 'Ufficio amministrazione' if es else None, None, 1, 2, 3, 5),
         ('Metodo di valorizzazione', METODI[0] if es else None, None, 1, 2, 3, 5),
     ], [
-        ('Data di riferimento dell\'inventario', D(2025, 12, 31) if es else None, DATA, 7, 8, 9, 10),
-        ('Data di compilazione', D(2026, 1, 20) if es else None, DATA, 7, 8, 9, 10),
+        ('Data di riferimento dell\'inventario', D(2026, 12, 31) if es else None, DATA, 7, 8, 9, 10),
+        ('Data di compilazione', D(2027, 1, 20) if es else None, DATA, 7, 8, 9, 10),
         ('Valore delle rimanenze nel bilancio di verifica', None, EURO, 7, 8, 9, 10),
     ], U)
     lista(ws, METODI, 'C7:E7')
@@ -268,14 +268,14 @@ def cf_foglio(wb, nome, es):
             'Verifica di magazzino · Allegato 1 · Riepilogo della conta fisica campionaria' + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
-        ('Data della conta', D(2025, 12, 30) if es else None, DATA, 1, 2, 3, 4),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Data della conta', D(2026, 12, 30) if es else None, DATA, 1, 2, 3, 4),
         ('Luogo della conta', 'Stabilimento di Verona' if es else None, None, 1, 2, 3, 4),
     ], [
         ('Valore complessivo del tabulato di magazzino', 251230.80 if es else None, EURO, 6, 8, 9, 10),
         ('Errore trascurabile (dalla pianificazione)', 2500 if es else None, EURO, 6, 8, 9, 10),
-        ('Preparato da', 'M. Rossi, 30/12/2025' if es else None, None, 12, 13, 14, 15, 5),
-        ('Rivisto da', 'L. Bianchi, 15/01/2026' if es else None, None, 12, 13, 14, 15, 6),
+        ('Preparato da', 'M. Rossi, 30/12/2026' if es else None, None, 12, 13, 14, 15, 5),
+        ('Rivisto da', 'L. Bianchi, 15/01/2027' if es else None, None, 12, 13, 14, 15, 6),
     ], U)
     r0, n = 16, CF_RIGHE
     rf = r0 + n - 1
@@ -309,9 +309,9 @@ def cf_foglio(wb, nome, es):
         dict(t='Ricalcolo: A × P meno valore', tipo='calc', fmt=NUM,
              f=lambda r: '=IF(OR(G{0}="",H{0}="",I{0}=""),"",G{0}*H{0}-I{0})'.format(r)),
         dict(t='Quantità contata (B)', k='b', fmt=NUM),
-        dict(t='Differenza di quantità (B − A)', tipo='calc', fmt=NUM,
+        dict(t='Differenza di quantità (B - A)', tipo='calc', fmt=NUM,
              f=lambda r: '=IF(OR(G{0}="",K{0}=""),"",K{0}-G{0})'.format(r)),
-        dict(t='Differenza in valore (B − A) × P', tipo='calc', fmt=EURO,
+        dict(t='Differenza in valore (B - A) × P', tipo='calc', fmt=EURO,
              f=lambda r: '=IF(OR(L{0}="",H{0}=""),"",L{0}*H{0})'.format(r)),
         dict(t='Esito', tipo='calc', al='center',
              f=lambda r: '=IF(K{0}="","",IF(AND(L{0}=0,ABS(N(J{0}))<1),"ok","da verificare"))'.format(r)),
@@ -388,7 +388,7 @@ def conta_fisica(file):
             ['Ricalcolo', 'Quantità per costo unitario meno il valore del tabulato: deve essere zero; in rosso se supera '
              'un euro.', 'Automatica'],
             ['Quantità contata (B)', 'Quantità rilevata dal revisore.', 'Da compilare'],
-            ['Differenze', 'Differenza di quantità (B − A) e sua valorizzazione al costo unitario.', 'Automatica'],
+            ['Differenze', 'Differenza di quantità (B - A) e sua valorizzazione al costo unitario.', 'Automatica'],
             ['Esito', '«ok» se la quantità contata coincide e il ricalcolo torna, altrimenti «da verificare».', 'Automatica'],
         ], [1, 2, 1]),
         ('h', 'Riepilogo e controlli'),
@@ -457,9 +457,9 @@ def sm_foglio(wb, nome, es):
             'Verifica di magazzino · Allegato 6 · Analisi della rotazione e del fondo obsolescenza' + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
-        ('Preparato da', 'M. Rossi, 20/01/2026' if es else None, None, 1, 2, 3, 4),
-        ('Rivisto da', 'L. Bianchi, 02/02/2026' if es else None, None, 1, 2, 3, 4),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Preparato da', 'M. Rossi, 20/01/2027' if es else None, None, 1, 2, 3, 4),
+        ('Rivisto da', 'L. Bianchi, 02/02/2027' if es else None, None, 1, 2, 3, 4),
     ], [
         ('Soglia di lento rigiro (giorni di giacenza)', 200 if es else 180, NUM0, 5, 7, 8, 8),
         ('Giorni dell\'esercizio', 365, NUM0, 5, 7, 8, 8),
@@ -601,7 +601,7 @@ _carichi = [((1, 1), (1, 1), 138, 22000, 37920), ((1, 13), (1, 15), 222, 43500, 
             ((4, 15), (4, 17), 1269, 27700, 52076), ((12, 12), (12, 15), 2784, 37700, 52353), ((12, 19), (12, 22), 2866, 23000, 43470)]
 PT_ES = []
 for i, (dd, dr, nd, q, imp) in enumerate(_carichi):
-    PT_ES.append(dict(dd=D(2025, *dd), dr=D(2025, *dr), nd=str(nd), ca='Carico da fornitore', q=q, cf='F0417',
+    PT_ES.append(dict(dd=D(2026, *dd), dr=D(2026, *dr), nd=str(nd), ca='Carico da fornitore', q=q, cf='F0417',
                       fo='Fornitore Polimeri S.r.l.', imp=imp,
                       ri='Fattura e DDT verificati' if i in (0, 3, 8) else 'Non verificato',
                       note='al netto della nota di credito di 9.995 euro' if i == 8 else None))
@@ -623,9 +623,9 @@ def pt_foglio(wb, nome, es):
             + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 5),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 5),
-        ('Preparato da', 'M. Rossi, 22/01/2026' if es else None, None, 1, 2, 3, 5),
-        ('Rivisto da', 'L. Bianchi, 02/02/2026' if es else None, None, 1, 2, 3, 5),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 5),
+        ('Preparato da', 'M. Rossi, 22/01/2027' if es else None, None, 1, 2, 3, 5),
+        ('Rivisto da', 'L. Bianchi, 02/02/2027' if es else None, None, 1, 2, 3, 5),
     ], [
         ('Codice articolo selezionato', '41716' if es else None, None, 7, 8, 9, 10),
         ('Descrizione', 'Granulo di polietilene' if es else None, None, 7, 8, 9, 10),
@@ -755,7 +755,7 @@ def price_test(file):
             ['Costo medio ponderato ricalcolato', '(valore giacenza iniziale + valore acquisti) / (quantità iniziale + '
              'quantità acquistate).', 'Automatica'],
             ['Differenza sul costo unitario', 'costo da tabulato meno costo ricalcolato.', 'Automatica'],
-            ['Differenza di valore', 'giacenza finale × (costo da tabulato − costo ricalcolato): se positiva le rimanenze '
+            ['Differenza di valore', 'giacenza finale × (costo da tabulato - costo ricalcolato): se positiva le rimanenze '
              'sono sopravvalutate.', 'Automatica'],
             ['Esito', 'confronto della differenza di valore con l\'errore trascurabile.', 'Automatica'],
         ], [1, 2, 1]),
@@ -794,33 +794,33 @@ def _m(ddt, dd, sp, inc, mag, fn, fd, imp, sog, reg, pp, note=None):
 
 CO_ES = {
     'ep': [
-        _m('982', D(2025, 12, 22), D(2025, 12, 22), 'FCA', D(2025, 12, 23), '6608/01', D(2025, 12, 31), 10546, 'Fornitore Alfa S.r.l.', D(2025, 12, 31), D(2025, 12, 22)),
-        _m('689', D(2025, 12, 23), D(2025, 12, 23), 'EXW', D(2025, 12, 27), '725/02', D(2025, 12, 29), 50687, 'Fornitore Beta S.p.A.', D(2025, 12, 30), D(2025, 12, 23)),
-        _m('542', D(2025, 12, 18), D(2025, 12, 18), 'CIF', D(2025, 12, 22), '102/EC', D(2025, 12, 16), 70564, 'Gamma GmbH', D(2025, 12, 19), D(2025, 12, 18)),
-        _m('909', D(2025, 12, 20), D(2025, 12, 20), 'DAP', D(2025, 12, 23), '6604/01', D(2025, 12, 23), 9854, 'Fornitore Delta S.r.l.', D(2025, 12, 23), D(2025, 12, 23)),
-        _m('765', D(2025, 12, 15), D(2025, 12, 15), 'Franco destino', D(2025, 12, 17), '6615/01', D(2025, 12, 17), 11345, 'Fornitore Alfa S.r.l.', D(2025, 12, 18), D(2025, 12, 17)),
+        _m('982', D(2026, 12, 22), D(2026, 12, 22), 'FCA', D(2026, 12, 23), '6608/01', D(2026, 12, 31), 10546, 'Fornitore Alfa S.r.l.', D(2026, 12, 31), D(2026, 12, 22)),
+        _m('689', D(2026, 12, 23), D(2026, 12, 23), 'EXW', D(2026, 12, 27), '725/02', D(2026, 12, 29), 50687, 'Fornitore Beta S.p.A.', D(2026, 12, 30), D(2026, 12, 23)),
+        _m('542', D(2026, 12, 18), D(2026, 12, 18), 'CIF', D(2026, 12, 22), '102/EC', D(2026, 12, 16), 70564, 'Gamma GmbH', D(2026, 12, 19), D(2026, 12, 18)),
+        _m('909', D(2026, 12, 20), D(2026, 12, 20), 'DAP', D(2026, 12, 23), '6604/01', D(2026, 12, 23), 9854, 'Fornitore Delta S.r.l.', D(2026, 12, 23), D(2026, 12, 23)),
+        _m('765', D(2026, 12, 15), D(2026, 12, 15), 'Franco destino', D(2026, 12, 17), '6615/01', D(2026, 12, 17), 11345, 'Fornitore Alfa S.r.l.', D(2026, 12, 18), D(2026, 12, 17)),
     ],
     'ed': [
-        _m('3', D(2026, 1, 2), D(2026, 1, 2), 'Porto assegnato', D(2026, 1, 5), '759/01', D(2026, 1, 5), 16547, 'Fornitore Beta S.p.A.', D(2026, 1, 12), D(2026, 1, 2)),
-        _m('2245', D(2025, 12, 30), D(2025, 12, 30), 'EXW', D(2026, 1, 7), '757/01', D(2025, 12, 30), 24896, 'Gamma GmbH', D(2026, 1, 8), D(2025, 12, 30),
+        _m('3', D(2027, 1, 2), D(2027, 1, 2), 'Porto assegnato', D(2027, 1, 5), '759/01', D(2027, 1, 5), 16547, 'Fornitore Beta S.p.A.', D(2027, 1, 12), D(2027, 1, 2)),
+        _m('2245', D(2026, 12, 30), D(2026, 12, 30), 'EXW', D(2027, 1, 7), '757/01', D(2026, 12, 30), 24896, 'Gamma GmbH', D(2027, 1, 8), D(2026, 12, 30),
            'merce in viaggio al 31/12, già di proprietà: da includere nelle rimanenze e nei debiti'),
-        _m('11', D(2026, 1, 7), D(2026, 1, 7), 'DAP', D(2026, 1, 9), '956/01', D(2026, 1, 31), 85732, 'Fornitore Delta S.r.l.', D(2026, 2, 4), D(2026, 1, 9)),
-        _m('6', D(2026, 1, 8), D(2026, 1, 8), 'FCA', D(2026, 1, 9), '748', D(2026, 1, 31), 42896, 'Fornitore Alfa S.r.l.', D(2026, 2, 4), D(2026, 1, 8)),
-        _m('9', D(2026, 1, 9), D(2026, 1, 9), 'CIF', D(2026, 1, 14), '2/02', D(2026, 1, 9), 63289, 'Fornitore Beta S.p.A.', D(2026, 1, 14), D(2026, 1, 9)),
+        _m('11', D(2027, 1, 7), D(2027, 1, 7), 'DAP', D(2027, 1, 9), '956/01', D(2027, 1, 31), 85732, 'Fornitore Delta S.r.l.', D(2027, 2, 4), D(2027, 1, 9)),
+        _m('6', D(2027, 1, 8), D(2027, 1, 8), 'FCA', D(2027, 1, 9), '748', D(2027, 1, 31), 42896, 'Fornitore Alfa S.r.l.', D(2027, 2, 4), D(2027, 1, 8)),
+        _m('9', D(2027, 1, 9), D(2027, 1, 9), 'CIF', D(2027, 1, 14), '2/02', D(2027, 1, 9), 63289, 'Fornitore Beta S.p.A.', D(2027, 1, 14), D(2027, 1, 9)),
     ],
     'up': [
-        _m('697', D(2025, 12, 24), D(2025, 12, 24), 'Franco partenza', D(2025, 12, 24), '4656', D(2025, 12, 24), 12435.87, 'Cliente Uno S.p.A.', D(2025, 12, 24), D(2025, 12, 24)),
-        _m('654', D(2025, 12, 5), D(2025, 12, 5), 'Franco partenza', D(2025, 12, 5), '4684', D(2025, 12, 24), 133180, 'Cliente Due S.r.l.', D(2025, 12, 24), D(2025, 12, 5)),
-        _m('1166', D(2025, 12, 5), D(2025, 12, 5), 'EXW', D(2025, 12, 5), '4685', D(2025, 12, 24), 8068, 'Cliente Tre S.r.l.', D(2025, 12, 24), D(2025, 12, 5)),
-        _m('1418', D(2025, 12, 19), D(2025, 12, 19), 'FCA', D(2025, 12, 19), '4699', D(2025, 12, 30), 45431.95, 'Cliente Uno S.p.A.', D(2025, 12, 30), D(2025, 12, 19)),
-        _m('700', D(2025, 12, 30), D(2025, 12, 30), 'Franco partenza', D(2025, 12, 30), '4700', D(2025, 12, 30), 9098.94, 'Cliente Quattro S.p.A.', D(2025, 12, 30), D(2025, 12, 30)),
+        _m('697', D(2026, 12, 24), D(2026, 12, 24), 'Franco partenza', D(2026, 12, 24), '4656', D(2026, 12, 24), 12435.87, 'Cliente Uno S.p.A.', D(2026, 12, 24), D(2026, 12, 24)),
+        _m('654', D(2026, 12, 5), D(2026, 12, 5), 'Franco partenza', D(2026, 12, 5), '4684', D(2026, 12, 24), 133180, 'Cliente Due S.r.l.', D(2026, 12, 24), D(2026, 12, 5)),
+        _m('1166', D(2026, 12, 5), D(2026, 12, 5), 'EXW', D(2026, 12, 5), '4685', D(2026, 12, 24), 8068, 'Cliente Tre S.r.l.', D(2026, 12, 24), D(2026, 12, 5)),
+        _m('1418', D(2026, 12, 19), D(2026, 12, 19), 'FCA', D(2026, 12, 19), '4699', D(2026, 12, 30), 45431.95, 'Cliente Uno S.p.A.', D(2026, 12, 30), D(2026, 12, 19)),
+        _m('700', D(2026, 12, 30), D(2026, 12, 30), 'Franco partenza', D(2026, 12, 30), '4700', D(2026, 12, 30), 9098.94, 'Cliente Quattro S.p.A.', D(2026, 12, 30), D(2026, 12, 30)),
     ],
     'ud': [
-        _m('16', D(2026, 1, 12), D(2026, 1, 12), 'Franco partenza', D(2026, 1, 12), '79', D(2026, 1, 12), 75129, 'Cliente Due S.r.l.', D(2026, 1, 12), D(2026, 1, 12)),
-        _m('4', D(2026, 1, 8), D(2026, 1, 8), 'Franco partenza', D(2026, 1, 8), '40', D(2026, 1, 8), 37185, 'Cliente Uno S.p.A.', D(2026, 1, 8), D(2026, 1, 8)),
-        _m('12', D(2026, 1, 9), D(2026, 1, 9), 'EXW', D(2026, 1, 9), '63', D(2026, 1, 9), 75129.60, 'Cliente Tre S.r.l.', D(2026, 1, 9), D(2026, 1, 9)),
-        _m('5', D(2026, 1, 5), D(2026, 1, 5), 'DAP', D(2026, 1, 5), '16', D(2026, 1, 5), 40464, 'Cliente Quattro S.p.A.', D(2026, 1, 5), D(2026, 1, 7)),
-        _m('3', D(2026, 1, 5), D(2026, 1, 5), 'Franco partenza', D(2026, 1, 5), '15', D(2026, 1, 5), 75504, 'Cliente Due S.r.l.', D(2026, 1, 5), D(2026, 1, 5)),
+        _m('16', D(2027, 1, 12), D(2027, 1, 12), 'Franco partenza', D(2027, 1, 12), '79', D(2027, 1, 12), 75129, 'Cliente Due S.r.l.', D(2027, 1, 12), D(2027, 1, 12)),
+        _m('4', D(2027, 1, 8), D(2027, 1, 8), 'Franco partenza', D(2027, 1, 8), '40', D(2027, 1, 8), 37185, 'Cliente Uno S.p.A.', D(2027, 1, 8), D(2027, 1, 8)),
+        _m('12', D(2027, 1, 9), D(2027, 1, 9), 'EXW', D(2027, 1, 9), '63', D(2027, 1, 9), 75129.60, 'Cliente Tre S.r.l.', D(2027, 1, 9), D(2027, 1, 9)),
+        _m('5', D(2027, 1, 5), D(2027, 1, 5), 'DAP', D(2027, 1, 5), '16', D(2027, 1, 5), 40464, 'Cliente Quattro S.p.A.', D(2027, 1, 5), D(2027, 1, 7)),
+        _m('3', D(2027, 1, 5), D(2027, 1, 5), 'Franco partenza', D(2027, 1, 5), '15', D(2027, 1, 5), 75504, 'Cliente Due S.r.l.', D(2027, 1, 5), D(2027, 1, 5)),
     ],
 }
 CO_LAVORO = ('A seguito della conta fisica campionaria abbiamo richiesto alla società copia degli ultimi movimenti di '
@@ -843,12 +843,12 @@ def co_foglio(wb, nome, es):
             'Verifica di magazzino · Allegato 3 · Competenza delle entrate e delle uscite' + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 5),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 5),
-        ('Data della conta', D(2025, 12, 30) if es else None, DATA, 1, 2, 3, 5),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 5),
+        ('Data della conta', D(2026, 12, 30) if es else None, DATA, 1, 2, 3, 5),
     ], [
         ('Errore trascurabile (dalla pianificazione)', 2500 if es else None, EURO, 7, 9, 10, 10),
-        ('Preparato da', 'M. Rossi, 26/01/2026' if es else None, None, 7, 9, 10, 11),
-        ('Rivisto da', 'L. Bianchi, 04/02/2026' if es else None, None, 7, 9, 10, 11),
+        ('Preparato da', 'M. Rossi, 26/01/2027' if es else None, None, 7, 9, 10, 11),
+        ('Rivisto da', 'L. Bianchi, 04/02/2027' if es else None, None, 7, 9, 10, 11),
     ], U)
     chiusura = '$C$6'
     dtx = data_testo(chiusura)
@@ -971,7 +971,7 @@ def cut_off(file):
         ('h', 'Legenda dei colori'),
         ('legenda', None),
         ('h', 'Il foglio «Esempio»'),
-        ('p', 'Il foglio «Esempio» riporta venti movimenti a cavallo del 31/12/2025: uno è un acquisto EXW spedito il 30 '
+        ('p', 'Il foglio «Esempio» riporta venti movimenti a cavallo del 31/12/2026: uno è un acquisto EXW spedito il 30 '
               'dicembre, quindi già di proprietà della società, ma caricato e registrato a gennaio. La carta lo segnala come '
               '«verificare competenza».'),
     ], 'Allegato 3 · Istruzioni')
@@ -1034,12 +1034,12 @@ def rb_foglio(wb, nome, es):
             'Verifica di magazzino · Allegato 1 · Quantità contate riportate alla chiusura dell\'esercizio' + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
-        ('Data della verifica del revisore', D(2026, 1, 20) if es else None, DATA, 1, 2, 3, 4),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Data della verifica del revisore', D(2027, 1, 20) if es else None, DATA, 1, 2, 3, 4),
     ], [
         ('Errore trascurabile (dalla pianificazione)', 2500 if es else None, EURO, 6, 8, 9, 10),
-        ('Preparato da', 'M. Rossi, 20/01/2026' if es else None, None, 6, 8, 9, 10),
-        ('Rivisto da', 'L. Bianchi, 04/02/2026' if es else None, None, 6, 8, 9, 10),
+        ('Preparato da', 'M. Rossi, 20/01/2027' if es else None, None, 6, 8, 9, 10),
+        ('Rivisto da', 'L. Bianchi, 04/02/2027' if es else None, None, 6, 8, 9, 10),
     ], U)
     CH, VE, ET = '$C$6', '$C$7', '$I$5'
     etichetta_valore(ws, 8, 1, 2, 'Calcolo', 3, 10,
@@ -1073,10 +1073,10 @@ def rb_foglio(wb, nome, es):
         dict(t='Quantità ricostruita alla chiusura (D)', tipo='calc', fmt=NUM,
              f=lambda r: '=IF(OR(E{0}="",{ch}="",{ve}=""),"",IF({ve}>={ch},E{0}-N(F{0})+N(G{0}),E{0}+N(F{0})-N(G{0})))'.format(r, ch=CH, ve=VE)),
         dict(t='Quantità del tabulato definitivo alla chiusura (E)', k='e', fmt=NUM),
-        dict(t='Differenza (E − D)', tipo='calc', fmt=NUM,
+        dict(t='Differenza (E - D)', tipo='calc', fmt=NUM,
              f=lambda r: '=IF(OR(I{0}="",J{0}=""),"",J{0}-I{0})'.format(r)),
         dict(t='Costo unitario (P)', k='p', fmt=UNIT),
-        dict(t='Differenza in valore (E − D) × P', tipo='calc', fmt=EURO,
+        dict(t='Differenza in valore (E - D) × P', tipo='calc', fmt=EURO,
              f=lambda r: '=IF(OR(K{0}="",L{0}=""),"",K{0}*L{0})'.format(r)),
         dict(t='Esito', tipo='calc', al='center',
              f=lambda r: '=IF(B{0}="","",IF(OR(I{0}="",J{0}=""),"dati mancanti",IF(ROUND(K{0},4)=0,"ok","da verificare")))'.format(r)),
@@ -1113,15 +1113,15 @@ DB_ES = [
     dict(tipo='Materia prima', cod='MP-0101', des='Granulo di polipropilene', um='kg', q=0.95, c=1.4235,
          doc='costo medio ponderato verificato nel price test della materia prima', ri='Verificato'),
     dict(tipo='Materia prima', cod='MP-0144', des='Pigmento blu concentrato', um='kg', q=0.012, c=6.81,
-         doc='fattura 1188 del 12/11/2025', ri='Verificato'),
+         doc='fattura 1188 del 12/11/2026', ri='Verificato'),
     dict(tipo='Materiale di consumo o imballo', cod='MC-5001', des='Etichetta adesiva', um='pezzi', q=1, c=0.038,
-         doc='fattura 77 del 03/12/2025', ri='Verificato'),
+         doc='fattura 77 del 03/12/2026', ri='Verificato'),
     dict(tipo='Materiale di consumo o imballo', cod='MC-5002', des='Imballo in cartone (quota per pezzo)', um='pezzi', q=0.02, c=0.52,
-         doc='fattura 2301 del 28/11/2025', ri='Non verificato'),
+         doc='fattura 2301 del 28/11/2026', ri='Non verificato'),
     dict(tipo='Manodopera diretta', cod='STAMP', des='Stampaggio (ore macchina e operatore)', um='ore', q=0.004, c=45,
          doc='costo orario da contabilità industriale e cedolini di dicembre', ri='Verificato'),
     dict(tipo='Costi indiretti di produzione', cod='IND', des='Energia, ammortamento stampi e manutenzioni', um='pezzi', q=1, c=0.29,
-         doc='prospetto di riparto dei costi indiretti 2025', ri='Verificato',
+         doc='prospetto di riparto dei costi indiretti 2026', ri='Verificato',
          note='esclusi costi di distribuzione e spese generali amministrative'),
 ]
 DB_LAVORO = ('Per il prodotto finito selezionato abbiamo ottenuto la distinta base e il prospetto del costo industriale. Per '
@@ -1142,7 +1142,7 @@ def db_foglio(wb, nome, es):
             + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
         ('Codice articolo', 'PF-1001' if es else None, None, 1, 2, 3, 4),
         ('Descrizione', 'Contenitore 5 litri' if es else None, None, 1, 2, 3, 4),
     ], [
@@ -1150,8 +1150,8 @@ def db_foglio(wb, nome, es):
         ('Costo unitario da tabulato', 1.96 if es else None, UNIT, 6, 7, 8, 8),
         ('Errore trascurabile', 5000 if es else None, EURO, 6, 7, 8, 8),
         ('Unità di misura', 'pezzi' if es else None, None, 6, 7, 8, 8),
-        ('Preparato da', 'M. Rossi, 23/01/2026' if es else None, None, 9, 9, 10, 11, 5),
-        ('Rivisto da', 'L. Bianchi, 02/02/2026' if es else None, None, 9, 9, 10, 11, 6),
+        ('Preparato da', 'M. Rossi, 23/01/2027' if es else None, None, 9, 9, 10, 11, 5),
+        ('Rivisto da', 'L. Bianchi, 02/02/2027' if es else None, None, 9, 9, 10, 11, 6),
     ], U)
     Q, CT, ET = '$H$5', '$H$6', '$H$7'
     r0, n = 17, DB_RIGHE
@@ -1161,7 +1161,7 @@ def db_foglio(wb, nome, es):
     kpi(ws, 10, [
         (1, 2, 'Costo industriale ricalcolato', '=$H$%d' % rt, UNIT),
         (3, 4, 'di cui costi indiretti di produzione', '=SUMIF(%s,"Costi indiretti*",%s)' % (rng('B'), rng('H')), UNIT),
-        (5, 6, 'Differenza unitaria (tabulato − ricalcolato)', '=IF(OR(%s="",COUNT(%s)=0),"",%s-$H$%d)' % (CT, rng('H'), CT, rt), UNIT),
+        (5, 6, 'Differenza unitaria (tabulato - ricalcolato)', '=IF(OR(%s="",COUNT(%s)=0),"",%s-$H$%d)' % (CT, rng('H'), CT, rt), UNIT),
         (7, 8, 'Differenza sulla giacenza', '=IF(OR(E11="",%s=""),"",E11*%s)' % (Q, Q), EURO),
         (9, 9, 'Componenti verificati', '=COUNTIF(%s,"Verificato")&" su "&COUNT(%s)' % (rng('J'), rng('H')), None),
         (10, 11, 'Esito',
@@ -1261,7 +1261,7 @@ MI_METODI = ['Cartellini prenumerati', 'Tabulati ciechi', 'Lettore ottico (barco
 MI_ES = {
     9: ('No', '', 'I magazzinieri contano le proprie aree. Abbiamo aumentato le conte di prova (sette codici, compreso uno fuori '
                   'campione) e la seconda conta è stata fatta dall\'ufficio amministrativo.'),
-    13: ('Sì', '', 'Carte 2024: nessuna criticità; differenze di conta inferiori all\'errore trascurabile.'),
+    13: ('Sì', '', 'Carte 2025: nessuna criticità; differenze di conta inferiori all\'errore trascurabile.'),
     15: ('Sì', 'Conta fisica del revisore', 'Conta il 30/12, nessun movimento il 31/12 (stabilimento chiuso); verifica del campione '
                                             'a gennaio con roll-back.'),
     16: ('Sì', 'Circolarizzazioni obbligatorie', 'Circolarizzato il terzista che detiene 2.000 pezzi del codice PF-1001.'),
@@ -1270,11 +1270,11 @@ MI_ES = {
     25: ('N.A.', '', 'Nessuna merce fuori dai magazzini.'),
     28: ('Sì', 'Conta fisica del revisore', 'Conte di prova su sette codici; articolo fuori campione: MP-0233.'),
     29: ('Sì', 'Conta fisica del revisore', 'Differenze su SL-2030 (20 pezzi scartati) e PF-1105 (400 pezzi): rettifica chiesta.'),
-    32: ('Sì', 'Cut-off', 'Ultimo DDT di entrata n. 982 del 22/12/2025; ultimo DDT di uscita n. 700 del 30/12/2025.'),
+    32: ('Sì', 'Cut-off', 'Ultimo DDT di entrata n. 982 del 22/12/2026; ultimo DDT di uscita n. 700 del 30/12/2026.'),
     35: ('Sì', 'Roll-back', 'Rettificati i 20 pezzi di SL-2030; per PF-1105 la rettifica è ancora da registrare.'),
     36: ('Sì', 'Roll-back', 'Movimenti dal 31/12 al 20/01 riscontrati sui documenti.'),
 }
-MI_LOG_ES = [D(2025, 12, 30), 'Stabilimento di Verona: magazzini A e B, reparto stampaggio', 6, 'G. Neri (responsabile logistica)',
+MI_LOG_ES = [D(2026, 12, 30), 'Stabilimento di Verona: magazzini A e B, reparto stampaggio', 6, 'G. Neri (responsabile logistica)',
              'M. Rossi, G. Verdi', 'Materie prime e prodotti finiti a scaffale; semilavorati in reparto', MI_METODI[1], 251230.80,
              '2.000 pezzi del codice PF-1001 presso il terzista; nessuna merce di terzi in magazzino']
 MI_CONCL_ES = ('La conta si è svolta in modo ordinato e secondo le istruzioni della società. L\'unica carenza riguarda '
@@ -1290,9 +1290,9 @@ def mi_foglio(wb, nome, es):
     testata(ws, U, 'Memorandum dell\'inventario fisico',
             'Verifica di magazzino · Osservazione della conta fisica delle rimanenze' + (' · ESEMPIO COMPILATO' if es else ''))
     for i, (et, v, fmt) in enumerate([('Società', 'Esempio S.p.A.' if es else None, None),
-                                       ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA),
-                                       ('Preparato da', 'M. Rossi, 30/12/2025' if es else None, None),
-                                       ('Rivisto da', 'L. Bianchi, 15/01/2026' if es else None, None)]):
+                                       ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA),
+                                       ('Preparato da', 'M. Rossi, 30/12/2026' if es else None, None),
+                                       ('Rivisto da', 'L. Bianchi, 15/01/2027' if es else None, None)]):
         etichetta_valore(ws, 5 + i, 2, 2, et, 3, 5, v, fmt=fmt)
     r = 15
     sezione(ws, r, 1, U, 'A. Logistica dell\'inventario')
@@ -1436,16 +1436,16 @@ def mus_foglio(wb, nome, es):
             'Verifica di magazzino · Selezione dei codici da contare (Monetary Unit Sampling)' + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
-        ('Data del tabulato', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Data del tabulato', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
         ('Rimanenze nel bilancio di verifica', MUS_TOT_ES if es else None, EURO, 1, 2, 3, 4),
     ], [
         ('Significatività operativa (pianificazione)', 80000 if es else None, EURO, 5, 6, 7, 8),
         ('Rischio intrinseco (asserzione esistenza)', 'Moderato' if es else None, None, 5, 6, 7, 8),
         ('Rischio di controllo (asserzione esistenza)', 'Moderato' if es else None, None, 5, 6, 7, 8),
         ('Punto di partenza casuale (da 1 all\'intervallo)', 17350 if es else None, NUM, 5, 6, 7, 8),
-        ('Preparato da', 'M. Rossi, 21/01/2026' if es else None, None, 9, 9, 10, 11, 5),
-        ('Rivisto da', 'L. Bianchi, 22/01/2026' if es else None, None, 9, 9, 10, 11, 6),
+        ('Preparato da', 'M. Rossi, 21/01/2027' if es else None, None, 9, 9, 10, 11, 5),
+        ('Rivisto da', 'L. Bianchi, 22/01/2027' if es else None, None, 9, 9, 10, 11, 6),
     ], U)
     lista(ws, MUS_RISCHI, 'G6:G7', 'Rischio')
     r0, n = 24, (MUS_RIGHE if not es else len(es) + 20)
@@ -1479,8 +1479,8 @@ def mus_foglio(wb, nome, es):
         ('Popolazione campionata (codici con valore positivo)', '=' + POS, EURO),
         ('Punto di partenza casuale', '=IF(%s="","",%s)' % (S, S), EURO),
         ('Punti di selezione (n)', '=IF(OR(D15="",%s=""),"",%s)' % (J, pts('D14')), NUM0),
-        ('(n − 1) × intervallo', '=IF(OR(D16="",N(D16)=0),"",(D16-1)*%s)' % J, EURO),
-        ('Resto finale, inferiore all\'intervallo (popolazione − partenza − (n − 1) × intervallo)', '=IF(D17="","",D14-D15-D17)', EURO),
+        ('(n - 1) × intervallo', '=IF(OR(D16="",N(D16)=0),"",(D16-1)*%s)' % J, EURO),
+        ('Resto finale, inferiore all\'intervallo (popolazione - partenza - (n - 1) × intervallo)', '=IF(D17="","",D14-D15-D17)', EURO),
         ('Controllo: punti assegnati ai codici meno n (deve essere zero)', '=IF(D16="","",SUM(%s)-D16)' % rng('G'), NUM0),
     ]
     for i, (et, f, fmt) in enumerate(ric):
@@ -1589,7 +1589,7 @@ def campionamento_mus(file):
             ['Codice selezionato', 'il codice in cui cade almeno un punto di selezione, confrontando il valore cumulato prima '
              'e dopo il codice.', 'Automatica'],
             ['Codice chiave', 'codice con valore pari o superiore all\'intervallo: è sempre selezionato.', 'Automatica'],
-            ['Riconciliazione', 'partenza + (n − 1) × intervallo + resto finale = popolazione campionata; i punti assegnati '
+            ['Riconciliazione', 'partenza + (n - 1) × intervallo + resto finale = popolazione campionata; i punti assegnati '
              'ai codici devono essere n.', 'Automatica'],
             ['Matrice e fattori', 'Nel foglio «Parametri del rischio»: si possono adattare al manuale dello studio.', 'Da compilare'],
         ], [1, 2, 1]),
@@ -1619,15 +1619,15 @@ MT_RIGHE = 25
 MT_RIF = ['Prezzo di vendita (fattura dell\'esercizio successivo)', 'Listino o ordine di vendita', 'Costo di sostituzione (materie prime)']
 MT_SEL = ['MUS', 'Ragionata', 'MUS e ragionata']
 MT_ES = [
-    dict(cod='PF-1001', des='Contenitore 5 litri', cat='PF', um='pezzi', q=22750, c=1.96, rif=MT_RIF[0], doc='fattura 16 del 12/01/2026', pv=2.45, cv=0.12),
-    dict(cod='PF-1002', des='Contenitore 10 litri', cat='PF', um='pezzi', q=9800, c=2.87, rif=MT_RIF[0], doc='fattura 9 del 09/01/2026', pv=3.40, cv=0.15),
-    dict(cod='PF-1105', des='Coperchio standard', cat='PF', um='pezzi', q=48000, c=0.245, rif=MT_RIF[0], doc='fattura 63 del 09/01/2026', pv=0.29, cv=0.02),
-    dict(cod='SL-2030', des='Corpo contenitore stampato', cat='SL', um='pezzi', q=12400, c=0.915, rif=MT_RIF[1], doc='listino 2026 del prodotto finito', pv=1.45, cv=0.45,
+    dict(cod='PF-1001', des='Contenitore 5 litri', cat='PF', um='pezzi', q=22750, c=1.96, rif=MT_RIF[0], doc='fattura 16 del 12/01/2027', pv=2.45, cv=0.12),
+    dict(cod='PF-1002', des='Contenitore 10 litri', cat='PF', um='pezzi', q=9800, c=2.87, rif=MT_RIF[0], doc='fattura 9 del 09/01/2027', pv=3.40, cv=0.15),
+    dict(cod='PF-1105', des='Coperchio standard', cat='PF', um='pezzi', q=48000, c=0.245, rif=MT_RIF[0], doc='fattura 63 del 09/01/2027', pv=0.29, cv=0.02),
+    dict(cod='SL-2030', des='Corpo contenitore stampato', cat='SL', um='pezzi', q=12400, c=0.915, rif=MT_RIF[1], doc='listino 2027 del prodotto finito', pv=1.45, cv=0.45,
          note='prezzo del prodotto finito meno costi di completamento (0,40) e di vendita (0,05)'),
-    dict(cod='MP-0101', des='Granulo di polipropilene', cat='MP', um='kg', q=18500, c=1.4235, rif=MT_RIF[2], doc='fattura fornitore 41 del 15/01/2026', pv=1.47, cv=0),
-    dict(cod='PF 31101', des='Prodotto finito 5 (linea fuori catalogo)', cat='PF', um='pezzi', q=98230, c=2.60, rif=MT_RIF[0], doc='fattura 40 del 08/01/2026', pv=1.40, cv=0.10,
+    dict(cod='MP-0101', des='Granulo di polipropilene', cat='MP', um='kg', q=18500, c=1.4235, rif=MT_RIF[2], doc='fattura fornitore 41 del 15/01/2027', pv=1.47, cv=0),
+    dict(cod='PF 31101', des='Prodotto finito 5 (linea fuori catalogo)', cat='PF', um='pezzi', q=98230, c=2.60, rif=MT_RIF[0], doc='fattura 40 del 08/01/2027', pv=1.40, cv=0.10,
          sg=120000, note='venduto in stock a prezzo ridotto; svalutazione stanziata dalla società 120.000 euro'),
-    dict(cod='MC-5002', des='Imballi in cartone', cat='MC', um='pezzi', q=4200, c=0.52, rif=MT_RIF[2], doc='ordine 2026/12 del 07/01/2026', pv=0.55, cv=0),
+    dict(cod='MC-5002', des='Imballi in cartone', cat='MC', um='pezzi', q=4200, c=0.52, rif=MT_RIF[2], doc='ordine 2026/12 del 07/01/2027', pv=0.55, cv=0),
 ]
 MT_LAVORO = ('Abbiamo selezionato dal tabulato definitivo alla data di chiusura gli articoli da sottoporre al test. Per ciascun '
              'articolo abbiamo determinato il valore di realizzo desumibile dall\'andamento del mercato: per prodotti finiti e '
@@ -1649,13 +1649,13 @@ def mt_foglio(wb, nome, es):
             'Verifica di magazzino · Confronto tra costo e valore di realizzo (minore tra costo e mercato)' + (' · ESEMPIO COMPILATO' if es else ''))
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 5),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 5),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 5),
         ('Selezione degli articoli', 'MUS e ragionata' if es else None, None, 1, 2, 3, 5),
     ], [
         ('Valore complessivo del tabulato', 1012480.00 if es else None, EURO, 7, 9, 10, 11),
         ('Errore trascurabile (dalla pianificazione)', 5000 if es else None, EURO, 7, 9, 10, 11),
-        ('Preparato da', 'M. Rossi, 26/01/2026' if es else None, None, 13, 14, 15, 17, 5),
-        ('Rivisto da', 'L. Bianchi, 04/02/2026' if es else None, None, 13, 14, 15, 17, 6),
+        ('Preparato da', 'M. Rossi, 26/01/2027' if es else None, None, 13, 14, 15, 17, 5),
+        ('Rivisto da', 'L. Bianchi, 04/02/2027' if es else None, None, 13, 14, 15, 17, 6),
     ], U)
     lista(ws, MT_SEL, 'C7:E7', 'Selezione')
     TAB, ET = '$J$5', '$J$6'
@@ -1689,9 +1689,9 @@ def mt_foglio(wb, nome, es):
         dict(t='Documento (numero e data)', k='doc', wrap=True),
         dict(t='Prezzo unitario di vendita o di sostituzione (C)', k='pv', fmt=UNIT),
         dict(t='Costi unitari di completamento e di vendita (D)', k='cv', fmt=UNIT),
-        dict(t='Valore unitario di realizzo (C − D)', tipo='calc', fmt=UNIT,
+        dict(t='Valore unitario di realizzo (C - D)', tipo='calc', fmt=UNIT,
              f=lambda r: '=IF(K{0}="","",K{0}-N(L{0}))'.format(r)),
-        dict(t='Valore di realizzo (A × (C − D))', tipo='calc', fmt=EURO,
+        dict(t='Valore di realizzo (A × (C - D))', tipo='calc', fmt=EURO,
              f=lambda r: '=IF(OR(F{0}="",M{0}=""),"",F{0}*M{0})'.format(r)),
         dict(t='Svalutazione necessaria', tipo='calc', fmt=EURO,
              f=lambda r: '=IF(OR(H{0}="",N{0}=""),"",MAX(0,H{0}-N{0}))'.format(r)),

@@ -105,7 +105,7 @@ def el_foglio(wb, nome, tipo, es):
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
         ('Compilato da', 'Ufficio amministrazione' if es else None, None, 1, 2, 3, 4),
     ], [
-        ('Data di riferimento dei saldi', D(2025, 12, 31) if es else None, DATA, 5, 6, 7, 8),
+        ('Data di riferimento dei saldi', D(2026, 12, 31) if es else None, DATA, 5, 6, 7, 8),
         ('Saldo dei %s nel bilancio di verifica' % tipo, None, EURO, 5, 6, 7, 8),
     ], U)
     r0, n = 14, EL_RIGHE
@@ -225,10 +225,10 @@ def pec_foglio(wb, nome, es):
                   'Circolarizzazione clienti e fornitori · Da completare a cura della società', es)
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Data di riferimento dei saldi', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Data di riferimento dei saldi', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
     ], [
         ('Compilato da', 'Ufficio amministrazione' if es else None, None, 5, 6, 7, 7),
-        ('Data di compilazione', D(2026, 1, 22) if es else None, DATA, 5, 6, 7, 7),
+        ('Data di compilazione', D(2027, 1, 22) if es else None, DATA, 5, 6, 7, 7),
     ], U)
     r0, n = 14, PEC_RIGHE
     rf = r0 + n - 1
@@ -578,12 +578,12 @@ def to_foglio(wb, nome, es):
                   'ammortamenti per classe', es)
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
     ], [
         ('Errore trascurabile', 2500 if es else None, EURO0, 6, 7, 8, 9),
         ('Scostamento accettabile nel test overall', 2500 if es else None, EURO0, 6, 7, 8, 9),
     ], U)
-    firme(ws, 5, 11, 12, 13, 15, es, date=('12/02/2026', '20/02/2026'))
+    firme(ws, 5, 11, 12, 13, 15, es, date=('12/02/2027', '20/02/2027'))
     ET, SA = '$H$5', '$H$6'
     ra0 = 15
     raf, rat = ra0 + TO_RIGHE - 1, ra0 + TO_RIGHE
@@ -618,7 +618,7 @@ def to_foglio(wb, nome, es):
         dict(t='Ammortamenti dell\'esercizio (B)', k='amm', fmt=EURO0),
         dict(t='Utilizzi per vendite e dismissioni (C)', k='ut', fmt=EURO0),
         dict(t='Altre variazioni ± (D)', k='alt', fmt=EURO0),
-        dict(t='Fondo finale ricalcolato\nA + B − C + D', tipo='calc', fmt=EURO0,
+        dict(t='Fondo finale ricalcolato\nA + B - C + D', tipo='calc', fmt=EURO0,
              f=lambda r: '=IF(B{0}="","",N(E{0})+N(F{0})-N(G{0})+N(H{0}))'.format(r)),
         dict(t='Fondo finale dal registro cespiti', k='reg', fmt=EURO0),
         dict(t='Differenza con il registro', tipo='calc', fmt=EURO0,
@@ -716,7 +716,7 @@ def test_overall(file):
                'Completare le conclusioni e le firme e allegare la carta in Revisoft.'], 'num'),
         ('h', 'Come si leggono i risultati'),
         ('tab', ['Colonna', 'Significato', 'Compilazione'], [
-            ['Fondo finale ricalcolato', 'A + B − C + D: le dismissioni riducono il fondo. Il vecchio foglio le sommava.', 'Automatica'],
+            ['Fondo finale ricalcolato', 'A + B - C + D: le dismissioni riducono il fondo. Il vecchio foglio le sommava.', 'Automatica'],
             ['Differenze con registro e bilancio', 'Devono essere zero: in rosso se superano un euro.', 'Automatica'],
             ['Esito della tabella A', 'ok, differenza trascurabile (entro l\'errore trascurabile) oppure da verificare.', 'Automatica'],
             ['Base media ammortizzabile', 'Media tra costo iniziale e finale, meno i beni interamente ammortizzati.', 'Automatica'],
@@ -743,15 +743,15 @@ def test_overall(file):
 
 RQ_RIGHE = 30
 RQ_ES = [
-    dict(cl='IMP', des='Linea di confezionamento', dt=D(2019, 5, 2), co=120000, vr=0, fi=66000, al=0.10, me=12, rid='No', qc=12000),
-    dict(cl='ATT', des='Stampi per iniezione', dt=D(2025, 3, 17), co=48000, vr=0, fi=0, al=0.25, me=12, rid='Sì', qc=6000),
-    dict(cl='MEL', des='Server e sistema di archiviazione', dt=D(2023, 7, 3), co=18500, vr=0, fi=5550, al=0.20, me=12, rid='No', qc=3700),
-    dict(cl='AUT', des='Autovettura aziendale', dt=D(2022, 2, 1), co=42000, vr=0, fi=26250, al=0.25, me=12, rid='No', qc=10500),
-    dict(cl='MOB', des='Arredi uffici amministrativi', dt=D(2025, 12, 10), co=9600, vr=0, fi=0, al=0.12, me=12, rid='Sì', qc=1152,
+    dict(cl='IMP', des='Linea di confezionamento', dt=D(2020, 5, 2), co=120000, vr=0, fi=66000, al=0.10, me=12, rid='No', qc=12000),
+    dict(cl='ATT', des='Stampi per iniezione', dt=D(2026, 3, 17), co=48000, vr=0, fi=0, al=0.25, me=12, rid='Sì', qc=6000),
+    dict(cl='MEL', des='Server e sistema di archiviazione', dt=D(2024, 7, 3), co=18500, vr=0, fi=5550, al=0.20, me=12, rid='No', qc=3700),
+    dict(cl='AUT', des='Autovettura aziendale', dt=D(2023, 2, 1), co=42000, vr=0, fi=26250, al=0.25, me=12, rid='No', qc=10500),
+    dict(cl='MOB', des='Arredi uffici amministrativi', dt=D(2026, 12, 10), co=9600, vr=0, fi=0, al=0.12, me=12, rid='Sì', qc=1152,
          note='entrato in funzione a dicembre e ammortizzato per l\'intero anno anziché a metà: chiesta la rettifica'),
-    dict(cl='FAB', des='Capannone di via Roma (al netto del terreno)', dt=D(2010, 1, 4), co=900000, vr=0, fi=405000, al=0.03,
+    dict(cl='FAB', des='Capannone di via Roma (al netto del terreno)', dt=D(2011, 1, 4), co=900000, vr=0, fi=405000, al=0.03,
          me=12, rid='No', qc=27000),
-    dict(cl='IMP', des='Impianto elettrico', dt=D(2012, 6, 1), co=30000, vr=0, fi=30000, al=0.10, me=12, rid='No', qc=0,
+    dict(cl='IMP', des='Impianto elettrico', dt=D(2013, 6, 1), co=30000, vr=0, fi=30000, al=0.10, me=12, rid='No', qc=0,
          note='bene interamente ammortizzato'),
 ]
 
@@ -762,12 +762,12 @@ def rq_foglio(wb, nome, es):
                   'cespiti campionati', es)
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Esercizio chiuso al', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Esercizio chiuso al', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
     ], [
         ('Errore trascurabile', 2500 if es else None, EURO0, 5, 6, 7, 8),
         ('Ammortamenti dell\'esercizio da conto economico (B.10.a + B.10.b)', 121000 if es else None, EURO0, 5, 6, 7, 8),
     ], U)
-    firme(ws, 5, 11, 12, 13, 15, es, date=('13/02/2026', '20/02/2026'))
+    firme(ws, 5, 11, 12, 13, 15, es, date=('13/02/2027', '20/02/2027'))
     FINE, ET, CE = '$C$6', '$G$5', '$G$6'
     r0, n = 14, RQ_RIGHE
     rf, rt = r0 + n - 1, r0 + n
@@ -878,25 +878,25 @@ def test_ricalcolo(file):
 
 ID_RIGHE = 30
 INC_ES = [
-    dict(conto='02.03.010', cl='IMP', des='Pressa idraulica da 250 tonnellate', da=D(2025, 4, 14), imp=86500, al=0.10,
-         df=D(2025, 4, 10), nf='125/2025', forn='Meccanica Ovest S.r.l.', imf=86500, c1='Sì', c2='Sì', c3='Sì', c4='Sì',
+    dict(conto='02.03.010', cl='IMP', des='Pressa idraulica da 250 tonnellate', da=D(2026, 4, 14), imp=86500, al=0.10,
+         df=D(2026, 4, 10), nf='125/2026', forn='Meccanica Ovest S.r.l.', imf=86500, c1='Sì', c2='Sì', c3='Sì', c4='Sì',
          note='imponibile 85.200 euro più trasporto e montaggio 1.300 euro'),
-    dict(conto='02.04.020', cl='ATT', des='Stampi per iniezione', da=D(2025, 3, 17), imp=48000, al=0.25,
-         df=D(2025, 3, 12), nf='FT 88', forn='Stampi Lombardi S.p.A.', imf=48000, c1='Sì', c2='Sì', c3='Sì', c4='Sì'),
-    dict(conto='02.05.010', cl='MEL', des='Notebook e monitor per 12 postazioni', da=D(2025, 9, 22), imp=14880, al=0.20,
-         df=D(2025, 9, 18), nf='2025/1544', forn='Informatica Veneta S.r.l.', imf=14880, c1='Sì', c2='Sì', c3='Sì', c4='Sì'),
-    dict(conto='02.05.030', cl='MOB', des='Arredi uffici amministrativi', da=D(2025, 12, 10), imp=9600, al=0.12,
-         df=D(2025, 12, 5), nf='412', forn='Arredo Design S.r.l.', imf=9600, c1='Sì', c2='Sì', c3='Sì', c4='Sì'),
-    dict(conto='02.03.010', cl='IMP', des='Manutenzione linea 2', da=D(2025, 6, 30), imp=12400, al=0.10,
-         df=D(2025, 6, 25), nf='A-77', forn='Service Impianti S.n.c.', imf=12400, c1='Sì', c2='Sì', c3='No', c4='Sì',
+    dict(conto='02.04.020', cl='ATT', des='Stampi per iniezione', da=D(2026, 3, 17), imp=48000, al=0.25,
+         df=D(2026, 3, 12), nf='FT 88', forn='Stampi Lombardi S.p.A.', imf=48000, c1='Sì', c2='Sì', c3='Sì', c4='Sì'),
+    dict(conto='02.05.010', cl='MEL', des='Notebook e monitor per 12 postazioni', da=D(2026, 9, 22), imp=14880, al=0.20,
+         df=D(2026, 9, 18), nf='2026/1544', forn='Informatica Veneta S.r.l.', imf=14880, c1='Sì', c2='Sì', c3='Sì', c4='Sì'),
+    dict(conto='02.05.030', cl='MOB', des='Arredi uffici amministrativi', da=D(2026, 12, 10), imp=9600, al=0.12,
+         df=D(2026, 12, 5), nf='412', forn='Arredo Design S.r.l.', imf=9600, c1='Sì', c2='Sì', c3='Sì', c4='Sì'),
+    dict(conto='02.03.010', cl='IMP', des='Manutenzione linea 2', da=D(2026, 6, 30), imp=12400, al=0.10,
+         df=D(2026, 6, 25), nf='A-77', forn='Service Impianti S.n.c.', imf=12400, c1='Sì', c2='Sì', c3='No', c4='Sì',
          note='sostituzione di parti usurate: manutenzione ordinaria da imputare a conto economico'),
 ]
 DEC_ES = [
-    dict(conto='02.03.010', cl='IMP', des='Linea di imbottigliamento', tipo='Vendita', dd=D(2025, 5, 20), co=85000, fa=63000,
-         corr=25000, pmc=3000, doc='FT 45/2025', cp='Beverage Tech S.r.l.', c1='Sì', c2='Sì', c3='Sì'),
-    dict(conto='02.06.010', cl='AUT', des='Autovettura aziendale', tipo='Permuta', dd=D(2025, 9, 30), co=38000, fa=33250,
+    dict(conto='02.03.010', cl='IMP', des='Linea di imbottigliamento', tipo='Vendita', dd=D(2026, 5, 20), co=85000, fa=63000,
+         corr=25000, pmc=3000, doc='FT 45/2026', cp='Beverage Tech S.r.l.', c1='Sì', c2='Sì', c3='Sì'),
+    dict(conto='02.06.010', cl='AUT', des='Autovettura aziendale', tipo='Permuta', dd=D(2026, 9, 30), co=38000, fa=33250,
          corr=3500, pmc=-1250, doc='FT 1209', cp='Concessionaria Auto Nord S.p.A.', c1='Sì', c2='Sì', c3='Sì'),
-    dict(conto='02.05.010', cl='MEL', des='Personal computer obsoleti (8 pezzi)', tipo='Rottamazione', dd=D(2025, 11, 15),
+    dict(conto='02.05.010', cl='MEL', des='Personal computer obsoleti (8 pezzi)', tipo='Rottamazione', dd=D(2026, 11, 15),
          co=6400, fa=6100, corr=0, pmc=-300, doc='Verbale di rottamazione e formulario', cp='Smaltimenti Eco S.r.l.',
          c1='Sì', c2='Sì', c3='No', note='la quota di dicembre è stata calcolata anche sui beni rottamati'),
 ]
@@ -909,13 +909,13 @@ def inc_foglio(wb, nome, es):
                   'Verifica cespiti · Acquisti e capitalizzazioni dell\'esercizio verificati sui documenti', es)
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Inizio dell\'esercizio', D(2025, 1, 1) if es else None, DATA, 1, 2, 3, 4),
-        ('Fine dell\'esercizio', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Inizio dell\'esercizio', D(2026, 1, 1) if es else None, DATA, 1, 2, 3, 4),
+        ('Fine dell\'esercizio', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
     ], [
         ('Errore trascurabile', 2500 if es else None, EURO0, 6, 7, 8, 10),
         ('Totale incrementi dal prospetto dei movimenti', 205000 if es else None, EURO, 6, 7, 8, 10),
     ], U)
-    firme(ws, 5, 14, 15, 16, 18, es, date=('14/02/2026', '20/02/2026'))
+    firme(ws, 5, 14, 15, 16, 18, es, date=('14/02/2027', '20/02/2027'))
     INI, FINE, TOT = '$C$6', '$C$7', '$H$6'
     r0, n = 15, ID_RIGHE
     rf, rt = r0 + n - 1, r0 + n
@@ -984,13 +984,13 @@ def dec_foglio(wb, nome, es):
                   'Verifica cespiti · Vendite e dismissioni dell\'esercizio verificate sui documenti', es)
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 4),
-        ('Inizio dell\'esercizio', D(2025, 1, 1) if es else None, DATA, 1, 2, 3, 4),
-        ('Fine dell\'esercizio', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 4),
+        ('Inizio dell\'esercizio', D(2026, 1, 1) if es else None, DATA, 1, 2, 3, 4),
+        ('Fine dell\'esercizio', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 4),
     ], [
         ('Errore trascurabile', 2500 if es else None, EURO0, 6, 7, 8, 9),
         ('Totale decrementi (costo storico) dal prospetto dei movimenti', 135000 if es else None, EURO, 6, 7, 8, 9),
     ], U)
-    firme(ws, 5, 15, 16, 17, 19, es, date=('14/02/2026', '20/02/2026'))
+    firme(ws, 5, 15, 16, 17, 19, es, date=('14/02/2027', '20/02/2027'))
     INI, FINE, TOT = '$C$6', '$C$7', '$H$6'
     r0, n = 15, ID_RIGHE
     rf, rt = r0 + n - 1, r0 + n
@@ -1018,7 +1018,7 @@ def dec_foglio(wb, nome, es):
         dict(t='Valore netto contabile', tipo='calc', fmt=EURO,
              f=lambda r: '=IF(G{0}="","",G{0}-N(H{0}))'.format(r)),
         dict(t='Corrispettivo dal documento', k='corr', fmt=EURO),
-        dict(t='Plus (+) o minusvalenza (−) contabilizzata', k='pmc', fmt=EURO),
+        dict(t='Plus (+) o minusvalenza (-) contabilizzata', k='pmc', fmt=EURO),
         dict(t='Plus o minusvalenza ricalcolata', tipo='calc', fmt=EURO,
              f=lambda r: '=IF(OR(I{0}="",J{0}=""),"",J{0}-I{0})'.format(r)),
         dict(t='Differenza', tipo='calc', fmt=EURO,
@@ -1266,7 +1266,7 @@ CE = (
      _V('B12', '12) accantonamenti per rischi'), _V('B13', '13) altri accantonamenti'),
      _V('B14', '14) oneri diversi di gestione'),
      _T('B', 'Totale costi della produzione (B)', 'B6 + B7 + B8 + B9 + B10 + B11 + B12 + B13 + B14'),
-     _T('AB', 'Differenza tra valore e costi della produzione (A − B)', 'A - B'),
+     _T('AB', 'Differenza tra valore e costi della produzione (A - B)', 'A - B'),
      _H('C) Proventi e oneri finanziari'), _H('15) proventi da partecipazioni')]
     + [_V('C15%d' % i, 'da imprese %s' % s) for i, s in enumerate(SOTTO_GRUPPO, 1)] + [_V('C155', 'altri')]
     + [_T('C15', 'Totale proventi da partecipazioni', 'C151 + C152 + C153 + C154 + C155'),
@@ -1283,7 +1283,7 @@ CE = (
     + [_V('C17%d' % i, 'verso imprese %s' % s) for i, s in enumerate(SOTTO_GRUPPO, 1)] + [_V('C175', 'altri')]
     + [_T('C17', 'Totale interessi e altri oneri finanziari', 'C171 + C172 + C173 + C174 + C175'),
        _V('C17b', '17-bis) utili e perdite su cambi (±)'),
-       _T('C', 'Totale proventi e oneri finanziari (C) = 15 + 16 − 17 ± 17-bis', 'C15 + C16 - C17 + C17b'),
+       _T('C', 'Totale proventi e oneri finanziari (C) = 15 + 16 - 17 ± 17-bis', 'C15 + C16 - C17 + C17b'),
        _H('D) Rettifiche di valore di attività e passività finanziarie'), _H('18) rivalutazioni'),
        _V('D18a', 'a) di partecipazioni'),
        _V('D18b', 'b) di immobilizzazioni finanziarie che non costituiscono partecipazioni'),
@@ -1298,12 +1298,12 @@ CE = (
        _V('D19d', 'd) di strumenti finanziari derivati'),
        _V('D19e', 'e) di attività finanziarie per la gestione accentrata della tesoreria'),
        _T('D19', 'Totale svalutazioni', 'D19a + D19b + D19c + D19d + D19e'),
-       _T('D', 'Totale rettifiche di valore (D) = 18 − 19', 'D18 - D19'),
-       _T('RAI', 'Risultato prima delle imposte (A − B ± C ± D)', 'AB + C + D'),
+       _T('D', 'Totale rettifiche di valore (D) = 18 - 19', 'D18 - D19'),
+       _T('RAI', 'Risultato prima delle imposte (A - B ± C ± D)', 'AB + C + D'),
        _H('20) imposte sul reddito dell\'esercizio, correnti, differite e anticipate'),
        _V('E1', 'imposte correnti'), _V('E2', 'imposte relative a esercizi precedenti'),
        _V('E3', 'imposte differite e anticipate (±)'),
-       _V('E4', 'proventi (+) od oneri (−) da adesione al consolidato fiscale o alla trasparenza fiscale'),
+       _V('E4', 'proventi (+) od oneri (-) da adesione al consolidato fiscale o alla trasparenza fiscale'),
        _T('E', 'Totale imposte sul reddito dell\'esercizio', 'E1 + E2 + E3 - E4'),
        _T('UT', '21) Utile (perdita) dell\'esercizio', 'RAI - E')]
 )
@@ -1538,10 +1538,10 @@ def bilancio(file):
         ('AMM', 'Ammortamenti, svalutazioni e accantonamenti', lambda c: '=' + '+'.join(ce(k, c) for k in ['B10', 'B12', 'B13']),
          EURO0, 'Voci B.10, B.12 e B.13.'),
         ('EBIT', 'Risultato operativo (EBIT)', lambda c: '={0}{1}-{0}{2}'.format(c, '{MOL}', '{AMM}'), EURO0,
-         'Margine operativo lordo meno ammortamenti e accantonamenti: coincide con A − B.'),
+         'Margine operativo lordo meno ammortamenti e accantonamenti: coincide con A - B.'),
         ('GF', 'Saldo della gestione finanziaria', lambda c: '=%s+%s' % (ce('C', c), ce('D', c)), EURO0,
          'Proventi e oneri finanziari (C) e rettifiche di valore (D).'),
-        ('RAI', 'Risultato prima delle imposte', lambda c: '=' + ce('RAI', c), EURO0, 'A − B ± C ± D.'),
+        ('RAI', 'Risultato prima delle imposte', lambda c: '=' + ce('RAI', c), EURO0, 'A - B ± C ± D.'),
         ('IMP', 'Imposte sul reddito', lambda c: '=' + ce('E', c), EURO0, 'Voce 20.'),
         ('UT', 'Utile (perdita) del periodo', lambda c: '=' + ce('UT', c), EURO0, 'Voce 21.'),
         ('s', 'Indici'),
@@ -1643,7 +1643,7 @@ def bilancio(file):
               'in base alla significatività stabilita nella pianificazione.'),
         ('tab', ['Voce (esempio)', 'Corrente', 'Confronto', 'Variazione', 'Esito'], [
             ['Crediti verso clienti', '520.000', '410.000', '+110.000 (+26,8%)', 'da commentare'],
-            ['Debiti tributari', '48.000', '45.500', '+2.500 (+5,5%)', '—'],
+            ['Debiti tributari', '48.000', '45.500', '+2.500 (+5,5%)', '-'],
         ], [1, 1, 1, 1]),
         ('p', 'Esempio con soglie di 25.000 euro e 10%: la variazione dei crediti verso clienti supera entrambe le '
               'soglie e va commentata (ad esempio «fatturato di settembre superiore di un terzo, incassi a 60 giorni»); '
@@ -1668,15 +1668,15 @@ def bilancio(file):
 
 AG_RIGHE = 300
 AG_ES = [
-    dict(cod='C0012', rag='Alfa Distribuzione S.r.l.', doc='FT 2101', dd=D(2025, 11, 28), dil=60, imp=120400.00),
-    dict(cod='C0012', rag='Alfa Distribuzione S.r.l.', doc='FT 1985', dd=D(2025, 10, 15), dil=60, imp=98250.40),
-    dict(cod='C0027', rag='Beta Retail S.p.A.', doc='FT 1890', dd=D(2025, 9, 30), dil=30, imp=141900.00,
+    dict(cod='C0012', rag='Alfa Distribuzione S.r.l.', doc='FT 2101', dd=D(2026, 11, 28), dil=60, imp=120400.00),
+    dict(cod='C0012', rag='Alfa Distribuzione S.r.l.', doc='FT 1985', dd=D(2026, 10, 15), dil=60, imp=98250.40),
+    dict(cod='C0027', rag='Beta Retail S.p.A.', doc='FT 1890', dd=D(2026, 9, 30), dil=30, imp=141900.00,
          note='sollecitato il 10/12: pagamento promesso a gennaio'),
-    dict(cod='C0027', rag='Beta Retail S.p.A.', doc='FT 2150', dd=D(2025, 12, 12), dil=30, imp=100000.00),
-    dict(cod='C0031', rag='Gamma Food S.r.l.', doc='FT 1502', dd=D(2025, 7, 31), dil=60, imp=46410.10),
-    dict(cod='C0048', rag='Delta Market S.n.c.', doc='FT 0988', dd=D(2025, 4, 30), dil=60, imp=38120.00,
+    dict(cod='C0027', rag='Beta Retail S.p.A.', doc='FT 2150', dd=D(2026, 12, 12), dil=30, imp=100000.00),
+    dict(cod='C0031', rag='Gamma Food S.r.l.', doc='FT 1502', dd=D(2026, 7, 31), dil=60, imp=46410.10),
+    dict(cod='C0048', rag='Delta Market S.n.c.', doc='FT 0988', dd=D(2026, 4, 30), dil=60, imp=38120.00,
          note='in contenzioso: valutare la svalutazione'),
-    dict(cod='C0063', rag='Zeta Servizi S.r.l.', doc='FT 2077', dd=D(2025, 11, 20), sc=D(2025, 12, 20), imp=12800.00),
+    dict(cod='C0063', rag='Zeta Servizi S.r.l.', doc='FT 2077', dd=D(2026, 11, 20), sc=D(2026, 12, 20), imp=12800.00),
 ]
 FASCE = [('A scadere', None, 0), ('Scaduto da 1 a 30 giorni', 1, 30), ('da 31 a 60 giorni', 31, 60),
          ('da 61 a 90 giorni', 61, 90), ('da 91 a 120 giorni', 91, 120), ('oltre 120 giorni', 121, None)]
@@ -1689,12 +1689,12 @@ def ag_foglio(wb, nome, tipo, es):
                   'Circolarizzazione clienti e fornitori · Anzianità delle partite aperte per fasce di scaduto', es)
     ident(ws, 5, [
         ('Società', 'Esempio S.p.A.' if es else None, None, 1, 2, 3, 5),
-        ('Data di riferimento', D(2025, 12, 31) if es else None, DATA, 1, 2, 3, 5),
+        ('Data di riferimento', D(2026, 12, 31) if es else None, DATA, 1, 2, 3, 5),
     ], [
         ('Saldo %s nel bilancio di verifica' % ('crediti verso clienti' if cli else 'debiti verso fornitori'),
          557880.50 if es else None, EURO, 6, 8, 9, 10),
     ], U)
-    firme(ws, 5, 12, 13, 14, 17, es, date=('15/01/2026', '22/01/2026'))
+    firme(ws, 5, 12, 13, 14, 17, es, date=('15/01/2027', '22/01/2027'))
     RIF, BV = '$C$6', '$I$5'
     r0, n = 15, AG_RIGHE
     rf, rt = r0 + n - 1, r0 + n
@@ -1796,7 +1796,7 @@ def aging(file):
         ('h', 'Legenda dei colori'),
         ('legenda', None),
         ('h', 'Il foglio «Esempio»'),
-        ('p', 'Il foglio «Esempio» mostra sette partite di crediti verso clienti al 31/12/2025: una fattura di aprile '
+        ('p', 'Il foglio «Esempio» mostra sette partite di crediti verso clienti al 31/12/2026: una fattura di aprile '
               'scaduta da oltre 120 giorni e in contenzioso fa scattare la richiesta di verificare la svalutazione.'),
     ], 'Aging · Istruzioni')
     finisci(wb, file)
@@ -2361,9 +2361,9 @@ def kickoff_foglio(wb, nome, es):
         ('Esercizio', 2025 if es else None, INT, 1, 2, 3, 4),
         ('Responsabile dell\'incarico', 'L. Bianchi' if es else None, None, 1, 2, 3, 4),
     ], [
-        ('Data prevista di approvazione', D(2026, 4, 28) if es else None, DATA, 5, 6, 7, 7),
-        ('Data di fine delle verifiche', D(2026, 4, 10) if es else None, DATA, 5, 6, 7, 7),
-        ('Situazione aggiornata al (vuoto = oggi)', D(2026, 2, 10) if es else None, DATA, 5, 6, 7, 7),
+        ('Data prevista di approvazione', D(2027, 4, 28) if es else None, DATA, 5, 6, 7, 7),
+        ('Data di fine delle verifiche', D(2027, 4, 10) if es else None, DATA, 5, 6, 7, 7),
+        ('Situazione aggiornata al (vuoto = oggi)', D(2027, 2, 10) if es else None, DATA, 5, 6, 7, 7),
     ], U)
     OGGI = 'IF($G$7="",TODAY(),$G$7)'
     ws['C6'].alignment = Alignment(horizontal='left', vertical='center')
@@ -2397,10 +2397,10 @@ def kickoff_foglio(wb, nome, es):
     for i, v in enumerate(KO_DOC):
         d = dict(v=v)
         if es:
-            d.update(d1=D(2026, 2, 2), chi='M. Rossi')
+            d.update(d1=D(2027, 2, 2), chi='M. Rossi')
             d['st'] = 'Ricevuto' if i < 14 else ('Non applicabile' if i in (17,) else ('Sollecitato' if i in (15, 16) else 'Richiesto'))
             if d['st'] == 'Ricevuto':
-                d['d2'] = D(2026, 2, 9)
+                d['d2'] = D(2027, 2, 9)
             if i == 17:
                 d['note'] = 'assemblea convocata nei termini ordinari'
         dati1.append(d)
@@ -2418,14 +2418,14 @@ def kickoff_foglio(wb, nome, es):
     for i, v in enumerate(KO_MIL):
         d = dict(v=v)
         if es:
-            d.update(d1=D(2026, 2, 13) if i < 5 else D(2026, 4, 3), chi='M. Rossi' if i % 2 else 'G. Verdi')
+            d.update(d1=D(2027, 2, 13) if i < 5 else D(2027, 4, 3), chi='M. Rossi' if i % 2 else 'G. Verdi')
             d['st'] = 'Completata' if i < 5 else ('In corso' if i < 14 else 'Da fare')
             if i == 11:
                 d['st'] = 'Non applicabile'
             if i == 5:
-                d.update(d1=D(2026, 2, 6), note='in attesa delle conferme del cliente')
+                d.update(d1=D(2027, 2, 6), note='in attesa delle conferme del cliente')
             if d['st'] == 'Completata':
-                d['d2'] = D(2026, 2, 12)
+                d['d2'] = D(2027, 2, 12)
         dati2.append(d)
     righe_tabella(ws, r2, KO_RIGHE_MIL, cols2, dati2)
     lista(ws, STATI_MIL, 'D%d:D%d' % (r2, r2f), 'Stato')
