@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>La sigla della diretta, per farne un video</title>
+    <!-- La sigla d'apertura della pagina della diretta (diretta/sigla.js, diretta/diretta.css),
+         in un riquadro di 1920 x 1080 e con il tempo guidato da fuori: sigla.cjs la
+         fotografa un fotogramma alla volta e ne fa i video per chi trasmette. -->
+    <link rel="stylesheet" href="../diretta/diretta.css">
+    <style>
+        /* gli stessi caratteri della pagina (li' arrivano da Google Fonts), dal repository */
+        @font-face { font-family: 'Montserrat'; src: url('font/montserrat.woff2') format('woff2'); font-weight: 100 900; }
+        @font-face { font-family: 'Inter'; src: url('font/inter.woff2') format('woff2'); font-weight: 100 900; }
+        html, body { margin: 0 !important; padding: 0 !important; min-height: 0 !important; display: block !important; background: #000 !important; overflow: hidden; }
+        #riquadro { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+        /* i titoli su due righe vanno a capo in modo equilibrato («Per gli imprenditori. / Dagli imprenditori.») */
+        .sigla-titolo { text-wrap: balance; }
+    </style>
+</head>
+<body>
+    <div id="riquadro"></div>
+    <script src="../diretta/sigla.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var S = window.NGBSigla;
+        var EVENTO = { id: 'webinar-2026-12-10' };
+        var immagini = S.immagini(EVENTO);
+        var SI = S.SECONDI_IMMAGINE, SC = S.SECONDI_CONTO;
+
+        /* Il terzo punto del programma come lo dice oggi la pagina del webinar
+           (/webinar_dicembre_2026/, «Le ultime domande, e il passo successivo»):
+           in sigla.js c'e' ancora la stesura di prima, «Le vostre domande». */
+        immagini.forEach(function (im) {
+            (im.voci || []).forEach(function (v) { if (/^Le vostre domande/.test(v[2])) v[2] = v[2].replace('Le vostre domande', 'Le ultime domande'); });
+        });
+
+        var sigla = S.crea(document.getElementById('riquadro'));
+        var radice = document.querySelector('.sigla');
+        var palco = radice.querySelector('.sigla-palco');
+        var conto = radice.querySelector('.sigla-conto');
+        // il tempo lo da' chi fotografa: niente transizioni che vanno per conto loro
+        radice.style.transition = 'none';
+        radice.querySelector('.sigla-anello-arco').style.transition = 'none';
+
+        var USCITA = .5;        // ogni immagine esce in dissolvenza (sulla pagina lo stacco e' netto)
+        var GIRO_LUCE = SI;     // la luce del fondo fa un giro per immagine (sulla pagina 9 s): cosi' il loop si chiude
+        function morbido(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+        // porta le animazioni CSS al secondo voluto: l'ingresso dell'immagine e la luce del fondo
+        function animazioni(t, locale) {
+            document.getAnimations().forEach(function (a) {
+                a.pause();
+                var d = a.effect.getComputedTiming().duration;
+                if (a.animationName === 'siglaLuce') a.currentTime = (t % GIRO_LUCE) / GIRO_LUCE * d;
+                else if (a.animationName === 'siglaEntra') a.currentTime = locale * 1000;
+            });
+        }
+
+        window.SIGLA = {
+            giro: immagini.length * SI,     // i secondi delle immagini: il video in loop
+            conto: SC,                      // i secondi del conto alla rovescia
+            testi: immagini.map(function (im) { return im.titolo; }),
+            // le immagini al secondo t del giro
+            immagini: function (t) {
+                sigla.mostra(EVENTO, t);
+                var locale = t % SI;
+                conto.style.opacity = '';
+                palco.style.opacity = String(morbido((SI - locale) / USCITA));
+                animazioni(t, locale);
+            },
+            // il conto alla rovescia al secondo t (da 0: «10»)
+            contoAllaRovescia: function (t) {
+                sigla.mostra(EVENTO, immagini.length * SI + t);
+                palco.style.opacity = '';
+                conto.style.opacity = '';
+                animazioni(t, 0);
+            }
+        };
+    })();
+    </script>
+</body>
+</html>

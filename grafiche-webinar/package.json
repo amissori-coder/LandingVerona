@@ -10,6 +10,7 @@
     "catalogo": "node catalogo.cjs",
     "montaggio": "node montaggio.cjs",
     "consegna": "node consegna.cjs",
+    "sigla": "node sigla.cjs",
     "risorse": "node prepara-risorse.cjs"
   },
   "devDependencies": {

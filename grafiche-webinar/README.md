@@ -44,6 +44,7 @@ maschere che scoprono i titoli, numeri che salgono.
 | `catalogo.cjs` | Dopo la generazione, impagina due PDF: il catalogo (miniatura di ogni grafica, frase su cui entra, spazio per il minuto) e le schede ferme una per pagina, in 16:9. |
 | `montaggio.cjs` | Riscrive la guida e il piano di montaggio da `montaggio.json` e ne impagina il PDF con le miniature (`out/piano-di-montaggio.pdf`). |
 | `consegna.cjs` | Compone la cartella da dare a chi monta: le grafiche che il piano usa, la guida, il piano in CSV, le slide in PDF. Senza la registrazione. |
+| `sigla.cjs`, `sigla.html` | I video della sigla d'apertura per chi trasmette la diretta: le immagini in loop e il conto alla rovescia (vedi sotto). |
 | `prepara-risorse.cjs` | Prepara caratteri, icone e cartina (già nel repository: serve solo per aggiungerne). |
 
 I video non stanno nel repository: si generano in `out/`, che git ignora.
@@ -96,6 +97,27 @@ node consegna.cjs "~/Downloads/Grafiche webinar"   # la cartella: grafiche, guid
 Nella cartella ci sono `GUIDA AL MONTAGGIO.pdf` (come si fa e, video per video, a che minuto
 entra ogni grafica), `piano-di-montaggio.csv`, le cartelle `mp4/`, `jpg/` e `alfa/` con le sole
 grafiche che il piano usa, `slide-16x9.pdf` e un `LEGGIMI.txt`. La registrazione non viene copiata.
+
+## I video della sigla, per chi trasmette
+
+Sulla pagina della diretta, a «Vai in onda», passano le immagini Revilaw sul webinar e poi
+il conto alla rovescia (`diretta/sigla.js`). `node sigla.cjs` ne fa tre file, da mettere nel
+flusso prima del video del webinar:
+
+- `out/sigla/attesa-loop.mp4`: le quattro immagini, 32 secondi; la fine si riattacca
+  all'inizio, da mandare in loop mentre si aspetta;
+- `out/sigla/attesa-10-minuti.mp4`: lo stesso giro ripetuto per dieci minuti, per chi non
+  può mandare un file in loop;
+- `out/sigla/conto-alla-rovescia.mp4`: «La diretta inizia tra 10… 1», dieci secondi, da far
+  partire subito prima del video.
+
+Sono in 1920 × 1080, H.264, 25 fotogrammi al secondo come la registrazione, con una traccia
+audio muta (AAC 48 kHz stereo), così si accodano al video senza che l'audio compaia a metà.
+Immagini e conto sono disegnati dalla sigla vera (`sigla.html` carica `diretta/sigla.js` e
+`diretta/diretta.css` in un riquadro di 1920 × 1080): se la sigla cambia, basta rigenerare.
+Tre differenze dalla pagina: ogni immagine esce in dissolvenza (sulla pagina lo stacco è
+netto), i titoli su due righe vanno a capo in modo equilibrato, e il terzo punto del programma
+è scritto come sulla pagina del webinar, «Le ultime domande, e il passo successivo».
 
 ## Usarle nel montaggio
 
