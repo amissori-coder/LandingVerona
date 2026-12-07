@@ -36,11 +36,17 @@
                  e il bando entra nel filtro omonimo. Al posto di true si puo'
                  scrivere una frase che dice che cosa va certificato: compare
                  nella scheda. Senza il campo, nessuna etichetta.
+     atteso      true se il bando e' solo annunciato: non e' ancora stato
+                 pubblicato e non ha date. La pagina lo segna "In arrivo"
+                 invece di "Aperto"; in scadenza si scrive quando e'
+                 atteso. Appena esce si mette la data di apertura e si
+                 toglie il campo.
 
    Lo stato (in apertura, aperto, in scadenza, chiuso) NON si scrive:
    lo calcola la pagina dalle date, giorno per giorno. Un bando chiuso
    resta in elenco, in fondo e segnato come chiuso: per toglierlo del
-   tutto si cancella il blocco.
+   tutto si cancella il blocco. Fa eccezione "In arrivo", che le date
+   non possono dire: si segna con atteso (vedi sopra).
 
    Per una nuova TIPOLOGIA o FINALITA basta aggiungere la riga qui
    sotto: compare nei filtri appena un bando la usa.
@@ -67,7 +73,8 @@
         'fondo-perduto': 'Contributo a fondo perduto',
         'finanziamento': 'Finanziamento agevolato',
         'voucher': 'Voucher',
-        'conto-interessi': 'Contributo in conto interessi'
+        'conto-interessi': 'Contributo in conto interessi',
+        'servizi': 'Servizi e condizioni agevolate'
     };
 
     // a cosa serve
@@ -317,6 +324,132 @@
             aggiornata: '2026-11-15'
         },
         {
+            id: 'invitalia-resto-al-sud-2-0',
+            titolo: 'Resto al Sud 2.0',
+            ente: 'Invitalia · Programma nazionale Giovani, donne e lavoro FSE+ 2021-2027',
+            regione: 'Nazionale',
+            tipologie: ['fondo-perduto', 'voucher'],
+            finalita: ['startup'],
+            beneficiari: 'Giovani under 35 senza lavoro che avviano un\'attività nel Mezzogiorno',
+            importo: 'Voucher fino a 50.000 €, oppure fondo perduto dal 70% al 75% su programmi fino a 200.000 €',
+            sintesi: 'Incentivo a fondo perduto per i giovani under 35 inattivi, inoccupati o disoccupati che avviano nel Mezzogiorno una nuova impresa, un\'attività libero-professionale o di lavoro autonomo.',
+            apertura: '2025-10-15',
+            scadenza: 'Sportello aperto dal 15 ottobre 2025, fino a esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un incentivo nazionale a fondo perduto, finanziato dal Programma nazionale Giovani, donne e lavoro FSE+ 2021-2027 (Ministero del Lavoro) e gestito da Invitalia, che sostiene i giovani under 35 senza lavoro nell\'avvio di nuove attività imprenditoriali, libero-professionali o di lavoro autonomo nel Mezzogiorno. La dotazione è di 356,4 milioni di euro.'] },
+                { t: 'Beneficiari', p: ['Giovani tra i 18 anni compiuti e i 35 non compiuti in condizione di inattività, inoccupazione o disoccupazione, compresi i disoccupati del Programma GOL e i cosiddetti working poor. Il requisito di età e di condizione lavorativa va posseduto alla data della domanda.', 'L\'attività deve avere sede in Abruzzo, Basilicata, Calabria, Campania, Molise, Puglia, Sardegna o Sicilia, oppure nei comuni del cratere sismico 2009 e 2016 del Centro Italia. Sono ammesse nuove iniziative in tutti i settori, esclusi agricoltura, pesca e acquacoltura, in forma di impresa individuale, società o attività libero-professionale.'] },
+                { t: 'Importi', p: ['Due forme alternative, in regime de minimis: si sceglie l\'una o l\'altra.'], l: [
+                    'voucher di avvio: 100% a fondo perduto, fino a 40.000 euro; 50.000 euro per beni innovativi, digitali o sostenibili;',
+                    'contributo sugli investimenti: 75% a fondo perduto per programmi fino a 120.000 euro;',
+                    'contributo sugli investimenti: 70% a fondo perduto per programmi tra 120.000 e 200.000 euro.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'macchinari, impianti e attrezzature nuovi;',
+                    'hardware, software, app e piattaforme digitali;',
+                    'opere murarie, entro un limite massimo;',
+                    'immobilizzazioni immateriali: marchi, brand, portali web;',
+                    'consulenze specialistiche, entro un limite massimo.'
+                ], p: ['Non sono coperti, tra gli altri: terreni e immobili, leasing, consulenze legali e fiscali, materie prime, utenze, personale e locazioni. L\'elenco completo e i limiti percentuali sono nella sezione "Spese ammissibili" della scheda Invitalia.'] },
+                { t: 'Tempi di realizzazione', p: ['Le spese vanno realizzate entro 9 mesi per il voucher, con una proroga di 3 mesi, ed entro 16 mesi per il contributo sugli investimenti, con una proroga di 4 mesi.'] },
+                { t: 'Come e quando presentare domanda', p: ['Esclusivamente online, a cura del titolare o del legale rappresentante, dall\'area personale Invitalia (accesso con SPID, CIE o CNS). Lo sportello è aperto dal 15 ottobre 2025, senza scadenza, fino a esaurimento delle risorse. Procedura a sportello: le domande sono valutate in ordine cronologico, entro 90 giorni.'] }
+            ],
+            pdf: 'invitalia-resto-al-sud-2-0.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
+            id: 'invitalia-smart-start-italia',
+            titolo: 'Smart&Start Italia',
+            ente: 'MIMIT · gestito da Invitalia',
+            regione: 'Nazionale',
+            tipologie: ['finanziamento', 'fondo-perduto'],
+            finalita: ['startup', 'ricerca'],
+            beneficiari: 'Start up innovative costituite da non più di 60 mesi, o team che vogliono costituirle',
+            importo: 'Finanziamento a tasso zero fino al 90%, su piani da 100.000 € a 1,5 milioni €',
+            sintesi: 'Finanziamento a tasso zero, senza garanzie, per la nascita e la crescita delle start up innovative ad alto contenuto tecnologico in tutta Italia; nel Mezzogiorno il 30% diventa fondo perduto.',
+            scadenza: 'Sportello aperto, senza scadenza, fino a esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un incentivo nazionale del Ministero delle Imprese e del Made in Italy, gestito da Invitalia, che sostiene la nascita e la crescita delle start up innovative ad alto contenuto tecnologico in tutta Italia, con un finanziamento a tasso zero senza garanzie che nel Mezzogiorno diventa in parte fondo perduto. Per il 2026 la misura ha ricevuto un nuovo stanziamento di circa 200 milioni di euro.'] },
+                { t: 'Beneficiari', l: [
+                    'start up innovative di piccola dimensione, costituite da non più di 60 mesi e iscritte alla sezione speciale del Registro delle imprese;',
+                    'team di persone fisiche che vogliono costituire una start up innovativa;',
+                    'cittadini stranieri con "startup Visa" e imprese straniere che aprono una sede in Italia.'
+                ], p: ['Il progetto deve avere un significativo contenuto tecnologico o innovativo, oppure riguardare economia digitale, intelligenza artificiale, blockchain o IoT, oppure valorizzare i risultati della ricerca pubblica o privata.'] },
+                { t: 'Importi', l: [
+                    'finanziamento a tasso zero, senza garanzie, pari all\'80% delle spese ammissibili;',
+                    'copertura al 90% se la compagine è interamente femminile e/o under 36, o comprende un dottore di ricerca impegnato all\'estero;',
+                    'per le start up con sede in Abruzzo, Basilicata, Calabria, Campania, Molise, Puglia, Sardegna, Sicilia e nel cratere sismico del Centro Italia, il 30% del finanziamento non va restituito;',
+                    'piano d\'impresa da 100.000 a 1.500.000 euro; durata massima del finanziamento 10 anni.'
+                ], p: ['Regime di aiuto: Reg. (UE) 651/2014, art. 22 (non de minimis).'] },
+                { t: 'Spese ammissibili', p: ['Investimenti: impianti, macchinari e attrezzature nuovi; componenti hardware e software; brevetti, marchi e licenze; marketing e web marketing.', 'Costi di gestione: materie prime, servizi alle imprese, hosting e housing, noleggio di beni di terzi.', 'Le spese vanno sostenute entro 24 mesi dalla firma del contratto.'] },
+                { t: 'Come e quando presentare domanda', p: ['Esclusivamente online dall\'area personale Invitalia, con i documenti scaricabili dal sito. Lo sportello è aperto senza scadenza e senza graduatoria, fino a esaurimento delle risorse: le domande sono esaminate entro 60 giorni, in ordine di arrivo.', 'Il servizio di accompagnamento di Invitalia comprende orientamento agli incentivi, supporto alla domanda, networking e cultura d\'impresa.'] }
+            ],
+            pdf: 'invitalia-smart-start-italia.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
+            id: 'abruzzo-micro-prestiti-aree-interne',
+            atteso: true,
+            titolo: 'Fondo Micro Prestiti Nuove Imprese Aree Interne',
+            ente: 'Regione Abruzzo · gestito da Fi.R.A.',
+            regione: 'Abruzzo',
+            tipologie: ['finanziamento', 'fondo-perduto'],
+            finalita: ['startup'],
+            beneficiari: 'Disoccupati e inattivi che avviano un\'impresa nelle aree interne abruzzesi',
+            importo: 'Da 10.000 a 60.000 €: 70% a tasso zero e 30% a fondo perduto',
+            sintesi: 'Prestito a tasso zero e contributo a fondo perduto, senza garanzie, per disoccupati e inattivi che avviano una nuova impresa in una delle sette aree interne abruzzesi.',
+            scadenza: 'Avviso non ancora pubblicato: date e modalità da comunicare',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un fondo della Regione Abruzzo, finanziato dal PR Abruzzo FSE+ 2021-2027 e gestito da Fi.R.A. S.p.A., che sostiene disoccupati e inattivi che vogliono avviare una nuova impresa nelle aree interne abruzzesi, con un mix di prestito a tasso zero e contributo a fondo perduto, senza garanzie. La dotazione è di 7 milioni di euro, un milione per ciascuna delle sette aree interne.', 'Il fondo è stato istituito dalla Giunta regionale il 2 dicembre 2026; l\'avviso unico non è ancora stato pubblicato.'] },
+                { t: 'Beneficiari', p: ['Persone disoccupate o inattive che avviano una nuova attività imprenditoriale in una delle sette aree interne:'], l: [
+                    'Alto Aterno - Gran Sasso Laga;',
+                    'Subequana;',
+                    'Valle Roveto;',
+                    'Valfino - Vestina;',
+                    'Alto Sangro;',
+                    'Medio Sangro;',
+                    'Basso Sangro - Trigno.'
+                ] },
+                { t: 'Importi', p: ['Agevolazione da 10.000 a 60.000 euro, senza garanzie reali o personali:'], l: [
+                    'prestito a tasso zero: 70%, fino a 42.000 euro; durata massima di 6 anni, compresi 12 mesi di preammortamento;',
+                    'contributo a fondo perduto: 30%, fino a 18.000 euro, entro le spese rendicontate;',
+                    'contributo aggiuntivo a fondo perduto: 10% in più, fino a 6.000 euro, per le micro e piccole imprese neocostituite.'
+                ] },
+                { t: 'Spese ammissibili', p: ['Il finanziamento copre le spese di avvio della nuova attività. Il contributo aggiuntivo del 10% è destinato a spese di costituzione, accompagnamento e tutoraggio. L\'elenco puntuale delle spese ammissibili sarà nell\'avviso.'] },
+                { t: 'Come e quando presentare domanda', p: ['Fi.R.A. pubblicherà un avviso unico, valido per le sette aree: date e modalità non sono ancora state comunicate. Fi.R.A. verificherà l\'ammissibilità, valuterà i progetti e pubblicherà le graduatorie. Le risorse sono ripartite per area: in ogni territorio è disponibile al massimo 1 milione di euro.'] }
+            ],
+            pdf: 'abruzzo-micro-prestiti-aree-interne.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
+            id: 'basilicata-check-up-export',
+            titolo: 'CCIAA Basilicata - Check up per l\'internazionalizzazione e piani export 2026',
+            ente: 'Camera di Commercio della Basilicata · servizi erogati da Promos Italia',
+            regione: 'Basilicata',
+            tipologie: ['servizi'],
+            finalita: ['export'],
+            beneficiari: 'MPMI, cooperative e consorzi con sede o unità locale in Basilicata',
+            importo: 'Servizi gratuiti del valore fino a 750 € per impresa; 5 posti',
+            sintesi: 'Servizio gratuito per le imprese che vogliono avviare o rafforzare l\'export: un check up aziendale sul potenziale di internazionalizzazione e un piano export personalizzato. Non è un contributo in denaro.',
+            apertura: '2026-12-16',
+            chiusura: '2027-01-31',
+            scadenza: 'Domande dalle 11:00 del 16 dicembre 2026 alle 12:00 del 31 gennaio 2027; chiude alle prime 5 domande regolari',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un servizio gratuito della Camera di Commercio della Basilicata per le imprese che vogliono avviare o rafforzare l\'export: un check up aziendale sul potenziale di internazionalizzazione e un piano export personalizzato, erogati da Promos Italia. Non è un contributo in denaro, ma un aiuto indiretto sotto forma di servizi.'] },
+                { t: 'Beneficiari', p: ['Micro, piccole e medie imprese, cooperative e consorzi con sede legale o unità locale operativa in Basilicata, in particolare imprese potenzialmente esportatrici o che hanno avviato da poco un percorso di internazionalizzazione. Settori: turismo, agroindustria e agroalimentare, servizi, industria, cultura, commercio, artigianato.'] },
+                { t: 'Importi', p: ['Servizi gratuiti, come aiuto indiretto in regime de minimis, del valore fino a 750 euro per impresa. Le imprese ammesse sono al massimo 5.'] },
+                { t: 'Servizi offerti', l: [
+                    'check up aziendale, per valutare il potenziale di internazionalizzazione e individuare i mercati target;',
+                    'piano export personalizzato.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Esclusivamente online sulla piattaforma RESTART di InfoCamere, con firma digitale (CAdES) e accesso con SPID, CNS o CIE, dalle 11:00 del 16 dicembre 2026 alle 12:00 del 31 gennaio 2027. Procedura a sportello, in ordine cronologico: con soli 5 posti, il bando chiude non appena arrivano le prime 5 domande regolari.'] }
+            ],
+            pdf: 'basilicata-check-up-export.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
             id: 'calabria-accoglienza-turistica-extralberghiero',
             titolo: 'Accoglienza turistica di qualità - Linea 2 extralberghiero',
             ente: 'Regione Calabria · organismo intermedio Fincalabra',
@@ -380,6 +513,37 @@
             ],
             pdf: 'calabria-feeri.pdf',
             aggiornata: '2026-11-28'
+        },
+        {
+            id: 'calabria-videosorveglianza-digitale',
+            titolo: 'CCIAA Catanzaro, Crotone e Vibo Valentia - Videosorveglianza digitale 2026',
+            ente: 'Camera di Commercio di Catanzaro, Crotone e Vibo Valentia',
+            regione: 'Calabria',
+            tipologie: ['fondo-perduto'],
+            finalita: ['digitale'],
+            beneficiari: 'MPMI con sede o unità locale nelle province di Catanzaro, Crotone o Vibo Valentia',
+            importo: '50% delle spese, fino a 2.500 €, più 200 € di premialità',
+            sintesi: 'Contributo a fondo perduto per l\'acquisto e l\'installazione di sistemi digitali di videosorveglianza, per rafforzare la sicurezza delle imprese del territorio.',
+            apertura: '2026-12-17',
+            chiusura: '2027-01-31',
+            scadenza: 'Domande dalle 12:00 del 17 dicembre 2026 alle 23:00 del 31 gennaio 2027, salvo esaurimento risorse',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Camera di Commercio di Catanzaro, Crotone e Vibo Valentia che sostiene le imprese del territorio nell\'acquisto e nell\'installazione di sistemi digitali di videosorveglianza, per rafforzarne la sicurezza. La misura nasce dalla collaborazione dell\'ente camerale con la Prefettura e le forze dell\'ordine, per prevenire intimidazioni e fenomeni criminali. La dotazione è di 120.000 euro.'] },
+                { t: 'Beneficiari', p: ['Imprese che, dalla domanda fino alla concessione, hanno questi requisiti (gli altri sono all\'art. 2 del bando):'], l: [
+                    'sono micro, piccole o medie imprese;',
+                    'hanno sede legale o unità locale nelle province di Catanzaro, Crotone o Vibo Valentia;',
+                    'sono attive e in regola con l\'iscrizione al Registro delle imprese.'
+                ] },
+                { t: 'Importi', p: ['Contributo a fondo perduto pari al 50% delle spese ammissibili, fino a 2.500 euro per impresa, su un investimento minimo di 1.000 euro IVA esclusa. Premialità di 200 euro per le imprese con rating di legalità o con certificazione della parità di genere. Regime de minimis.'] },
+                { t: 'Spese ammissibili', p: ['Acquisto e installazione, nelle unità locali delle tre province, di un sistema che comprenda almeno due telecamere, di cui almeno una esterna, e che usi protocolli ONVIF S, T, G o M o analoghi. Sono ammessi:'], l: [
+                    'telecamere;',
+                    'sistemi di videosorveglianza a circuito chiuso;',
+                    'sistemi di videoallarme antirapina.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['La domanda (Modulo A) si presenta esclusivamente online, firmata digitalmente, sulla piattaforma ReStart di InfoCamere (restart.infocamere.it), con accesso SPID, CNS o CIE, dalle 12:00 del 17 dicembre 2026 alle 23:00 del 31 gennaio 2027. Va allegata anche un\'autocertificazione su casellario giudiziale e carichi pendenti (Modulo D); per la rendicontazione servono il Modulo B e la liberatoria del fornitore (Modulo C).', 'Le domande sono accolte fino a esaurimento delle risorse. Nell\'edizione 2024 le richieste del primo giorno hanno superato del doppio la dotazione: conviene presentarle subito, all\'apertura.'] }
+            ],
+            pdf: 'calabria-videosorveglianza-digitale.pdf',
+            aggiornata: '2026-12-07'
         },
         {
             id: 'emilia-romagna-fondo-energia',
@@ -652,6 +816,95 @@
             aggiornata: '2026-11-22'
         },
         {
+            id: 'lazio-energia-solare-imprese',
+            atteso: true,
+            titolo: 'Energia Solare per le Imprese 2027',
+            ente: 'Regione Lazio · PR FESR Lazio 2021-2027',
+            regione: 'Lazio',
+            tipologie: ['fondo-perduto'],
+            finalita: ['energia'],
+            beneficiari: 'Imprese di ogni dimensione con sedi operative nel Lazio',
+            importo: 'Dal 45% al 65% della spesa, fino a 500.000 € per impresa',
+            sintesi: 'Contributo a fondo perduto per impianti fotovoltaici e sistemi di accumulo nelle sedi operative delle imprese del Lazio, per ridurre la dipendenza dalla rete e dai prezzi dell\'energia.',
+            scadenza: 'Bando non ancora pubblicato: atteso entro gennaio 2027',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Lazio, cofinanziato dal PR FESR Lazio 2021-2027, che sostiene l\'autoproduzione di energia elettrica da fotovoltaico e i relativi sistemi di accumulo nelle sedi operative delle imprese del Lazio, per ridurre la dipendenza dalla rete e l\'esposizione ai prezzi dell\'energia. La dotazione è di 20 milioni di euro. La misura fa parte della strategia energetica per le imprese presentata dalla Regione il 30 novembre 2026.'] },
+                { t: 'Beneficiari', p: ['Imprese di qualsiasi dimensione (micro, piccole, medie e grandi) con una o più sedi operative nel Lazio, per impianti al servizio di quelle sedi.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto fino a 500.000 euro per impresa. Nuova potenza minima: 200 kWp, con una soglia più alta per le grandi imprese. Intensità di aiuto:'], l: [
+                    'micro e piccole imprese: 65%;',
+                    'medie imprese: 55%;',
+                    'grandi imprese: 45%.'
+                ] },
+                { t: 'Spese ammissibili', p: ['Fornitura e installazione, sulle coperture o nelle pertinenze della sede operativa. I costi unitari massimi e le spese escluse saranno definiti dal bando. Sono ammessi:'], l: [
+                    'nuovi impianti fotovoltaici;',
+                    'potenziamento di impianti esistenti;',
+                    'sistemi di accumulo collegati.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Il bando non è ancora stato pubblicato: è atteso entro gennaio 2027. Modalità e piattaforma (presumibilmente GeCoWEB Plus di Lazio Innova) saranno indicate nel bando. Procedura a sportello, in ordine di arrivo: conviene preparare in anticipo il progetto tecnico, i preventivi e i dati di consumo della sede.'] }
+            ],
+            pdf: 'lazio-energia-solare-imprese.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
+            id: 'lazio-ristori-caro-energia-automotive',
+            atteso: true,
+            titolo: 'Ristori caro energia per le imprese dell\'indotto automotive',
+            ente: 'Regione Lazio · L.R. 46/2002',
+            regione: 'Lazio',
+            tipologie: ['fondo-perduto'],
+            finalita: ['energia'],
+            beneficiari: 'Imprese della filiera automotive con sedi nel Lazio',
+            importo: 'Da 5.000 a 50.000 € per impresa',
+            sintesi: 'Contributo a fondo perduto che compensa le imprese della filiera automotive per l\'aumento del costo dell\'energia elettrica nel 2026 rispetto al 2025.',
+            scadenza: 'Bando annunciato, non ancora pubblicato: atteso entro gennaio 2027',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Lazio, finanziato con la L.R. 46/2002 (non con il FESR), che compensa le imprese della filiera automotive per l\'aumento dei costi dell\'energia elettrica sostenuti nel 2026 rispetto al 2025. La dotazione è di 4,5 milioni di euro. La misura fa parte della strategia energetica per le imprese presentata dalla Regione il 30 novembre 2026.'] },
+                { t: 'Beneficiari', l: [
+                    'fornitori di primo livello: imprese che nell\'ultimo anno hanno realizzato almeno il 20% del fatturato con forniture dirette a operatori automotive riconosciuti;',
+                    'PMI di secondo livello: imprese che hanno realizzato almeno il 20% del fatturato con forniture ai fornitori di primo livello, nei codici ATECO 2025 indicati dal programma operativo.'
+                ] },
+                { t: 'Importi', p: ['Il ristoro è pari alla differenza tra il costo dell\'energia elettrica sostenuto nel 2026 per le sedi nel Lazio, al netto dell\'IVA, e il costo che gli stessi consumi avrebbero avuto con le tariffe e i costi unitari del 2025. Contributo a fondo perduto in regime de minimis: da un minimo di 5.000 a un massimo di 50.000 euro per impresa.'] },
+                { t: 'Documenti da preparare', p: ['Serviranno le bollette 2025 e 2026 delle sedi laziali e la documentazione sul fatturato verso la filiera automotive.'] },
+                { t: 'Come e quando presentare domanda', p: ['Il bando è stato annunciato ma non è ancora pubblicato: è atteso entro gennaio 2027. Modalità e piattaforma saranno indicate nel bando.'] }
+            ],
+            pdf: 'lazio-ristori-caro-energia-automotive.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
+            id: 'lazio-consorzio-industriale-rinnovabili',
+            atteso: true,
+            titolo: 'Consorzio Industriale del Lazio - Impianti rinnovabili nelle aree consortili',
+            ente: 'Consorzio Industriale del Lazio · strategia energetica della Regione Lazio',
+            regione: 'Lazio',
+            tipologie: ['servizi'],
+            finalita: ['energia'],
+            beneficiari: 'Investitori industriali o finanziari e imprese insediate nelle aree del Consorzio',
+            importo: 'Aree a canone agevolato per gli investitori, energia a prezzi calmierati per le imprese',
+            sintesi: 'Partenariato pubblico-privato per nuovi impianti da fonti rinnovabili e sistemi di accumulo nelle aree industriali consortili: l\'energia sarà venduta alle imprese del territorio con contratti pluriennali a prezzi calmierati. Non è un contributo economico.',
+            scadenza: 'Avviso atteso dopo il 31 marzo 2027; aggiudicazione prevista il 30 luglio 2027',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un avviso pubblico del Consorzio Industriale del Lazio, parte della strategia energetica presentata dalla Regione Lazio il 30 novembre 2026, che usa un modello di partenariato pubblico-privato per far nascere nuovi impianti di produzione di energia da fonti rinnovabili e sistemi di accumulo nelle aree industriali consortili. L\'energia prodotta sarà venduta alle imprese del territorio con contratti pluriennali (PPA) a prezzi concordati e calmierati.', 'Non è un contributo economico: le imprese ne beneficiano come acquirenti di energia, gli investitori come concessionari delle aree.'] },
+                { t: 'A chi si rivolge', l: [
+                    'investitori specializzati, di natura industriale o finanziaria, selezionati con avviso pubblico, che finanziano, realizzano e gestiscono gli impianti: ottengono in concessione aree di proprietà del Consorzio a canone agevolato;',
+                    'imprese insediate nel territorio del Consorzio, che acquistano l\'energia rinnovabile prodotta con contratti PPA pluriennali, a prezzi concordati e calmierati.'
+                ] },
+                { t: 'Interventi previsti', l: [
+                    'impianti di produzione di energia elettrica da fonti rinnovabili;',
+                    'sistemi di accumulo.'
+                ], p: ['Gli impianti saranno realizzati su aree consortili che il Consorzio sta individuando in questa fase. Sugli aspetti tecnici e operativi il Commissario del Consorzio si confronterà anche con Terna e GSE.'] },
+                { t: 'Tempi', l: [
+                    'pubblicazione dell\'avviso: dopo il 31 marzo 2027;',
+                    'aggiudicazione prevista: 30 luglio 2027;',
+                    'dopo la firma della concessione, l\'operatore ha 30 giorni per avviare la progettazione e presentare un cronoprogramma;',
+                    'i contratti PPA con le imprese partono all\'entrata in esercizio degli impianti.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['L\'avviso sarà pubblicato dal Consorzio Industriale del Lazio dopo il 31 marzo 2027: modalità, requisiti degli investitori e criteri di selezione saranno indicati nell\'avviso. Per le imprese interessate all\'energia a prezzo calmierato, le modalità di adesione ai PPA non sono ancora state comunicate.'] }
+            ],
+            pdf: 'lazio-consorzio-industriale-rinnovabili.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
             id: 'liguria-progetti-collaborativi-filiera',
             titolo: 'Progetti collaborativi di filiera di ricerca e innovazione in ambito S3',
             ente: 'Regione Liguria · gestito da FILSE',
@@ -766,6 +1019,38 @@
             aggiornata: '2026-11-15'
         },
         {
+            id: 'lombardia-ricerca-innova-3',
+            atteso: true,
+            titolo: 'Ricerca & Innova - terza edizione',
+            ente: 'Regione Lombardia · PR FESR 2021-2027',
+            regione: 'Lombardia',
+            tipologie: ['finanziamento', 'fondo-perduto'],
+            finalita: ['ricerca'],
+            beneficiari: 'PMI con sede operativa in Lombardia e almeno due bilanci',
+            importo: 'Fino all\'80% delle spese e a 800.000 €: 60% finanziamento, 20% fondo perduto',
+            sintesi: 'Finanziamento agevolato e contributo a fondo perduto per progetti di ricerca industriale, sviluppo sperimentale e innovazione delle PMI lombarde, negli ecosistemi della S3 regionale.',
+            scadenza: 'Apertura prevista nel primo trimestre 2027',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un\'agevolazione mista (finanziamento agevolato più contributo a fondo perduto) della Regione Lombardia, a valere sul PR FESR 2021-2027 (Azione 1.1.1), che sostiene progetti di ricerca industriale, sviluppo sperimentale e innovazione delle PMI lombarde negli ecosistemi della Strategia di Specializzazione Intelligente (S3) regionale. La dotazione annunciata è di 18,8 milioni di euro (alcune fonti riportano 17,5 milioni).'] },
+                { t: 'Beneficiari', p: ['PMI con questi requisiti. Sono escluse, tra le altre, le imprese in difficoltà, quelle del tabacco, quelle con ATECO primario nella sezione A e i beneficiari della seconda edizione che non hanno ancora chiuso il progetto.'], l: [
+                    'iscritte e attive nel Registro delle imprese, con almeno due bilanci depositati (o due dichiarazioni fiscali);',
+                    'con una sede operativa in Lombardia, o che la costituiscono entro la firma del contratto di agevolazione;',
+                    'con un EBITDA margin medio degli ultimi due bilanci almeno del 5% e un rapporto PFN/EBITDA non superiore a 4;',
+                    'con la polizza catastrofale (L. 213/2023).'
+                ] },
+                { t: 'Importi', p: ['Agevolazione mista fino all\'80% delle spese ammissibili: 60% come finanziamento agevolato e 20% come contributo a fondo perduto, per un massimo di 800.000 euro. Spesa del progetto da 80.000 euro fino al 20% dei ricavi medi degli ultimi due bilanci. Durata: 18 mesi dalla concessione, più 6 mesi su richiesta motivata.', 'Intensità massime: per la ricerca industriale 80% (piccole imprese) e 75% (medie); per lo sviluppo sperimentale 60% (piccole) e 50% (medie).'] },
+                { t: 'Spese ammissibili', l: [
+                    'personale, a costo orario standard (36,42 euro, per un massimo di 1.720 ore annue per addetto);',
+                    'strumentazione e attrezzature, pro quota per il periodo d\'uso nel progetto;',
+                    'ricerca contrattuale, conoscenze, brevetti e consulenze;',
+                    'spese generali e altri costi di esercizio, compresi materiali e forniture.'
+                ], p: ['Non sono ammesse le fatture con imponibile inferiore a 500 euro e le spese sostenute prima della domanda. Il progetto va realizzato in sedi operative lombarde, avviato dopo la domanda e conforme al principio DNSH.'] },
+                { t: 'Come e quando presentare domanda', p: ['Apertura prevista nel primo trimestre 2027, sulla piattaforma regionale Bandi e Servizi. Date, tasso e durata del finanziamento e premialità saranno definiti nel bando. Le edizioni precedenti hanno esaurito le risorse molto rapidamente: conviene preparare il progetto prima dell\'apertura.'] }
+            ],
+            pdf: 'lombardia-ricerca-innova-3.pdf',
+            aggiornata: '2026-12-07'
+        },
+        {
             id: 'marche-start-innova-giovani',
             titolo: 'Start&Innova Giovani - start up innovative di giovani disoccupati',
             ente: 'Regione Marche · PR Marche FSE+ 2021-2027',
@@ -801,6 +1086,42 @@
             ],
             pdf: 'marche-start-innova-giovani.pdf',
             aggiornata: '2026-11-28'
+        },
+        {
+            id: 'marche-comunita-energetiche-rinnovabili',
+            titolo: 'Comunità Energetiche Rinnovabili (CER)',
+            ente: 'Regione Marche · PR Marche FESR 2021-2027',
+            regione: 'Marche',
+            tipologie: ['fondo-perduto'],
+            finalita: ['energia'],
+            beneficiari: 'Comunità Energetiche Rinnovabili già costituite, con sede operativa nelle Marche',
+            importo: '40% dell\'investimento, fino a 300.000 € per progetto',
+            sintesi: 'Contributo a fondo perduto per realizzare e potenziare impianti da fonti rinnovabili all\'interno di Comunità Energetiche Rinnovabili, con sistemi di accumulo, smart grid e gestione intelligente dell\'energia.',
+            apertura: '2026-09-30',
+            chiusura: '2027-01-29',
+            scadenza: 'Sportello aperto fino alle 17:00 del 29 gennaio 2027, salvo esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo in conto capitale a fondo perduto della Regione Marche, finanziato dal PR Marche FESR 2021-2027 (Asse 2, Azione 2.2.1, Intervento 2.2.1.2), che sostiene la realizzazione e il potenziamento di impianti da fonti rinnovabili all\'interno di Comunità Energetiche Rinnovabili, insieme a sistemi di accumulo, smart grid e tecnologie per la gestione intelligente dell\'energia. La dotazione è di 3,8 milioni di euro.'] },
+                { t: 'Beneficiari', p: ['Solo le Comunità Energetiche Rinnovabili (CER) costituite ai sensi del D.Lgs. 199/2021 e del D.M. 414/2023. Non possono fare domanda i singoli soci o membri né i produttori terzi: le imprese partecipano entrando nella CER. La CER deve:'], l: [
+                    'avere sede operativa (unità locale) nelle Marche ed essere già costituita alla data della domanda;',
+                    'avere soci o membri residenti o con sede operativa nella regione;',
+                    'non includere grandi imprese tra i partecipanti;',
+                    'non avere tra i membri PMI la cui attività prevalente sia la produzione o il commercio di energia elettrica.'
+                ] },
+                { t: 'Importi', p: ['Contributo in conto capitale a fondo perduto pari al 40% dell\'investimento ammissibile, fino a 300.000 euro per progetto. L\'investimento deve superare i 200.000 euro. Non è cumulabile con altri aiuti sugli stessi costi.'] },
+                { t: 'Interventi ammissibili', l: [
+                    'impianti fotovoltaici e agrivoltaici;',
+                    'mini-eolico e mini-idroelettrico;',
+                    'impianti per lo sfruttamento dell\'energia marina da moto ondoso;',
+                    'sistemi di accumulo;',
+                    'smart grid e tecnologie innovative o ad alta efficienza per la gestione dell\'energia;',
+                    'opere edili accessorie.'
+                ], p: ['Gli impianti devono trovarsi nelle Marche, avere potenza non superiore a 1 MW e ricadere nella stessa cabina primaria della CER.'] },
+                { t: 'Come e quando presentare domanda', p: ['Esclusivamente online sulla piattaforma SIGEF della Regione Marche, dalle 10:00 del 30 settembre 2026 alle 17:00 del 29 gennaio 2027, salvo chiusura anticipata per esaurimento delle risorse. Procedura valutativa a sportello, in ordine cronologico di arrivo.'] }
+            ],
+            pdf: 'marche-comunita-energetiche-rinnovabili.pdf',
+            aggiornata: '2026-12-07'
         },
         {
             id: 'molise-step',
@@ -966,6 +1287,46 @@
             ],
             pdf: 'piemonte-digitalizzazione-efficientamento.pdf',
             aggiornata: '2026-11-15'
+        },
+        {
+            id: 'piemonte-prima-crescita-start-up',
+            atteso: true,
+            titolo: 'Sostegno alla prima crescita delle start up innovative - edizione 2026',
+            ente: 'Regione Piemonte · gestito da Finpiemonte',
+            regione: 'Piemonte',
+            tipologie: ['fondo-perduto'],
+            finalita: ['startup'],
+            beneficiari: 'Start up innovative micro e piccole, iscritte da non più di 4 anni e 8 mesi',
+            importo: 'Dal 50% al 70% su investimenti da 100.000 a 300.000 €, fino a 210.000 €',
+            sintesi: 'Contributo a fondo perduto per le start up innovative nella fase successiva all\'idea: completare il prodotto o servizio, verificarne il potenziale commerciale, acquisire i primi clienti.',
+            scadenza: 'Bando non ancora pubblicato: apertura presunta a metà gennaio 2027',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Regione Piemonte, finanziato dal PR FESR 2021-2027 e gestito da Finpiemonte, che sostiene le start up innovative ad alto contenuto di conoscenza e tecnologia nella fase successiva all\'idea: completare il prodotto o servizio, verificarne il potenziale commerciale, acquisire i primi clienti e consolidare il modello di business. La dotazione è di 7,5 milioni di euro (delibera di Giunta del 30 novembre 2026).'] },
+                { t: 'Beneficiari', p: ['Micro e piccole imprese che:'], l: [
+                    'sono iscritte alla sezione speciale delle start up innovative del Registro delle imprese;',
+                    'sono iscritte al Registro delle imprese da non più di 4 anni e 8 mesi alla data della domanda (e da non più di 5 anni alla concessione);',
+                    'hanno una sede operativa in Piemonte, oppure si impegnano ad aprirla entro la concessione e ad attivarla entro la prima dichiarazione di spesa.'
+                ] },
+                { t: 'Settori prioritari', p: ['Settori prioritari della S3 regionale: aerospazio, mobilità sostenibile, manifattura avanzata, tecnologie, risorse e materiali verdi, agroalimentare e salute.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto, in regime di esenzione (GBER), su investimenti da 100.000 a 300.000 euro; durata del progetto di 18 mesi.'], l: [
+                    'intensità base: 50%, fino a 150.000 euro;',
+                    'con una premialità: 60%, fino a 180.000 euro;',
+                    'con entrambe le premialità: 70%, fino a 210.000 euro.'
+                ] },
+                { t: 'Premialità', p: ['Ogni premialità vale 10 punti in più:'], l: [
+                    'conferimenti di investitori esterni pari ad almeno il 20% del business plan;',
+                    'start up che si trasferiscono in Piemonte da fuori regione, con ricadute territoriali dimostrabili.'
+                ] },
+                { t: 'Spese ammissibili', p: ['Spese funzionali al business plan; il progetto può includere attività di ricerca, sviluppo e innovazione coerenti con la S3. L\'elenco puntuale delle spese ammissibili e non ammissibili sarà nel bando. Le spese servono soprattutto a:'], l: [
+                    'completare il prodotto o servizio (prototipo o MVP);',
+                    'verificare il modello di business in condizioni reali;',
+                    'acquisire i primi clienti.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['La misura è approvata, ma il bando non è ancora pubblicato: le date di apertura e chiusura non sono state comunicate (si presume metà gennaio 2027). Sarà attuata con uno o più bandi a sportello gestiti da Finpiemonte, e la domanda si presenterà con la procedura di Finpiemonte, all\'apertura dello sportello. Conviene preparare per tempo il business plan e gli eventuali accordi con gli investitori.'] }
+            ],
+            pdf: 'piemonte-prima-crescita-start-up.pdf',
+            aggiornata: '2026-12-07'
         },
         {
             id: 'puglia-nidi',
