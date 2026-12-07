@@ -4945,3 +4945,90 @@ body.pc-stampa-report { overflow: hidden; }
 @media print {
     .mg-passo-az, .mg-doc-az, .mg-attrezzi, .mg-dati-az, .mg-fondo, .mg-esercizio { display: none !important; }
 }
+
+/* =========================================================
+   UTILITA': elenco degli strumenti e convertitore fatture XML in PDF
+   (avviso sui dati non salvati, passi, trascinamento, avanzamento,
+   cartelle create, riepilogo di stampa)
+   ========================================================= */
+.ut-avviso { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 18px; padding: 13px 16px; border: 1px solid #E7CB6C; border-left: 4px solid var(--oro); border-radius: var(--raggio); background: #FFFBEB; color: var(--grigio-900); font-size: 0.9rem; line-height: 1.5; text-align: justify; }
+.ut-avviso svg { flex: 0 0 auto; margin-top: 1px; color: var(--ambra); }
+.ut-avviso strong { color: var(--blu-900); }
+.ut-elenco { display: grid; gap: 14px; }
+.ut-strumento { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; margin-bottom: 0; }
+.ut-strumento-ico { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px; background: var(--blu-100); color: var(--blu-900); }
+.ut-strumento h2 { margin: 0 0 4px; font-size: 1.05rem; color: var(--blu-900); }
+.ut-strumento .descrizione { margin: 0 0 8px; text-align: justify; }
+.ut-punti { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ut-punti li { padding: 2px 10px; border-radius: 99px; background: var(--grigio-100); color: var(--grigio-700); font-size: 0.78rem; font-weight: 600; }
+.ut-strumento-az { align-self: center; }
+.ut-come h2 { margin: 0 0 8px; font-size: 1rem; color: var(--blu-900); }
+.ut-come ol { margin: 0; padding-left: 20px; color: var(--grigio-700); font-size: 0.88rem; line-height: 1.55; text-align: justify; }
+.ut-come li { margin: 3px 0; }
+@media (max-width: 640px) {
+    .ut-strumento { grid-template-columns: 1fr; }
+    .ut-strumento-az .btn { width: 100%; }
+}
+
+/* gli elementi nascosti restano nascosti anche se lo stile del pulsante li mostrerebbe */
+.fx-app [hidden] { display: none !important; }
+.fx-passo .fx-tit { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1.02rem; color: var(--blu-900); }
+.fx-n { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--blu-900); color: #fff; font-size: 0.85rem; font-weight: 700; }
+.fx-passo .descrizione { text-align: justify; }
+.fx-drop { display: flex; flex-direction: column; gap: 4px; align-items: center; padding: 26px 18px; border: 2px dashed var(--blu-300); border-radius: var(--raggio); background: var(--blu-050); color: var(--blu-700); text-align: center; font-weight: 600; transition: background .15s, border-color .15s; }
+.fx-drop .hint { max-width: none; font-weight: 400; }
+.fx-drop.sopra { border-color: var(--blu-700); background: var(--blu-100); }
+.fx-riga { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.fx-scegli { position: relative; cursor: pointer; }
+.fx-scegli input { display: none; }
+.fx-barra { height: 8px; margin: 14px 0 6px; border-radius: 99px; background: var(--grigio-200); overflow: hidden; }
+.fx-barra > div { height: 100%; width: 0; background: var(--blu-700); transition: width .2s; }
+.fx-log { max-height: 200px; overflow: auto; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--grigio-200); border-radius: var(--raggio-sm); background: var(--grigio-050); font: 0.78rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--grigio-700); }
+.fx-log .ok { color: var(--verde); } .fx-log .warn { color: var(--ambra); } .fx-log .err { color: var(--rosso); }
+.fx-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+.fx-errtxt { color: var(--rosso); font-size: 0.8rem; }
+.fx-anno { width: 6em; }
+#fx-gruppi select, #fx-gruppi input { padding: 4px 6px; border: 1px solid var(--grigio-200); border-radius: var(--raggio-sm); font: inherit; }
+.fx-campo-radice { max-width: 420px; margin-top: 14px; }
+.fx-occupato .fx-drop { opacity: .55; pointer-events: none; }
+.fx-numeri { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.fx-numero { padding: 10px 12px; border: 1px solid var(--grigio-200); border-top: 3px solid var(--blu-700); border-radius: var(--raggio-sm); background: var(--blu-050); }
+.fx-numero.verde { border-top-color: var(--verde); } .fx-numero.ambra { border-top-color: #C28A00; } .fx-numero.rosso { border-top-color: var(--rosso); }
+.fx-numero span { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--grigio-500); }
+.fx-numero strong { display: block; margin-top: 2px; font-size: 1.45rem; color: var(--blu-900); font-variant-numeric: tabular-nums; }
+.fx-numero em { display: block; font-style: normal; font-size: 0.78rem; color: var(--grigio-600); }
+.fx-h3 { margin: 4px 0 4px; font-size: 0.95rem; color: var(--blu-900); }
+.fx-albero { display: grid; gap: 6px; margin: 8px 0 14px; }
+.fx-file-radice, .fx-cartella > summary { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--grigio-200); border-radius: var(--raggio-sm); background: #fff; }
+.fx-cartella > summary { cursor: pointer; list-style: none; }
+.fx-cartella > summary::-webkit-details-marker { display: none; }
+.fx-cartella > summary::after { content: '▸'; margin-left: auto; color: var(--grigio-400); }
+.fx-cartella[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: var(--blu-050); }
+.fx-cartella[open] > summary::after { content: '▾'; }
+.fx-cartella > .tabella-wrap, .fx-cartella > .fx-elenco { margin: 0; border-top: none; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: none; }
+.fx-tab-file { max-height: 360px; overflow: auto; }
+.fx-ico { display: inline-flex; color: var(--oro); }
+.fx-file-radice .fx-ico { color: var(--verde); }
+.fx-percorso { font-weight: 600; color: var(--blu-900); overflow-wrap: anywhere; }
+.fx-conta { color: var(--grigio-600); font-size: 0.82rem; }
+.fx-cartella-err .fx-ico { color: var(--rosso); }
+.fx-elenco { max-height: 240px; overflow: auto; padding: 8px 12px 8px 30px; border: 1px solid var(--grigio-200); background: #fff; }
+.fx-problemi { margin-bottom: 14px; }
+.fx-problemi > summary { cursor: pointer; color: var(--rosso); font-weight: 600; margin-bottom: 8px; }
+.fx-azioni { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
+.fx-azioni .btn svg { margin-right: 6px; vertical-align: -2px; }
+@media (max-width: 760px) {
+    .fx-numeri { grid-template-columns: repeat(2, 1fr); }
+    .fx-azioni .btn { flex: 1 1 100%; }
+}
+/* riepilogo di stampa (foglio A4 verticale, stesse regole dei report PEC) */
+.fx-rep .pc-rep-numeri { grid-template-columns: repeat(4, 1fr); }
+.fx-rep .pc-rep-testa { gap: 14pt; }
+.fx-rep-tab .fx-c-cart { width: 30%; }
+.fx-rep-tab .fx-c-rich { width: 30%; }
+.fx-rep-tab .fx-c-file { width: 38%; }
+.fx-rep-tab .fx-c-fase { width: 11%; }
+.fx-rep-tab .fx-a-capo { white-space: normal; overflow-wrap: anywhere; }
+.fx-rep-tab th.num { white-space: normal; }
+.fx-rep-cart th.num { width: 11.6%; }
+.fx-rep-tab .fx-c-zip { width: 6%; }
