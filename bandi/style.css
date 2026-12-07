@@ -238,6 +238,7 @@
 
 .bando-stato--aperto { color: #1F6B57; }
 .bando-stato--in-apertura { color: #164068; }
+.bando-stato--in-arrivo { color: #5B4B8A; }
 .bando-stato--in-scadenza { color: #9A5B00; }
 .bando-stato--chiuso { color: #6B7280; }
 

@@ -78,12 +78,17 @@
     var STATI = {
         'in-scadenza': { ordine: 0 },
         'in-apertura': { ordine: 1 },
-        'aperto': { ordine: 2 },
-        'chiuso': { ordine: 3 }
+        'in-arrivo': { ordine: 2 },
+        'aperto': { ordine: 3 },
+        'chiuso': { ordine: 4 }
     };
     function statoDi(b) {
         if (b.chiusura && b.chiusura < OGGI) return { id: 'chiuso', testo: 'Chiuso il ' + dataEstesa(b.chiusura) };
         if (b.apertura && b.apertura > OGGI) return { id: 'in-apertura', testo: 'Apre il ' + dataEstesa(b.apertura) };
+        /* annunciato ma non ancora pubblicato (atteso: true in dati.js): non ha
+           date, e senza questo risulterebbe "Aperto". Appena il bando esce si
+           scrive la data di apertura, e da li' lo stato torna a seguire le date. */
+        if (b.atteso && !b.apertura) return { id: 'in-arrivo', testo: 'In arrivo' };
         if (b.chiusura && giorniFra(OGGI, b.chiusura) <= GIORNI_SCADENZA) {
             var g = giorniFra(OGGI, b.chiusura);
             return { id: 'in-scadenza', testo: g === 0 ? 'Scade oggi' : (g === 1 ? 'Scade domani' : 'Scade fra ' + g + ' giorni') };
