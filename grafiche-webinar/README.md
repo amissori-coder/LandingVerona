@@ -19,6 +19,7 @@ partecipanti, la sintesi finale.
 | `motore.js` | I pezzi con cui si scrivono le scene (titoli, schede, elenchi, confronti, flussi, cifre, citazioni…) e il tempo. |
 | `grafiche.css` | L'aspetto e il movimento: colori e caratteri del sito, animazioni. |
 | `genera.cjs` | Trasforma le scene in video e immagini. |
+| `catalogo.cjs` | Dopo la generazione, impagina un PDF con la miniatura di ogni grafica, la frase su cui entra e lo spazio per il minuto. |
 | `prepara-risorse.cjs` | Prepara caratteri, icone e cartina (già nel repository: serve solo per aggiungerne). |
 
 I video non stanno nel repository: si generano in `out/`, che git ignora.
@@ -48,6 +49,9 @@ node genera.cjs --foto                     # solo le immagini ferme
 node genera.cjs --scaletta                 # riscrive solo la scaletta
 node genera.cjs --prove=2,-1.3 navigatore  # fotografie di controllo in out/prove/
 ```
+
+Finita la generazione, `node catalogo.cjs` scrive `out/catalogo.pdf`: il catalogo da sfogliare
+o stampare, con la miniatura di ogni grafica.
 
 Tutte le grafiche insieme richiedono circa un'ora. Il video è uguale a ogni generazione:
 le animazioni non vanno a tempo reale, il generatore le porta avanti un fotogramma alla volta.

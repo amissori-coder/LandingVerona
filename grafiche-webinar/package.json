@@ -7,6 +7,7 @@
     "genera": "node genera.cjs",
     "foto": "node genera.cjs --foto",
     "scaletta": "node genera.cjs --scaletta",
+    "catalogo": "node catalogo.cjs",
     "risorse": "node prepara-risorse.cjs"
   },
   "devDependencies": {
