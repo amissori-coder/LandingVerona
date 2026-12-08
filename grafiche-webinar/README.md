@@ -107,7 +107,7 @@ flusso prima del video del webinar:
 - `out/sigla/attesa-loop.mp4`: le quattro immagini, 32 secondi; la fine si riattacca
   all'inizio, da mandare in loop mentre si aspetta;
 - `out/sigla/attesa-10-minuti.mp4`: lo stesso giro ripetuto per dieci minuti, per chi non
-  può mandare un file in loop;
+  può mandare un file in loop (un po' più compresso, per non pesare troppo);
 - `out/sigla/conto-alla-rovescia.mp4`: «La diretta inizia tra 10… 1», dieci secondi, da far
   partire subito prima del video.
 

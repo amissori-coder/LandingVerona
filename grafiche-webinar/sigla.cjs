@@ -8,7 +8,8 @@
 //   out/sigla/attesa-loop.mp4          le immagini, un giro: l'ultimo fotogramma si
 //                                      riattacca al primo, da mandare in loop
 //   out/sigla/attesa-10-minuti.mp4     lo stesso giro ripetuto per circa dieci minuti,
-//                                      per chi non può mandare un file in loop
+//                                      per chi non può mandare un file in loop (un po'
+//                                      più compresso, per non pesare troppo)
 //   out/sigla/conto-alla-rovescia.mp4  «La diretta inizia tra 10… 1», dieci secondi
 //
 // 1920 × 1080, H.264, 25 fotogrammi al secondo (come la registrazione), con una traccia
@@ -18,6 +19,7 @@
 // Uso:  node sigla.cjs            tutti e tre
 //       node sigla.cjs --fps=30   con altri fotogrammi al secondo
 //       node sigla.cjs --prove    solo fotografie di controllo, in out/sigla/prove/
+//       node sigla.cjs --lungo    rifà solo il video da dieci minuti, dal loop che c'è già
 // Richiede Playwright e ffmpeg, come genera.cjs.
 'use strict';
 
@@ -36,6 +38,7 @@ const opzione = (nome, serie) => {
 };
 const FPS = Number(opzione('fps', 25));
 const PROVE = !!opzione('prove', false);
+const SOLO_LUNGO = !!opzione('lungo', false);
 const MINUTI_LUNGO = 10;
 
 const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
@@ -75,7 +78,28 @@ function codifica(file, fotogrammi) {
     };
 }
 
+// il giro ripetuto per circa dieci minuti. Alla qualità del loop peserebbe 170 MB: il giro
+// si ricodifica una volta più compresso (la differenza non si vede) e poi si ripete così
+// com'è; l'audio muto si rifà lungo quanto serve.
+function lungo() {
+    const loop = path.join(USCITA, 'attesa-loop.mp4');
+    const giro = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', loop]).stdout.toString().trim());
+    if (!giro) throw new Error('Manca out/sigla/attesa-loop.mp4: prima va generato il loop.');
+    const giri = Math.ceil(MINUTI_LUNGO * 60 / giro);
+    const leggero = path.join(USCITA, '.giro-leggero.mp4');
+    const fai = (args) => { if (spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y'].concat(args), { stdio: 'inherit' }).status !== 0) throw new Error('Non sono riuscito a fare il video lungo.'); };
+    fai(['-i', loop, '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-profile:v', 'high', '-level', '4.1',
+        '-g', String(FPS * 2), '-keyint_min', String(FPS * 2), '-sc_threshold', '0', '-bf', '2', '-pix_fmt', 'yuv420p',
+        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', leggero]);
+    fai(['-stream_loop', String(giri - 1), '-i', leggero, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
+        '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2',
+        '-t', String(giri * giro), '-movflags', '+faststart', path.join(USCITA, 'attesa-' + MINUTI_LUNGO + '-minuti.mp4')]);
+    fs.unlinkSync(leggero);
+    console.log('attesa-%d-minuti.mp4: %d giri, %d secondi', MINUTI_LUNGO, giri, giri * giro);
+}
+
 (async () => {
+    if (SOLO_LUNGO) { lungo(); return; }
     const { chromium } = require('playwright');
     fs.mkdirSync(path.join(USCITA, 'prove'), { recursive: true });
     const server = await servi();
@@ -116,15 +140,7 @@ function codifica(file, fotogrammi) {
         };
         await fai('attesa-loop.mp4', 'immagini', info.giro);
         await fai('conto-alla-rovescia.mp4', 'contoAllaRovescia', info.conto);
-        // il giro ripetuto: il video si copia così com'è, l'audio muto si rifà lungo quanto serve
-        const giri = Math.ceil(MINUTI_LUNGO * 60 / info.giro);
-        const lungo = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y',
-            '-stream_loop', String(giri - 1), '-i', path.join(USCITA, 'attesa-loop.mp4'),
-            '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
-            '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2',
-            '-t', String(giri * info.giro), '-movflags', '+faststart', path.join(USCITA, 'attesa-' + MINUTI_LUNGO + '-minuti.mp4')], { stdio: 'inherit' });
-        if (lungo.status !== 0) throw new Error('Non sono riuscito a ripetere il giro.');
-        console.log('attesa-%d-minuti.mp4: %d giri, %d secondi', MINUTI_LUNGO, giri, giri * info.giro);
+        lungo();
     }
     await browser.close();
     server.close();
