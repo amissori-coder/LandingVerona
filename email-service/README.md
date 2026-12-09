@@ -2138,8 +2138,17 @@ La pagina manda `azione: "bandi-radar"` con:
 - i **recapiti**: nome, cognome, ruolo, email, telefono e come
   preferisce essere richiamato (`contatto`: email o telefono; se sceglie il
   telefono, il numero diventa obbligatorio);
-- il consenso al trattamento (`privacy`, obbligatorio) e la casella facoltativa
-  per iscriversi anche alla **newsletter dei bandi** (`newsletter`).
+- il consenso al trattamento (`privacy`, obbligatorio);
+- la **newsletter dei bandi** (`newsletter`, facoltativa): un riquadro a parte,
+  con un consenso suo, mai gia' spuntato. Il testo della casella e' lo stesso
+  del modulo di `/bandi/` (versione `bandi-newsletter-1`, vedi "Newsletter dei
+  bandi"): se si cambia, si cambia in tutti e due i moduli e si cambia la
+  versione. Una prova controlla che i due testi coincidano.
+
+Ogni campo ha sotto la sua **descrizione** (che cosa scrivere e perche' un
+bando lo guarda), collegata al campo con `aria-describedby`; ogni blocco
+comincia con due righe di introduzione. Una prova controlla che nessun campo
+resti senza.
 
 Le risposte a scelta fissa sono chiavi: il servizio accetta solo quelle che
 conosce (gli elenchi sono in testa a `lib/radar-bandi.js`, e una prova verifica
@@ -2159,8 +2168,11 @@ dell'indirizzo e non in chiaro).
    prima riga della storia. Si salva prima di spedire: una mail che non parte
    non fa perdere la richiesta.
 2. Se la casella e' spuntata, l'indirizzo viene **iscritto alla newsletter dei
-   bandi** con il giro di sempre (mail di conferma, vale dopo il clic). L'esito
-   resta sulla richiesta (`newsletterEsito`).
+   bandi** con il giro di sempre (mail di conferma, vale dopo il clic). Sulla
+   richiesta restano il consenso (`consensoNewsletter: { versione, quando }`,
+   distinto da quello al servizio) e l'esito (`newsletterEsito`); sulla scheda
+   dell'iscritto resta il suo, con `origine: 'radar'`. L'area riservata mostra
+   quando il consenso e' stato dato.
 3. Parte la **mail interna** ai destinatari delle richieste dei bandi: gli
    stessi di `lib/richieste-bandi.js`, cioe' `BANDI_DESTINATARI` oppure i due
    indirizzi predefiniti. Oggetto `Radar Bandi - <azienda> - <primo ambito>`,

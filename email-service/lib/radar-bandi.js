@@ -42,9 +42,13 @@
    monitoraggio, evasa. Ogni cambio resta nella storia della
    richiesta, con chi l'ha fatto e quando.
 
-   LA NEWSLETTER DEI BANDI. Chi spunta la casella viene iscritto alla
-   newsletter dei bandi con la strada di sempre (doppio consenso: gli
-   arriva la mail con il pulsante di conferma). La casella "non sono
+   LA NEWSLETTER DEI BANDI. Nel questionario c'e' un riquadro a parte,
+   con un consenso suo, facoltativo e mai gia' spuntato: il testo della
+   casella e' lo stesso del modulo di /bandi/ (stessa versione del
+   consenso, lib/newsletter-bandi.js). Chi lo spunta viene iscritto
+   con la strada di sempre (doppio consenso: gli arriva la mail con il
+   pulsante di conferma), e sulla richiesta resta scritto quando l'ha
+   dato e su quale testo (`consensoNewsletter`). La casella "non sono
    un robot" e' gia' stata controllata qui, e il gettone vale una
    volta: lib/newsletter-bandi.js non lo richiede di nuovo.
 
@@ -337,7 +341,7 @@ function mailInterna(r) {
         ['Il referente', [
             ['Nome', chi], ['Ruolo', r.ruolo],
             ['Email', r.email], ['Telefono', r.telefono], ['Preferisce essere contattato', e.contatto],
-            ['Newsletter dei bandi', r.newsletter === true ? 'ha chiesto l\'iscrizione (deve confermare dalla mail)' : 'non richiesta'],
+            ['Newsletter dei bandi', r.newsletter === true ? 'ha dato il consenso e chiesto l\'iscrizione (deve confermare dalla mail)' : 'non richiesta'],
             ['Ricevuta il', quandoLeggibile(r.quando)]
         ]]
     ].map(g => [g[0], g[1].filter(x => x[1])]).filter(g => g[1].length);
@@ -513,6 +517,8 @@ async function ricevi(db, corpo, opz) {
         notaInterna: '',
         origine: testo(c.origine, 40) || 'radar'
     };
+    // il consenso alla newsletter e' un altro consenso: quando, e su quale testo
+    if (vuoleNewsletter) r.consensoNewsletter = { versione: require('./newsletter-bandi').VERSIONE_CONSENSO, quando: ora };
 
     // 1) in archivio, sempre e per primo
     const id = new Date(ora).toISOString().replace(/[:.]/g, '-') + '-' + crypto.randomBytes(4).toString('hex');
@@ -592,6 +598,7 @@ function perArea(id, v) {
         nome: String(v.nome || ''), cognome: String(v.cognome || ''), azienda: String(v.azienda || ''), ruolo: String(v.ruolo || ''),
         email: String(v.email || ''), telefono: String(v.telefono || ''), contatto: String(v.contatto || ''),
         newsletter: v.newsletter === true, newsletterEsito: String(v.newsletterEsito || ''),
+        newsletterConsenso: Number((v.consensoNewsletter || {}).quando) || 0,
         stato: STATI[v.stato] ? v.stato : 'nuova',
         storia: Array.isArray(v.storia) ? v.storia.slice(-MAX_STORIA) : [],
         notaInterna: String(v.notaInterna || ''),

@@ -64,8 +64,10 @@ respinto. Segue una richiesta per tutta la sua strada:
 
 - l'amministratore prepara la newsletter dalla scheda "Radar Bandi" e se ne
   manda una prova: nella mail c'e' il pulsante che porta al questionario;
-- il cliente apre quel collegamento, compila e invia: la richiesta e' in
-  archivio con risposte, recapiti, consenso e provenienza;
+- il cliente apre quel collegamento: ogni campo ha sotto la sua descrizione, e
+  la newsletter dei bandi e' un consenso a parte, non spuntato. Compila e invia:
+  la richiesta e' in archivio con risposte, recapiti, consenso e provenienza, e
+  con il consenso alla newsletter scritto a parte (quando, e su quale testo);
 - partono l'avviso a chi segue i bandi, la ricevuta al cliente e la conferma
   dell'iscrizione alla newsletter dei bandi, che il cliente conferma dal suo
   collegamento;

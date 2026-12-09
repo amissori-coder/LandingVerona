@@ -114,6 +114,7 @@
         if (campo.name === 'ambiti') { campo.addEventListener('change', function () { if (gruppoAmbiti.classList.contains('errore')) validaAmbiti(); }); return; }
         if (campo.name === 'contatto') { campo.addEventListener('change', telefonoRichiesto); return; }
         if (campo.name === 'certificazioni') { campo.addEventListener('change', function () { soloNessuna(campo); }); return; }
+        if (campo.id === 'newsletter') { campo.addEventListener('change', confermaNewsletter); return; }
         if (campo.type === 'checkbox') { campo.addEventListener('change', function () { if (campo.required) valida(campo); }); return; }
         campo.addEventListener('blur', function () { if (campo.required || campo.value.trim()) valida(campo); });
         campo.addEventListener('input', function () { if (campo.classList.contains('errore')) valida(campo); });
@@ -128,6 +129,15 @@
             if (toccata.value === 'nessuna' || c.value === 'nessuna') c.checked = false;
         });
     }
+
+    /* La newsletter dei bandi e' un consenso a parte: appena lo si spunta, il
+       riquadro dice che cosa succede (la mail con il pulsante di conferma). */
+    function confermaNewsletter() {
+        var si = $('newsletter').checked === true;
+        $('newsletterConferma').hidden = !si;
+        $('newsletterRiquadro').classList.toggle('radar-nl--scelta', si);
+    }
+    confermaNewsletter();   // il browser puo' ricordare la spunta quando si torna indietro
 
     // chi vuole essere chiamato deve lasciare il numero: l'etichetta lo dice
     function telefonoRichiesto() {

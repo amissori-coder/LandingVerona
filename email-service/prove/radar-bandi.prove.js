@@ -363,8 +363,27 @@ prova('La newsletter dei bandi, per chi la chiede: doppio consenso e nessun seco
         const ric = spedite.find(m => m.to === 'lucia@officine.it' && /^Radar Bandi/.test(m.subject)) || {};
         esigi(/seconda mail/.test(ric.text) && /confermare/.test(ric.text), 'la ricevuta dice di confermare dalla seconda mail');
         const interna = spedite.find(m => m.to === DUE) || {};
-        esigi(/ha chiesto l'iscrizione/.test(interna.text), 'e a noi lo si dice');
+        esigi(/ha dato il consenso e chiesto l'iscrizione/.test(interna.text), 'e a noi lo si dice');
+        // il consenso alla newsletter e' un altro consenso: resta scritto quando, e su quale testo
+        const NB = require('../lib/newsletter-bandi');
+        const cn = d.consensoNewsletter || {};
+        esigi(!!NB.VERSIONE_CONSENSO && cn.versione === NB.VERSIONE_CONSENSO && cn.quando === d.quando && cn.quando > 0
+            && cn.versione !== (d.consenso || {}).versione, 'sulla richiesta resta il consenso alla newsletter: quando, e la versione del testo (quello di /bandi/)', JSON.stringify(cn));
+        esigi((schede[0].consenso || {}).versione === cn.versione, 'la stessa versione che resta sulla scheda dell\'iscritto', JSON.stringify(schede[0].consenso || {}));
+        const el = await dallArea('staff@revilaw.it', { azione: 'elenco' });
+        esigi(el.corpo.richieste[0].newsletter === true && el.corpo.richieste[0].newsletterConsenso === d.quando, 'e l\'area riservata vede quando e\' stato dato', String(el.corpo.richieste[0].newsletterConsenso));
     } finally { delete process.env.TURNSTILE_SECRET; }
+
+    // chi non spunta la casella non ha dato nessun consenso alla newsletter: non lo si inventa
+    azzera();
+    for (const v of [false, undefined, null, 'no', 0, '']) {
+        await chiama(richiesta({ newsletter: v, email: 'no' + String(v) + '@officine.it' }));
+    }
+    const senza = richieste();
+    esigi(senza.length === 6 && senza.every(x => x.newsletter === false && !('consensoNewsletter' in x)) && conta('bandiNewsletter') === 0,
+        'senza la spunta (casella vuota, campo assente, "no"): nessun consenso scritto e nessuna iscrizione', senza.map(x => String(x.newsletter)).join(','));
+    const el2 = await dallArea('staff@revilaw.it', { azione: 'elenco' });
+    esigi(el2.corpo.richieste.every(x => x.newsletter === false && x.newsletterConsenso === 0), 'e in area riservata risulta "no"');
 });
 
 prova('L\'area riservata: chi puo\' entrare', async () => {
@@ -496,6 +515,54 @@ prova('La pagina e il servizio hanno le stesse voci', async () => {
     inTendina('ricavi', R.RICAVI); inTendina('polizza', R.POLIZZE); inTendina('forma', R.FORME);
     inTendina('anni', R.ANZIANITA); inTendina('deminimis', R.DEMINIMIS); inTendina('durc', R.DURC);
     esigi(diverse.length === 0, 'e le stesse etichette nelle tendine', diverse.join(' | '));
+});
+
+prova('Ogni campo del questionario ha la sua descrizione', async () => {
+    const html = fs.readFileSync(path.join(RADICE, '..', 'bandi', 'radar', 'index.html'), 'utf8');
+    const modulo = (/<form id="radarForm"[\s\S]*?<\/form>/.exec(html) || [''])[0];
+    const pulito = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const descrizione = id => { const m = new RegExp('<(span|p)[^>]*id="' + id + '"[^>]*>([\\s\\S]*?)</\\1>').exec(modulo); return m ? pulito(m[2]) : ''; };
+    // nome e cognome si spiegano da soli (li presenta l'introduzione del blocco); il campo
+    // nascosto non lo vede nessuno; il consenso al servizio e' gia' una frase intera
+    const SENZA = ['nome', 'cognome', 'sito', 'privacy'];
+    const campi = [...modulo.matchAll(/<(input|select|textarea)\b([^>]*)>/g)].map(m => m[2]).filter(a => /\bid="/.test(a))
+        .map(a => ({ id: /\bid="([^"]+)"/.exec(a)[1], descritto: (/aria-describedby="([^"]*)"/.exec(a) || ['', ''])[1].split(/\s+/) }))
+        .filter(c => !SENZA.includes(c.id));
+    esigi(campi.length >= 18, 'i campi del modulo si leggono', String(campi.length));
+    const muti = campi.filter(c => { const a = c.descritto.find(x => /Aiuto$/.test(x)); return !a || descrizione(a).length < 20; }).map(c => c.id);
+    esigi(muti.length === 0, 'ogni campo ha una descrizione, e chi usa un lettore di schermo la sente (aria-describedby)', muti.join(', '));
+    // i gruppi di caselle: la descrizione sta sul gruppo
+    const gruppi = [...modulo.matchAll(/<fieldset\b([^>]*)>/g)].map(m => (/aria-describedby="([^"]*)"/.exec(m[1]) || ['', ''])[1].split(/\s+/).find(x => /Aiuto$/.test(x)) || '');
+    esigi(gruppi.length === 4 && gruppi.every(a => descrizione(a).length >= 20), 'e cosi\' i quattro gruppi di scelte (investimento, certificazioni, caratteristiche, contatto)', gruppi.join(','));
+    const blocchi = [...modulo.matchAll(/<p class="radar-blocco-intro">([\s\S]*?)<\/p>/g)].map(m => pulito(m[1]));
+    esigi(blocchi.length === 4 && blocchi.every(t => t.length >= 40), 'ogni blocco comincia dicendo che cosa si chiede e perche\'', String(blocchi.length));
+    // le descrizioni non contraddicono le regole del servizio
+    esigi(/300\.000 €/.test(descrizione('deminimisAiuto')) && /obbligatori[ao]/.test(descrizione('polizzaAiuto')) && /obbligatorio/.test(descrizione('contattoAiuto')),
+        'le descrizioni dicono le regole giuste (tetto de minimis, polizza obbligatoria, telefono obbligatorio per chi vuole essere chiamato)');
+    esigi(!/space\s*up/i.test(html), 'e la pagina non nomina i consulenti che collaborano al servizio');
+});
+
+prova('La newsletter dei bandi nel questionario: un consenso a parte, con il testo di /bandi/', async () => {
+    const radar = fs.readFileSync(path.join(RADICE, '..', 'bandi', 'radar', 'index.html'), 'utf8');
+    const bandi = fs.readFileSync(path.join(RADICE, '..', 'bandi', 'index.html'), 'utf8');
+    const leggimi = fs.readFileSync(path.join(RADICE, 'README.md'), 'utf8').replace(/\s+/g, ' ');
+    const pulito = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const casella = (/<input\b[^>]*id="newsletter"[^>]*>/.exec(radar) || [''])[0];
+    esigi(!!casella && /type="checkbox"/.test(casella) && !/\bchecked\b/.test(casella) && !/\brequired\b/.test(casella),
+        'la casella c\'e\', non e\' gia\' spuntata e non e\' obbligatoria', casella);
+    const qui = pulito((/<label for="newsletter">([\s\S]*?)<\/label>/.exec(radar) || ['', ''])[1]);
+    const la = pulito((/<input[^>]*id="nlPrivacy"[^>]*>\s*<span>([\s\S]*?)<\/span>/.exec(bandi) || ['', ''])[1]);
+    esigi(qui.length > 60 && qui === la, 'il testo del consenso e\' quello del modulo di /bandi/, parola per parola', qui + ' || ' + la);
+    esigi(leggimi.includes(qui.replace(/\.$/, '')) && leggimi.includes(require('../lib/newsletter-bandi').VERSIONE_CONSENSO),
+        'ed e\' quello scritto nel README accanto alla versione del consenso');
+    esigi(/ricevere via email/.test(qui) && /trattamento dei miei dati/.test(qui), 'dice che cosa si riceve e che si acconsente al trattamento');
+    esigi(/<label for="newsletter">[\s\S]*?href="https:\/\/www\.iubenda\.com\/privacy-policy\/40996386"/.test(radar), 'con il collegamento alla privacy policy');
+    const riquadro = pulito((/<div class="radar-nl"[\s\S]*?<\/div>\s*<\/div>/.exec(radar) || [''])[0]);
+    esigi(/facoltativ/.test(riquadro) && /ti cancelli quando vuoi/.test(riquadro) && /confermare/.test(riquadro),
+        'il riquadro dice che e\' facoltativa, che ci si cancella quando si vuole e che serve la conferma dalla mail', riquadro.slice(0, 160));
+    // prima viene il consenso al servizio, poi (separato) quello alla newsletter
+    esigi(radar.indexOf('id="privacy"') > 0 && radar.indexOf('id="privacy"') < radar.indexOf('id="newsletter"')
+        && !/id="privacy"[^>]*>\s*<label[^>]*>[^<]*newsletter/i.test(radar), 'due consensi distinti: quello al servizio non porta con se\' la newsletter');
 });
 
 (async () => {

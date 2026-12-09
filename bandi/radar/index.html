@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="../../assets/content-page.css">
     <link rel="stylesheet" href="../../contatti/style.css?v=6">
     <link rel="stylesheet" href="../style.css?v=9">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -229,10 +229,11 @@
                         <p class="domande-obbligatori">I campi con l'asterisco (*) sono obbligatori.</p>
 
                         <h3 class="domande-sottotitolo radar-blocco"><span class="radar-blocco-numero">1</span>L'investimento</h3>
+                        <p class="radar-blocco-intro">Che cosa vuoi fare, quanto costa all'incirca, quando e dove: sono le quattro cose che decidono quali bandi cercare.</p>
 
                         <fieldset class="form-group radar-gruppo" id="ambitiGruppo" aria-describedby="ambitiAiuto ambitiErrore">
                             <legend>Che cosa vuoi finanziare? *</legend>
-                            <span class="radar-aiuto" id="ambitiAiuto">Puoi scegliere più voci.</span>
+                            <span class="radar-aiuto" id="ambitiAiuto">Le spese che hai in programma: puoi scegliere più voci. Se la tua non c'è, scegli «Altro» e descrivila più sotto.</span>
                             <div class="radar-scelte">
                                 <label class="radar-scelta"><input type="checkbox" name="ambiti" value="macchinari"><span>Macchinari, impianti e attrezzature</span></label>
                                 <label class="radar-scelta"><input type="checkbox" name="ambiti" value="immobili"><span>Immobili, sedi e ristrutturazioni</span></label>
@@ -251,7 +252,7 @@
                         <div class="domande-griglia">
                             <div class="form-group">
                                 <label for="importo">Importo indicativo *</label>
-                                <select id="importo" name="importo" required aria-describedby="importoErrore">
+                                <select id="importo" name="importo" required aria-describedby="importoAiuto importoErrore">
                                     <option value="">Scegli...</option>
                                     <option value="fino-50">Fino a 50.000 €</option>
                                     <option value="50-200">Da 50.000 a 200.000 €</option>
@@ -260,11 +261,12 @@
                                     <option value="oltre-2000">Oltre 2 milioni €</option>
                                     <option value="da-definire">Da definire</option>
                                 </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="importoAiuto">Il costo complessivo, IVA esclusa: basta una stima. Ogni bando ha una spesa minima e una massima.</span>
                                 <span class="campo-errore" id="importoErrore"></span>
                             </div>
                             <div class="form-group">
                                 <label for="tempi">Quando pensi di partire? *</label>
-                                <select id="tempi" name="tempi" required aria-describedby="tempiErrore tempiNota">
+                                <select id="tempi" name="tempi" required aria-describedby="tempiAiuto tempiErrore tempiNota">
                                     <option value="">Scegli...</option>
                                     <option value="entro-3">Entro 3 mesi</option>
                                     <option value="3-6">Fra 3 e 6 mesi</option>
@@ -272,6 +274,7 @@
                                     <option value="oltre-12">Oltre 12 mesi</option>
                                     <option value="avviato">Investimento già avviato</option>
                                 </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="tempiAiuto">Quando firmerai i primi ordini o contratti: di solito la domanda va presentata prima di spendere.</span>
                                 <span class="campo-errore" id="tempiErrore"></span>
                             </div>
                             <div class="radar-nota domande-largo" id="tempiNota" hidden>
@@ -280,7 +283,7 @@
                             </div>
                             <div class="form-group domande-largo">
                                 <label for="regione">Dove si farà l'investimento? *</label>
-                                <select id="regione" name="regione" required aria-describedby="regioneErrore">
+                                <select id="regione" name="regione" required aria-describedby="regioneAiuto regioneErrore">
                                     <option value="">Scegli la regione...</option>
                                     <option value="abruzzo">Abruzzo</option>
                                     <option value="basilicata">Basilicata</option>
@@ -304,28 +307,32 @@
                                     <option value="veneto">Veneto</option>
                                     <option value="piu-regioni">Più regioni o tutta Italia</option>
                                 </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="regioneAiuto">La regione della sede in cui farai l'investimento, che può non essere la sede legale: i bandi regionali guardano dove si spende.</span>
                                 <span class="campo-errore" id="regioneErrore"></span>
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label for="note">Descrivi l'operazione <span class="form-optional">(facoltativo, ma ci aiuta)</span></label>
-                            <textarea id="note" name="note" maxlength="2000" rows="5" placeholder="Che cosa vuoi realizzare, a che punto sei, se hai già preventivi o un finanziamento in corso..." aria-describedby="noteConta noteErrore"></textarea>
+                            <textarea id="note" name="note" maxlength="2000" rows="5" placeholder="Che cosa vuoi realizzare, a che punto sei, se hai già preventivi o un finanziamento in corso..." aria-describedby="noteAiuto noteConta noteErrore"></textarea>
                             <span class="domande-conta" id="noteConta">0 / 2000 caratteri</span>
+                            <span class="radar-aiuto radar-aiuto--campo" id="noteAiuto">Con parole tue, anche in poche righe: più dettagli abbiamo, più mirata è la ricerca. Se hai altri investimenti in programma, descrivili qui.</span>
                             <span class="campo-errore" id="noteErrore"></span>
                         </div>
 
                         <h3 class="domande-sottotitolo radar-blocco"><span class="radar-blocco-numero">2</span>L'impresa</h3>
+                        <p class="radar-blocco-intro">I bandi scelgono le imprese per dimensione e requisiti: con questi dati scartiamo subito quelli a cui non potresti partecipare. Vanno bene anche valori indicativi.</p>
                         <div class="domande-griglia">
                             <div class="form-group">
                                 <label for="azienda">Azienda o studio *</label>
-                                <input type="text" id="azienda" name="azienda" maxlength="200" required autocomplete="organization" aria-describedby="aziendaErrore">
+                                <input type="text" id="azienda" name="azienda" maxlength="200" required autocomplete="organization" aria-describedby="aziendaAiuto aziendaErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="aziendaAiuto">Il nome dell'impresa come in visura. Se è ancora da costituire, scrivi il nome del progetto.</span>
                                 <span class="campo-errore" id="aziendaErrore"></span>
                             </div>
                             <div class="form-group">
                                 <label for="piva">Partita IVA <span class="form-optional">(facoltativo)</span></label>
                                 <input type="text" id="piva" name="piva" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="11 cifre" aria-describedby="pivaAiuto pivaErrore">
-                                <span class="radar-aiuto radar-aiuto--campo" id="pivaAiuto">Ci evita di chiederti visura e codice ATECO.</span>
+                                <span class="radar-aiuto radar-aiuto--campo" id="pivaAiuto">Con la partita IVA troviamo da soli visura e codice ATECO, senza chiederteli.</span>
                                 <span class="campo-errore" id="pivaErrore"></span>
                             </div>
                             <div class="form-group">
@@ -339,7 +346,7 @@
                                     <option value="da-costituire">Impresa da costituire</option>
                                     <option value="professionista">Professionista o lavoratore autonomo</option>
                                 </select>
-                                <span class="radar-aiuto radar-aiuto--campo" id="dimensioneAiuto">Le unità lavorative annue: i dipendenti a tempo pieno, in media nell'anno.</span>
+                                <span class="radar-aiuto radar-aiuto--campo" id="dimensioneAiuto">Le unità lavorative annue: la media dei dipendenti nell'anno. Un tempo pieno vale 1, un part-time al 50% vale 0,5.</span>
                                 <span class="campo-errore" id="dimensioneErrore"></span>
                             </div>
                             <div class="form-group">
@@ -354,7 +361,7 @@
                                     <option value="10000-50000">Da 10 a 50 milioni €</option>
                                     <option value="oltre-50000">Oltre 50 milioni €</option>
                                 </select>
-                                <span class="radar-aiuto radar-aiuto--campo" id="ricaviAiuto">Il totale dei ricavi dell'ultimo bilancio chiuso.</span>
+                                <span class="radar-aiuto radar-aiuto--campo" id="ricaviAiuto">Il fatturato dell'ultimo bilancio chiuso o dell'ultima dichiarazione dei redditi. Con gli addetti stabilisce se l'impresa è micro, piccola, media o grande.</span>
                                 <span class="campo-errore" id="ricaviErrore"></span>
                             </div>
                             <div class="form-group domande-largo">
@@ -367,7 +374,7 @@
                                     <option value="non-dovuta">Non siamo tenuti (impresa agricola, professionista)</option>
                                     <option value="non-so">Non so</option>
                                 </select>
-                                <span class="radar-aiuto radar-aiuto--campo" id="polizzaAiuto">La polizza per terremoti, alluvioni e frane, obbligatoria per le imprese.</span>
+                                <span class="radar-aiuto radar-aiuto--campo" id="polizzaAiuto">L'assicurazione di immobili, impianti e macchinari contro terremoti, alluvioni e frane: è obbligatoria per le imprese iscritte al Registro delle imprese.</span>
                                 <span class="campo-errore" id="polizzaErrore"></span>
                             </div>
                             <div class="radar-nota domande-largo" id="polizzaNota" hidden>
@@ -378,7 +385,7 @@
 
                         <fieldset class="form-group radar-gruppo" aria-describedby="certificazioniAiuto">
                             <legend>Certificazioni e attestazioni <span class="form-optional">(facoltativo)</span></legend>
-                            <span class="radar-aiuto" id="certificazioniAiuto">In molti bandi danno punteggio. Scegli quelle che l'impresa ha già.</span>
+                            <span class="radar-aiuto" id="certificazioniAiuto">Scegli quelle che l'impresa ha già: in molti bandi valgono punti in graduatoria o una quota di contributo in più.</span>
                             <div class="radar-scelte radar-scelte--fitte">
                                 <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="iso-9001"><span>ISO 9001 (qualità)</span></label>
                                 <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="iso-14001"><span>ISO 14001 (ambiente)</span></label>
@@ -391,16 +398,18 @@
                             </div>
                             <div class="radar-altre">
                                 <label for="certificazioniAltre">Altre certificazioni <span class="form-optional">(facoltativo)</span></label>
-                                <input type="text" id="certificazioniAltre" name="certificazioniAltre" maxlength="200" placeholder="Es. SA8000, EMAS, ISO 22000, IATF 16949" autocomplete="off" aria-describedby="certificazioniAltreErrore">
+                                <input type="text" id="certificazioniAltre" name="certificazioniAltre" maxlength="200" placeholder="Es. SA8000, EMAS, ISO 22000, IATF 16949" autocomplete="off" aria-describedby="certificazioniAltreAiuto certificazioniAltreErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="certificazioniAltreAiuto">Separale con una virgola: contano anche quelle di settore o di prodotto.</span>
                                 <span class="campo-errore" id="certificazioniAltreErrore"></span>
                             </div>
                         </fieldset>
 
                         <p class="radar-facoltativi">Per una ricerca più precisa <span class="form-optional">(tutto facoltativo)</span></p>
+                        <p class="radar-blocco-intro">Se li hai sotto mano, questi dati ci risparmiano una telefonata. Altrimenti lasciali vuoti: li recuperiamo noi.</p>
                         <div class="domande-griglia">
                             <div class="form-group">
                                 <label for="forma">Forma giuridica</label>
-                                <select id="forma" name="forma" aria-describedby="formaErrore">
+                                <select id="forma" name="forma" aria-describedby="formaAiuto formaErrore">
                                     <option value="">Scegli...</option>
                                     <option value="capitali">Società di capitali (Srl, Spa)</option>
                                     <option value="persone">Società di persone (Snc, Sas)</option>
@@ -410,11 +419,12 @@
                                     <option value="ente">Associazione o ente non profit</option>
                                     <option value="altro">Altro</option>
                                 </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="formaAiuto">Alcuni bandi sono aperti solo alle società, altri anche a ditte individuali e professionisti.</span>
                                 <span class="campo-errore" id="formaErrore"></span>
                             </div>
                             <div class="form-group">
                                 <label for="anni">Attiva da</label>
-                                <select id="anni" name="anni" aria-describedby="anniErrore">
+                                <select id="anni" name="anni" aria-describedby="anniAiuto anniErrore">
                                     <option value="">Scegli...</option>
                                     <option value="da-costituire">Ancora da costituire</option>
                                     <option value="meno-1">Meno di 1 anno</option>
@@ -422,16 +432,19 @@
                                     <option value="3-5">Da 3 a 5 anni</option>
                                     <option value="oltre-5">Più di 5 anni</option>
                                 </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="anniAiuto">Dalla costituzione o dall'apertura della partita IVA: ci sono bandi solo per le imprese nuove e bandi che chiedono almeno due bilanci.</span>
                                 <span class="campo-errore" id="anniErrore"></span>
                             </div>
                             <div class="form-group">
                                 <label for="settore">Settore di attività</label>
-                                <input type="text" id="settore" name="settore" maxlength="120" placeholder="Es. meccanica, turismo" autocomplete="off" aria-describedby="settoreErrore">
+                                <input type="text" id="settore" name="settore" maxlength="120" placeholder="Es. meccanica, turismo" autocomplete="off" aria-describedby="settoreAiuto settoreErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="settoreAiuto">Che cosa fa l'impresa, in due parole: molti bandi sono riservati a singoli settori.</span>
                                 <span class="campo-errore" id="settoreErrore"></span>
                             </div>
                             <div class="form-group">
                                 <label for="ateco">Codice ATECO</label>
-                                <input type="text" id="ateco" name="ateco" maxlength="20" placeholder="Es. 25.62.00" autocomplete="off" aria-describedby="atecoErrore">
+                                <input type="text" id="ateco" name="ateco" maxlength="20" placeholder="Es. 25.62.00" autocomplete="off" aria-describedby="atecoAiuto atecoErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="atecoAiuto">Il codice dell'attività principale, lo trovi in visura: ogni bando elenca i codici ammessi.</span>
                                 <span class="campo-errore" id="atecoErrore"></span>
                             </div>
                             <div class="form-group">
@@ -444,7 +457,7 @@
                                     <option value="oltre-300">300.000 € o più</option>
                                     <option value="non-so">Non so</option>
                                 </select>
-                                <span class="radar-aiuto radar-aiuto--campo" id="deminimisAiuto">I contributi pubblici già ricevuti: il tetto è 300.000 € in tre anni.</span>
+                                <span class="radar-aiuto radar-aiuto--campo" id="deminimisAiuto">Gli aiuti pubblici di piccolo importo già ricevuti: il tetto è 300.000 € in tre anni. Li trovi nel Registro nazionale degli aiuti.</span>
                                 <span class="campo-errore" id="deminimisErrore"></span>
                             </div>
                             <div class="form-group">
@@ -455,14 +468,14 @@
                                     <option value="da-regolarizzare">Da regolarizzare</option>
                                     <option value="non-so">Non so</option>
                                 </select>
-                                <span class="radar-aiuto radar-aiuto--campo" id="durcAiuto">La regolarità contributiva è chiesta da quasi tutti i bandi.</span>
+                                <span class="radar-aiuto radar-aiuto--campo" id="durcAiuto">Il documento che attesta i versamenti in regola a INPS e INAIL: lo chiedono quasi tutti i bandi.</span>
                                 <span class="campo-errore" id="durcErrore"></span>
                             </div>
                         </div>
 
-                        <fieldset class="form-group radar-gruppo">
+                        <fieldset class="form-group radar-gruppo" aria-describedby="profiloAiuto">
                             <legend>L'impresa è anche... <span class="form-optional">(facoltativo)</span></legend>
-                            <span class="radar-aiuto">Alcuni bandi sono riservati a queste imprese, altri le premiano.</span>
+                            <span class="radar-aiuto" id="profiloAiuto">Alcuni bandi sono riservati a queste imprese, altri le premiano. Femminile o giovanile: quando donne o under 35 sono titolari o hanno la maggioranza di quote e amministrazione. Startup e PMI innovative: quelle iscritte alla sezione speciale del Registro delle imprese.</span>
                             <div class="radar-scelte radar-scelte--fitte">
                                 <label class="radar-scelta"><input type="checkbox" name="profilo" value="femminile"><span>Impresa femminile</span></label>
                                 <label class="radar-scelta"><input type="checkbox" name="profilo" value="giovanile"><span>Impresa giovanile (under 35)</span></label>
@@ -474,6 +487,7 @@
                         </fieldset>
 
                         <h3 class="domande-sottotitolo radar-blocco"><span class="radar-blocco-numero">3</span>I tuoi recapiti</h3>
+                        <p class="radar-blocco-intro">La persona da contattare quando troviamo un bando adatto: chi decide sull'investimento o chi segue la pratica.</p>
                         <div class="domande-griglia">
                             <div class="form-group">
                                 <label for="nome">Nome *</label>
@@ -487,23 +501,27 @@
                             </div>
                             <div class="form-group domande-largo">
                                 <label for="ruolo">Ruolo <span class="form-optional">(facoltativo)</span></label>
-                                <input type="text" id="ruolo" name="ruolo" maxlength="80" placeholder="Es. titolare, CFO, consulente" autocomplete="organization-title" aria-describedby="ruoloErrore">
+                                <input type="text" id="ruolo" name="ruolo" maxlength="80" placeholder="Es. titolare, CFO, consulente" autocomplete="organization-title" aria-describedby="ruoloAiuto ruoloErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="ruoloAiuto">Ci dice con chi parliamo. Se sei un consulente, scrivi qui che compili per conto di un cliente.</span>
                                 <span class="campo-errore" id="ruoloErrore"></span>
                             </div>
                             <div class="form-group">
                                 <label for="email">Email *</label>
-                                <input type="email" id="email" name="email" maxlength="200" required autocomplete="email" inputmode="email" aria-describedby="emailErrore">
+                                <input type="email" id="email" name="email" maxlength="200" required autocomplete="email" inputmode="email" aria-describedby="emailAiuto emailErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="emailAiuto">Qui arrivano la conferma e le segnalazioni dei bandi: usa un indirizzo che leggi spesso.</span>
                                 <span class="campo-errore" id="emailErrore"></span>
                             </div>
                             <div class="form-group">
                                 <label for="telefono">Telefono <span class="form-optional" id="telefonoFacoltativo">(facoltativo)</span></label>
-                                <input type="tel" id="telefono" name="telefono" maxlength="40" autocomplete="tel" inputmode="tel" aria-describedby="telefonoErrore">
+                                <input type="tel" id="telefono" name="telefono" maxlength="40" autocomplete="tel" inputmode="tel" aria-describedby="telefonoAiuto telefonoErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="telefonoAiuto">Un numero diretto, meglio il cellulare: serve quando un bando sta per chiudere.</span>
                                 <span class="campo-errore" id="telefonoErrore"></span>
                             </div>
                         </div>
 
-                        <fieldset class="form-group radar-gruppo radar-gruppo--riga">
+                        <fieldset class="form-group radar-gruppo radar-gruppo--riga" aria-describedby="contattoAiuto">
                             <legend>Preferisco essere contattato</legend>
+                            <span class="radar-aiuto" id="contattoAiuto">Il canale della prima segnalazione. Se scegli il telefono, il numero diventa obbligatorio.</span>
                             <div class="radar-scelte radar-scelte--riga">
                                 <label class="radar-scelta"><input type="radio" name="contatto" value="email" checked><span>Per email</span></label>
                                 <label class="radar-scelta"><input type="radio" name="contatto" value="telefono"><span>Per telefono</span></label>
@@ -515,9 +533,19 @@
                             <label for="privacy">Acconsento al trattamento dei dati personali ai sensi del Regolamento UE 2016/679 (GDPR), come descritto nella <a href="https://www.iubenda.com/privacy-policy/40996386" target="_blank" rel="noopener">privacy policy</a>, e a essere ricontattato sulle agevolazioni adatte al mio investimento, anche dai consulenti in finanza agevolata che collaborano al servizio. *</label>
                         </div>
                         <span class="campo-errore domande-errore-spunta" id="privacyErrore"></span>
-                        <div class="form-group form-check">
-                            <input type="checkbox" id="newsletter" name="newsletter">
-                            <label for="newsletter">Iscrivimi anche alla newsletter dei bandi: una mail ogni volta che pubblichiamo nuove schede. Ti arriva una mail per confermare (facoltativo).</label>
+
+                        <!-- La newsletter dei bandi: un consenso a parte, facoltativo e mai
+                             gia' spuntato. Il testo della casella e' lo stesso del modulo di
+                             /bandi/ (versione "bandi-newsletter-1", email-service/README.md):
+                             se cambia qui, cambia anche li' e cambia la versione. -->
+                        <div class="radar-nl" id="newsletterRiquadro">
+                            <p class="radar-nl-titolo">Vuoi anche la newsletter dei bandi? <span class="form-optional">(facoltativo)</span></p>
+                            <p class="radar-nl-testo" id="newsletterAiuto">Oltre alle segnalazioni su misura del Radar, ricevi una mail ogni volta che pubblichiamo le schede di nuovi bandi. È gratuita e ti cancelli quando vuoi, dal collegamento in fondo a ogni mail.</p>
+                            <div class="form-group form-check">
+                                <input type="checkbox" id="newsletter" name="newsletter" aria-describedby="newsletterAiuto newsletterConferma">
+                                <label for="newsletter">Voglio ricevere via email gli aggiornamenti sui nuovi bandi e acconsento al trattamento dei miei dati come descritto nella <a href="https://www.iubenda.com/privacy-policy/40996386" target="_blank" rel="noopener">privacy policy</a>.</label>
+                            </div>
+                            <p class="radar-nl-conferma" id="newsletterConferma" hidden>Ti mandiamo una mail con il pulsante per confermare: l'iscrizione parte solo dopo il tuo clic.</p>
                         </div>
 
                         <!-- Trappola per i programmi che compilano tutto: una persona non
@@ -616,6 +644,6 @@
     </footer>
 
     <script src="../../zls_zes/script.js"></script>
-    <script src="radar.js?v=2"></script>
+    <script src="radar.js?v=3"></script>
 </body>
 </html>
