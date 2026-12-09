@@ -39,6 +39,11 @@
     "impronta": "f4b336f7dd",
     "titolo": "Bandi e agevolazioni per le imprese"
   },
+  "bandi-radar": {
+    "pagina": "bandi/radar/index.html",
+    "impronta": "750ba94816",
+    "titolo": "Radar Bandi: i bandi li monitoriamo noi"
+  },
   "bando_tipo_2026": {
     "pagina": "bando_tipo_2026/index.html",
     "impronta": "05fc80dbd2",

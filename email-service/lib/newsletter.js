@@ -13,7 +13,11 @@
 
 const crypto = require('crypto');
 const admin = require('firebase-admin');
-const { utenteEffettivo, firmaCollaboratore, eRuoloAdmin } = require('./utente-effettivo');
+const { utenteEffettivo, firmaCollaboratore, eRuoloAdmin, PROPRIETARIO } = require('./utente-effettivo');
+const RADAR_ESTERNI = require('./radar-esterni');
+// il "ruolo" con cui l'area riservata presenta un collaboratore esterno del Radar Bandi:
+// non e' un ruolo delle schede utenti, e' solo il nome di chi entra da lib/radar-esterni.js
+const RUOLO_RADAR_ESTERNO = 'radar_esterno';
 
 function leggiServiceAccount() {
     const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
@@ -435,6 +439,54 @@ async function autorizza(idToken) {
     };
 }
 
+/* La sezione Radar Bandi dell'area riservata (le esigenze di investimento
+   raccolte dal sito, lib/radar-bandi.js). Come la Newsletter non passa dai
+   ruoli: la vede l'amministratore e chi e' stato abilitato a mano, con il
+   contrassegno `radar` sulla sua scheda. E' un permesso A PARTE da quello
+   della Newsletter: chi segue le richieste dei bandi non deve per questo
+   poter spedire email a nome dello studio.
+
+   E' anche l'UNICA porta che riconosce i collaboratori esterni del Radar
+   Bandi (lib/radar-esterni.js): persone che non sono utenti dell'area, non
+   hanno una scheda `utenti` e per questo restano fuori da tutto il resto.
+   Si guardano solo quando una scheda `utenti` NON c'e': chi ce l'ha, anche
+   disattivata, e' un utente dell'area e vale quella. Un esterno non e' mai
+   amministratore: non cancella richieste e non gestisce gli accessi. */
+async function autorizzaRadar(idToken) {
+    if (!idToken) return { ok: false, stato: 401, msg: 'Autenticazione mancante' };
+    let decoded;
+    try { decoded = await admin.auth().verifyIdToken(String(idToken)); }
+    catch (e) { return { ok: false, stato: 401, msg: 'Sessione non valida: rientra e riprova.' }; }
+    const email = String(decoded.email || '').toLowerCase();
+    if (!EMAIL_RE.test(email)) return { ok: false, stato: 401, msg: 'Utente non valido' };
+    const ue = await utenteEffettivo(admin.firestore(), email);
+    if (!ue.ok) {
+        const scheda = await admin.firestore().collection('utenti').doc(email).get();
+        if (!scheda.exists) {
+            const est = await RADAR_ESTERNI.attivo(admin.firestore(), email);
+            if (est) {
+                // Un esterno arriva alla password solo dalla mail d'invito: quando lo si
+                // aggiunge, le sessioni aperte prima con il suo indirizzo vengono chiuse
+                // (api/radar-bandi.js, accessoPulito). Qui si controlla che il gettone
+                // non sia uno di quelli: un gettone revocato resterebbe buono per un'ora.
+                try { await admin.auth().verifyIdToken(String(idToken), true); }
+                catch (e) { return { ok: false, stato: 401, msg: 'Sessione scaduta: rientra e riprova.' }; }
+                return { ok: true, email: email, sessione: email, collab: '', ruolo: RUOLO_RADAR_ESTERNO, admin: false, esterno: true, scheda: est };
+            }
+        }
+        return { ok: false, stato: 403, msg: ue.msg || 'Utenza non abilitata.' };
+    }
+    // il titolare ha sempre i poteri dell'amministratore, come nell'area riservata
+    const capo = eRuoloAdmin(ue.ruolo) || ue.email === PROPRIETARIO;
+    if (capo || ue.dati.radar === true) {
+        return { ok: true, email: ue.email, sessione: email, collab: firmaCollaboratore(ue), ruolo: ue.ruolo, admin: capo };
+    }
+    return {
+        ok: false, stato: 403,
+        msg: 'Non sei abilitato alla sezione Radar Bandi. Chiedi all\'amministratore di abilitarti da "Gestisci accessi".'
+    };
+}
+
 /* Elenco degli indirizzi che hanno chiesto di non ricevere piu' nulla.
    Lo consultano sia la sezione (per mostrarli) sia l'invio (per saltarli). */
 async function disiscritti(db) {
@@ -466,6 +518,6 @@ module.exports = {
     linkBandiConferma, linkBandiDisiscrizione, linkBandiUnClic, PAGINA_BANDI_NEWSLETTER,
     PAGINA_DISISCRIZIONE, PAGINA_COMPLETA, PAGINA_B2B, PAGINA_CONFERMA_EMAIL,
     PAGINA_NUOVO_INCONTRO, BASE,
-    EMAIL_RE, autorizza, disiscritti, testo,
+    EMAIL_RE, autorizza, autorizzaRadar, RUOLO_RADAR_ESTERNO, disiscritti, testo,
     brevoAttivo, chiamataBrevo, bloccatiBrevo
 };

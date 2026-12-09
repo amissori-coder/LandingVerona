@@ -72,4 +72,4 @@ function firmaCollaboratore(ue) {
     return (s.nome || s.email || '') + (s.email ? ' <' + s.email + '>' : '');
 }
 
-module.exports = { utenteEffettivo, firmaCollaboratore, eRuoloAdmin, RUOLO_COLLABORATORE, RUOLO_VICE_ADMIN };
+module.exports = { utenteEffettivo, firmaCollaboratore, eRuoloAdmin, RUOLO_COLLABORATORE, RUOLO_VICE_ADMIN, PROPRIETARIO };

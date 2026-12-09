@@ -2400,6 +2400,48 @@ label.ib-az-spunta input:checked + .ib-az-nome { font-weight: 600; color: var(--
 .mi-utente .mi-mail { font-size: 0.78rem; color: var(--grigio-500); flex: 1 1 140px; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mi-badge { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ambra); background: var(--ambra-050, rgba(214,158,46,0.12)); border: 1px solid var(--ambra); border-radius: 20px; padding: 2px 8px; flex: 0 0 auto; }
 .mi-cerca { width: 100%; padding: 8px 10px; border: 1px solid var(--grigio-200); border-radius: 6px; font-size: 0.88rem; }
+
+/* --- Radar Bandi: i collaboratori esterni, nella finestra degli accessi --- */
+/* Le due schede della finestra: gli utenti dell'area e i collaboratori esterni.
+   Stanno in alto, sempre in vista, qualunque sia la lunghezza degli elenchi. */
+.rda-schede { margin: 2px 0 14px; }
+.rda-schede .tab-btn { font-size: 0.9rem; padding: 8px 14px; }
+.modale-azioni .btn.nascosto { display: none; }
+.rde { margin: 0; }
+.rde-elenco-titolo { font-weight: 600; font-size: 0.88rem; color: var(--grigio-900); margin: 0 0 6px; }
+.rde-nota { margin: 0 0 8px; }
+.rde-lista { border: 1px solid var(--grigio-200); border-radius: 6px; padding: 6px; }
+.rde-vuoto { margin: 6px 8px; }
+.rde-riga { display: flex; align-items: center; gap: 8px 14px; padding: 8px; border-bottom: 1px solid var(--grigio-100); flex-wrap: wrap; }
+.rde-riga:last-child { border-bottom: none; }
+.rde-chi { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; flex: 1 1 260px; min-width: 0; }
+.rde-chi .mi-nome { font-weight: 600; color: var(--grigio-900); font-size: 0.88rem; }
+.rde-soc { font-size: 0.8rem; color: var(--grigio-600); }
+.rde-mail { font-size: 0.78rem; color: var(--grigio-500); overflow-wrap: anywhere; }
+.rde-stato { flex: 1 0 100%; font-size: 0.76rem; color: var(--grigio-500); }
+.rde-sospeso .mi-nome, .rde-sospeso .rde-soc, .rde-sospeso .rde-mail { color: var(--grigio-500); }
+.rde-sospeso .rde-stato { color: var(--rosso); font-weight: 600; }
+.rde-azioni { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
+.rde-nuovo { margin: 4px 0 16px; padding: 12px 14px; border-radius: 6px; background: var(--blu-050); }
+.rde-nuovo-titolo { font-weight: 600; font-size: 0.88rem; color: var(--grigio-900); margin-bottom: 8px; }
+.rde-campi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+.rde-campo label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--grigio-600); margin: 0 0 3px; }
+.rde-campo input { width: 100%; padding: 8px 10px; border: 1px solid var(--grigio-200); border-radius: 6px; font-size: 0.88rem; background: #fff; }
+.rde-fac { font-weight: 400; color: var(--grigio-500); }
+.rde-errore { margin: 8px 0 0; color: var(--rosso); font-size: 0.82rem; }
+.rde-nuovo-azioni { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 10px; }
+.rde-nuovo-azioni .hint { margin: 0; }
+@media (max-width: 720px) {
+    /* sul telefono le due schede restano affiancate, col nome su due righe se serve */
+    .rda-schede { flex-wrap: nowrap; }
+    .rda-schede .tab-btn { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: 0.85rem; line-height: 1.3; text-align: center; }
+    .rde-campi { grid-template-columns: 1fr; }
+    .rde-azioni { flex: 1 1 100%; }
+    .rde-azioni .btn { flex: 1 1 auto; justify-content: center; }
+    .rde-nuovo-azioni .btn { width: 100%; justify-content: center; }
+}
+/* chi vede solo il Radar Bandi: il manuale dell'area racconta le altre sezioni, non gli serve */
+.solo-radar #btn-manuale { display: none; }
 .mi-lista-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 5px; }
 .mi-lista-top .btn { flex: 0 0 auto; }
 /* sezione Eventi: testata dell'evento e campi della tabella iscrizioni */
@@ -2957,7 +2999,9 @@ button.inv-risposto { background: none; border: none; padding: 0; text-align: le
 @media (max-width: 720px) {
     .s-argomenti, .s-team-grid, .s-aree { grid-template-columns: 1fr; }
     .s-stato, .s-admin { flex-direction: column; align-items: stretch; }
-    .s-admin-azioni { flex-direction: column; }
+    /* in colonna la base di 320px diventerebbe un'ALTEZZA: il testo occupa quello che gli serve */
+    .s-admin-txt { flex: 0 1 auto; }
+    .s-admin-azioni { flex-direction: column; margin-left: 0; }
     .s-admin-azioni .btn { width: 100%; }
     .s-cd-box { flex: 1 1 0; min-width: 0; }
     .s-torta-card { justify-content: center; }
@@ -5032,3 +5076,146 @@ body.pc-stampa-report { overflow: hidden; }
 .fx-rep-tab th.num { white-space: normal; }
 .fx-rep-cart th.num { width: 11.6%; }
 .fx-rep-tab .fx-c-zip { width: 6%; }
+
+/* ============================================================
+   RADAR BANDI
+   Le esigenze di investimento raccolte dal sito. Quattro stati, un
+   colore ciascuno, sempre lo stesso: sul riquadro in alto, sul
+   cartellino in tabella e sul pulsante della scheda.
+   ============================================================ */
+.rd-stato {
+    display: inline-block; padding: 3px 9px; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700; white-space: nowrap; letter-spacing: 0.01em;
+    --rd: var(--grigio-600); --rd-bg: var(--grigio-100);
+    color: var(--rd); background: var(--rd-bg);
+}
+.rd-nuova { --rd: var(--ambra); --rd-bg: var(--ambra-bg); }
+.rd-presa-in-carico { --rd: var(--blu-700); --rd-bg: var(--blu-100); }
+.rd-in-monitoraggio { --rd: #5B4B8A; --rd-bg: #EEEAF7; }
+.rd-evasa { --rd: var(--verde); --rd-bg: var(--verde-bg); }
+
+/* i riquadri in alto sono pulsanti: filtrano l'elenco */
+.rd-kpi .kpi { font: inherit; text-align: left; cursor: pointer; transition: box-shadow 0.15s, transform 0.15s; }
+.rd-kpi .kpi:hover { box-shadow: var(--ombra-lg); transform: translateY(-1px); }
+.rd-kpi .kpi.attivo { box-shadow: 0 0 0 2px var(--blu-500); }
+.rd-kpi-nuova { border-left-color: var(--oro); }
+.rd-kpi-presa-in-carico { border-left-color: var(--blu-500); }
+.rd-kpi-in-monitoraggio { border-left-color: #6B58A6; }
+.rd-kpi-evasa { border-left-color: var(--verde); }
+.rd-demo { padding: 12px 16px; text-align: left; border-left: 3px solid var(--oro); margin-bottom: 16px; }
+.rd-info { border-left-color: #6B58A6; }
+
+.rd-tabella tr.rd-riga { cursor: pointer; }
+/* il segno delle richieste nuove vale sulla tabella vera: sotto i 1200px le
+   righe diventano schede e il cartellino dello stato basta */
+@media screen and (min-width: 1201px) {
+    .rd-tabella tr.rd-riga-nuova td:first-child { box-shadow: inset 3px 0 0 var(--oro); }
+}
+.rd-con-nota { font-size: 0.72rem; margin-top: 3px; }
+/* le richieste riservate (le vede solo chi le ha riservate) e i bandi
+   riconducibili trovati dal confronto giornaliero */
+.rd-riservata {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; background: #EEEAF7; color: #5B4B8A;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+}
+.rd-con-bandi { font-size: 0.72rem; font-weight: 600; margin-top: 3px; color: var(--verde); }
+.rd-tabella .rd-b-riserva { color: #5B4B8A; }
+.rd-testa .rd-riservata { font-size: 0.78rem; padding: 5px 12px; margin-right: 4px; }
+/* lo smistamento: una richiesta nuova arriva solo a chi smista, che decide se
+   riservarla a se' o condividerla. Finche' non decide porta questo cartellino */
+.rd-da-smistare {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--ambra-bg); color: var(--ambra);
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+}
+.rd-testa .rd-da-smistare { font-size: 0.78rem; padding: 5px 12px; margin-right: 4px; }
+.rd-tabella .rd-b-condividi { color: var(--blu-700); }
+.rd-smista-avviso {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap;
+    padding: 14px 18px; margin-bottom: 16px; border-left: 3px solid var(--ambra); background: var(--ambra-bg);
+}
+.rd-smista-avviso > div { flex: 1 1 340px; }
+.rd-smista-avviso .hint { margin-top: 3px; text-align: left; }
+.rd-smista-avviso .btn { flex: 0 0 auto; }
+.rd-schede .rd-tab-attn { color: var(--ambra); font-weight: 700; }
+.rd-riserva-azioni { display: flex; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+/* la conferma prima di condividere: poche righe, da leggere d'un fiato */
+.rd-conferma p { text-align: left; margin: 0 0 12px; }
+.rd-conferma p:last-child { margin-bottom: 0; }
+.rd-scheda section.rd-riserva-attn { padding: 12px 14px; border-radius: 8px; border-left: 3px solid var(--ambra); background: var(--ambra-bg); }
+.rd-scheda section.rd-riserva-attn h3 { border-bottom-color: transparent; padding-bottom: 0; color: var(--ambra); }
+.rd-bandi-lista { list-style: none; margin: 0; padding: 0; }
+.rd-bandi-lista li { padding: 8px 0; border-bottom: 1px dashed var(--grigio-200); }
+.rd-bandi-lista li:last-child { border-bottom: none; }
+.rd-bando-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
+.rd-bando-testa a { font-weight: 600; font-size: 0.92rem; overflow-wrap: anywhere; }
+.rd-bando-stato { flex: 0 0 auto; font-size: 0.76rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--verde-bg); color: var(--verde); white-space: nowrap; }
+.rd-bando-in-apertura { background: var(--blu-100); color: var(--blu-700); }
+.rd-bando-atteso { background: var(--ambra-bg); color: var(--ambra); }
+.rd-bandi-lista .hint { margin-top: 2px; text-align: left; }
+.rd-riserva-riga { display: flex; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; }
+.rd-riserva-riga .hint { flex: 1 1 320px; margin: 0; }
+.rd-riserva-riga .btn { flex: 0 0 auto; }
+
+/* la scheda di una richiesta */
+.rd-scheda section { margin-top: 20px; }
+.rd-scheda h3 {
+    font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--grigio-600); margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--grigio-200);
+}
+.rd-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rd-testa h2 { margin: 0; }
+.rd-testa .rd-stato { font-size: 0.8rem; padding: 5px 12px; }
+.rd-attn { color: var(--rosso); font-weight: 600; }
+.rd-colonne { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 32px; }
+.rd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.rd-chip { background: var(--blu-100); color: var(--blu-900); font-size: 0.82rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.rd-campo { display: flex; gap: 12px; padding: 5px 0; font-size: 0.9rem; border-bottom: 1px dashed var(--grigio-200); }
+.rd-campo:last-child { border-bottom: none; }
+.rd-campo > span { flex: 0 0 132px; color: var(--grigio-600); }
+.rd-campo > strong { flex: 1 1 auto; min-width: 0; font-weight: 600; color: var(--grigio-900); overflow-wrap: anywhere; }
+.rd-leggero { font-weight: 400; color: var(--grigio-600); }
+.rd-note {
+    white-space: pre-wrap; overflow-wrap: anywhere; background: var(--blu-050); border-left: 3px solid var(--blu-300);
+    padding: 12px 14px; border-radius: 0 var(--raggio) var(--raggio) 0; font-size: 0.94rem; line-height: 1.55; color: var(--grigio-900);
+}
+.rd-passi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rd-passo {
+    --rd: var(--grigio-600); --rd-bg: var(--grigio-100);
+    font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+    padding: 10px 8px; border-radius: var(--raggio-btn); border: 1.5px solid var(--grigio-200);
+    background: #fff; color: var(--grigio-600); transition: background 0.15s, border-color 0.15s, color 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+}
+.rd-passo:hover { border-color: var(--rd); color: var(--rd); }
+.rd-passo.attivo { background: var(--rd-bg); border-color: var(--rd); color: var(--rd); cursor: default; }
+.rd-passo.attivo::before { content: '✓'; }
+.rd-storia { list-style: none; margin: 0; padding: 0; }
+.rd-storia li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 5px 0; font-size: 0.85rem; }
+.rd-storia-chi { color: var(--grigio-600); }
+.rd-elimina { margin-right: auto; color: var(--rosso); }
+
+/* la scheda "Radar Bandi" nella sezione Newsletter */
+.rd-lancio {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 36px; align-items: center;
+    margin-bottom: 18px; border-left: 3px solid #6B58A6;
+    background: linear-gradient(120deg, #fff 55%, #F5F2FB 100%);
+}
+.rd-occhiello { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5B4B8A; }
+.rd-lancio h2 { margin: 4px 0 8px; font-size: 1.3rem; }
+.rd-lancio p { margin: 0; font-size: 0.92rem; line-height: 1.55; color: var(--grigio-700); max-width: 62ch; }
+.rd-lancio-azioni { display: flex; flex-wrap: wrap; gap: var(--gap-azioni); margin-top: 16px; }
+.rd-giro { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rd-giro li { display: flex; gap: 12px; align-items: flex-start; }
+.rd-num {
+    flex: 0 0 28px; height: 28px; border-radius: 50%; background: #5B4B8A; color: #fff;
+    font-size: 0.82rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+.rd-giro strong { display: block; font-size: 0.9rem; color: var(--blu-900); }
+.rd-giro span:not(.rd-num) { display: block; font-size: 0.82rem; line-height: 1.45; color: var(--grigio-600); }
+.rd-titoletto { font-size: 0.95rem; margin: 4px 0 10px; color: var(--blu-900); }
+@media (max-width: 860px) {
+    .rd-lancio { grid-template-columns: 1fr; }
+    .rd-passi { grid-template-columns: repeat(2, 1fr); }
+    .rd-campo > span { flex-basis: 104px; }
+}
+.rd-servizio { margin-top: 22px; }

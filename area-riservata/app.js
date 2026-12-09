@@ -362,6 +362,17 @@
         [RUOLI_SOND.risultati]: 'Sondaggio (sola visualizzazione)'
     };
     function eRuoloSoloSondaggio(ruolo) { return ruolo === RUOLI_SOND.compila || ruolo === RUOLI_SOND.risultati; }
+    /* Collaboratore esterno del Radar Bandi: una persona che non fa parte dello studio
+       (i consulenti in finanza agevolata che collaborano al servizio) ed entra nell'area
+       SOLO per la sezione Radar Bandi. Non e' un utente dell'area: non ha una scheda in
+       `utenti`, sta in un elenco a parte che legge e scrive solo il servizio
+       (email-service/lib/radar-esterni.js) e lo aggiunge l'amministratore da "Gestisci
+       accessi" del Radar Bandi. Senza scheda, il database non gli consegna niente e le
+       altre porte del servizio non lo riconoscono: qui l'app gli mostra la sola sezione
+       che il servizio gli apre. L'id e' riservato: non e' un ruolo assegnabile. */
+    const RUOLO_RADAR_ESTERNO = 'radar_esterno';
+    const NOME_RUOLO_RADAR_ESTERNO = 'Collaboratore esterno · Radar Bandi';
+    function eRuoloRadarEsterno(ruolo) { return ruolo === RUOLO_RADAR_ESTERNO; }
     /* Profilo "Collaboratore": non e' un ruolo con permessi propri, ma un accesso che
        EREDITA tutto da un altro utente (il campo utente.collaboratoreDi, scelto
        dall'amministratore nella sezione Utenti). Il collaboratore lavora a nome del suo
@@ -1233,7 +1244,8 @@
         componiIdentita(scheda, principale) {
             const base = u => ({
                 email: String(u.email || '').toLowerCase(), nome: u.nome || u.email || '',
-                ruolo: u.ruolo || 'procuratore', eventi: u.eventi === true, newsletter: u.newsletter === true
+                ruolo: u.ruolo || 'procuratore', eventi: u.eventi === true, newsletter: u.newsletter === true,
+                radar: u.radar === true
             });
             if (!eRuoloCollaboratore(scheda.ruolo)) return base(scheda);
             const id = base(principale);
@@ -1405,7 +1417,8 @@
         eAdmin() { return this.utenteCorrente && eRuoloAdmin(this.utenteCorrente.ruolo); },
         // "Dati e backup" e riservato al titolare dello studio
         eProprietario() {
-            return this.utenteCorrente && this.utenteCorrente.email && this.utenteCorrente.email.toLowerCase() === PROPRIETARIO;
+            // un collaboratore esterno non e' mai il titolare, qualunque sia il suo indirizzo
+            return this.utenteCorrente && this.utenteCorrente.esterno !== true && this.utenteCorrente.email && this.utenteCorrente.email.toLowerCase() === PROPRIETARIO;
         },
         /* L'eliminazione DEFINITIVA di un incarico non si annulla e porta via anche il suo
            piano di fatturazione: resta ad amministratore e titolare. Gli altri ruoli, se
@@ -1420,6 +1433,11 @@
         ruoloCorrente() {
             const u = this.utenteCorrente;
             if (!u) return null;
+            // il collaboratore esterno del Radar Bandi: prima di tutto il resto, cosi' nessun'altra
+            // regola (titolare, amministratore, ruoli salvati) puo' dargli qualcosa in piu'
+            if (u.esterno === true || eRuoloRadarEsterno(u.ruolo)) {
+                return { id: RUOLO_RADAR_ESTERNO, nome: NOME_RUOLO_RADAR_ESTERNO, builtin: true, sistema: true, soloRadar: true, sezioni: sezioniTutte('no') };
+            }
             // il vice amministratore ha lo stesso profilo dell'amministratore; cambia solo il nome
             // (il titolare resta "Amministratore" qualunque cosa dica la sua scheda)
             if (u.ruolo === RUOLO_VICE_ADMIN && !this.eProprietario()) return { id: RUOLO_VICE_ADMIN, nome: NOME_RUOLO_VICE_ADMIN, admin: true, builtin: true, sezioni: sezioniTutte('scrittura') };
@@ -1510,6 +1528,10 @@
         // sezioni "di sistema": non passano dai ruoli, restano di admin/titolare.
         // Il titolare ha sempre i poteri dell'admin (non deve potersi chiudere fuori).
         puoVedere(sez) {
+            // il collaboratore esterno vede il Radar Bandi e nient'altro: nemmeno le sezioni
+            // "di servizio" qui sotto, che non passano dai ruoli
+            const rEst = this.ruoloCorrente();
+            if (rEst && rEst.soloRadar) return sez === 'radar';
             if (sez === 'utenti' || sez === 'ruoli') return this.eAdmin() || this.eProprietario();
             // "Nuovi accessi": chi, senza essere amministratore, puo' abilitare i revisori
             if (sez === 'accessi') return this.puoAbilitareUtenti();
@@ -1518,6 +1540,8 @@
             if (sez === 'eventi') return puoVedereEventi();
             // stessa regola per la Newsletter: si spediscono email a nome dello studio
             if (sez === 'newsletter') return puoVedereNewsletter();
+            // ...e per il Radar Bandi: dentro ci sono i recapiti di chi ha scritto dal sito
+            if (sez === 'radar') return puoVedereRadar();
             // Le richieste di correzione non passano dai ruoli e non si possono togliere:
             // sono la via di servizio con cui CHIUNQUE segnala un dato sbagliato, ed e'
             // proprio chi non ha la scrittura ad averne piu' bisogno. Restano fuori solo
@@ -1540,12 +1564,15 @@
             return this.accessoSezione(sez) !== 'no';
         },
         puoScrivere(sez) {
+            const rEst = this.ruoloCorrente();
+            if (rEst && rEst.soloRadar) return sez === 'radar';
             if (sez === 'utenti' || sez === 'ruoli') return this.eAdmin() || this.eProprietario();
             if (sez === 'accessi') return this.puoAbilitareUtenti();
             if (sez === 'dati') return this.eProprietario();
             // Eventi e Newsletter non passano dai ruoli: chi e' abilitato puo' anche operare
             if (sez === 'eventi') return puoVedereEventi();
             if (sez === 'newsletter') return puoVedereNewsletter();
+            if (sez === 'radar') return puoVedereRadar();
             if (sez === 'richieste') return this.puoUsareRichieste();
             if (sez === 'firma') return this.puoUsareRichieste();
             if (sez === 'utilita') return this.puoUsareRichieste();
@@ -1553,7 +1580,7 @@
         },
         puoUsareRichieste() {
             const r = this.ruoloCorrente();
-            return !!r && !r.soloSondaggio && !r.sconosciuto;
+            return !!r && !r.soloSondaggio && !r.soloRadar && !r.sconosciuto;
         },
         /* null = tutte le regioni. Solo coordinatore e vice sono limitati: alle regioni
            coordinate indicate sulla LORO scheda in Aderenti Revilaw (agganciata per email).
@@ -1724,8 +1751,17 @@
             // sessione persistente ma scaduta per inattivita: si esce
             if (sessioneScaduta()) { try { await signOut(this.auth); } catch (e) { } return null; }
             try {
-                const dati = await this.docUtente(utenteFb.email);
-                if (!dati || dati.attivo === false) { await signOut(this.auth); return null; }
+                let dati = null, letta = true;
+                try { dati = await this.docUtente(utenteFb.email); } catch (e) { letta = false; /* lettura negata = nessuna scheda leggibile */ }
+                if (!dati || dati.attivo === false) {
+                    // non e' un utente dell'area: forse un collaboratore esterno del Radar Bandi
+                    const esterno = dati ? null : await this.identitaEsterno();
+                    if (esterno) return esterno;
+                    // come sempre: si esce se la scheda dice "non abilitato"; se non si e'
+                    // potuta leggere si torna alla schermata di accesso e basta
+                    if (letta) await signOut(this.auth);
+                    return null;
+                }
                 const scheda = { ...dati, email: utenteFb.email.toLowerCase() };
                 const principale = await this.principaleDi(scheda);
                 // collaboratore rimasto senza utente di riferimento: si esce, al prossimo
@@ -1734,6 +1770,18 @@
                 const identita = Auth.componiIdentita(scheda, principale);
                 await this.avviaSync(identita.ruolo, identita.email);
                 return identita;
+            } catch (e) { return null; }
+        },
+
+        /* L'identita' di un collaboratore esterno del Radar Bandi, se chi ha fatto l'accesso
+           lo e'; altrimenti null. Lo decide il servizio (api/radar-bandi, azione "profilo"). */
+        async identitaEsterno() {
+            try {
+                const r = await this._chiamaNewsletter('radar-bandi', { azione: 'profilo' });
+                if (!r || !r.ok || r.esterno !== true || r.admin === true) return null;
+                const email = String((this.auth.currentUser && this.auth.currentUser.email) || '').toLowerCase();
+                if (!email) return null;
+                return { email: email, nome: r.nome || email, ruolo: RUOLO_RADAR_ESTERNO, eventi: false, newsletter: false, radar: true, esterno: true, societa: r.societa || '' };
             } catch (e) { return null; }
         },
 
@@ -1757,6 +1805,12 @@
             let dati = null;
             try { dati = await this.docUtente(email); } catch (e) { /* lettura negata = non abilitato */ }
             if (!dati || dati.attivo === false) {
+                // non e' un utente dell'area: forse un collaboratore esterno del Radar Bandi.
+                // Lo dice il servizio (che guarda l'elenco degli esterni solo se una scheda
+                // utente non c'e'); niente sincronizzazione, niente registro, niente presenza:
+                // dal database a lui non arriva nulla, le richieste gliele da' il servizio.
+                const esterno = dati ? null : await this.identitaEsterno();
+                if (esterno) { Auth.utenteCorrente = esterno; return { ok: true, mustChange: false }; }
                 await signOut(this.auth);
                 return { ok: false, msg: 'Utenza non abilitata: chiedi all\'amministratore di aggiungerti all\'elenco utenti. Se sei un collaboratore, l\'utente a cui il tuo accesso è associato potrebbe non essere più abilitato.' };
             }
@@ -2205,7 +2259,8 @@
                    Sapere che un lotto non e' partito affatto e' diverso dal non
                    sapere niente: nel primo caso quelle persone vanno rimesse in coda,
                    nel secondo vanno saltate per non rischiare il doppione. */
-                if (!r.ok || !data.ok) return { ...data, ok: false, msg: (data && data.msg) || ('Operazione non riuscita (' + r.status + ').') };
+                // "http" e' il codice della risposta: 403 vuol dire "non sei abilitato", non "riprova"
+                if (!r.ok || !data.ok) return { ...data, ok: false, http: r.status, msg: (data && data.msg) || ('Operazione non riuscita (' + r.status + ').') };
                 return { ok: true, ...data };
             } catch (e) {
                 // il servizio non ha risposto affatto: non si sa cosa sia successo
@@ -2229,6 +2284,40 @@
            puo' solo chi aveva gia' confermato: lo controlla il servizio. */
         async gestisciBandiNewsletter(email, riattiva) {
             return this._chiamaNewsletter('newsletter', { azione: riattiva ? 'bandi-riattiva' : 'bandi-disiscrivi', email: email });
+        },
+        /* Radar Bandi: le esigenze di investimento raccolte dal questionario del
+           sito (email-service/api/radar-bandi.js). Si leggono al momento e
+           restano in memoria: dentro ci sono recapiti di persone esterne, che
+           non devono finire nell'archivio condiviso ne' nel browser. */
+        async radarBandi() {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'elenco' });
+        },
+        async aggiornaRadarBandi(id, cambi) {
+            return this._chiamaNewsletter('radar-bandi', Object.assign({ azione: 'aggiorna', id: id }, cambi || {}));
+        },
+        async eliminaRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'elimina', id: id });
+        },
+        /* Smistare una richiesta: riservarla a se' (si === true: la vede solo chi
+           l'ha riservata) oppure condividerla con chi ha accesso alla sezione
+           (si === false: parte anche la mail agli altri referenti). Lo fa solo
+           chi smista le richieste; il confronto a mano con i bandi pubblicati e'
+           dell'amministratore. Lo controlla il servizio. */
+        async riservaRadarBandi(id, si) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'riserva', id: id, riservata: si === true });
+        },
+        async confrontaRadarBandi() {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'confronta' });
+        },
+        /* I collaboratori esterni del Radar Bandi: solo l'amministratore (lo controlla il servizio). */
+        async radarEsterni() {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'esterni' });
+        },
+        async salvaRadarEsterno(campi) {
+            return this._chiamaNewsletter('radar-bandi', Object.assign({ azione: 'esterno-salva' }, campi || {}));
+        },
+        async eliminaRadarEsterno(email) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'esterno-elimina', email: email });
         },
         /* Invio di un lotto: l'HTML arriva gia' pronto, il servizio ci mette
            dentro il collegamento personale di disiscrizione. */
@@ -4338,6 +4427,7 @@
            revisione, ai contatti commerciali, agli iscritti degli eventi. */
         { id: 'comunicazioni', nome: 'Comunicazione teams di revisione', gruppo: 'Comunicazioni', icona: 'M3 8l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z' },
         { id: 'newsletter', nome: 'Newsletter commerciali', gruppo: 'Comunicazioni', icona: 'M4 6h12a2 2 0 012 2v11H6a2 2 0 01-2-2zm14 3h2a2 2 0 012 2v6a2 2 0 01-2 2h-2M7 9h6M7 13h6' },
+        { id: 'radar', nome: 'Radar Bandi', gruppo: 'Comunicazioni', icona: 'M12 3a9 9 0 109 9M12 7a5 5 0 105 5M12 12l7-7M12 12h.01' },
         { id: 'eventi', nome: 'Iscrizioni Eventi NGB', gruppo: 'Comunicazioni', icona: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z' },
         { id: 'sondaggi', nome: 'Sondaggi', icona: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 13l2 2 4-4' },
         { id: 'registro', nome: 'Registro modifiche', icona: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
@@ -4508,6 +4598,7 @@
             sondaggi: vistaSondaggi,
             eventi: vistaEventi,
             newsletter: vistaNewsletter,
+            radar: vistaRadar,
             registro: vistaRegistro,
             accessi: vistaNuoviAccessi,
             utenti: vistaUtenti,
@@ -16420,6 +16511,8 @@
        - l'elenco condiviso, che resta perche' lo usa il servizio per decidere a chi
          consegnare le iscrizioni, e per non togliere l'accesso a chi ce l'ha gia'. */
     function puoVedereEventi() {
+        // un collaboratore esterno del Radar Bandi non vede altro, qualunque cosa ci sia nel browser
+        if (Auth.utenteCorrente && Auth.utenteCorrente.esterno === true) return false;
         if (Auth.eAdmin() || Auth.eProprietario()) return true;
         const u = Auth.utenteCorrente; if (!u) return false;
         if (u.eventi === true) return true;
@@ -33807,6 +33900,8 @@
        indirizzo qualsiasi del sito. */
     const PAGINE_SITO = [
         { percorso: '/', nome: 'Home - Next Generation Business' },
+        { percorso: '/bandi/', nome: 'Bandi e agevolazioni: l\'elenco aggiornato' },
+        { percorso: '/bandi/radar/', nome: 'Radar Bandi: raccontaci il tuo investimento' },
         { percorso: '/revisione-demo/', nome: 'Revisione legale: metodo, fasi e benefici' },
         { percorso: '/fcd_2026/', nome: 'Fondo Contrasto Deindustrializzazione 2026' },
         { percorso: '/bando_tipo_2026/', nome: 'Bando-tipo Mimit 2026: aiuti di Stato' },
@@ -33963,6 +34058,8 @@
            nel loro browser senza mai arrivare agli altri. Meglio non farli entrare
            che farli lavorare a vuoto. */
         if (eRuoloSoloSondaggio(u.ruolo)) return false;
+        // ...e cosi' un collaboratore esterno del Radar Bandi: vede solo quella sezione
+        if (u.esterno === true || eRuoloRadarEsterno(u.ruolo)) return false;
         if (Auth.eAdmin() || Auth.eProprietario()) return true;
         if (u.newsletter === true) return true;
         return NewsletterConfig.leggi().abilitati.indexOf(String(u.email).toLowerCase()) >= 0;
@@ -34477,6 +34574,7 @@
             + '<button type="button" class="tab-btn' + (nlTab === 'iscritti' ? ' attivo' : '') + '" data-tab="iscritti">Iscritti (' + nInElenco + ')</button>'
             + '<button type="button" class="tab-btn' + (nlTab === 'disiscritti' ? ' attivo' : '') + '" data-tab="disiscritti">Disiscritti (' + nDisiscritti + ')</button>'
             + '<button type="button" class="tab-btn' + (nlTab === 'bandi' ? ' attivo' : '') + '" data-tab="bandi">Newsletter dei bandi' + (_nlBandi ? ' (' + _nlBandi.iscritti.length + ')' : '') + '</button>'
+            + '<button type="button" class="tab-btn' + (nlTab === 'radar' ? ' attivo' : '') + '" data-tab="radar">Radar Bandi</button>'
             + '</div>';
 
         const cfgNL = NewsletterConfig.leggi();
@@ -34519,7 +34617,10 @@
             + '<div class="header-azioni"><span class="ev-live">' + (_nlInFlight ? 'aggiornamento...' : (_nlAggiornato ? 'aggiornato alle ' + esc(new Date(_nlAggiornato).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) : 'in attesa')) + '</span>'
             + '<button class="btn btn-secondary" id="nl-aggiorna"' + (_nlInFlight ? ' disabled' : '') + '>' + (_nlInFlight ? 'Aggiorno...' : 'Aggiorna adesso') + '</button>'
             + '<button class="btn btn-primary" id="nl-nuova">Nuova newsletter</button></div></header>'
-            + kpi + schede + senzaCloud + avviso + provenienza + gestione
+            /* Nella scheda Radar Bandi i riquadri di gestione (accessi, consenso)
+               non c'entrano e spingerebbero giu' l'unica cosa che serve li': la
+               newsletter gia' pronta. */
+            + kpi + schede + senzaCloud + avviso + provenienza + (nlTab === 'radar' ? '' : gestione)
             + '<div id="nl-corpo">' + corpoNewsletter(g, disiscritti) + '</div>';
 
         $vista().querySelectorAll('.nl-schede [data-tab]').forEach(b =>
@@ -34542,6 +34643,7 @@
 
     function corpoNewsletter(g, disiscritti) {
         if (nlTab === 'bandi') return corpoBandiNewsletter();
+        if (nlTab === 'radar') return corpoRadarNewsletter();
         if (nlTab === 'iscritti') return corpoIscrittiNewsletter(g, disiscritti);
         if (nlTab === 'disiscritti') return corpoDisiscrittiNewsletter(disiscritti);
         return riepilogoInvioNewsletterHtml() + corpoElencoNewsletter();
@@ -34587,8 +34689,9 @@
             + '</div>';
     }
 
-    function corpoElencoNewsletter() {
-        const lista = Newsletter.tutte();
+    function corpoElencoNewsletter(scelte) {
+        // senza argomento: tutte. La scheda Radar Bandi passa le sole sue.
+        const lista = scelte || Newsletter.tutte();
         if (!lista.length) {
             return '<div class="card tabella-vuota">Nessuna newsletter preparata.<br>'
                 + '<span class="hint">Premi "Nuova newsletter": scegli una pagina del sito e la bozza si scrive quasi da sola.</span></div>';
@@ -34824,6 +34927,12 @@
         scope.querySelectorAll('[data-bandi-riattiva]').forEach(b => b.addEventListener('click', () => gestisciBandi(b.dataset.bandiRiattiva, true)));
         const tabB = document.getElementById('nl-tab-bandi');
         if (tabB) attrezzaTabella(tabB, { nomeFile: 'iscritti-newsletter-bandi' });
+
+        // la scheda Radar Bandi: la newsletter di presentazione gia' scritta
+        const bRd = document.getElementById('rd-nl-prepara');
+        if (bRd) bRd.addEventListener('click', () => preparaNewsletterRadar());
+        const bRdR = document.getElementById('rd-nl-richieste');
+        if (bRdR) bRdR.addEventListener('click', () => naviga('radar'));
     }
 
     /* Conferma con due pulsanti, usata per eliminazioni e invii. */
@@ -36516,6 +36625,988 @@
         }
     }
 
+
+    /* =========================================================
+       VISTA: RADAR BANDI
+       Le esigenze di investimento raccolte dal questionario del sito
+       (/bandi/radar/): chi ha scritto, che cosa vuole finanziare e a
+       che punto siamo. Ogni richiesta attraversa quattro stati: nuova,
+       presa in carico, in monitoraggio (si aspetta il bando giusto),
+       evasa. Ogni passaggio resta nella storia, con chi l'ha fatto.
+
+       I dati stanno nel servizio (email-service/api/radar-bandi.js) e
+       qui restano SOLO in memoria: sono recapiti di persone esterne,
+       non devono finire nell'archivio condiviso ne' nel browser.
+       La sezione non passa dai ruoli: la vede l'amministratore e chi e'
+       stato abilitato a mano (contrassegno `radar` sulla scheda utente).
+       E' un permesso a parte da quello della Newsletter: chi segue le
+       richieste non deve per questo poter spedire email dello studio.
+    ========================================================= */
+    const RADAR_PAGINA = SITO_PUBBLICO + '/bandi/radar/';
+    const RADAR_STATI = [
+        { id: 'nuova', nome: 'Nuova', plurale: 'Nuove', nota: 'da prendere in carico' },
+        { id: 'presa-in-carico', nome: 'Presa in carico', plurale: 'Prese in carico', nota: 'qualcuno le sta seguendo' },
+        { id: 'in-monitoraggio', nome: 'In monitoraggio', plurale: 'In monitoraggio', nota: 'aspettano il bando giusto' },
+        { id: 'evasa', nome: 'Evasa', plurale: 'Evase', nota: 'chiuse, con una risposta' }
+    ];
+    const radarStato = id => RADAR_STATI.find(s => s.id === id) || RADAR_STATI[0];
+    const radarBadge = id => '<span class="rd-stato rd-' + esc(radarStato(id).id) + '">' + esc(radarStato(id).nome) + '</span>';
+
+    /* Chi vede la sezione. Vale anche per chi nell'area non ha altro (un
+       consulente esterno invitato solo per questo): la sezione legge e scrive
+       soltanto attraverso il servizio, che rifa' da se' lo stesso controllo. */
+    function puoVedereRadar() {
+        const u = Auth.utenteCorrente; if (!u) return false;
+        if (Auth.eAdmin() || Auth.eProprietario()) return true;
+        return u.radar === true;
+    }
+
+    /* In modalita' dimostrativa non c'e' un servizio da interrogare: la sezione
+       mostra tre richieste inventate, e i cambi di stato restano in memoria.
+       Serve a far vedere come funziona, non a conservare niente. */
+    const RadarDemo = {
+        _r: null,
+        _lista() {
+            if (this._r) return this._r;
+            const g = 86400000, ora = Date.now();
+            const r = (id, giorni, stato, campi) => Object.assign({
+                id: id, quando: ora - giorni * g, stato: stato, settore: '', ruolo: '', telefono: '', contatto: 'email',
+                newsletter: false, newsletterEsito: '', notaInterna: '', aggiornato: 0, aggiornatoDa: '', avvisati: 2, confermato: true,
+                riservata: false, riservataDal: 0, riscontri: [], riscontriQuando: 0,
+                daSmistare: false, smistata: ora - giorni * g, daInoltrare: false, inoltrata: ora - giorni * g,
+                storia: [{ quando: ora - giorni * g, stato: 'nuova', da: 'sito' }]
+            }, campi);
+            // i bandi riconducibili: nel servizio li trova il confronto giornaliero, qui sono esempi
+            const b = (id, titolo, ente, stato, apertura, chiusura, comuni, perche, giorni) => ({ id: id, titolo: titolo, ente: ente, regione: 'Nazionale', stato: stato, apertura: apertura, chiusura: chiusura, comuni: comuni, perche: perche, dal: ora - giorni * g });
+            this._r = [
+                // la piu' recente e' ancora da smistare: e' arrivata solo a chi smista, che decide chi la vede
+                r('demo-radar-0001', 1, 'nuova', {
+                    daSmistare: true, smistata: 0, daInoltrare: true, inoltrata: 0, avvisati: 1,
+                    ambiti: ['macchinari', 'energia'], importo: '200-500', tempi: '3-6', regione: 'veneto', dimensione: 'piccola',
+                    ricavi: '2000-10000', polizza: 'si', piva: '12345678903', forma: 'capitali', anni: 'oltre-5', ateco: '25.62.00',
+                    certificazioni: ['iso-9001', 'iso-14001'], certificazioniAltre: '', profilo: ['artigiana'], deminimis: 'fino-100', durc: 'regolare',
+                    settore: 'Lavorazioni meccaniche', note: 'Vorremmo sostituire due centri di lavoro e mettere il fotovoltaico sul capannone. Abbiamo già i preventivi dei macchinari.',
+                    nome: 'Giulia', cognome: 'Esempio', azienda: 'Officine Esempio S.r.l.', ruolo: 'Amministratore', email: 'giulia@esempio.it', telefono: '045 0000000', contatto: 'telefono', newsletter: true, newsletterEsito: 'richiesta', newsletterConsenso: ora - g,
+                    riscontriQuando: ora - 3 * 3600000, riscontri: [
+                        b('mimit-mini-contratti-sviluppo-automotive', 'Mini Contratti di Sviluppo - Filiera automotive', 'MIMIT', 'aperto', '2026-11-30', '', ['investimenti'], ['Investimenti produttivi'], 0),
+                        b('simest-transizione-digitale-ecologica', 'SIMEST - Transizione digitale e/o ecologica', 'SIMEST', 'aperto', '2026-05-25', '2026-12-31', ['energia'], ['Energia e sostenibilità'], 0)
+                    ]
+                }),
+                r('demo-radar-0002', 6, 'in-monitoraggio', {
+                    ambiti: ['digitale'], importo: 'fino-50', tempi: 'entro-3', regione: 'lazio', dimensione: 'micro',
+                    ricavi: '100-500', polizza: 'no', forma: 'professionista', anni: '3-5', certificazioni: ['nessuna'], profilo: ['giovanile'], deminimis: 'nessuno',
+                    note: 'Nuovo gestionale e sito per vendere online.',
+                    nome: 'Marco', cognome: 'Prova', azienda: 'Studio Prova', email: 'marco@prova.it', origine: 'newsletter',
+                    notaInterna: 'Sentito al telefono: aspettiamo il voucher digitalizzazione della Regione.',
+                    riscontriQuando: ora - 3 * 3600000, riscontri: [
+                        b('mimit-voucher-cloud-cybersecurity', 'Voucher Cloud & Cybersecurity 2026', 'MIMIT · piattaforma Invitalia', 'aperto', '2026-11-10', '2027-01-20', ['digitale'], ['Digitalizzazione e cybersecurity'], 4)
+                    ],
+                    storia: [{ quando: ora - 6 * g, stato: 'nuova', da: 'sito' }, { quando: ora - 5 * g, stato: 'presa-in-carico', da: 'demo' }, { quando: ora - 4 * g, stato: 'in-monitoraggio', da: 'demo' }]
+                }),
+                r('demo-radar-0003', 20, 'evasa', {
+                    ambiti: ['export', 'proprieta'], importo: '50-200', tempi: '6-12', regione: 'piu-regioni', dimensione: 'media',
+                    ricavi: '10000-50000', polizza: 'si', forma: 'capitali', anni: 'oltre-5', certificazioni: ['iso-9001', 'parita-genere'], certificazioniAltre: 'IFS Food', profilo: [], deminimis: '100-300', durc: 'regolare',
+                    settore: 'Agroalimentare', note: 'Fiere in Germania e deposito del marchio all\'estero.',
+                    nome: 'Sara', cognome: 'Dimostra', azienda: 'Dimostra S.p.A.', ruolo: 'CFO', email: 'sara@dimostra.it',
+                    storia: [{ quando: ora - 20 * g, stato: 'nuova', da: 'sito' }, { quando: ora - 19 * g, stato: 'presa-in-carico', da: 'demo' }, { quando: ora - 3 * g, stato: 'evasa', da: 'demo' }]
+                })
+            ];
+            return this._r;
+        },
+        _etichette: {
+            ambiti: { macchinari: 'Macchinari, impianti e attrezzature', energia: 'Energia, fotovoltaico ed efficienza', digitale: 'Digitalizzazione, software e cybersecurity', export: 'Internazionalizzazione e fiere', proprieta: 'Brevetti, marchi e disegni' },
+            importi: { 'fino-50': 'Fino a 50.000 euro', '50-200': 'Da 50.000 a 200.000 euro', '200-500': 'Da 200.000 a 500.000 euro' },
+            tempi: { 'entro-3': 'Entro 3 mesi', '3-6': 'Fra 3 e 6 mesi', '6-12': 'Fra 6 e 12 mesi' },
+            regioni: { veneto: 'Veneto', lazio: 'Lazio', 'piu-regioni': 'Più regioni' },
+            dimensioni: { micro: 'Meno di 10 (micro impresa)', piccola: 'Da 10 a 49 (piccola impresa)', media: 'Da 50 a 249 (media impresa)' },
+            ricavi: { '100-500': 'Da 100.000 a 500.000 euro', '2000-10000': 'Da 2 a 10 milioni di euro', '10000-50000': 'Da 10 a 50 milioni di euro' },
+            polizze: { si: 'Sì, già stipulata', no: 'No, non ancora' },
+            forme: { capitali: 'Società di capitali (Srl, Spa)', professionista: 'Professionista o studio' },
+            anni: { '3-5': 'Da 3 a 5 anni', 'oltre-5': 'Più di 5 anni' },
+            deminimis: { nessuno: 'Nessuno', 'fino-100': 'Meno di 100.000 euro', '100-300': 'Da 100.000 a 300.000 euro' },
+            durc: { regolare: 'In regola' },
+            certificazioni: { 'iso-9001': 'ISO 9001 (qualità)', 'iso-14001': 'ISO 14001 (ambiente)', 'parita-genere': 'Parità di genere (UNI/PdR 125)', nessuna: 'Nessuna' },
+            profili: { artigiana: 'Impresa artigiana', giovanile: 'Impresa giovanile (under 35)' },
+            contatti: { email: 'Per email', telefono: 'Per telefono' }
+        },
+        async elenco() {
+            return {
+                ok: true, richieste: JSON.parse(JSON.stringify(this._lista())), etichette: this._etichette, destinatari: [], esterni: JSON.parse(JSON.stringify(this._esterni())),
+                aggiornato: Date.now(), admin: true, demo: true, puoRiservare: true, confronto: { quando: this._confronto || (Date.now() - 3 * 3600000) },
+                smista: Auth.utenteCorrente ? Auth.utenteCorrente.email : '', altri: ['consulente@esempio.it']
+            };
+        },
+        // smistare e confrontare: in dimostrazione cambia solo quello che si vede
+        _confronto: 0,
+        async riserva(id, si) {
+            const x = this._lista().find(r => r.id === id);
+            if (!x) return { ok: false, msg: 'Richiesta non trovata.' };
+            const ora = Date.now();
+            x.riservata = si === true; x.riservataDal = si === true ? (x.riservataDal || ora) : 0;
+            if (x.daSmistare) { x.daSmistare = false; x.smistata = ora; }
+            // condivisa: la mail della richiesta parte (qui per finta) anche agli altri referenti, una volta sola
+            let inoltro = '';
+            if (si !== true && x.daInoltrare) { x.daInoltrare = false; x.inoltrata = ora; x.avvisati = (x.avvisati || 0) + 1; inoltro = 'fatto'; }
+            return { ok: true, richiesta: JSON.parse(JSON.stringify(x)), inoltro: inoltro };
+        },
+        async confronta() {
+            this._confronto = Date.now();
+            const aperte = this._lista().filter(r => r.stato !== 'evasa');
+            return { ok: true, demo: true, conti: { richieste: aperte.length, conRiscontri: aperte.filter(r => (r.riscontri || []).length).length, nuovi: 0, mail: 0, mailFallite: 0, bandi: 0 } };
+        },
+        async aggiorna(id, cambi) {
+            const x = this._lista().find(r => r.id === id);
+            if (!x) return { ok: false, msg: 'Richiesta non trovata.' };
+            const chi = Auth.utenteCorrente ? Auth.utenteCorrente.email : 'demo';
+            if (cambi.stato && cambi.stato !== x.stato) { x.stato = cambi.stato; x.storia = x.storia.concat([{ quando: Date.now(), stato: cambi.stato, da: chi }]); }
+            if (cambi.notaInterna != null) x.notaInterna = String(cambi.notaInterna);
+            x.aggiornato = Date.now(); x.aggiornatoDa = chi;
+            return { ok: true, richiesta: JSON.parse(JSON.stringify(x)) };
+        },
+        async elimina(id) { this._r = this._lista().filter(r => r.id !== id); return { ok: true }; },
+        // i collaboratori esterni: in dimostrazione restano in memoria, come le richieste
+        _e: null,
+        _esterni() {
+            if (!this._e) this._e = [{ email: 'consulente@esempio.it', nome: 'Paola Esempio', societa: 'Consulenti Esempio S.r.l.', attivo: true, creato: Date.now() - 12 * 86400000, creatoDa: 'demo', aggiornato: 0, ultimoAccesso: Date.now() - 2 * 86400000 }];
+            return this._e;
+        },
+        async esterni() { return { ok: true, esterni: JSON.parse(JSON.stringify(this._esterni())) }; },
+        async salvaEsterno(campi) {
+            const email = String((campi && campi.email) || '').trim().toLowerCase();
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, campo: 'email', msg: 'L\'indirizzo email non sembra valido.' };
+            const lista = this._esterni();
+            let x = lista.find(e => e.email === email);
+            const nuovo = !x;
+            if (nuovo) {
+                if (Auth.trova(email)) return { ok: false, campo: 'email', giaUtente: true, msg: 'Questo indirizzo è già un utente dell\'area riservata: abilitalo dall\'elenco degli utenti, qui sopra.' };
+                if (!String(campi.nome || '').trim()) return { ok: false, campo: 'nome', msg: 'Scrivi il nome e il cognome del collaboratore.' };
+                x = { email: email, nome: '', societa: '', attivo: true, creato: Date.now(), creatoDa: 'demo', aggiornato: 0, ultimoAccesso: 0 };
+                lista.push(x);
+            }
+            if (campi.nome != null) x.nome = String(campi.nome).trim();
+            if (campi.societa != null) x.societa = String(campi.societa).trim();
+            if (campi.attivo != null) x.attivo = campi.attivo === true;
+            x.aggiornato = Date.now();
+            return { ok: true, nuovo: nuovo, esterno: JSON.parse(JSON.stringify(x)) };
+        },
+        async eliminaEsterno(email) { this._e = this._esterni().filter(e => e.email !== String(email || '').toLowerCase()); return { ok: true }; }
+    };
+    const RadarServizio = {
+        elenco() { return Cloud.attivo ? Cloud.radarBandi() : RadarDemo.elenco(); },
+        aggiorna(id, cambi) { return Cloud.attivo ? Cloud.aggiornaRadarBandi(id, cambi) : RadarDemo.aggiorna(id, cambi); },
+        elimina(id) { return Cloud.attivo ? Cloud.eliminaRadarBandi(id) : RadarDemo.elimina(id); },
+        riserva(id, si) { return Cloud.attivo ? Cloud.riservaRadarBandi(id, si) : RadarDemo.riserva(id, si); },
+        confronta() { return Cloud.attivo ? Cloud.confrontaRadarBandi() : RadarDemo.confronta(); },
+        esterni() { return Cloud.attivo ? Cloud.radarEsterni() : RadarDemo.esterni(); },
+        salvaEsterno(campi) { return Cloud.attivo ? Cloud.salvaRadarEsterno(campi) : RadarDemo.salvaEsterno(campi); },
+        eliminaEsterno(email) { return Cloud.attivo ? Cloud.eliminaRadarEsterno(email) : RadarDemo.eliminaEsterno(email); }
+    };
+    // i messaggi del canale comune parlano di "newsletter": qui si parla d'altro
+    const msgRadar = r => String((r && r.msg) || 'Operazione non riuscita.').replace('Servizio newsletter', 'Servizio');
+
+    let _rdDati = null;            // { richieste: [], etichette: {}, destinatari: [], esterni: [], admin, demo, puoRiservare, confronto, smista, altri }
+    let _rdMsg = '';
+    let _rdInFlight = false;
+    let _rdLetto = 0;              // quando si e' letto (o provato a leggere) l'ultima volta
+    let _rdAggiornato = 0;
+    let rdFiltro = 'tutte';        // 'tutte', uno stato, 'con-bandi', 'da-smistare' oppure 'riservate'
+    function caricaRadar(poi) {
+        if (_rdInFlight) return;
+        _rdInFlight = true; _rdLetto = Date.now();
+        RadarServizio.elenco().then(r => {
+            _rdInFlight = false;
+            if (!r || !r.ok) {
+                _rdMsg = msgRadar(r);
+                // un collaboratore esterno sospeso o tolto mentre era dentro: nell'area non
+                // ha altro da vedere, quindi lo si riporta alla schermata di accesso
+                if (r && r.http === 403 && Auth.utenteCorrente && Auth.utenteCorrente.esterno === true) { radarEsternoFuori(); return; }
+            } else {
+                _rdMsg = '';
+                // esterni: l'elenco dei collaboratori esterni, che il servizio da' solo all'amministratore
+                _rdDati = { richieste: r.richieste || [], etichette: r.etichette || {}, destinatari: r.destinatari || [], esterni: Array.isArray(r.esterni) ? r.esterni : [], admin: r.admin === true, demo: r.demo === true,
+                    // puoRiservare: chi smista le richieste (le riserva a se' o le condivide); confronto: quando il servizio ha fatto l'ultimo confronto con i bandi
+                    puoRiservare: r.puoRiservare === true, confronto: (r.confronto && Number(r.confronto.quando)) || 0,
+                    // smista: l'indirizzo di chi smista; altri: a chi parte la mail di una richiesta quando viene condivisa
+                    smista: String(r.smista || ''), altri: Array.isArray(r.altri) ? r.altri : [] };
+                _rdAggiornato = r.aggiornato || Date.now();
+            }
+            if (poi) poi();
+        });
+    }
+    // l'etichetta di una risposta a scelta fissa; se il servizio non la conosce resta la chiave
+    function radarEt(gruppo, chiave) {
+        const g = (_rdDati && _rdDati.etichette && _rdDati.etichette[gruppo]) || {};
+        return g[chiave] || chiave || '';
+    }
+    function radarConti() {
+        const c = {}; RADAR_STATI.forEach(s => { c[s.id] = 0; });
+        ((_rdDati && _rdDati.richieste) || []).forEach(r => { c[radarStato(r.stato).id]++; });
+        return c;
+    }
+    const radarPersona = r => [r.nome, r.cognome].filter(Boolean).join(' ');
+    // da dove e' partita la richiesta: la pagina del sito oppure il pulsante della newsletter
+    const radarOrigine = r => r.origine === 'newsletter' ? 'dalla newsletter' : ((!r.origine || r.origine === 'radar') ? 'dal sito' : 'da: ' + r.origine);
+    // "3 giorni fa": su una richiesta nuova conta piu' della data
+    function radarDaQuanto(ts) {
+        const g = Math.floor((Date.now() - (ts || 0)) / 86400000);
+        if (g <= 0) return 'oggi';
+        return g === 1 ? 'ieri' : g + ' giorni fa';
+    }
+
+    /* I bandi riconducibili a una richiesta. Li trova il servizio, una volta al
+       giorno, confrontando la richiesta con i bandi pubblicati sul sito
+       (territorio e finalita'): qui si leggono soltanto. */
+    const RADAR_BANDI_PAGINA = SITO_PUBBLICO + '/bandi/';
+    const radarBandi = r => (r && Array.isArray(r.riscontri)) ? r.riscontri : [];
+    const radarNBandi = n => n === 1 ? '1 bando riconducibile' : n + ' bandi riconducibili';
+    function radarQuandoBando(b) {
+        const d = g => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(g || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+        if (b.stato === 'atteso') return 'In arrivo';
+        if (b.stato === 'in-apertura') return 'Apre il ' + d(b.apertura);
+        return 'Aperto' + (b.chiusura ? ' fino al ' + d(b.chiusura) : '');
+    }
+    // nel registro delle attivita' il nome di una richiesta riservata o ancora da smistare non ci va: lo leggerebbero anche gli altri
+    const radarNomeRegistro = r => (r && !r.riservata && !r.daSmistare) ? (r.azienda || '') : '';
+    // "a.b@x.it e c.d@y.it" in grassetto; senza indirizzi, le parole di riserva
+    const radarIndirizzi = (lista, senza) => (lista && lista.length) ? '<b>' + lista.map(esc).join('</b> e <b>') + '</b>' : senza;
+
+    /* Smistare una richiesta: riservarla a se' (si === true) oppure condividerla
+       con chi ha accesso alla sezione (si === false). Che cosa vuol dire lo
+       decide il servizio: una richiesta nuova arriva solo a chi smista; riservata,
+       la vede solo lui e gli avvisi sui bandi arrivano solo a lui; condivisa, la
+       vedono tutti quelli che hanno accesso e la mail della richiesta parte anche
+       agli altri referenti. Qui si chiede e si ridisegna.
+       Condividere non si disfa del tutto (la mail parte, gli altri la leggono):
+       per questo prima si chiede conferma. `daScheda`: si e' partiti dalla scheda
+       della richiesta, e li' si torna. */
+    function radarRiserva(id, si, btn, daScheda) {
+        const r = ((_rdDati && _rdDati.richieste) || []).find(x => x.id === id);
+        if (!r) { toast('Richiesta non trovata: aggiorna l\'elenco.', 'rosso'); return; }
+        const nome = r.azienda || radarPersona(r) || 'La richiesta';
+        const altri = (_rdDati && _rdDati.altri) || [];
+        const esegui = b => conAttesa(b, async () => {
+            const res = await RadarServizio.riserva(id, si);
+            if (!res || !res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); return; }
+            const i = _rdDati.richieste.findIndex(x => x.id === id);
+            if (i >= 0) _rdDati.richieste[i] = res.richiesta;
+            try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: ' + (si ? 'richiesta riservata' : 'richiesta condivisa'), 'sistema', id, null, si ? '' : radarNomeRegistro(res.richiesta)); } catch (e) { }
+            if (si) toast(nome + ': riservata a te. La vedi solo tu.', 'verde');
+            else if (res.inoltro === 'non-partito') toast(nome + ': condivisa, ma la mail agli altri referenti non è partita. Verrà ritentata al prossimo confronto con i bandi.', 'ambra');
+            else if (res.inoltro === 'fatto') toast(nome + ': condivisa. La mail della richiesta è partita anche agli altri referenti.', 'verde');
+            else toast(nome + ': condivisa. La vede chi ha accesso al Radar Bandi.', 'verde');
+            if (vistaCorrente === 'radar') vistaRadar();
+            if (daScheda) modaleRadar(id); else if (!si) chiudiModale();
+        }, { testo: 'Attendi...' });
+        if (si) { esegui(btn); return; }
+        apriModale('<div class="rd-conferma"><h2>Condividere la richiesta?</h2>'
+            + '<p class="descrizione"><b>' + esc(nome) + '</b> diventa visibile a tutti quelli che hanno accesso al Radar Bandi: utenti abilitati e collaboratori esterni.</p>'
+            + '<p class="descrizione" id="rd-cond-mail">' + (r.daInoltrare
+                ? (altri.length ? 'La mail con la richiesta parte adesso anche a ' + radarIndirizzi(altri) + '.' : 'Non ci sono altri referenti a cui mandare la mail della richiesta.')
+                : 'La mail della richiesta agli altri referenti è già partita: non ne parte un\'altra.')
+            + ' Da qui in avanti gli avvisi sui bandi riconducibili arrivano a tutti i referenti.</p>'
+            + '<p class="hint">Potrai sempre riservarla di nuovo a te: sparirà dall\'elenco degli altri, ma quello che hanno già letto o ricevuto resta a loro.</p></div>'
+            + '<div class="modale-azioni"><button class="btn btn-ghost" id="rd-cond-no">Annulla</button>'
+            + '<button class="btn btn-primary" id="rd-cond-si">Condividi</button></div>', { titolo: 'Radar Bandi' });
+        document.getElementById('rd-cond-no').addEventListener('click', () => { if (daScheda) modaleRadar(id); else chiudiModale(); });
+        document.getElementById('rd-cond-si').addEventListener('click', e => esegui(e.currentTarget));
+    }
+    // il cartellino accanto al nome: da smistare oppure riservata (le vede solo chi smista)
+    const radarCartellino = r => r.daSmistare ? ' <span class="rd-da-smistare" title="È arrivata solo a te: decidi se riservarla a te o condividerla">Da smistare</span>'
+        : (r.riservata ? ' <span class="rd-riservata" title="La vedi solo tu">Riservata</span>' : '');
+    // i pulsanti per smistare una richiesta: da smistare ne ha due, poi quello che cambia la scelta fatta
+    function radarPulsantiSmista(r, classe) {
+        const b = (si, testo, titolo) => '<button class="btn btn-sm ' + classe + (si ? ' rd-b-riserva' : ' rd-b-condividi') + '" data-riserva-radar="' + esc(r.id) + '" data-si="' + (si ? '1' : '0') + '" title="' + esc(titolo) + '">' + testo + '</button>';
+        const riserva = b(true, 'Riserva a me', 'La vedrai solo tu, e gli avvisi sui bandi arriveranno solo a te');
+        const condividi = b(false, 'Condividi', 'La vedrà chi ha accesso al Radar Bandi; gli avvisi sui bandi arriveranno a tutti i referenti');
+        return r.daSmistare ? riserva + condividi : (r.riservata ? condividi : riserva);
+    }
+
+    function radarEsternoFuori() {
+        _rdDati = null; _rdMsg = ''; _rdLetto = 0;
+        Auth.esci();
+        chiudiModale();
+        mostraLogin(true);
+        toast('Il tuo accesso al Radar Bandi non è più attivo. Per informazioni scrivi a chi ti ha invitato.', 'ambra');
+    }
+
+    /* Chi ha fatto un passaggio: per un collaboratore esterno il nome, se lo si conosce
+       (l'elenco degli esterni arriva solo all'amministratore); altrimenti l'indirizzo. */
+    function radarChi(da) {
+        const e = String(da || '').toLowerCase();
+        const est = ((_rdDati && _rdDati.esterni) || []).find(x => x.email === e);
+        return est && est.nome ? est.nome + ' (esterno)' : (da || '');
+    }
+
+    function vistaRadar() {
+        if (!puoVedereRadar()) { naviga(primaVistaVisibile() || 'dashboard'); return; }
+        const admin = Auth.eAdmin() || Auth.eProprietario();
+        // stessa pausa della Newsletter: un servizio che risponde subito con un errore
+        // non deve far ripartire lettura e disegno all'infinito
+        if (!_rdInFlight && Date.now() - _rdLetto > 15000) {
+            caricaRadar(() => { if (vistaCorrente === 'radar') vistaRadar(); });
+        }
+        if (admin && _sondUtenti === null) utentiSond(() => { if (vistaCorrente === 'radar') vistaRadar(); });
+
+        const tutte = (_rdDati && _rdDati.richieste) || [];
+        const conti = radarConti();
+        const puoRiservare = !!(_rdDati && _rdDati.puoRiservare);
+        if ((rdFiltro === 'riservate' || rdFiltro === 'da-smistare') && _rdDati && !puoRiservare) rdFiltro = 'tutte';
+        const nRiservate = tutte.filter(r => r.riservata === true).length;
+        // da smistare: arrivate solo a chi smista, che non ha ancora deciso chi le vede
+        const nDaSmistare = tutte.filter(r => r.daSmistare === true).length;
+        const nConBandi = tutte.filter(r => radarBandi(r).length).length;
+        const viste = rdFiltro === 'tutte' ? tutte
+            : rdFiltro === 'riservate' ? tutte.filter(r => r.riservata === true)
+                : rdFiltro === 'da-smistare' ? tutte.filter(r => r.daSmistare === true)
+                    : rdFiltro === 'con-bandi' ? tutte.filter(r => radarBandi(r).length)
+                        : tutte.filter(r => radarStato(r.stato).id === rdFiltro);
+
+        const kpi = '<div class="kpi-griglia rd-kpi">'
+            + RADAR_STATI.map(s => '<button type="button" class="kpi rd-kpi-' + s.id + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">'
+                + '<div class="etichetta">' + esc(s.plurale) + '</div><div class="valore">' + conti[s.id] + '</div>'
+                + '<div class="nota">' + esc(s.nota) + '</div></button>').join('')
+            + '</div>';
+        const schede = '<div class="tab-dest rd-schede" style="margin-bottom:16px;">'
+            + '<button type="button" class="tab-btn' + (rdFiltro === 'tutte' ? ' attivo' : '') + '" data-filtro="tutte">Tutte (' + tutte.length + ')</button>'
+            + RADAR_STATI.map(s => '<button type="button" class="tab-btn' + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">' + esc(s.plurale) + ' (' + conti[s.id] + ')</button>').join('')
+            + '<button type="button" class="tab-btn rd-tab-bandi' + (rdFiltro === 'con-bandi' ? ' attivo' : '') + '" data-filtro="con-bandi">Con bandi riconducibili (' + nConBandi + ')</button>'
+            + (puoRiservare ? '<button type="button" class="tab-btn rd-tab-smistare' + (rdFiltro === 'da-smistare' ? ' attivo' : '') + (nDaSmistare ? ' rd-tab-attn' : '') + '" data-filtro="da-smistare">Da smistare (' + nDaSmistare + ')</button>' : '')
+            + (puoRiservare ? '<button type="button" class="tab-btn rd-tab-riservate' + (rdFiltro === 'riservate' ? ' attivo' : '') + '" data-filtro="riservate">Riservate a me (' + nRiservate + ')</button>' : '')
+            + '</div>';
+        /* Le richieste nuove arrivano solo a chi smista: finche' non decide, gli
+           altri non le vedono e non ne sanno niente. L'avviso glielo ricorda. */
+        const altri = (_rdDati && _rdDati.altri) || [];
+        const smista = (_rdDati && _rdDati.smista) || '';
+        const daSmistare = (puoRiservare && nDaSmistare)
+            ? '<div class="card rd-smista-avviso" id="rd-smista-avviso"><div><strong>' + (nDaSmistare === 1 ? '1 richiesta da smistare' : nDaSmistare + ' richieste da smistare') + '</strong>'
+            + '<div class="hint">' + (nDaSmistare === 1 ? 'È arrivata solo a te e per ora la vedi solo tu.' : 'Sono arrivate solo a te e per ora le vedi solo tu.')
+            + ' Decidi, per ciascuna, se <b>riservarla a te</b> o <b>condividerla</b> con chi ha accesso al Radar Bandi'
+            + (altri.length ? ': quando la condividi, la mail della richiesta parte anche a ' + radarIndirizzi(altri) : '') + '.</div></div>'
+            + (rdFiltro === 'da-smistare' ? '' : '<button class="btn btn-secondary" data-filtro="da-smistare">Mostra solo queste</button>') + '</div>'
+            : '';
+
+        const dest = (_rdDati && _rdDati.destinatari) || [];
+        const nAbilitati = (_sondUtenti || []).filter(u => u.radar === true && !eRuoloAdmin(u.ruolo)).length;
+        const nEsterni = ((_rdDati && _rdDati.esterni) || []).filter(e => e.attivo).length;
+        const gestione = admin
+            ? '<div class="card s-admin"><div class="s-admin-txt"><strong>Accesso alla sezione</strong>'
+            + '<div class="hint">Oltre all\'amministratore, ' + (nAbilitati === 1 ? 'vede il Radar Bandi <b>1</b> altro utente' : 'vedono il Radar Bandi <b>' + nAbilitati + '</b> utenti abilitati')
+            + (nEsterni ? ' e <b>' + nEsterni + '</b> ' + (nEsterni === 1 ? 'collaboratore esterno' : 'collaboratori esterni') : '')
+            + '. Abilita qui chi deve seguire le richieste insieme a te, anche da fuori dello studio.'
+            + (puoRiservare ? ' Le richieste <b>da smistare</b>' + (nDaSmistare ? ' (ora ' + nDaSmistare + ')' : '') + ' e quelle che <b>riservi a te</b>' + (nRiservate ? ' (ora ' + nRiservate + ')' : '') + ' non le vede nessun altro.' : '') + '</div></div>'
+            + '<div class="s-admin-azioni"><button class="btn btn-secondary" id="rd-esterni">Collaboratori esterni</button>'
+            + '<button class="btn btn-secondary" id="rd-accessi">Gestisci accessi</button></div></div>'
+            : '';
+        const comeArrivano = '<div class="card s-admin rd-info"><div class="s-admin-txt"><strong>Da dove arrivano</strong>'
+            + '<div class="hint" id="rd-come-arrivano">Dal questionario della pagina <a href="' + esc(RADAR_PAGINA) + '" target="_blank" rel="noopener">Radar Bandi</a> del sito. '
+            /* tre lettori: chi smista; chi dello studio vede la sezione (sa chi smista);
+               un collaboratore esterno, a cui gli indirizzi interni non arrivano */
+            + (puoRiservare
+                ? 'Ogni richiesta nuova arriva per email <b>solo a te</b>, e la vedi solo tu finché non decidi: se la riservi a te resta tua; se la condividi la vede chi ha accesso a questa sezione'
+                    + (altri.length ? ' e la mail parte anche a ' + radarIndirizzi(altri) : '') + '.'
+                : (smista
+                    ? 'Ogni richiesta nuova arriva prima a <b>' + esc(smista) + '</b>, che decide se riservarla a sé o condividerla: qui compaiono quelle condivise'
+                        + (altri.length ? ', che arrivano per email anche a ' + radarIndirizzi(altri) : '') + '.'
+                    : 'Qui trovi le richieste che lo studio ha condiviso con chi ha accesso a questa sezione.'))
+            + ' Chi ha mandato la richiesta riceve subito una conferma.</div></div>'
+            + '<div class="s-admin-azioni">'
+            + (puoVedereNewsletter() ? '<button class="btn btn-secondary" id="rd-newsletter">Newsletter di presentazione</button>' : '')
+            + '<a class="btn btn-secondary" href="' + esc(RADAR_PAGINA) + '" target="_blank" rel="noopener">Apri il questionario</a></div></div>';
+        /* Il confronto con i bandi: lo fa il servizio ogni mattina; l'amministratore
+           puo' farlo partire anche a mano, per esempio dopo aver pubblicato un bando. */
+        const ultimoConfronto = (_rdDati && _rdDati.confronto) || 0;
+        const confronto = '<div class="card s-admin rd-info rd-confronto"><div class="s-admin-txt"><strong>Confronto con i bandi</strong>'
+            + '<div class="hint">Una volta al giorno ogni richiesta ancora aperta viene confrontata con i bandi pubblicati sul sito, per territorio e finalità. '
+            + 'Quando un bando è riconducibile a una richiesta condivisa parte un avviso per email ai referenti dei bandi; per le richieste riservate o ancora da smistare, solo a chi le smista. '
+            + (_rdDati ? (ultimoConfronto ? 'Ultimo confronto: <b id="rd-ultimo-confronto">' + esc(fmtDataOra(ultimoConfronto)) + '</b>.' : 'Il primo confronto non è ancora stato fatto.') : '')
+            + '</div></div>'
+            + (admin ? '<div class="s-admin-azioni"><button class="btn btn-secondary" id="rd-confronta">Confronta adesso</button></div>' : '')
+            + '</div>';
+        const demo = (_rdDati && _rdDati.demo)
+            ? '<div class="card tabella-vuota rd-demo">Modalità dimostrativa: queste richieste sono <strong>esempi inventati</strong> e i cambi di stato non vengono conservati.</div>'
+            : '';
+        const avviso = _rdMsg ? '<div class="card tabella-vuota">' + esc(_rdMsg) + '<br><span class="hint">Riprova con "Aggiorna adesso".</span></div>' : '';
+
+        let corpo;
+        if (!_rdDati) {
+            corpo = _rdMsg ? '' : '<div class="card tabella-vuota">Lettura delle richieste in corso...</div>';
+        } else if (!tutte.length) {
+            corpo = '<div class="card tabella-vuota">Nessuna richiesta, per ora.<br>'
+                + '<span class="hint">Arrivano dal questionario della pagina Radar Bandi' + (puoVedereNewsletter() ? ': per farlo conoscere, spedisci la newsletter di presentazione.' : '.') + '</span></div>';
+        } else if (!viste.length) {
+            corpo = '<div class="card tabella-vuota">' + (rdFiltro === 'riservate'
+                ? 'Non hai riservato nessuna richiesta.<br><span class="hint">Per riservarne una usa "Riserva a me", nella sua riga o nella sua scheda: da quel momento la vedi solo tu.</span>'
+                : rdFiltro === 'da-smistare'
+                    ? 'Nessuna richiesta da smistare.<br><span class="hint">Quando ne arriva una nuova la trovi qui: la vedi solo tu finché non decidi se riservarla a te o condividerla.</span>'
+                    : rdFiltro === 'con-bandi' ? 'Nessuna richiesta ha, per ora, un bando riconducibile.' : 'Nessuna richiesta in questo stato.') + '</div>';
+        } else {
+            corpo = '<div class="card tabella-wrap" id="rd-tab"><table class="dati rd-tabella"><thead><tr>'
+                + '<th>Ricevuta il</th><th>Azienda</th><th>Referente</th><th>Investimento</th><th>Importo</th><th>Regione</th><th>Tempi</th><th>Stato</th><th></th>'
+                + '</tr></thead><tbody>'
+                + viste.map(r => '<tr data-id="' + esc(r.id) + '" class="rd-riga' + (radarStato(r.stato).id === 'nuova' ? ' rd-riga-nuova' : '') + (r.daSmistare ? ' rd-riga-smistare' : '') + '">'
+                    + '<td>' + esc(fmtDataOra(r.quando)) + '<div class="hint">' + esc(radarDaQuanto(r.quando)) + ' &middot; ' + esc(radarOrigine(r)) + '</div></td>'
+                    + '<td><strong>' + esc(r.azienda || '-') + '</strong>' + radarCartellino(r)
+                    + (r.settore ? '<div class="hint">' + esc(r.settore) + '</div>' : '')
+                    + (r.ricavi ? '<div class="hint">Ricavi: ' + esc(radarEt('ricavi', r.ricavi)) + '</div>' : '')
+                    + (r.polizza === 'no' ? '<div class="hint rd-attn">senza polizza catastrofale</div>' : '') + '</td>'
+                    + '<td>' + esc(radarPersona(r) || '-') + '<div class="hint">' + esc(r.email) + (r.telefono ? '<br>' + esc(r.telefono) : '') + '</div></td>'
+                    + '<td>' + (r.ambiti || []).map(a => esc(radarEt('ambiti', a))).join('<br>') + '</td>'
+                    + '<td>' + esc(radarEt('importi', r.importo)) + '</td>'
+                    + '<td>' + esc(radarEt('regioni', r.regione)) + '</td>'
+                    + '<td>' + esc(radarEt('tempi', r.tempi)) + '</td>'
+                    + '<td>' + radarBadge(r.stato) + (r.notaInterna ? '<div class="hint rd-con-nota" title="' + esc(r.notaInterna) + '">con nota interna</div>' : '')
+                    + (radarBandi(r).length ? '<div class="rd-con-bandi" title="' + esc(radarBandi(r).map(b => b.titolo).join(' · ')) + '">' + radarNBandi(radarBandi(r).length) + '</div>' : '') + '</td>'
+                    + '<td class="td-azioni"><button class="btn btn-sm btn-secondary" data-apri-radar="' + esc(r.id) + '">Apri</button>'
+                    + (puoRiservare ? radarPulsantiSmista(r, 'btn-ghost') : '')
+                    + '</td>'
+                    + '</tr>').join('')
+                + '</tbody></table></div>';
+        }
+
+        $vista().innerHTML = '<header><div><h1>Radar Bandi</h1>'
+            + '<p class="descrizione">Le esigenze di investimento che le imprese ci raccontano dal sito: prendile in carico, tieni d\'occhio i bandi e segna quando hanno avuto risposta.</p></div>'
+            + '<div class="header-azioni"><span class="ev-live">' + (_rdInFlight ? 'aggiornamento...' : (_rdAggiornato ? 'aggiornato alle ' + esc(new Date(_rdAggiornato).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) : '')) + '</span>'
+            + '<button class="btn btn-secondary" id="rd-aggiorna"' + (_rdInFlight ? ' disabled' : '') + '>' + (_rdInFlight ? 'Aggiorno...' : 'Aggiorna adesso') + '</button></div></header>'
+            /* Prima le richieste, che sono il lavoro; i riquadri di servizio (da dove
+               arrivano, chi vede la sezione) stanno sotto, dove non spingono giu'
+               l'elenco a ogni apertura. */
+            + kpi + demo + avviso + daSmistare + schede
+            + '<div id="rd-corpo">' + corpo + '</div>'
+            + '<div class="rd-servizio">' + confronto + comeArrivano + gestione + '</div>';
+
+        $vista().querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
+            // un secondo clic sullo stesso riquadro toglie il filtro
+            rdFiltro = (b.classList.contains('kpi') && rdFiltro === b.dataset.filtro) ? 'tutte' : b.dataset.filtro;
+            vistaRadar();
+        }));
+        document.getElementById('rd-aggiorna').addEventListener('click', () => { _rdMsg = ''; _rdLetto = 0; vistaRadar(); });
+        const bAcc = document.getElementById('rd-accessi');
+        if (bAcc) bAcc.addEventListener('click', () => utentiSond(u => modaleRadarAbilitati(u)));
+        const bEst = document.getElementById('rd-esterni');
+        if (bEst) bEst.addEventListener('click', () => utentiSond(u => modaleRadarAbilitati(u, 'esterni')));
+        const bNl = document.getElementById('rd-newsletter');
+        if (bNl) bNl.addEventListener('click', () => { nlTab = 'radar'; naviga('newsletter'); });
+        const bConf = document.getElementById('rd-confronta');
+        if (bConf) bConf.addEventListener('click', () => conAttesa(bConf, async () => {
+            const res = await RadarServizio.confronta();
+            if (!res || !res.ok) { toast(msgRadar(res), (res && res.http === 429) ? 'ambra' : 'rosso'); return; }
+            const c = res.conti || {};
+            if (c.mailFallite) toast('Confronto fatto, ma un avviso per email non è partito: verrà ritentato al prossimo confronto.', 'ambra');
+            else if (c.nuovi) toast('Confronto fatto: ' + (c.nuovi === 1 ? '1 nuovo bando riconducibile' : c.nuovi + ' nuovi bandi riconducibili') + ', ' + (c.mail === 1 ? '1 avviso inviato' : c.mail + ' avvisi inviati') + ' per email.', 'verde');
+            else toast('Confronto fatto: nessun bando nuovo da segnalare.', 'verde');
+            _rdLetto = 0;
+            if (vistaCorrente === 'radar') vistaRadar();
+        }, { testo: 'Confronto...' }));
+        $vista().querySelectorAll('[data-riserva-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); radarRiserva(b.dataset.riservaRadar, b.dataset.si === '1', b); }));
+        $vista().querySelectorAll('[data-apri-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); modaleRadar(b.dataset.apriRadar); }));
+        $vista().querySelectorAll('tr.rd-riga').forEach(tr => tr.addEventListener('click', e => {
+            if (e.target.closest('a, button, input, select, textarea')) return;
+            modaleRadar(tr.dataset.id);
+        }));
+        const tab = document.getElementById('rd-tab');
+        if (tab) attrezzaTabella(tab, { nomeFile: 'radar-bandi-richieste' });
+    }
+
+    /* La scheda di una richiesta: tutte le risposte, i recapiti, lo stato (che
+       si cambia con un clic), la nota interna e la storia dei passaggi. */
+    function modaleRadar(id) {
+        const r = ((_rdDati && _rdDati.richieste) || []).find(x => x.id === id);
+        if (!r) { toast('Richiesta non trovata: aggiorna l\'elenco.', 'rosso'); return; }
+        const admin = Auth.eAdmin() || Auth.eProprietario();
+        const puoRiservare = !!(_rdDati && _rdDati.puoRiservare);
+        const riga = (et, val) => val ? '<div class="rd-campo"><span>' + esc(et) + '</span><strong>' + val + '</strong></div>' : '';
+        const statoAtt = radarStato(r.stato).id;
+        const oggetto = 'Radar Bandi - ' + (r.azienda || radarPersona(r));
+        const esitoNl = r.newsletter
+            // gli esiti sono quelli che scrive il servizio (lib/radar-bandi.js): 'richiesta' o 'non riuscita'
+            ? (r.newsletterEsito === 'non riuscita'
+                ? 'L\'ha chiesta, ma l\'iscrizione <span class="rd-attn">non è riuscita</span>: invitalo a iscriversi dalla pagina dei bandi'
+                : 'Sì' + (r.newsletterConsenso ? ', consenso del ' + esc(fmtDataOra(r.newsletterConsenso)) : '')
+                    + (r.newsletterEsito === 'richiesta' ? ' (deve confermare dalla mail)' : ''))
+            : 'No';
+        // i dati dell'impresa: quelli che un bando guarda per primi
+        const elencoEt = (gruppo, chiavi) => (chiavi || []).map(k => radarEt(gruppo, k)).filter(Boolean);
+        const certificazioni = elencoEt('certificazioni', r.certificazioni).concat(r.certificazioniAltre ? [r.certificazioniAltre] : []);
+        const polizza = r.polizza
+            ? esc(radarEt('polizze', r.polizza)) + (r.polizza === 'no' ? ' <span class="rd-attn">&middot; per molti incentivi è un requisito</span>' : '')
+            : '';
+        const impresaA = riga('Addetti (ULA)', esc(radarEt('dimensioni', r.dimensione)))
+            + riga('Ricavi', esc(radarEt('ricavi', r.ricavi)))
+            + riga('Polizza catastrofale', polizza)
+            + riga('Certificazioni', esc(certificazioni.join(', ')))
+            + riga('Caratteristiche', esc(elencoEt('profili', r.profilo).join(', ')));
+        const impresaB = riga('Partita IVA', esc(r.piva))
+            + riga('Forma giuridica', esc(radarEt('forme', r.forma)))
+            + riga('Attiva da', esc(radarEt('anni', r.anni)))
+            + riga('Settore', esc(r.settore))
+            + riga('Codice ATECO', esc(r.ateco))
+            + riga('De minimis, 3 anni', esc(radarEt('deminimis', r.deminimis)))
+            + riga('DURC', esc(radarEt('durc', r.durc)));
+        // i bandi riconducibili, come li ha lasciati l'ultimo confronto
+        const bandi = radarBandi(r);
+        const sezBandi = '<section class="rd-bandi"><h3>Bandi riconducibili' + (bandi.length ? ' <span class="rd-leggero">(' + bandi.length + ')</span>' : '') + '</h3>'
+            + (bandi.length
+                ? '<ul class="rd-bandi-lista">' + bandi.map(b => '<li data-bando="' + esc(b.id) + '">'
+                    + '<div class="rd-bando-testa"><a href="' + esc(RADAR_BANDI_PAGINA + '#' + b.id) + '" target="_blank" rel="noopener">' + esc(b.titolo || b.id) + '</a>'
+                    + '<span class="rd-bando-stato rd-bando-' + esc(b.stato || 'aperto') + '">' + esc(radarQuandoBando(b)) + '</span></div>'
+                    + '<div class="hint">' + esc([b.ente, b.regione].filter(Boolean).join(' · '))
+                    + ((b.perche || []).length ? ' &middot; perché: ' + esc(b.perche.join('; ')) : '')
+                    + (b.dal ? ' &middot; trovato il ' + esc(fmtGiorno(b.dal)) : '') + '</div></li>').join('') + '</ul>'
+                    + '<p class="hint" style="margin:8px 0 0;">' + (statoAtt === 'evasa' ? 'La richiesta è evasa: questo elenco non viene più aggiornato. ' : '')
+                    + 'Il confronto guarda il territorio e la finalità, non i requisiti: è un\'indicazione da verificare sulla scheda del bando.</p>'
+                : '<p class="hint" style="margin:0;">' + (statoAtt === 'evasa'
+                    ? 'Le richieste evase non vengono più confrontate con i bandi.'
+                    : 'Nessuno dei bandi pubblicati sul sito è, per ora, riconducibile a questa richiesta. Il confronto si rifà ogni giorno: quando ne esce uno arriva un avviso per email' + ((r.riservata || r.daSmistare) ? ', solo a te.' : ' ai referenti dei bandi.'))
+                    + '</p>')
+            + '</section>';
+        /* Chi la vede: solo chi smista ha qualcosa da decidere. Tre casi: ancora da
+           smistare (due pulsanti), riservata a lui, condivisa con chi ha accesso. */
+        const altri = (_rdDati && _rdDati.altri) || [];
+        const sezRiserva = puoRiservare
+            ? '<section class="rd-riserva' + (r.daSmistare ? ' rd-riserva-attn' : '') + '" id="rd-chi-la-vede"><h3>Chi la vede</h3><div class="rd-riserva-riga"><p class="hint">'
+            + (r.daSmistare
+                ? '<b>Da smistare</b>: è arrivata solo a te e per ora la vedi solo tu. Se la <b>riservi a te</b> resta visibile solo a te, e gli avvisi sui bandi arrivano solo a te. '
+                    + 'Se la <b>condividi</b> la vede chi ha accesso al Radar Bandi (utenti abilitati e collaboratori esterni)'
+                    + (altri.length ? ', la mail della richiesta parte anche a ' + radarIndirizzi(altri) : '') + ' e gli avvisi sui bandi arrivano a tutti i referenti.'
+                : r.riservata
+                    ? '<b>Riservata a te</b>' + (r.riservataDal ? ' dal ' + esc(fmtGiorno(r.riservataDal)) : '') + ': non compare nell\'elenco di nessun altro (amministratori, utenti abilitati, collaboratori esterni) e gli avvisi sui bandi arrivano solo a te.'
+                        + (r.daInoltrare ? ' Agli altri referenti la mail della richiesta non è mai arrivata: parte solo se la condividi.' : '')
+                    : '<b>Condivisa</b>: la vede chi ha accesso al Radar Bandi, e gli avvisi sui bandi arrivano ai referenti.'
+                        + (r.daInoltrare
+                            ? ' <span class="rd-attn">La mail della richiesta agli altri referenti non è ancora partita</span>: viene ritentata al prossimo confronto con i bandi.'
+                            : (r.inoltrata ? ' La mail della richiesta è partita agli altri referenti il ' + esc(fmtGiorno(r.inoltrata)) + '.' : ''))
+                        + ' Se la riservi a te sparisce dall\'elenco degli altri e gli avvisi arrivano solo a te' + (r.daInoltrare ? '.' : '; quello che gli altri hanno già letto o ricevuto, invece, resta a loro.'))
+            + '</p><div class="rd-riserva-azioni">' + radarPulsantiSmista(r, 'btn-secondary') + '</div></div></section>'
+            : '';
+        const storia = (r.storia || []).slice().reverse().map(s => '<li>' + radarBadge(s.stato)
+            + '<span class="rd-storia-chi">' + esc(fmtDataOra(s.quando)) + ' &middot; ' + (s.da === 'sito' ? 'ricevuta dal sito' : esc(radarChi(s.da))) + '</span></li>').join('');
+
+        apriModale('<div class="rd-scheda">'
+            + '<div class="rd-testa"><div><h2>' + esc(r.azienda || radarPersona(r) || 'Richiesta') + '</h2>'
+            + '<p class="hint" style="margin:2px 0 0;">Ricevuta il ' + esc(fmtDataOra(r.quando)) + ' (' + esc(radarDaQuanto(r.quando)) + ') &middot; ' + esc(radarOrigine(r))
+            + (r.confermato ? '' : ' &middot; <span class="rd-attn">la mail di conferma al richiedente non è partita</span>') + '</p></div>'
+            + '<div id="rd-stato-ora">' + radarCartellino(r) + ' ' + radarBadge(r.stato) + '</div></div>'
+
+            // da smistare: la decisione viene prima di tutto il resto, quindi sta in cima
+            + (r.daSmistare ? sezRiserva : '')
+
+            + '<div class="rd-colonne">'
+            + '<section><h3>Che cosa vuole finanziare</h3>'
+            + '<div class="rd-chips">' + (r.ambiti || []).map(a => '<span class="rd-chip">' + esc(radarEt('ambiti', a)) + '</span>').join('') + '</div>'
+            + riga('Importo previsto', esc(radarEt('importi', r.importo)))
+            + riga('Quando', esc(radarEt('tempi', r.tempi)))
+            + riga('Dove', esc(radarEt('regioni', r.regione)))
+            + '</section>'
+            + '<section><h3>A chi rispondere</h3>'
+            + riga('Referente', esc(radarPersona(r)) + (r.ruolo ? ' <span class="rd-leggero">(' + esc(r.ruolo) + ')</span>' : ''))
+            + riga('Email', '<a href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '">' + esc(r.email) + '</a>')
+            + riga('Telefono', r.telefono ? '<a href="tel:' + esc(r.telefono.replace(/[^\d+]/g, '')) + '">' + esc(r.telefono) + '</a>' : '')
+            + riga('Preferisce', esc(radarEt('contatti', r.contatto)))
+            + riga('Newsletter dei bandi', esitoNl)
+            + '</section></div>'
+
+            + '<section class="rd-impresa"><h3>L\'impresa</h3>'
+            + ((impresaA || impresaB)
+                ? '<div class="rd-colonne"><div>' + impresaA + '</div><div>' + impresaB + '</div></div>'
+                : '<p class="hint" style="margin:0;">Non ha indicato i dati dell\'impresa.</p>')
+            + '</section>'
+
+            + '<section><h3>L\'operazione, con le sue parole</h3>'
+            + (r.note ? '<div class="rd-note">' + esc(r.note) + '</div>' : '<p class="hint" style="margin:0;">Non ha aggiunto una descrizione.</p>')
+            + '</section>'
+
+            + sezBandi
+
+            + '<section><h3>A che punto siamo</h3>'
+            + '<div class="rd-passi" role="group" aria-label="Stato della richiesta">'
+            + RADAR_STATI.map(s => '<button type="button" class="rd-passo rd-' + s.id + (s.id === statoAtt ? ' attivo' : '') + '" data-stato="' + s.id + '"' + (s.id === statoAtt ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(s.nome) + '</button>').join('')
+            + '</div>'
+            + '<p class="hint" style="margin:8px 0 0;"><b>Presa in carico</b>: qualcuno ha sentito il cliente. <b>In monitoraggio</b>: sappiamo cosa cerca e aspettiamo il bando giusto. <b>Evasa</b>: ha avuto la sua risposta.</p>'
+            + '</section>'
+
+            + '<section><h3>Nota interna</h3>'
+            + '<div class="campo" style="margin:0;"><textarea id="rd-nota" rows="3" maxlength="2000" placeholder="Per esempio: sentito il 12/12, aspetta il bando regionale sull\'efficienza energetica" style="max-width:none;">' + esc(r.notaInterna || '') + '</textarea>'
+            + '<div class="hint">La vede solo chi ha accesso a questa sezione, mai il cliente.</div></div>'
+            + '<div style="margin-top:8px;"><button class="btn btn-sm btn-secondary" id="rd-salva-nota">Salva la nota</button></div>'
+            + '</section>'
+
+            + (r.daSmistare ? '' : sezRiserva)
+
+            + '<section><h3>Storia</h3><ul class="rd-storia">' + storia + '</ul></section>'
+
+            + '<div class="modale-azioni">'
+            + (admin ? '<button class="btn btn-ghost rd-elimina" id="rd-elimina">Elimina la richiesta</button>' : '')
+            + '<a class="btn btn-secondary" href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '">Scrivi al cliente</a>'
+            + '<button class="btn btn-primary" id="rd-chiudi">Chiudi</button></div>'
+            + '</div>', { classe: 'larga', titolo: 'Radar Bandi' });
+
+        const applica = nuova => {
+            const i = _rdDati.richieste.findIndex(x => x.id === id);
+            if (i >= 0) _rdDati.richieste[i] = nuova;
+        };
+        document.getElementById('rd-chiudi').addEventListener('click', chiudiModale);
+        document.querySelectorAll('#rd-chi-la-vede [data-riserva-radar]').forEach(b => b.addEventListener('click', () => radarRiserva(id, b.dataset.si === '1', b, true)));
+        document.querySelectorAll('.rd-passo').forEach(b => b.addEventListener('click', () => {
+            const stato = b.dataset.stato;
+            if (b.classList.contains('attivo')) return;
+            conAttesa(b, async () => {
+                const res = await RadarServizio.aggiorna(id, { stato: stato });
+                if (!res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); return; }
+                applica(res.richiesta);
+                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: ' + radarStato(stato).nome.toLowerCase(), 'sistema', id, null, radarNomeRegistro(r)); } catch (e) { }
+                toast('Richiesta di ' + (r.azienda || radarPersona(r)) + ': ' + radarStato(stato).nome.toLowerCase() + '.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+                modaleRadar(id);
+            }, { testo: 'Attendi...' });
+        }));
+        document.getElementById('rd-salva-nota').addEventListener('click', e => {
+            const nota = document.getElementById('rd-nota').value;
+            conAttesa(e.currentTarget, async () => {
+                const res = await RadarServizio.aggiorna(id, { notaInterna: nota });
+                if (!res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); return; }
+                applica(res.richiesta);
+                toast('Nota salvata.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+            }, { testo: 'Salvo...' });
+        });
+        const bEl = document.getElementById('rd-elimina');
+        if (bEl) bEl.addEventListener('click', () => confermaNewsletter(
+            'Eliminare la richiesta di ' + (r.azienda || radarPersona(r)) + '?',
+            'Sparisce dall\'archivio con i suoi recapiti e non si può recuperare. Serve per le prove, i doppioni e per chi chiede la cancellazione dei suoi dati: una richiesta chiusa si segna "Evasa", non si elimina.',
+            bSi => conAttesa(bSi, async () => {
+                const res = await RadarServizio.elimina(id);
+                if (!res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); return; }
+                _rdDati.richieste = _rdDati.richieste.filter(x => x.id !== id);
+                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: richiesta eliminata', 'sistema', id, null, radarNomeRegistro(r)); } catch (e) { }
+                chiudiModale(); toast('Richiesta eliminata.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+            }, { testo: 'Elimino...' }),
+            'Elimina'));
+    }
+
+    /* Chi puo' vedere la sezione, oltre all'amministratore. Due strade:
+       - gli utenti dell'area: il permesso e' il contrassegno `radar` sulla scheda
+         dell'utente, che guarda il servizio e che scrive solo l'amministratore;
+       - i collaboratori esterni (consulenti che non fanno parte dello studio): non
+         sono utenti dell'area. Stanno in un elenco a parte, tenuto dal servizio, e
+         nell'area vedono SOLO il Radar Bandi. Si aggiungono, si sospendono e si
+         tolgono da qui, e ogni modifica vale subito. */
+    /* Due schede: gli utenti dell'area (spunte, poi "Salva") e i collaboratori
+       esterni (ogni gesto vale subito). Stavano una sotto l'altra, ma con un
+       elenco di utenti lungo la seconda parte finiva sotto il bordo della
+       finestra e non la trovava nessuno. */
+    function modaleRadarAbilitati(utenti, scheda) {
+        if (!(Auth.eAdmin() || Auth.eProprietario())) return;
+        utenti = utenti || [];
+        const suEsterni = scheda === 'esterni';
+        const nEst = ((_rdDati && _rdDati.esterni) || []).length;
+        const me = Auth.utenteCorrente ? String(Auth.utenteCorrente.email).toLowerCase() : '';
+        // amministratori (la vedono gia') e collaboratori (ereditano dal loro riferimento) non sono in elenco
+        const lista = utenti.filter(u => String(u.email).toLowerCase() !== me && !eRuoloCollaboratore(u.ruolo) && !eRuoloAdmin(u.ruolo));
+        const righe = lista.length ? lista.map(u => {
+            const e = String(u.email).toLowerCase();
+            return '<div class="mi-utente" data-email="' + esc(e) + '">'
+                + '<label class="mi-flag"><input type="checkbox" class="rd-ab" value="' + esc(e) + '" data-prima="' + (u.radar === true ? '1' : '0') + '"' + (u.radar === true ? ' checked' : '') + '> abilitato</label>'
+                + '<span class="mi-nome">' + esc(u.nome || e) + '</span><span class="mi-mail">' + esc(e) + '</span>'
+                + (u.attivo === false ? '<span class="ev-avviso">utenza disattivata: non può accedere</span>' : '')
+                + '</div>';
+        }).join('') : '<p class="hint">Nessun altro utente disponibile.</p>';
+        const ko = _sondUtentiKo;
+        apriModale('<h2>Chi può vedere il Radar Bandi</h2>'
+            + '<p class="hint" style="margin:-4px 0 12px;">Dentro ci sono i recapiti di chi ha scritto dal sito: abilita solo chi segue le richieste. '
+            + 'L\'abilitazione vale solo per questa sezione: non dà accesso alle newsletter né agli altri dati.</p>'
+            + '<div class="tab-dest rda-schede" role="tablist" aria-label="Chi può vedere il Radar Bandi">'
+            + '<button type="button" class="tab-btn' + (suEsterni ? '' : ' attivo') + '" role="tab" id="rda-tab-utenti" aria-controls="rda-pane-utenti" aria-selected="' + !suEsterni + '" data-scheda="utenti">Utenti dell\'area riservata</button>'
+            + '<button type="button" class="tab-btn' + (suEsterni ? ' attivo' : '') + '" role="tab" id="rda-tab-esterni" aria-controls="rda-pane-esterni" aria-selected="' + suEsterni + '" data-scheda="esterni">Collaboratori esterni<span id="rda-conta-esterni">' + (nEst ? ' (' + nEst + ')' : '') + '</span></button>'
+            + '</div>'
+            + '<div class="tab-pane' + (suEsterni ? ' nascosto' : '') + '" id="rda-pane-utenti" role="tabpanel" aria-labelledby="rda-tab-utenti">'
+            + (ko ? '<div class="ev-blocco">Elenco utenze non disponibile in questo momento. <button type="button" class="btn btn-sm btn-secondary" id="rda-riprova">Riprova</button></div>' : '')
+            + '<div class="campo">'
+            + '<p class="hint rde-nota">Spunta chi deve seguire le richieste e premi <b>Salva</b>. Un collega che non è ancora un utente va prima creato dalla sezione <b>Utenti</b>; '
+            + 'chi non fa parte dello studio si aggiunge dalla scheda <b>Collaboratori esterni</b>.</p>'
+            + '<input type="text" id="rda-cerca" class="mi-cerca" placeholder="Cerca per nome o email">'
+            + '<div class="mi-utenti">' + righe + '</div></div>'
+            + '</div>'
+            + '<div class="tab-pane' + (suEsterni ? '' : ' nascosto') + '" id="rda-pane-esterni" role="tabpanel" aria-labelledby="rda-tab-esterni">'
+            + '<div class="campo rde" id="rde-blocco"></div>'
+            + '</div>'
+            + '<div class="modale-azioni"><button class="btn btn-secondary" id="rda-no">Chiudi</button>'
+            + '<button class="btn btn-primary" id="rda-si"' + ((ko || !lista.length) ? ' disabled' : '') + '>Salva</button></div>', { classe: 'larga' });
+        radarBloccoEsterni(document.getElementById('rde-blocco'));
+        // "Salva" riguarda le spunte: nella scheda degli esterni resta solo se c'e' una spunta non ancora salvata
+        const spunteCambiate = () => Array.from(document.querySelectorAll('.rd-ab')).filter(c => (c.dataset.prima === '1') !== !!c.checked);
+        const schede = Array.from(document.querySelectorAll('.rda-schede .tab-btn'));
+        let aperta = suEsterni ? 'esterni' : 'utenti';
+        const piede = () => { document.getElementById('rda-si').classList.toggle('nascosto', aperta === 'esterni' && !spunteCambiate().length); };
+        const mostraScheda = quale => {
+            aperta = quale;
+            schede.forEach(b => { const att = b.dataset.scheda === quale; b.classList.toggle('attivo', att); b.setAttribute('aria-selected', att ? 'true' : 'false'); b.tabIndex = att ? 0 : -1; });
+            document.getElementById('rda-pane-utenti').classList.toggle('nascosto', quale !== 'utenti');
+            document.getElementById('rda-pane-esterni').classList.toggle('nascosto', quale !== 'esterni');
+            piede();
+        };
+        schede.forEach((b, i) => {
+            b.addEventListener('click', () => mostraScheda(b.dataset.scheda));
+            // fra le schede ci si sposta con le frecce, come ci si aspetta da una fila di schede
+            b.addEventListener('keydown', e => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                e.preventDefault();
+                const altra = schede[(i + (e.key === 'ArrowRight' ? 1 : schede.length - 1)) % schede.length];
+                mostraScheda(altra.dataset.scheda); altra.focus();
+            });
+        });
+        mostraScheda(aperta);
+        const bRip = document.getElementById('rda-riprova');
+        if (bRip) bRip.addEventListener('click', () => {
+            bRip.disabled = true; bRip.textContent = 'Attendi...';
+            ricaricaUtentiSond(u => { chiudiModale(); modaleRadarAbilitati(u, aperta); });
+        });
+        const cerca = document.getElementById('rda-cerca');
+        cerca.addEventListener('input', () => {
+            const q = cerca.value.trim().toLowerCase();
+            document.querySelectorAll('.mi-utente').forEach(l => { l.style.display = (!q || l.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none'; });
+        });
+        document.getElementById('rda-no').addEventListener('click', chiudiModale);
+        document.getElementById('rda-si').addEventListener('click', e => {
+            // si scrive solo dove e' davvero cambiato
+            const cambiate = spunteCambiate();
+            if (!cambiate.length) { chiudiModale(); return; }
+            conAttesa(e.currentTarget, async () => {
+                const falliti = [];
+                for (const c of cambiate) {
+                    try {
+                        if (Cloud.attivo) await Cloud.salvaUtente(c.value, { radar: !!c.checked });
+                        else {
+                            const loc = Auth.utenti(); const x = loc.find(u => String(u.email).toLowerCase() === c.value);
+                            if (x) { x.radar = !!c.checked; Store.scrivi(CHIAVI.utenti, loc); }
+                        }
+                        // l'elenco in memoria resta allineato, senza rileggerlo
+                        const u = utenti.find(x => String(x.email).toLowerCase() === c.value); if (u) u.radar = !!c.checked;
+                    } catch (err) { falliti.push(c.value); }
+                }
+                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: accessi aggiornati', 'sistema', 'radar', null, cambiate.map(c => (c.checked ? '+' : '-') + c.value).join(' ')); } catch (err) { }
+                chiudiModale();
+                if (falliti.length) toast('Permesso non registrato per ' + falliti.join(', ') + ': riprova.', 'rosso');
+                else toast('Accessi aggiornati. Chi è già dentro li vede al prossimo accesso.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+            }, { testo: 'Salvo...' });
+        });
+    }
+
+    /* I collaboratori esterni, dentro la finestra degli accessi. Qui ogni gesto
+       parla subito col servizio (non aspetta "Salva"): un accesso dato a qualcuno
+       di fuori si deve poter togliere in un clic, senza passaggi da ricordare.
+       Aggiungendo un esterno gli si crea l'accesso e gli parte la mail per
+       impostare la password, la stessa degli utenti dell'area. */
+    function radarBloccoEsterni(blocco) {
+        if (!blocco) return;
+        let esterni = ((_rdDati && _rdDati.esterni) || []).slice();
+        let toccato = false;   // qualcosa e' stato cambiato da qui: la rilettura partita prima non deve piu' sovrascriverlo
+        const ordina = () => esterni.sort((a, b) => String(a.nome || a.email).localeCompare(String(b.nome || b.email), 'it', { sensitivity: 'base' }));
+        // l'elenco in memoria, il conto nel riquadro "Accesso alla sezione" e quello sulla scheda restano allineati
+        const memoria = () => {
+            ordina();
+            if (_rdDati) _rdDati.esterni = esterni.slice();
+            const conta = document.getElementById('rda-conta-esterni');
+            if (conta) conta.textContent = esterni.length ? ' (' + esterni.length + ')' : '';
+        };
+        const allinea = () => {
+            toccato = true;
+            memoria();
+            if (vistaCorrente === 'radar') vistaRadar();
+        };
+        const inviaAccesso = async (email, nuovo) => {
+            if (!Cloud.attivo) return { tono: 'verde', msg: (nuovo ? 'Aggiunto. ' : '') + 'In dimostrazione non parte nessuna mail.' };
+            const invio = await Cloud.primaPassword(email);
+            if (invio && invio.ok && invio.saltato) return { tono: 'ambra', msg: (nuovo ? 'Aggiunto, ma la mail di accesso NON è partita: ' : 'Mail NON inviata: ') + (invio.msg || 'limite raggiunto per questo indirizzo.') + ' Riprova fra qualche minuto con "Rimanda la mail di accesso".' };
+            if (invio && invio.ok) return { tono: 'verde', msg: (nuovo ? 'Aggiunto. ' : '') + 'Mail per impostare la password inviata a ' + email + ' (potrebbe finire nello spam).' };
+            return { tono: 'rosso', msg: (nuovo ? 'Aggiunto, ma la mail di accesso non è partita: ' : 'Mail non inviata: ') + ((invio && invio.msg) || 'riprova.') };
+        };
+        /* L'elenco si ridisegna da solo, senza toccare il modulo: chi sta scrivendo
+           un nome non si vede sparire il campo da sotto le dita quando l'elenco
+           cambia (una sospensione, o la rilettura fatta aprendo la finestra). */
+        const disegnaElenco = () => {
+            const lista = blocco.querySelector('.rde-lista');
+            if (!lista) return;
+            lista.innerHTML = esterni.length ? esterni.map(x => {
+                const stato = x.attivo
+                    ? (x.ultimoAccesso ? 'Ultimo accesso: ' + fmtDataOra(x.ultimoAccesso) : 'Non è ancora entrato')
+                    : 'Sospeso: non può entrare';
+                return '<div class="rde-riga' + (x.attivo ? '' : ' rde-sospeso') + '" data-email="' + esc(x.email) + '">'
+                    + '<div class="rde-chi"><span class="mi-nome">' + esc(x.nome || x.email) + '</span>'
+                    + (x.societa ? '<span class="rde-soc">' + esc(x.societa) + '</span>' : '')
+                    + '<span class="rde-mail">' + esc(x.email) + '</span>'
+                    + '<span class="rde-stato">' + esc(stato) + '</span></div>'
+                    + '<div class="rde-azioni">'
+                    + (x.attivo ? '<button type="button" class="btn btn-sm btn-secondary rde-b-mail">Rimanda la mail di accesso</button>' : '')
+                    + '<button type="button" class="btn btn-sm btn-secondary rde-b-stato">' + (x.attivo ? 'Sospendi' : 'Riattiva') + '</button>'
+                    + '<button type="button" class="btn btn-sm btn-secondary rde-b-togli">Togli</button>'
+                    + '</div></div>';
+            }).join('') : '<p class="hint rde-vuoto">Nessun collaboratore esterno, per ora.</p>';
+
+            const trova = b => esterni.find(x => x.email === b.closest('.rde-riga').dataset.email);
+            lista.querySelectorAll('.rde-b-mail').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
+                const x = trova(b); if (!x) return;
+                const esito = await inviaAccesso(x.email, false);
+                toast(esito.msg, esito.tono);
+            }, { testo: 'Invio…' })));
+            lista.querySelectorAll('.rde-b-stato').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
+                const x = trova(b); if (!x) return;
+                const r = await RadarServizio.salvaEsterno({ email: x.email, attivo: !x.attivo });
+                if (!r || !r.ok) { toast(msgRadar(r), 'rosso'); return; }
+                Object.assign(x, r.esterno || { attivo: !x.attivo });
+                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collaboratore esterno ' + (x.attivo ? 'riattivato' : 'sospeso'), 'sistema', 'radar', null, x.email); } catch (err) { }
+                toast(x.attivo ? (x.nome || x.email) + ' può di nuovo entrare.' : (x.nome || x.email) + ' è sospeso: da adesso non entra più.', 'verde');
+                allinea(); disegnaElenco();
+            }, { testo: 'Attendi…' })));
+            lista.querySelectorAll('.rde-b-togli').forEach(b => b.addEventListener('click', () => {
+                // due clic: il primo chiede conferma sul pulsante stesso, senza aprire un'altra finestra
+                if (b.dataset.sicuro !== '1') {
+                    b.dataset.sicuro = '1'; b.textContent = 'Confermi? Togli'; b.classList.remove('btn-secondary'); b.classList.add('btn-danger');
+                    setTimeout(() => { if (b.isConnected && b.dataset.sicuro === '1' && !b.disabled) { b.dataset.sicuro = ''; b.textContent = 'Togli'; b.classList.add('btn-secondary'); b.classList.remove('btn-danger'); } }, 6000);
+                    return;
+                }
+                conAttesa(b, async () => {
+                    const x = trova(b); if (!x) return;
+                    const r = await RadarServizio.eliminaEsterno(x.email);
+                    if (!r || !r.ok) { toast(msgRadar(r), 'rosso'); return; }
+                    esterni = esterni.filter(y => y.email !== x.email);
+                    try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collaboratore esterno tolto', 'sistema', 'radar', null, x.email); } catch (err) { }
+                    toast((x.nome || x.email) + ' non ha più accesso al Radar Bandi.', 'verde');
+                    allinea(); disegnaElenco();
+                }, { testo: 'Tolgo…' });
+            }));
+        };
+
+        // Il modulo sta sopra l'elenco: aggiungere e' il gesto per cui si apre questa scheda,
+        // e non deve finire sotto il bordo della finestra quando gli esterni sono parecchi.
+        blocco.innerHTML = '<p class="hint rde-nota">Consulenti che non fanno parte dello studio. Entrano nell\'area riservata con la propria email e vedono <b>solo il Radar Bandi</b>: '
+            + 'niente incarichi, aderenti, newsletter o altri dati. Lavorano le richieste come te, ma non le cancellano e non gestiscono gli accessi. '
+            + 'Qui le modifiche valgono subito.</p>'
+            + '<div class="rde-nuovo">'
+            + '<div class="rde-nuovo-titolo">Aggiungi un collaboratore esterno</div>'
+            + '<div class="rde-campi">'
+            + '<div class="rde-campo"><label for="rde-nome">Nome e cognome</label><input type="text" id="rde-nome" maxlength="120" autocomplete="off"></div>'
+            + '<div class="rde-campo"><label for="rde-email">Email</label><input type="email" id="rde-email" maxlength="200" autocomplete="off" inputmode="email"></div>'
+            + '<div class="rde-campo"><label for="rde-societa">Società <span class="rde-fac">(facoltativa)</span></label><input type="text" id="rde-societa" maxlength="120" autocomplete="off"></div>'
+            + '</div>'
+            + '<p class="rde-errore" id="rde-errore" role="alert" hidden></p>'
+            + '<div class="rde-nuovo-azioni"><button type="button" class="btn btn-primary" id="rde-aggiungi">Aggiungi e invia la mail di accesso</button>'
+            + '<span class="hint">Riceve una mail con il collegamento per impostare la password.</span></div>'
+            + '</div>'
+            + '<div class="rde-elenco-titolo">Chi ha già accesso</div>'
+            + '<div class="rde-lista"></div>';
+
+        const cNome = document.getElementById('rde-nome'), cEmail = document.getElementById('rde-email'), cSoc = document.getElementById('rde-societa');
+        const bAgg = document.getElementById('rde-aggiungi'), pErr = document.getElementById('rde-errore');
+        const errore = msg => { pErr.textContent = msg || ''; pErr.hidden = !msg; };
+        const sbaglio = (campo, msg) => { errore(msg); const c = document.getElementById('rde-' + campo); if (c) c.focus(); };
+        const aggiungi = () => conAttesa(bAgg, async () => {
+            errore('');
+            const nome = cNome.value.trim(), email = cEmail.value.trim().toLowerCase(), societa = cSoc.value.trim();
+            if (!nome) { sbaglio('nome', 'Scrivi il nome e il cognome del collaboratore.'); return; }
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { sbaglio('email', 'L\'indirizzo email non sembra valido.'); return; }
+            if (esterni.some(x => x.email === email)) { sbaglio('email', 'Questo indirizzo è già fra i collaboratori esterni.'); return; }
+            const r = await RadarServizio.salvaEsterno({ email: email, nome: nome, societa: societa, attivo: true });
+            if (!r || !r.ok) { sbaglio((r && r.campo) || 'email', msgRadar(r)); return; }
+            const nuovo = r.esterno || { email: email, nome: nome, societa: societa, attivo: true, ultimoAccesso: 0 };
+            esterni = esterni.filter(y => y.email !== nuovo.email).concat([nuovo]);
+            try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collaboratore esterno aggiunto', 'sistema', 'radar', null, nuovo.email); } catch (err) { }
+            const esito = await inviaAccesso(nuovo.email, true);
+            cNome.value = ''; cEmail.value = ''; cSoc.value = '';
+            toast(esito.msg, esito.tono);
+            allinea(); disegnaElenco();
+        }, { testo: 'Aggiungo…' });
+        bAgg.addEventListener('click', aggiungi);
+        [cNome, cEmail, cSoc].forEach(c => c.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } }));
+
+        ordina();
+        disegnaElenco();
+        // l'elenco puo' essere cambiato da un'altra postazione: lo si rilegge aprendo la finestra
+        RadarServizio.esterni().then(r => {
+            if (!r || !r.ok || !Array.isArray(r.esterni) || !blocco.isConnected || toccato) return;
+            esterni = r.esterni.slice();
+            memoria(); disegnaElenco();
+        });
+    }
+
+    /* --- la newsletter di presentazione ---
+       Il servizio si fa conoscere con una newsletter commerciale come le altre,
+       solo che e' gia' scritta: nella scheda "Radar Bandi" della sezione
+       Newsletter un pulsante prepara la bozza, col pulsante che porta al
+       questionario. Resta una bozza qualsiasi: si rilegge, si corregge, si
+       scelgono i destinatari e si spedisce dal compositore di sempre. */
+    const RADAR_MODELLO = 'radar-bandi';
+    function bozzaNewsletterRadar() {
+        return {
+            id: uid(), modello: RADAR_MODELLO,
+            nome: 'Radar Bandi - presentazione del servizio',
+            oggetto: 'I bandi li monitoriamo noi: raccontaci il tuo investimento',
+            preheader: 'Un servizio nuovo e gratuito: tre minuti di questionario e, quando esce il bando giusto, ti chiamiamo noi.',
+            occhiello: 'Finanza agevolata',
+            titolo: 'Radar Bandi: i bandi li teniamo d\'occhio noi',
+            sommario: 'Raccontaci l\'investimento che hai in mente. Da quel momento non devi più controllare i bandi: li seguiamo noi, e ti contattiamo quando esce quello adatto.',
+            perche: {
+                titolo: 'Perché non devi più rincorrere i bandi',
+                testo: 'I bandi escono ogni settimana, su decine di siti diversi: Ministeri, Regioni, Camere di commercio, Invitalia, Simest. Molti restano aperti poche settimane, alcuni si chiudono in poche ore per esaurimento dei fondi.\n\n'
+                    + 'Tenerli d\'occhio tutti, mentre si manda avanti un\'azienda, è un lavoro a parte. E il rischio è sempre lo stesso: scoprire il bando giusto quando è già chiuso.\n\n'
+                    + 'Per questo nasce **Radar Bandi**: un servizio **gratuito** con cui ci dici una volta sola che cosa vuoi fare. Al resto pensiamo noi.'
+            },
+            come: {
+                titolo: 'Come funziona',
+                testo: '- **Ci racconti l\'investimento.** Tre minuti: che cosa vuoi fare e i dati essenziali dell\'impresa.\n'
+                    + '- **Noi monitoriamo i bandi.** Ogni nuova misura la confrontiamo con quello che ci hai raccontato.\n'
+                    + '- **Ti contattiamo noi.** Quando esce il bando adatto ti chiamiamo, con requisiti e scadenze già verificati.'
+            },
+            cosa: {
+                titolo: 'Che cosa fare adesso',
+                testo: 'Compila il questionario: bastano tre minuti e non ti impegna a nulla. Ti chiediamo l\'operazione che hai in mente e pochi dati dell\'impresa (addetti, ricavi, polizza catastrofale, certificazioni): sono i requisiti che i bandi guardano per primi.\n\n'
+                    + 'Se intanto vuoi continuare a vedere tutti i bandi appena escono, puoi anche [iscriverti alla newsletter dei bandi](' + SITO_PUBBLICO + '/bandi/#newsletter): le due cose stanno bene insieme.'
+            },
+            cta: { testo: 'Racconta il tuo investimento', url: RADAR_PAGINA + '?origine=newsletter' },
+            fonte: { url: RADAR_PAGINA, titolo: 'Radar Bandi' },
+            gruppi: [], esclusi: [], singoli: [], stato: 'bozza',
+            creato: timbroEmail(),
+            invii: []
+        };
+    }
+    // la bozza non ancora spedita, se c'e': non se ne prepara una seconda uguale
+    const bozzaRadarAperta = () => Newsletter.tutte().find(n => n.modello === RADAR_MODELLO && (!n.stato || n.stato === 'bozza')) || null;
+    function preparaNewsletterRadar() {
+        let n = bozzaRadarAperta();
+        if (!n) {
+            n = bozzaNewsletterRadar();
+            Newsletter.salvaUna(n);
+            try { Audit.registra(Auth.utenteCorrente, 'Newsletter Radar Bandi preparata', 'sistema', n.id, null, n.nome); } catch (e) { }
+            if (vistaCorrente === 'newsletter') vistaNewsletter();
+        }
+        modaleNewsletter(n.id);
+    }
+    /* La scheda "Radar Bandi" della sezione Newsletter: la newsletter pronta, le
+       sue copie gia' preparate o spedite, e il collegamento alle richieste. */
+    function corpoRadarNewsletter() {
+        const mie = Newsletter.tutte().filter(n => n.modello === RADAR_MODELLO);
+        const aperta = bozzaRadarAperta();
+        const passo = (n, titolo, testo) => '<li><span class="rd-num">' + n + '</span><div><strong>' + titolo + '</strong><span>' + testo + '</span></div></li>';
+        return '<div class="card rd-lancio">'
+            + '<div class="rd-lancio-txt"><span class="rd-occhiello">Finanza agevolata &middot; servizio gratuito</span>'
+            + '<h2>Radar Bandi: i bandi li monitoriamo noi</h2>'
+            + '<p>Il cliente ci racconta una volta sola l\'investimento che vuole finanziare e smette di controllare i bandi: li seguiamo noi e lo contattiamo quando esce quello adatto. '
+            + 'Qui trovi la newsletter che lo presenta, <strong>già scritta</strong>: la rileggi, scegli i destinatari e la spedisci.</p>'
+            + '<div class="rd-lancio-azioni">'
+            + '<button class="btn btn-primary" id="rd-nl-prepara">' + (aperta ? 'Apri la bozza già pronta' : 'Prepara la newsletter') + '</button>'
+            + '<a class="btn btn-secondary" href="' + esc(RADAR_PAGINA) + '" target="_blank" rel="noopener">Vedi il questionario</a>'
+            + (puoVedereRadar() ? '<button class="btn btn-secondary" id="rd-nl-richieste">Richieste ricevute</button>' : '')
+            + '</div></div>'
+            + '<ol class="rd-giro">'
+            + passo(1, 'La newsletter', 'Spiega il servizio e invita a iscriversi anche alla newsletter dei bandi.')
+            + passo(2, 'Il questionario', 'Il pulsante della mail porta alla pagina Radar Bandi: poche domande, uno spazio per descrivere l\'operazione, i recapiti.')
+            + passo(3, 'Le richieste', 'Arrivano per email ai referenti dei bandi e restano nella sezione Radar Bandi, dove si segna a che punto sono.')
+            + '</ol></div>'
+            + (mie.length
+                ? '<h3 class="rd-titoletto">Le newsletter del Radar Bandi</h3>' + corpoElencoNewsletter(mie)
+                : '<div class="card tabella-vuota">La newsletter di presentazione non è ancora stata preparata.<br><span class="hint">Premi "Prepara la newsletter": si apre nel compositore di sempre, con i testi già scritti.</span></div>');
+    }
 
     /* =========================================================
        VISTA: COMUNICAZIONI (programmate, bozze, storico invii)
@@ -42566,6 +43657,7 @@
         if (id === 'admin') return 'Amministratore';
         if (id === RUOLO_VICE_ADMIN) return NOME_RUOLO_VICE_ADMIN;
         if (eRuoloCollaboratore(id)) return NOME_RUOLO_COLLABORATORE;
+        if (eRuoloRadarEsterno(id)) return NOME_RUOLO_RADAR_ESTERNO;
         if (Object.prototype.hasOwnProperty.call(NOMI_RUOLO_SOND, id)) return NOMI_RUOLO_SOND[id];
         const r = Ruoli.trova(id);
         return r ? r.nome : (id || 'Senza ruolo');
@@ -44978,9 +46070,18 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
 
     function mostraApp() {
         segnaAttivita();
-        Persone.migraNomi(); // porta i vecchi record "nomeCompleto" ai campi nome/cognome
-        Persone.migraRegioniCoordinate(); // rende esplicite le regioni coordinate di coordinatori e vice
-        Persone.migraEmailNote(); // indirizzi noti (dati-demo.js) sulle schede che ne sono prive
+        // il collaboratore esterno del Radar Bandi non ha archivi: niente da sistemare, e il
+        // manuale dell'area (che racconta tutte le altre sezioni) non gli serve
+        const esterno = !!(Auth.utenteCorrente && Auth.utenteCorrente.esterno === true);
+        document.getElementById('app').classList.toggle('solo-radar', esterno);
+        // le richieste del Radar Bandi lette da chi era entrato prima su questo computer non
+        // si mostrano a chi entra adesso: ognuno le rilegge dal servizio, con i suoi permessi
+        _rdDati = null; _rdMsg = ''; _rdLetto = 0;
+        if (!esterno) {
+            Persone.migraNomi(); // porta i vecchi record "nomeCompleto" ai campi nome/cognome
+            Persone.migraRegioniCoordinate(); // rende esplicite le regioni coordinate di coordinatori e vice
+            Persone.migraEmailNote(); // indirizzi noti (dati-demo.js) sulle schede che ne sono prive
+        }
         document.getElementById('schermata-login').classList.add('hidden');
         document.getElementById('app').classList.remove('hidden');
         collegaHamburger();

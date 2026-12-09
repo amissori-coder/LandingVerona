@@ -20,11 +20,18 @@ const posta = [];
 const nodemailerFinto = { createTransport: () => ({ sendMail: async m => { posta.push(m); return { response: '250 ok', accepted: [].concat(m.to || [], m.bcc || []), rejected: [] }; }, verify: async () => true, close() { } }) };
 const caricaVero = Module._load;
 Module._load = function (nome, ...resto) { return nome === 'nodemailer' ? nodemailerFinto : caricaVero.call(this, nome, ...resto); };
-// i moduli del servizio trovano firebase-admin qui
+/* i moduli del servizio trovano firebase-admin qui. SEMPRE qui, anche quando
+   email-service ha le sue dipendenze installate (chi lancia in locale anche le
+   prove del servizio): altrimenti le copie di firebase-admin sarebbero due, e
+   quella del servizio, senza la guardia qui sotto, verrebbe inizializzata una
+   volta per porta ("The default Firebase app already exists"). */
 const risolviVero = Module._resolveFilename;
+const daQui = genitore => Object.assign({}, genitore, { paths: [path.join(__dirname, 'node_modules')] });
 Module._resolveFilename = function (nome, genitore, ...resto) {
+    const delServizio = genitore && String(genitore.filename || '').startsWith(path.join(REPO, 'email-service') + path.sep);
+    if (delServizio && /^firebase-admin(\/|$)/.test(String(nome))) return risolviVero.call(this, nome, daQui(genitore), ...resto);
     try { return risolviVero.call(this, nome, genitore, ...resto); }
-    catch (e) { return risolviVero.call(this, nome, Object.assign({}, genitore, { paths: [path.join(__dirname, 'node_modules')] }), ...resto); }
+    catch (e) { return risolviVero.call(this, nome, daQui(genitore), ...resto); }
 };
 const admin = require('firebase-admin');
 // su Vercel ogni porta e' un processo a se': qui stanno tutte insieme, e l'app si inizializza una volta sola

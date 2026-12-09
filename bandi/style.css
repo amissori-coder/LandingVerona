@@ -148,21 +148,337 @@
     display: none;
 }
 
+/* ---- Sopra l'elenco: quanti bandi, l'ordine e la vista ---- */
+.bandi-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin: 26px 2px 4px;
+}
+
 .bandi-conta {
     min-height: 22px;
-    margin: 26px 2px 16px;
     font-size: 0.9rem;
     font-weight: 600;
     color: var(--text-secondary);
 }
 
+.bandi-barra-comandi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+}
+
+.bandi-ordina {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.bandi-ordina label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #5A6270;
+    white-space: nowrap;
+}
+
+.bandi-ordina select {
+    min-height: 40px;
+    padding: 7px 36px 7px 12px;
+    background-color: var(--bg-card);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23164068' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.4;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+
+.bandi-ordina select:focus {
+    outline: none;
+    border-color: #164068;
+    box-shadow: 0 0 0 3px rgba(22, 64, 104, 0.25);
+}
+
+/* il selettore a due voci: quella scelta e' la targhetta bianca */
+.bandi-vista {
+    display: inline-flex;
+    padding: 3px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+
+.bandi-vista-voce {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 6px 13px;
+    background: none;
+    border: none;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.bandi-vista-voce svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.bandi-vista-voce:hover {
+    color: #164068;
+}
+
+.bandi-vista-voce[aria-pressed="true"] {
+    background: var(--bg-card);
+    color: #164068;
+    box-shadow: var(--shadow-sm);
+}
+
+.bandi-vista-voce:focus-visible {
+    outline: 2px solid #164068;
+    outline-offset: 2px;
+}
+
 /* ============================================
-   3. LE CARD
+   3. L'ELENCO: I GRUPPI, LE RIGHE E LE CARD
    ============================================ */
+/* I bandi stanno a gruppi (per stato o per regione), ognuno con il suo
+   titolo: sotto, le righe dell'elenco compatto oppure le card. */
 .bandi-griglia {
+    display: block;
+}
+
+.bandi-gruppo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 28px 2px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #164068;
+}
+
+.bandi-gruppo:first-child {
+    margin-top: 16px;
+}
+
+.bandi-gruppo-conto {
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-border);
+    font-size: 0.74rem;
+    letter-spacing: 0;
+    text-align: center;
+}
+
+/* il filo che porta il titolo fino al bordo: i gruppi si leggono a colpo d'occhio */
+.bandi-gruppo::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--border-color);
+}
+
+.bandi-carte {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 22px;
+}
+
+/* ---- L'elenco compatto: una riga per bando ---- */
+.bandi-lista {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.bando-riga {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) 172px minmax(0, 1.45fr) 206px 18px;
+    align-items: center;
+    gap: 6px 20px;
+    padding: 13px 18px;
+    border-top: 1px solid var(--border-color);
+    transition: background-color 0.15s ease;
+}
+
+.bando-riga:first-child {
+    border-top: none;
+}
+
+.bando-riga:hover {
+    background: var(--bg-secondary);
+}
+
+/* con la tastiera la riga intera prende il contorno, non il solo titolo */
+.bando-riga:focus-within {
+    box-shadow: inset 0 0 0 2px #164068;
+}
+
+.bando-riga--chiuso {
+    background: var(--bg-secondary);
+}
+
+.bando-riga--chiuso .bando-riga-titolo,
+.bando-riga--chiuso .bando-riga-importo {
+    color: var(--text-secondary);
+}
+
+/* il filo oro dei bandi con la certificazione del revisore */
+.bando-riga--revisore {
+    box-shadow: inset 4px 0 0 #C9A53F;
+}
+
+.bando-riga--revisore:focus-within {
+    box-shadow: inset 4px 0 0 #C9A53F, inset 0 0 0 2px #164068;
+}
+
+.bando-riga-nome {
+    min-width: 0;
+}
+
+.bando-riga-titolo {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.32;
+    letter-spacing: -0.1px;
+    color: var(--text-primary);
+}
+
+.bando-riga-titolo a {
+    color: inherit;
+    outline: none;
+}
+
+/* il collegamento copre tutta la riga: si apre la scheda da qualsiasi punto */
+.bando-riga-titolo a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.bando-riga:hover .bando-riga-titolo a {
+    color: #164068;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bando-riga-chi {
+    margin-top: 2px;
+    font-size: 0.82rem;
+    line-height: 1.42;
+    color: var(--text-secondary);
+    /* una riga sola: il testo intero e' nella scheda (e nel suggerimento) */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* la targhetta del revisore: larga quanto la scritta, non quanto la colonna */
+.bando-riga .bando-revisore--piccola {
+    display: inline-flex;
+    margin-top: 7px;
+    vertical-align: top;
+}
+
+/* ordinati per regione, la targhetta ripeterebbe il titolo del gruppo */
+@media (min-width: 901px) {
+    .bandi-griglia--per-regione .bando-riga {
+        grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.7fr) 206px 18px;
+    }
+}
+
+.bandi-griglia--per-regione .bando-riga-regione {
+    display: none;
+}
+
+/* nell'elenco la regione e' una targhetta piu' asciutta, su una riga sola */
+.bando-riga-regione .bando-regione {
+    padding: 3px 10px;
+    font-size: 0.68rem;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+/* decorazioni: il clic passa al collegamento che copre la riga */
+.bando-riga .bando-revisore--piccola,
+.bando-riga-freccia {
+    pointer-events: none;
+}
+
+.bando-riga-importo {
+    min-width: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.42;
+    color: var(--text-primary);
+}
+
+.bando-riga-quando {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+
+.bando-riga-fino {
+    padding-left: 14px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+}
+
+.bando-riga-freccia {
+    display: inline-flex;
+    color: #94A3B8;
+    transition: var(--transition);
+}
+
+.bando-riga-freccia svg {
+    width: 18px;
+    height: 18px;
+}
+
+.bando-riga:hover .bando-riga-freccia {
+    color: #164068;
+    transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bando-riga,
+    .bando-riga-freccia { transition: none; }
+    .bando-riga:hover .bando-riga-freccia { transform: none; }
 }
 
 .bando-card {
@@ -733,6 +1049,174 @@
     color: #8bb8d4;
 }
 
+/* i due collegamenti dell'apertura stanno affiancati e vanno a capo insieme */
+.bandi-hero-azioni {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 14px;
+    margin-top: 26px;
+}
+
+.bandi-hero-azioni .bandi-hero-nl {
+    margin-top: 0;
+}
+
+.bandi-hero-radar {
+    border-color: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.bandi-hero-nuovo {
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: #8bb8d4;
+    color: #0a2844;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* ============================================
+   RADAR BANDI: l'invito sotto l'elenco
+   Un riquadro scuro, lo stesso blu dell'apertura,
+   con il piccolo radar che gira. Porta alla pagina
+   del servizio (bandi/radar/).
+   ============================================ */
+.bandi-radar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 22px 28px;
+    margin: 44px 0 6px;
+    padding: 28px 32px;
+    border-radius: 14px;
+    background: var(--gradient-hero);
+    color: #ffffff;
+    box-shadow: 0 14px 34px rgba(10, 40, 68, 0.18);
+}
+
+.bandi-radar-segno {
+    width: 68px;
+    height: 68px;
+    flex: 0 0 auto;
+}
+
+.bandi-radar-segno svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.bandi-radar-anello {
+    stroke: rgba(139, 184, 212, 0.55);
+    stroke-width: 1.5;
+}
+
+.bandi-radar-fascio {
+    fill: rgba(139, 184, 212, 0.45);
+}
+
+.bandi-radar-giro {
+    transform-origin: 32px 32px;
+    animation: bandi-radar-giro 5s linear infinite;
+}
+
+.bandi-radar-punto {
+    fill: #ffffff;
+}
+
+.bandi-radar-centro {
+    fill: #8bb8d4;
+}
+
+@keyframes bandi-radar-giro {
+    to { transform: rotate(360deg); }
+}
+
+.bandi-radar-tag {
+    display: block;
+    margin-bottom: 6px;
+    color: #8bb8d4;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* assets/testo.css rimette l'allineamento dei titoli con una classe: qui a sinistra */
+.bandi-sezione .bandi-radar h2.bandi-radar-titolo {
+    margin: 0 0 8px;
+    color: #ffffff;
+    font-size: 1.45rem;
+    line-height: 1.25;
+    text-align: left !important;
+}
+
+.bandi-radar-titolo span {
+    color: #8bb8d4;
+}
+
+.bandi-radar-riga {
+    max-width: 640px;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.98rem;
+    line-height: 1.6;
+    text-align: left;
+}
+
+/* sul blu del riquadro il pulsante blu del sito sparirebbe: qui e' chiaro */
+.bandi-sezione .bandi-radar a.bandi-radar-vai {
+    white-space: nowrap;
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #0a2844;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.bandi-sezione .bandi-radar a.bandi-radar-vai:hover,
+.bandi-sezione .bandi-radar a.bandi-radar-vai:focus-visible {
+    background: #e3eef6;
+    border-color: #e3eef6;
+    color: #0a2844;
+}
+
+@media (max-width: 900px) {
+    .bandi-radar {
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: 24px 22px;
+    }
+
+    .bandi-radar-vai {
+        grid-column: 1 / -1;
+        justify-self: stretch;
+        text-align: center;
+    }
+}
+
+@media (max-width: 560px) {
+    .bandi-radar {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .bandi-radar-segno {
+        width: 54px;
+        height: 54px;
+    }
+
+    .bandi-sezione .bandi-radar h2.bandi-radar-titolo {
+        font-size: 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bandi-radar-giro {
+        animation: none;
+    }
+}
+
 .bandi-newsletter {
     position: relative;
     padding: 72px 0;
@@ -1039,8 +1523,18 @@
         gap: 36px;
     }
 
-    .bandi-griglia {
+    .bandi-carte {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bando-riga {
+        grid-template-columns: minmax(0, 2fr) 138px minmax(0, 1.3fr) 190px 16px;
+        gap: 6px 16px;
+    }
+
+    .bando-riga-regione .bando-regione {
+        white-space: normal;
+        line-height: 1.3;
     }
 
     .bandi-filtri {
@@ -1049,6 +1543,36 @@
 
     .bandi-filtro--cerca {
         grid-column: 1 / -1;
+    }
+}
+
+/* Sotto i 900 px le colonne dell'elenco non ci stanno: la riga si impila.
+   In alto la regione e lo stato, poi il nome e l'agevolazione. */
+@media (max-width: 900px) {
+    .bando-riga {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        grid-template-areas:
+            "regione quando"
+            "nome importo";
+        align-items: start;
+        gap: 7px 20px;
+        padding: 14px 16px;
+    }
+
+    .bando-riga-nome { grid-area: nome; }
+    .bando-riga-regione { grid-area: regione; }
+    .bando-riga-importo { grid-area: importo; }
+    .bando-riga-quando { grid-area: quando; }
+
+    .bando-riga-freccia {
+        display: none;
+    }
+
+    /* per regione la targhetta non c'e': lo stato sale accanto al nome */
+    .bandi-griglia--per-regione .bando-riga {
+        grid-template-areas:
+            "nome quando"
+            "nome importo";
     }
 }
 
@@ -1081,9 +1605,81 @@
         margin-left: 0;
     }
 
-    .bandi-griglia {
+    .bandi-carte {
         grid-template-columns: minmax(0, 1fr);
         gap: 16px;
+    }
+
+    .bandi-barra {
+        margin-top: 20px;
+    }
+
+    .bandi-barra-comandi {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    /* la scritta "Ordina per" non ci sta accanto al selettore della vista:
+       resta per i lettori di schermo */
+    .bandi-ordina label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    /* 16px: sotto questa misura iPhone ingrandisce la pagina al tocco */
+    .bandi-ordina select {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .bandi-vista-voce {
+        min-height: 38px;
+    }
+
+    .bandi-gruppo {
+        margin-top: 22px;
+    }
+
+    .bando-riga {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "regione quando"
+            "nome nome"
+            "importo importo";
+        gap: 7px 12px;
+        padding: 13px 14px;
+    }
+
+    .bando-riga-quando {
+        align-items: flex-end;
+        text-align: right;
+    }
+
+    .bando-riga-fino {
+        padding-left: 0;
+    }
+
+    .bando-riga-chi {
+        display: none;
+    }
+
+    .bandi-griglia--per-regione .bando-riga {
+        grid-template-areas:
+            "quando quando"
+            "nome nome"
+            "importo importo";
+    }
+
+    .bandi-griglia--per-regione .bando-riga-quando {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 10px;
+        text-align: left;
     }
 
     .bando-card {
@@ -1164,6 +1760,7 @@
 /* In stampa (assets/stampa.css) si stampa la scheda aperta, non i filtri */
 @media print {
     .bandi-filtri,
+    .bandi-barra,
     .bando-azioni,
     .bando-finestra-piede,
     .bando-finestra-chiudi {

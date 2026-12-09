@@ -411,8 +411,13 @@ async function iscrivi(db, corpo, opz) {
     if (!azienda) return { stato: 400, corpo: { ok: false, campo: 'azienda', msg: 'Indica l\'azienda o lo studio.' } };
     if (consenso(c.privacy) !== true) return { stato: 400, corpo: { ok: false, campo: 'privacy', msg: 'Per iscriverti serve il consenso a ricevere gli aggiornamenti e al trattamento dei dati.' } };
 
-    // la casella "non sono un robot", dopo i controlli dei campi: il gettone vale una volta sola
-    const cap = await CAPTCHA.verifica(c.captcha, (opz && opz.ip) || '', { azione: 'bandi-newsletter' });
+    /* la casella "non sono un robot", dopo i controlli dei campi: il gettone vale una volta sola.
+       opz.senzaCaptcha lo passa SOLO il servizio, quando l'iscrizione arriva da un altro
+       modulo che la casella l'ha gia' controllata (il questionario di Radar Bandi,
+       lib/radar-bandi.js): dal corpo della richiesta non si puo' chiedere. */
+    const cap = (opz && opz.senzaCaptcha === true)
+        ? { ok: true }
+        : await CAPTCHA.verifica(c.captcha, (opz && opz.ip) || '', { azione: 'bandi-newsletter' });
     if (!cap.ok) {
         return {
             stato: 400, corpo: {
@@ -882,5 +887,7 @@ module.exports = {
     iscrivi, conferma, disiscrivi, giro, elenco, gestisci,
     // per le prove e per chi volesse ricomporre un aggiornamento
     componiAggiornamento, mailConferma, mailGiaIscritto, idIscritto, leggiBandiDalSito, inFinestra,
-    COLL, COLL_GIRI, QUIETE_MS, ATTESA_MASSIMA_MS, MAX_MAIL_GIORNO, MAX_ERRORI, VALIDITA_CONFERMA_MS
+    COLL, COLL_GIRI, QUIETE_MS, ATTESA_MASSIMA_MS, MAX_MAIL_GIORNO, MAX_ERRORI, VALIDITA_CONFERMA_MS,
+    // il testo della casella: lo stesso nel modulo di /bandi/ e nel questionario di Radar Bandi
+    VERSIONE_CONSENSO
 };
