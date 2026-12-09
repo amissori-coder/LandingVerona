@@ -20,8 +20,9 @@
    1. L'amministratore prepara la newsletter dalla scheda "Radar
       Bandi" e se ne manda una prova: nella mail c'e' il pulsante
       che porta al questionario.
-   2. Il cliente apre quel collegamento, compila il questionario e
-      lo invia: la richiesta e' in archivio.
+   2. Il cliente apre quel collegamento, compila il questionario
+      (l'investimento, i dati dell'impresa, i recapiti) e lo invia:
+      la richiesta e' in archivio.
    3. Partono le mail: l'avviso a chi segue i bandi, la ricevuta al
       cliente, la conferma dell'iscrizione alla newsletter dei
       bandi (che il cliente conferma dal suo collegamento).
@@ -212,6 +213,19 @@ async function compila(p) {
     await p.fill('#note', RISPOSTE.note);
     await p.selectOption('#dimensione', 'piccola');
     await p.fill('#settore', 'Meccanica di precisione');
+    // i dati dell'impresa
+    await p.fill('#piva', 'IT 12345678903');
+    await p.selectOption('#ricavi', '2000-10000');
+    await p.selectOption('#polizza', 'si');
+    await p.locator('label.radar-scelta', { hasText: 'ISO 9001' }).click();
+    await p.locator('label.radar-scelta', { hasText: 'ISO 14001' }).click();
+    await p.fill('#certificazioniAltre', 'IATF 16949');
+    await p.selectOption('#forma', 'capitali');
+    await p.selectOption('#anni', 'oltre-5');
+    await p.fill('#ateco', '25.62.00');
+    await p.selectOption('#deminimis', 'fino-100');
+    await p.selectOption('#durc', 'regolare');
+    await p.locator('label.radar-scelta', { hasText: 'Impresa artigiana' }).click();
     await p.fill('#nome', RISPOSTE.nome); await p.fill('#cognome', RISPOSTE.cognome);
     await p.fill('#azienda', RISPOSTE.azienda); await p.fill('#ruolo', 'Titolare');
     await p.fill('#email', CLIENTE); await p.fill('#telefono', RISPOSTE.telefono);
@@ -264,6 +278,21 @@ async function compila(p) {
     await pc.waitForSelector('#radarForm', { timeout: 15000 });
     posta.length = 0;
     await compila(pc);
+    // la pagina ferma da se' quello che il servizio respingerebbe
+    await pc.selectOption('#ricavi', ''); await pc.selectOption('#polizza', ''); await pc.fill('#piva', '12345678901');
+    await pc.click('#radarInvia');
+    await pc.waitForTimeout(400);
+    const fermi = await pc.evaluate(() => ['ricavi', 'polizza', 'piva'].map(id => document.getElementById(id + 'Errore').textContent.trim()));
+    verifica('senza ricavi e polizza, o con una partita IVA sbagliata, la pagina non invia e dice dove', fermi.every(Boolean) && versoIlServizio.length === 0, fermi);
+    await pc.selectOption('#polizza', 'no');
+    verifica('chi non ha la polizza catastrofale legge l\'avviso', await pc.isVisible('#polizzaNota'));
+    await pc.locator('label.radar-scelta', { hasText: 'Nessuna' }).click();
+    const dopoNessuna = await pc.$$eval('input[name="certificazioni"]:checked', n => n.map(x => x.value));
+    await pc.locator('label.radar-scelta', { hasText: 'ISO 9001' }).click();
+    await pc.locator('label.radar-scelta', { hasText: 'ISO 14001' }).click();
+    const dopoIso = await pc.$$eval('input[name="certificazioni"]:checked', n => n.map(x => x.value));
+    verifica('"Nessuna" toglie le altre certificazioni, e viceversa', dopoNessuna.join() === 'nessuna' && dopoIso.join() === 'iso-9001,iso-14001', [dopoNessuna, dopoIso]);
+    await pc.selectOption('#ricavi', '2000-10000'); await pc.selectOption('#polizza', 'si'); await pc.fill('#piva', 'IT 12345678903');
     await pc.waitForTimeout(3300);   // il servizio scarta i moduli spediti in meno di tre secondi
     await pc.click('#radarInvia');
     const grazie = await pc.waitForSelector('#radarAttivo:not([hidden])', { timeout: 20000 }).then(() => true, () => false);
@@ -275,6 +304,10 @@ async function compila(p) {
     verifica('la richiesta è in archivio, una sola, nello stato "nuova"', tutte.length === 1 && r0.stato === 'nuova' && Array.isArray(r0.storia) && r0.storia.length === 1, tutte.map(x => x.stato));
     verifica('...con le risposte del questionario', JSON.stringify(r0.ambiti) === '["macchinari","energia"]' && r0.importo === '200-500' && r0.tempi === '3-6' && r0.regione === 'veneto' && r0.dimensione === 'piccola' && r0.note === RISPOSTE.note,
         { ambiti: r0.ambiti, importo: r0.importo, tempi: r0.tempi, regione: r0.regione, dimensione: r0.dimensione, note: r0.note });
+    verifica('...con i dati dell\'impresa: addetti, ricavi, polizza, partita IVA, certificazioni', r0.ricavi === '2000-10000' && r0.polizza === 'si' && r0.piva === '12345678903'
+        && JSON.stringify(r0.certificazioni) === '["iso-9001","iso-14001"]' && r0.certificazioniAltre === 'IATF 16949' && r0.forma === 'capitali' && r0.anni === 'oltre-5'
+        && r0.ateco === '25.62.00' && r0.deminimis === 'fino-100' && r0.durc === 'regolare' && JSON.stringify(r0.profilo) === '["artigiana"]',
+        { ricavi: r0.ricavi, polizza: r0.polizza, piva: r0.piva, certificazioni: r0.certificazioni, altre: r0.certificazioniAltre, forma: r0.forma, anni: r0.anni, ateco: r0.ateco, deminimis: r0.deminimis, durc: r0.durc, profilo: r0.profilo });
     verifica('...con i recapiti e la preferenza di contatto', r0.email === CLIENTE && r0.telefono === RISPOSTE.telefono && r0.contatto === 'telefono' && r0.azienda === RISPOSTE.azienda && r0.nome === 'Lucia' && r0.cognome === 'Bianchi',
         { email: r0.email, telefono: r0.telefono, contatto: r0.contatto, azienda: r0.azienda });
     verifica('...con il consenso e la provenienza "newsletter"', r0.privacy === true && r0.consenso && r0.consenso.quando > 0 && r0.origine === 'newsletter', { privacy: r0.privacy, consenso: r0.consenso, origine: r0.origine });
@@ -287,6 +320,7 @@ async function compila(p) {
     verifica('l\'avviso va ai due indirizzi che seguono i bandi', DESTINATARI.length === 2 && aChi(interna) === DESTINATARI.join(', '), { quanti: DESTINATARI.length, uguali: aChi(interna) === DESTINATARI.join(', ') });
     verifica('...con "Rispondi" che scrive al cliente', String(interna.replyTo || '').toLowerCase() === CLIENTE, interna.replyTo);
     verifica('...e dentro azienda, descrizione e recapiti', [RISPOSTE.azienda, 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono, 'Macchinari'].every(x => String(interna.html).includes(x)), String(interna.text || '').slice(0, 500));
+    verifica('...e i dati dell\'impresa: ricavi, polizza, partita IVA, certificazioni', ['Da 2 a 10 milioni', 'Sì, già stipulata', '12345678903', 'ISO 9001 (qualità)', 'ISO 14001 (ambiente)', 'IATF 16949', 'Da 10 a 49 (piccola impresa)', 'Impresa artigiana', 'In regola'].every(x => String(interna.html).includes(x)), String(interna.text || '').slice(0, 900));
     verifica('la ricevuta va al cliente', aChi(ricevuta) === CLIENTE && /Lucia/.test(String(ricevuta.html)), [ricevuta.to]);
     verifica('...e chi risponde scrive a chi segue i bandi', String(ricevuta.replyTo || '').toLowerCase() === DESTINATARI.join(', '));
     verifica('in archivio risulta: avvisati in due, ricevuta partita, newsletter richiesta', (await richieste())[0].avvisati === 2 && (await richieste())[0].confermato === true && (await richieste())[0].newsletterEsito === 'richiesta', (await richieste())[0]);
@@ -313,6 +347,7 @@ async function compila(p) {
     await pa.click('#rd-tab tbody tr.rd-riga');
     await pa.waitForSelector('.rd-scheda', { timeout: 10000 });
     const testoScheda = await pa.textContent('.rd-scheda');
+    verifica('la scheda mostra i dati dell\'impresa', ['Da 10 a 49 (piccola impresa)', 'Da 2 a 10 milioni', 'Sì, già stipulata', '12345678903', 'ISO 9001 (qualità), ISO 14001 (ambiente), IATF 16949', 'Impresa artigiana', 'Società di capitali', '25.62.00', 'In regola'].every(x => testoScheda.includes(x)), testoScheda.slice(0, 1200));
     verifica('la scheda mostra risposte, descrizione e recapiti', [RISPOSTE.azienda, 'Macchinari, impianti', 'Da 200.000 a 500.000', 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono, 'Per telefono'].every(x => testoScheda.includes(x)), testoScheda.slice(0, 700));
     await pa.click('.rd-passo[data-stato="presa-in-carico"]');
     await pa.waitForFunction(() => { const a = document.querySelector('.rd-passo.attivo'); return a && a.dataset.stato === 'presa-in-carico'; }, null, { timeout: 10000 });
@@ -391,6 +426,7 @@ async function compila(p) {
     console.log('\n== 7. I freni del servizio ==');
     const buona = (email, piu) => Object.assign({
         azione: 'bandi-radar', ambiti: ['digitale'], importo: 'fino-50', tempi: 'oltre-12', regione: 'lazio', dimensione: 'micro', settore: 'Servizi', note: 'Gestionale nuovo.',
+        ricavi: 'fino-100', polizza: 'non-so',
         nome: 'Paolo', cognome: 'Neri', azienda: 'Neri Servizi Srl', ruolo: '', email: email, telefono: '', contatto: 'email', privacy: true, newsletter: false,
         origine: 'radar', captcha: GETTONE, sito: '', ms: 9000
     }, piu || {});
@@ -407,6 +443,12 @@ async function compila(p) {
     verifica('senza consenso: respinto, con l\'errore sul campo', r.http === 400 && r.campo === 'privacy' && (await richieste()).length === 0, r);
     r = await daFuori(buona('scelte@esempio.example', { importo: 'un-miliardo' }), '198.51.100.6');
     verifica('una risposta che non è fra quelle del questionario: respinta', r.http === 400 && r.campo === 'importo' && (await richieste()).length === 0, r);
+    r = await daFuori(buona('impresa@esempio.example', { ricavi: '' }), '198.51.100.7');
+    verifica('senza i ricavi: respinto, con l\'errore sul campo', r.http === 400 && r.campo === 'ricavi' && (await richieste()).length === 0, r);
+    r = await daFuori(buona('impresa@esempio.example', { polizza: '' }), '198.51.100.8');
+    verifica('senza la risposta sulla polizza catastrofale: respinto', r.http === 400 && r.campo === 'polizza' && (await richieste()).length === 0, r);
+    r = await daFuori(buona('impresa@esempio.example', { piva: '12345678901' }), '198.51.100.9');
+    verifica('partita IVA con la cifra di controllo sbagliata: respinta', r.http === 400 && r.campo === 'piva' && (await richieste()).length === 0, r);
     const esiti = [];
     for (let i = 0; i < 4; i++) esiti.push((await daFuori(buona('insistente@esempio.example', { note: 'Richiesta numero ' + (i + 1) }), '198.51.100.' + (20 + i))).http);
     verifica('lo stesso indirizzo: tre richieste al giorno, la quarta è fermata', esiti.join(',') === '200,200,200,429' && (await richieste()).length === 3, esiti);

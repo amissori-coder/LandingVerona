@@ -617,3 +617,69 @@
         font-size: 0.98rem;
     }
 }
+
+/* ============================================================
+   I DATI DELL'IMPRESA
+   Le righe di aiuto sotto un campo, il campo "altre certificazioni"
+   dentro il suo gruppo e il titoletto dei dati facoltativi.
+   ============================================================ */
+.radar-modulo .radar-aiuto--campo {
+    margin: 6px 0 0;
+    line-height: 1.45;
+    text-align: left !important;
+    -webkit-hyphens: manual !important;
+    hyphens: manual !important;
+}
+
+.radar-altre {
+    margin-top: 12px;
+}
+
+.radar-altre label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.radar-modulo p.radar-facoltativi {
+    margin: 6px 0 14px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--border-color);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left !important;
+}
+
+.radar-modulo .radar-facoltativi .form-optional {
+    font-weight: 500;
+}
+
+/* l'avviso sulla polizza chiude la sua griglia: sotto serve aria */
+.radar-modulo .domande-griglia > .radar-nota:last-child {
+    margin-bottom: 20px;
+}
+
+/* Sul telefono le certificazioni e le caratteristiche dell'impresa non stanno
+   una per riga (sarebbero quattordici righe): si dispongono come targhette,
+   una accanto all'altra finche' ci stanno. */
+@media (max-width: 680px) {
+    .radar-scelte--fitte {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .radar-scelte--fitte .radar-scelta {
+        flex: 0 1 auto;
+    }
+
+    .radar-scelte--fitte .radar-scelta span {
+        width: auto;
+        min-height: 40px;
+        padding: 8px 12px 8px 10px;
+        font-size: 0.88rem;
+    }
+}

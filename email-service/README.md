@@ -2116,11 +2116,26 @@ La pagina manda `azione: "bandi-radar"` con:
 
 - **che cosa** vuole finanziare (`ambiti`, una o piu' voci: macchinari, immobili,
   digitale, energia, ricerca, export, personale, start-up, proprieta'
-  industriale, altro), **quanto** (`importo`, per fasce), **quando** (`tempi`),
-  **dove** (`regione`, o "piu' regioni") e la **dimensione** dell'impresa;
-- il **settore** e le **note**: lo spazio libero in cui descrivere l'operazione
-  (al massimo 2.000 caratteri);
-- i **recapiti**: nome, cognome, azienda, ruolo, email, telefono e come
+  industriale, altro), **quanto** (`importo`, per fasce), **quando** (`tempi`)
+  e **dove** (`regione`, o "piu' regioni");
+- le **note**: lo spazio libero in cui descrivere l'operazione (al massimo
+  2.000 caratteri);
+- i **dati dell'impresa**, quelli che un bando guarda per primi. Obbligatori:
+  l'azienda, gli **addetti** in ULA (`dimensione`, per classi: micro, piccola,
+  media, grande, da costituire, professionista), i **ricavi dell'ultimo
+  esercizio** (`ricavi`, per fasce che seguono le soglie europee di micro,
+  piccola e media impresa: 2, 10 e 50 milioni) e la **polizza contro i rischi
+  catastrofali** (`polizza`: si', in corso, no, non tenuti, non so). Facoltativi:
+  la **partita IVA** (`piva`: undici cifre con la cifra di controllo, altrimenti
+  errore sul campo), le **certificazioni** (`certificazioni`: ISO 9001, 14001,
+  45001, 50001, 27001, parita' di genere, rating di legalita', oppure
+  "nessuna"; `certificazioniAltre` per quelle fuori elenco), la forma giuridica
+  (`forma`), da quanto e' attiva (`anni`), il settore e il codice ATECO
+  (`settore`, `ateco`), gli aiuti **de minimis** degli ultimi tre anni
+  (`deminimis`), la regolarita' contributiva (`durc`) e le caratteristiche che
+  aprono bandi dedicati (`profilo`: femminile, giovanile, startup o PMI
+  innovativa, artigiana, agricola);
+- i **recapiti**: nome, cognome, ruolo, email, telefono e come
   preferisce essere richiamato (`contatto`: email o telefono; se sceglie il
   telefono, il numero diventa obbligatorio);
 - il consenso al trattamento (`privacy`, obbligatorio) e la casella facoltativa
@@ -2149,10 +2164,13 @@ dell'indirizzo e non in chiaro).
 3. Parte la **mail interna** ai destinatari delle richieste dei bandi: gli
    stessi di `lib/richieste-bandi.js`, cioe' `BANDI_DESTINATARI` oppure i due
    indirizzi predefiniti. Oggetto `Radar Bandi - <azienda> - <primo ambito>`,
-   risposta diretta al richiedente (`Reply-To`), tutte le risposte e il
-   collegamento alla sezione dell'area riservata.
+   risposta diretta al richiedente (`Reply-To`), tutte le risposte in tre
+   blocchi (l'investimento, l'impresa, il referente) e il collegamento alla
+   sezione dell'area riservata. Se l'impresa dice di non avere la polizza
+   catastrofale la riga lo segnala: per molti incentivi e' un requisito.
 4. Parte la **ricevuta** al richiedente: conferma che il Radar e' attivo e
-   riepiloga le sole risposte a scelta fissa. Il testo libero non viene mai
+   riepiloga le sole risposte a scelta fissa sull'investimento (non i dati
+   dell'impresa). Il testo libero non viene mai
    rispedito indietro: un modulo pubblico non deve poter usare il nostro
    mittente per recapitare a terzi un testo scelto da chi lo compila.
 

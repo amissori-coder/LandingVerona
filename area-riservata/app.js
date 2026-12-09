@@ -36601,11 +36601,14 @@
             this._r = [
                 r('demo-radar-0001', 1, 'nuova', {
                     ambiti: ['macchinari', 'energia'], importo: '200-500', tempi: '3-6', regione: 'veneto', dimensione: 'piccola',
+                    ricavi: '2000-10000', polizza: 'si', piva: '12345678903', forma: 'capitali', anni: 'oltre-5', ateco: '25.62.00',
+                    certificazioni: ['iso-9001', 'iso-14001'], certificazioniAltre: '', profilo: ['artigiana'], deminimis: 'fino-100', durc: 'regolare',
                     settore: 'Lavorazioni meccaniche', note: 'Vorremmo sostituire due centri di lavoro e mettere il fotovoltaico sul capannone. Abbiamo già i preventivi dei macchinari.',
                     nome: 'Giulia', cognome: 'Esempio', azienda: 'Officine Esempio S.r.l.', ruolo: 'Amministratore', email: 'giulia@esempio.it', telefono: '045 0000000', contatto: 'telefono', newsletter: true, newsletterEsito: 'richiesta'
                 }),
                 r('demo-radar-0002', 6, 'in-monitoraggio', {
                     ambiti: ['digitale'], importo: 'fino-50', tempi: 'entro-3', regione: 'lazio', dimensione: 'micro',
+                    ricavi: '100-500', polizza: 'no', forma: 'professionista', anni: '3-5', certificazioni: ['nessuna'], profilo: ['giovanile'], deminimis: 'nessuno',
                     note: 'Nuovo gestionale e sito per vendere online.',
                     nome: 'Marco', cognome: 'Prova', azienda: 'Studio Prova', email: 'marco@prova.it', origine: 'newsletter',
                     notaInterna: 'Sentito al telefono: aspettiamo il voucher digitalizzazione della Regione.',
@@ -36613,6 +36616,7 @@
                 }),
                 r('demo-radar-0003', 20, 'evasa', {
                     ambiti: ['export', 'proprieta'], importo: '50-200', tempi: '6-12', regione: 'piu-regioni', dimensione: 'media',
+                    ricavi: '10000-50000', polizza: 'si', forma: 'capitali', anni: 'oltre-5', certificazioni: ['iso-9001', 'parita-genere'], certificazioniAltre: 'IFS Food', profilo: [], deminimis: '100-300', durc: 'regolare',
                     settore: 'Agroalimentare', note: 'Fiere in Germania e deposito del marchio all\'estero.',
                     nome: 'Sara', cognome: 'Dimostra', azienda: 'Dimostra S.p.A.', ruolo: 'CFO', email: 'sara@dimostra.it',
                     storia: [{ quando: ora - 20 * g, stato: 'nuova', da: 'sito' }, { quando: ora - 19 * g, stato: 'presa-in-carico', da: 'demo' }, { quando: ora - 3 * g, stato: 'evasa', da: 'demo' }]
@@ -36625,7 +36629,15 @@
             importi: { 'fino-50': 'Fino a 50.000 euro', '50-200': 'Da 50.000 a 200.000 euro', '200-500': 'Da 200.000 a 500.000 euro' },
             tempi: { 'entro-3': 'Entro 3 mesi', '3-6': 'Fra 3 e 6 mesi', '6-12': 'Fra 6 e 12 mesi' },
             regioni: { veneto: 'Veneto', lazio: 'Lazio', 'piu-regioni': 'Più regioni' },
-            dimensioni: { micro: 'Microimpresa', piccola: 'Piccola impresa', media: 'Media impresa' },
+            dimensioni: { micro: 'Meno di 10 (micro impresa)', piccola: 'Da 10 a 49 (piccola impresa)', media: 'Da 50 a 249 (media impresa)' },
+            ricavi: { '100-500': 'Da 100.000 a 500.000 euro', '2000-10000': 'Da 2 a 10 milioni di euro', '10000-50000': 'Da 10 a 50 milioni di euro' },
+            polizze: { si: 'Sì, già stipulata', no: 'No, non ancora' },
+            forme: { capitali: 'Società di capitali (Srl, Spa)', professionista: 'Professionista o studio' },
+            anni: { '3-5': 'Da 3 a 5 anni', 'oltre-5': 'Più di 5 anni' },
+            deminimis: { nessuno: 'Nessuno', 'fino-100': 'Meno di 100.000 euro', '100-300': 'Da 100.000 a 300.000 euro' },
+            durc: { regolare: 'In regola' },
+            certificazioni: { 'iso-9001': 'ISO 9001 (qualità)', 'iso-14001': 'ISO 14001 (ambiente)', 'parita-genere': 'Parità di genere (UNI/PdR 125)', nessuna: 'Nessuna' },
+            profili: { artigiana: 'Impresa artigiana', giovanile: 'Impresa giovanile (under 35)' },
             contatti: { email: 'Per email', telefono: 'Per telefono' }
         },
         async elenco() {
@@ -36748,7 +36760,9 @@
                 + '</tr></thead><tbody>'
                 + viste.map(r => '<tr data-id="' + esc(r.id) + '" class="rd-riga' + (radarStato(r.stato).id === 'nuova' ? ' rd-riga-nuova' : '') + '">'
                     + '<td>' + esc(fmtDataOra(r.quando)) + '<div class="hint">' + esc(radarDaQuanto(r.quando)) + ' &middot; ' + esc(radarOrigine(r)) + '</div></td>'
-                    + '<td><strong>' + esc(r.azienda || '-') + '</strong>' + (r.settore ? '<div class="hint">' + esc(r.settore) + '</div>' : '') + '</td>'
+                    + '<td><strong>' + esc(r.azienda || '-') + '</strong>' + (r.settore ? '<div class="hint">' + esc(r.settore) + '</div>' : '')
+                    + (r.ricavi ? '<div class="hint">Ricavi: ' + esc(radarEt('ricavi', r.ricavi)) + '</div>' : '')
+                    + (r.polizza === 'no' ? '<div class="hint rd-attn">senza polizza catastrofale</div>' : '') + '</td>'
                     + '<td>' + esc(radarPersona(r) || '-') + '<div class="hint">' + esc(r.email) + (r.telefono ? '<br>' + esc(r.telefono) : '') + '</div></td>'
                     + '<td>' + (r.ambiti || []).map(a => esc(radarEt('ambiti', a))).join('<br>') + '</td>'
                     + '<td>' + esc(radarEt('importi', r.importo)) + '</td>'
@@ -36805,6 +36819,24 @@
                 ? 'L\'ha chiesta, ma l\'iscrizione <span class="rd-attn">non è riuscita</span>: invitalo a iscriversi dalla pagina dei bandi'
                 : 'Sì' + (r.newsletterEsito === 'richiesta' ? ' (deve confermare dalla mail)' : ''))
             : 'No';
+        // i dati dell'impresa: quelli che un bando guarda per primi
+        const elencoEt = (gruppo, chiavi) => (chiavi || []).map(k => radarEt(gruppo, k)).filter(Boolean);
+        const certificazioni = elencoEt('certificazioni', r.certificazioni).concat(r.certificazioniAltre ? [r.certificazioniAltre] : []);
+        const polizza = r.polizza
+            ? esc(radarEt('polizze', r.polizza)) + (r.polizza === 'no' ? ' <span class="rd-attn">&middot; per molti incentivi è un requisito</span>' : '')
+            : '';
+        const impresaA = riga('Addetti (ULA)', esc(radarEt('dimensioni', r.dimensione)))
+            + riga('Ricavi', esc(radarEt('ricavi', r.ricavi)))
+            + riga('Polizza catastrofale', polizza)
+            + riga('Certificazioni', esc(certificazioni.join(', ')))
+            + riga('Caratteristiche', esc(elencoEt('profili', r.profilo).join(', ')));
+        const impresaB = riga('Partita IVA', esc(r.piva))
+            + riga('Forma giuridica', esc(radarEt('forme', r.forma)))
+            + riga('Attiva da', esc(radarEt('anni', r.anni)))
+            + riga('Settore', esc(r.settore))
+            + riga('Codice ATECO', esc(r.ateco))
+            + riga('De minimis, 3 anni', esc(radarEt('deminimis', r.deminimis)))
+            + riga('DURC', esc(radarEt('durc', r.durc)));
         const storia = (r.storia || []).slice().reverse().map(s => '<li>' + radarBadge(s.stato)
             + '<span class="rd-storia-chi">' + esc(fmtDataOra(s.quando)) + ' &middot; ' + (s.da === 'sito' ? 'ricevuta dal sito' : esc(s.da || '')) + '</span></li>').join('');
 
@@ -36820,8 +36852,6 @@
             + riga('Importo previsto', esc(radarEt('importi', r.importo)))
             + riga('Quando', esc(radarEt('tempi', r.tempi)))
             + riga('Dove', esc(radarEt('regioni', r.regione)))
-            + riga('Impresa', esc(radarEt('dimensioni', r.dimensione)))
-            + riga('Settore', esc(r.settore))
             + '</section>'
             + '<section><h3>A chi rispondere</h3>'
             + riga('Referente', esc(radarPersona(r)) + (r.ruolo ? ' <span class="rd-leggero">(' + esc(r.ruolo) + ')</span>' : ''))
@@ -36830,6 +36860,12 @@
             + riga('Preferisce', esc(radarEt('contatti', r.contatto)))
             + riga('Newsletter dei bandi', esitoNl)
             + '</section></div>'
+
+            + '<section class="rd-impresa"><h3>L\'impresa</h3>'
+            + ((impresaA || impresaB)
+                ? '<div class="rd-colonne"><div>' + impresaA + '</div><div>' + impresaB + '</div></div>'
+                : '<p class="hint" style="margin:0;">Non ha indicato i dati dell\'impresa.</p>')
+            + '</section>'
 
             + '<section><h3>L\'operazione, con le sue parole</h3>'
             + (r.note ? '<div class="rd-note">' + esc(r.note) + '</div>' : '<p class="hint" style="margin:0;">Non ha aggiunto una descrizione.</p>')
@@ -36976,7 +37012,7 @@
             id: uid(), modello: RADAR_MODELLO,
             nome: 'Radar Bandi - presentazione del servizio',
             oggetto: 'I bandi li monitoriamo noi: raccontaci il tuo investimento',
-            preheader: 'Un servizio nuovo e gratuito: due minuti di questionario e, quando esce il bando giusto, ti chiamiamo noi.',
+            preheader: 'Un servizio nuovo e gratuito: tre minuti di questionario e, quando esce il bando giusto, ti chiamiamo noi.',
             occhiello: 'Finanza agevolata',
             titolo: 'Radar Bandi: i bandi li teniamo d\'occhio noi',
             sommario: 'Raccontaci l\'investimento che hai in mente. Da quel momento non devi più controllare i bandi: li seguiamo noi, e ti contattiamo quando esce quello adatto.',
@@ -36988,13 +37024,13 @@
             },
             come: {
                 titolo: 'Come funziona',
-                testo: '- **Ci racconti l\'investimento.** Un questionario di due minuti: che cosa, quanto, dove e quando.\n'
+                testo: '- **Ci racconti l\'investimento.** Tre minuti: che cosa vuoi fare e i dati essenziali dell\'impresa.\n'
                     + '- **Noi monitoriamo i bandi.** Ogni nuova misura la confrontiamo con quello che ci hai raccontato.\n'
                     + '- **Ti contattiamo noi.** Quando esce il bando adatto ti chiamiamo, con requisiti e scadenze già verificati.'
             },
             cosa: {
                 titolo: 'Che cosa fare adesso',
-                testo: 'Compila il questionario: bastano due minuti e non ti impegna a nulla. Puoi descrivere l\'operazione con parole tue e lasciarci il recapito a cui preferisci essere richiamato.\n\n'
+                testo: 'Compila il questionario: bastano tre minuti e non ti impegna a nulla. Ti chiediamo l\'operazione che hai in mente e pochi dati dell\'impresa (addetti, ricavi, polizza catastrofale, certificazioni): sono i requisiti che i bandi guardano per primi.\n\n'
                     + 'Se intanto vuoi continuare a vedere tutti i bandi appena escono, puoi anche [iscriverti alla newsletter dei bandi](' + SITO_PUBBLICO + '/bandi/#newsletter): le due cose stanno bene insieme.'
             },
             cta: { testo: 'Racconta il tuo investimento', url: RADAR_PAGINA + '?origine=newsletter' },

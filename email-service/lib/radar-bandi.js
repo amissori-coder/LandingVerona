@@ -3,7 +3,9 @@
    ------------------------------------------------------------
    Il servizio gratuito della pagina /bandi/radar/: l'impresa racconta
    in un questionario breve l'investimento che ha in mente (che cosa,
-   dove, per quale importo, in che tempi) e lascia i recapiti. Da quel
+   dove, per quale importo, in che tempi), i dati dell'impresa che i
+   bandi guardano per primi (addetti, ricavi, polizza contro i rischi
+   catastrofali, certificazioni...) e lascia i recapiti. Da quel
    momento i bandi non li segue piu' lei: li seguiamo noi, e la
    ricontattiamo quando esce l'agevolazione adatta.
 
@@ -27,7 +29,9 @@
    c'e' lo stesso, e si vede nell'area riservata.
 
    LE RISPOSTE A SCELTA FISSA sono chiavi di elenchi che stanno QUI
-   (AMBITI, IMPORTI, TEMPI, DIMENSIONI, REGIONI): la pagina manda la
+   (AMBITI, IMPORTI, TEMPI, REGIONI e, per l'impresa, DIMENSIONI,
+   RICAVI, POLIZZE, FORME, ANZIANITA, DEMINIMIS, DURC, CERTIFICAZIONI,
+   PROFILI): la pagina manda la
    chiave, il servizio accetta solo quelle che conosce e le etichette
    le mette lui, nelle mail e nell'area riservata. La prova
    (prove/radar-bandi.prove.js) controlla che la pagina e questo file
@@ -100,13 +104,85 @@ const TEMPI = {
     'oltre-12': 'Oltre 12 mesi',
     'avviato': 'Investimento già avviato'
 };
+/* L'IMPRESA. Sono i dati che un bando guarda per primi: la classe
+   dimensionale (addetti e ricavi: le soglie sono quelle europee di micro,
+   piccola e media impresa), la polizza contro i rischi catastrofali (per
+   molti incentivi pubblici e' un requisito di accesso), le certificazioni e
+   le caratteristiche che danno punteggio o aprono bandi dedicati, gli aiuti
+   "de minimis" gia' ricevuti (il tetto e' 300.000 euro in tre anni) e la
+   regolarita' contributiva. Addetti, ricavi e polizza sono obbligatori; il
+   resto aiuta, ma non ferma il questionario. */
 const DIMENSIONI = {
-    'micro': 'Micro impresa (meno di 10 addetti)',
-    'piccola': 'Piccola impresa (meno di 50 addetti)',
-    'media': 'Media impresa (meno di 250 addetti)',
-    'grande': 'Grande impresa',
+    'micro': 'Meno di 10 (micro impresa)',
+    'piccola': 'Da 10 a 49 (piccola impresa)',
+    'media': 'Da 50 a 249 (media impresa)',
+    'grande': '250 o più (grande impresa)',
     'da-costituire': 'Impresa da costituire',
     'professionista': 'Professionista o lavoratore autonomo'
+};
+const RICAVI = {
+    'nessuno': 'Nessun bilancio ancora (impresa nuova o da costituire)',
+    'fino-100': 'Fino a 100.000 €',
+    '100-500': 'Da 100.000 a 500.000 €',
+    '500-2000': 'Da 500.000 a 2 milioni €',
+    '2000-10000': 'Da 2 a 10 milioni €',
+    '10000-50000': 'Da 10 a 50 milioni €',
+    'oltre-50000': 'Oltre 50 milioni €'
+};
+const POLIZZE = {
+    'si': 'Sì, già stipulata',
+    'in-corso': 'In corso di stipula',
+    'no': 'No, non ancora',
+    'non-dovuta': 'Non siamo tenuti (impresa agricola, professionista)',
+    'non-so': 'Non so'
+};
+const FORME = {
+    'capitali': 'Società di capitali (Srl, Spa)',
+    'persone': 'Società di persone (Snc, Sas)',
+    'individuale': 'Ditta individuale',
+    'professionista': 'Professionista o studio',
+    'cooperativa': 'Cooperativa o consorzio',
+    'ente': 'Associazione o ente non profit',
+    'altro': 'Altro'
+};
+const ANZIANITA = {
+    'da-costituire': 'Ancora da costituire',
+    'meno-1': 'Meno di 1 anno',
+    '1-3': 'Da 1 a 3 anni',
+    '3-5': 'Da 3 a 5 anni',
+    'oltre-5': 'Più di 5 anni'
+};
+const DEMINIMIS = {
+    'nessuno': 'Nessuno',
+    'fino-100': 'Meno di 100.000 €',
+    '100-300': 'Da 100.000 a 300.000 €',
+    'oltre-300': '300.000 € o più',
+    'non-so': 'Non so'
+};
+const DURC = {
+    'regolare': 'In regola',
+    'da-regolarizzare': 'Da regolarizzare',
+    'non-so': 'Non so'
+};
+/* 'nessuna' e' una risposta, non un vuoto: distingue chi non ha certificazioni
+   da chi ha saltato la domanda. Insieme a un'altra voce non ha senso, e cade. */
+const CERTIFICAZIONI = {
+    'iso-9001': 'ISO 9001 (qualità)',
+    'iso-14001': 'ISO 14001 (ambiente)',
+    'iso-45001': 'ISO 45001 (salute e sicurezza)',
+    'iso-50001': 'ISO 50001 (energia)',
+    'iso-27001': 'ISO/IEC 27001 (sicurezza delle informazioni)',
+    'parita-genere': 'Parità di genere (UNI/PdR 125)',
+    'rating-legalita': 'Rating di legalità',
+    'nessuna': 'Nessuna'
+};
+const PROFILI = {
+    'femminile': 'Impresa femminile',
+    'giovanile': 'Impresa giovanile (under 35)',
+    'startup-innovativa': 'Startup innovativa',
+    'pmi-innovativa': 'PMI innovativa',
+    'artigiana': 'Impresa artigiana',
+    'agricola': 'Impresa agricola'
 };
 const REGIONI = {
     'abruzzo': 'Abruzzo', 'basilicata': 'Basilicata', 'calabria': 'Calabria', 'campania': 'Campania',
@@ -155,6 +231,20 @@ function scelte(elenco, v) {
     return Object.keys(elenco).filter(k => volute[k]);
 }
 function motivo(e) { return String((e && e.message) || e || 'errore').slice(0, 200); }
+/* La partita IVA: undici cifre, con la cifra di controllo giusta (cosi' un
+   numero battuto male si vede subito). Restituisce le undici cifre, oppure ''
+   se non e' una partita IVA. Davanti puo' esserci "IT", in mezzo spazi e punti. */
+function partitaIva(v) {
+    const s = String(v == null ? '' : v).toUpperCase().replace(/[\s.\-]/g, '').replace(/^IT/, '');
+    if (!/^\d{11}$/.test(s)) return '';
+    let somma = 0;
+    for (let i = 0; i < 10; i++) {
+        let n = Number(s[i]);
+        if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+        somma += n;
+    }
+    return (10 - somma % 10) % 10 === Number(s[10]) ? s : '';
+}
 
 function trasporto() {
     return nodemailer.createTransport({
@@ -207,6 +297,14 @@ function etichette(r) {
         tempi: TEMPI[r.tempi] || '',
         regione: REGIONI[r.regione] || '',
         dimensione: DIMENSIONI[r.dimensione] || '',
+        ricavi: RICAVI[r.ricavi] || '',
+        polizza: POLIZZE[r.polizza] || '',
+        forma: FORME[r.forma] || '',
+        anni: ANZIANITA[r.anni] || '',
+        deminimis: DEMINIMIS[r.deminimis] || '',
+        durc: DURC[r.durc] || '',
+        certificazioni: (Array.isArray(r.certificazioni) ? r.certificazioni : []).map(k => CERTIFICAZIONI[k]).filter(Boolean),
+        profilo: (Array.isArray(r.profilo) ? r.profilo : []).map(k => PROFILI[k]).filter(Boolean),
         contatto: CONTATTI[r.contatto] || ''
     };
 }
@@ -219,26 +317,41 @@ function mailInterna(r) {
         ? '<tr><td style="padding:4px 12px 4px 0;color:#475569;white-space:nowrap;vertical-align:top;text-align:left;">' + esc(k) + '</td>'
         + '<td style="padding:4px 0;font-weight:600;text-align:left;">' + esc(v) + '</td></tr>'
         : '';
-    const dati = [
-        ['Che cosa vuole finanziare', e.ambiti.join('; ')],
-        ['Importo indicativo', e.importo], ['Tempi', e.tempi], ['Dove', e.regione],
-        ['Impresa', e.dimensione], ['Settore', r.settore],
-        ['Nome', chi], ['Ruolo', r.ruolo], ['Azienda', r.azienda],
-        ['Email', r.email], ['Telefono', r.telefono], ['Preferisce essere contattato', e.contatto],
-        ['Newsletter dei bandi', r.newsletter === true ? 'ha chiesto l\'iscrizione (deve confermare dalla mail)' : 'non richiesta'],
-        ['Ricevuta il', quandoLeggibile(r.quando)]
-    ];
+    const titolo = t => '<tr><td colspan="2" style="padding:14px 0 5px;font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#2A5A85;border-bottom:1px solid #dbe5ee;text-align:left;">' + esc(t) + '</td></tr>';
+    // le certificazioni scelte dall'elenco e quelle scritte a mano, insieme
+    const certificazioni = e.certificazioni.concat(r.certificazioniAltre ? [r.certificazioniAltre] : []).join('; ');
+    const gruppi = [
+        ['L\'investimento', [
+            ['Che cosa vuole finanziare', e.ambiti.join('; ')],
+            ['Importo indicativo', e.importo], ['Tempi', e.tempi], ['Dove', e.regione]
+        ]],
+        ['L\'impresa', [
+            ['Azienda', r.azienda], ['Partita IVA', r.piva], ['Forma giuridica', e.forma], ['Attiva da', e.anni],
+            ['Settore', r.settore], ['Codice ATECO', r.ateco],
+            ['Addetti (ULA)', e.dimensione], ['Ricavi ultimo esercizio', e.ricavi],
+            // chi non ce l'ha va avvisato per primo: per molti incentivi e' un requisito di accesso
+            ['Polizza catastrofale', e.polizza + (r.polizza === 'no' ? ' (da verificare: per molti incentivi è un requisito di accesso)' : '')],
+            ['Certificazioni', certificazioni], ['Caratteristiche', e.profilo.join('; ')],
+            ['De minimis, ultimi tre anni', e.deminimis], ['DURC', e.durc]
+        ]],
+        ['Il referente', [
+            ['Nome', chi], ['Ruolo', r.ruolo],
+            ['Email', r.email], ['Telefono', r.telefono], ['Preferisce essere contattato', e.contatto],
+            ['Newsletter dei bandi', r.newsletter === true ? 'ha chiesto l\'iscrizione (deve confermare dalla mail)' : 'non richiesta'],
+            ['Ricevuta il', quandoLeggibile(r.quando)]
+        ]]
+    ].map(g => [g[0], g[1].filter(x => x[1])]).filter(g => g[1].length);
     const dentro = '<div style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase;color:#2A5A85;text-align:left;">Radar Bandi · nuova esigenza di investimento</div>'
         + '<p style="margin:0 0 14px;text-align:left;">Un\'impresa ha compilato il questionario di Radar Bandi: da ora i bandi adatti a questo investimento vanno seguiti per lei.</p>'
         + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;font-size:14px;">'
-        + dati.map(x => riga(x[0], x[1])).join('') + '</table>'
+        + gruppi.map(g => titolo(g[0]) + g[1].map(x => riga(x[0], x[1])).join('')).join('') + '</table>'
         + '<p style="margin:0 0 14px;text-align:left;"><b>Descrizione dell\'operazione</b><br>' + (r.note ? esc(r.note).split('\n').join('<br>') : '<i>(nessuna descrizione)</i>') + '</p>'
         + '<p style="margin:0 0 6px;font-size:13px;color:#475569;text-align:left;">Rispondendo a questo messaggio si scrive direttamente a ' + esc(r.email) + '.</p>'
         + '<p style="margin:0;font-size:13px;color:#475569;text-align:left;">La richiesta è nell\'area riservata, sezione Radar Bandi, dove si segna se è presa in carico, in monitoraggio o evasa: <a href="' + AREA + '" style="color:#164068;">' + AREA.replace('https://', '') + '</a></p>';
     const oggetto = senzaTrattiniLunghi('Radar Bandi - ' + (r.azienda || chi) + ' - ' + (e.ambiti[0] || 'nuova esigenza') + (e.ambiti.length > 1 ? ' e altro' : ''))
         .replace(/[\r\n]+/g, ' ').slice(0, 250);
     const testoMail = ['RADAR BANDI - nuova esigenza di investimento',
-        dati.filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n'),
+        gruppi.map(g => g[0].toUpperCase() + '\n' + g[1].map(x => x[0] + ': ' + x[1]).join('\n')).join('\n\n'),
         'Descrizione dell\'operazione:\n' + (r.note || '(nessuna descrizione)'),
         'Rispondendo a questo messaggio si scrive direttamente a ' + r.email + '.',
         'Area riservata, sezione Radar Bandi: ' + AREA].join('\n\n');
@@ -318,6 +431,20 @@ async function ricevi(db, corpo, opz) {
     const tempi = scelta(TEMPI, c.tempi);
     const regione = scelta(REGIONI, c.regione);
     const dimensione = scelta(DIMENSIONI, c.dimensione);
+    const ricavi = scelta(RICAVI, c.ricavi);
+    const polizza = scelta(POLIZZE, c.polizza);
+    const forma = scelta(FORME, c.forma);
+    const anni = scelta(ANZIANITA, c.anni);
+    const deminimis = scelta(DEMINIMIS, c.deminimis);
+    const durc = scelta(DURC, c.durc);
+    // "nessuna" insieme a una certificazione vera non dice niente: resta la certificazione
+    let certificazioni = scelte(CERTIFICAZIONI, c.certificazioni);
+    if (certificazioni.length > 1) certificazioni = certificazioni.filter(k => k !== 'nessuna');
+    const certificazioniAltre = testo(c.certificazioniAltre, 200);
+    const profilo = scelte(PROFILI, c.profilo);
+    const pivaScritta = testo(c.piva, 30);
+    const piva = partitaIva(pivaScritta);
+    const ateco = testo(c.ateco, 20).replace(/[^0-9A-Za-z. ]/g, '').trim();
     const settore = testo(c.settore, 120);
     const note = testoLungo(c.note);
     const nome = testo(c.nome, 80);
@@ -332,7 +459,11 @@ async function ricevi(db, corpo, opz) {
     if (!importo) return no('importo', 'Indica l\'importo dell\'investimento, anche solo di massima.');
     if (!tempi) return no('tempi', 'Indica quando pensi di partire.');
     if (!regione) return no('regione', 'Indica dove si farà l\'investimento.');
-    if (!dimensione) return no('dimensione', 'Indica la dimensione dell\'impresa.');
+    if (!dimensione) return no('dimensione', 'Indica quanti addetti ha l\'impresa.');
+    if (!ricavi) return no('ricavi', 'Indica i ricavi dell\'ultimo esercizio, anche solo la fascia.');
+    if (!polizza) return no('polizza', 'Indica se l\'impresa ha la polizza contro i rischi catastrofali.');
+    // la partita IVA e' facoltativa, ma se c'e' deve essere una partita IVA
+    if (pivaScritta && !piva) return no('piva', 'La partita IVA non sembra corretta: sono 11 cifre. Controllala, oppure lascia il campo vuoto.');
     if (note.length > MAX_NOTE) return no('note', 'La descrizione è troppo lunga: al massimo ' + MAX_NOTE + ' caratteri.');
     if (!nome) return no('nome', 'Scrivi il tuo nome.');
     if (!cognome) return no('cognome', 'Scrivi il tuo cognome.');
@@ -371,6 +502,9 @@ async function ricevi(db, corpo, opz) {
         quando: ora,
         ambiti: ambiti, importo: importo, tempi: tempi, regione: regione, dimensione: dimensione,
         settore: settore, note: note,
+        ricavi: ricavi, polizza: polizza, forma: forma, anni: anni, piva: piva, ateco: ateco,
+        certificazioni: certificazioni, certificazioniAltre: certificazioniAltre, profilo: profilo,
+        deminimis: deminimis, durc: durc,
         nome: nome, cognome: cognome, azienda: azienda, ruolo: ruolo,
         email: email, telefono: telefono, contatto: contatto,
         newsletter: vuoleNewsletter,
@@ -449,6 +583,12 @@ function perArea(id, v) {
         ambiti: Array.isArray(v.ambiti) ? v.ambiti.filter(k => AMBITI[k]) : [],
         importo: String(v.importo || ''), tempi: String(v.tempi || ''), regione: String(v.regione || ''),
         dimensione: String(v.dimensione || ''), settore: String(v.settore || ''), note: String(v.note || ''),
+        ricavi: String(v.ricavi || ''), polizza: String(v.polizza || ''), forma: String(v.forma || ''), anni: String(v.anni || ''),
+        piva: String(v.piva || ''), ateco: String(v.ateco || ''),
+        certificazioni: Array.isArray(v.certificazioni) ? v.certificazioni.filter(k => CERTIFICAZIONI[k]) : [],
+        certificazioniAltre: String(v.certificazioniAltre || ''),
+        profilo: Array.isArray(v.profilo) ? v.profilo.filter(k => PROFILI[k]) : [],
+        deminimis: String(v.deminimis || ''), durc: String(v.durc || ''),
         nome: String(v.nome || ''), cognome: String(v.cognome || ''), azienda: String(v.azienda || ''), ruolo: String(v.ruolo || ''),
         email: String(v.email || ''), telefono: String(v.telefono || ''), contatto: String(v.contatto || ''),
         newsletter: v.newsletter === true, newsletterEsito: String(v.newsletterEsito || ''),
@@ -472,7 +612,11 @@ async function elenco(db) {
     richieste.forEach(r => { conti[r.stato] = (conti[r.stato] || 0) + 1; });
     return {
         richieste: richieste, conti: conti,
-        etichette: { ambiti: AMBITI, importi: IMPORTI, tempi: TEMPI, regioni: REGIONI, dimensioni: DIMENSIONI, contatti: CONTATTI, stati: STATI },
+        etichette: {
+            ambiti: AMBITI, importi: IMPORTI, tempi: TEMPI, regioni: REGIONI, dimensioni: DIMENSIONI, contatti: CONTATTI, stati: STATI,
+            ricavi: RICAVI, polizze: POLIZZE, forme: FORME, anni: ANZIANITA, deminimis: DEMINIMIS, durc: DURC,
+            certificazioni: CERTIFICAZIONI, profili: PROFILI
+        },
         destinatari: RICHIESTE.destinatari(), pagina: PAGINA
     };
 }
@@ -522,7 +666,8 @@ async function elimina(db, id) {
 }
 
 module.exports = {
-    ricevi, elenco, aggiorna, elimina, mailInterna, mailRicevuta, etichette,
+    ricevi, elenco, aggiorna, elimina, mailInterna, mailRicevuta, etichette, partitaIva,
     AMBITI, IMPORTI, TEMPI, DIMENSIONI, REGIONI, CONTATTI, STATI,
+    RICAVI, POLIZZE, FORME, ANZIANITA, DEMINIMIS, DURC, CERTIFICAZIONI, PROFILI,
     COLL, COLL_LIMITI, PAGINA, MAX_NOTE, MAX_AL_GIORNO
 };

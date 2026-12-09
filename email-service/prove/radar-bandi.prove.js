@@ -170,6 +170,7 @@ function richiesta(campi) {
     return Object.assign({
         azione: 'bandi-radar',
         ambiti: ['macchinari', 'energia'], importo: '200-500', tempi: '3-6', regione: 'veneto', dimensione: 'piccola',
+        ricavi: '2000-10000', polizza: 'si',
         settore: 'Meccanica di precisione', note: 'Vogliamo una nuova linea di tornitura.\nCon <b>fotovoltaico</b> sul tetto.',
         nome: 'Lucia', cognome: 'Bianchi', azienda: 'Officine Bianchi Srl', ruolo: 'Amministratore',
         email: 'Lucia@Officine.it', telefono: '333 1234567', contatto: 'email',
@@ -206,7 +207,8 @@ prova('La richiesta si salva, arriva ai due destinatari e la ricevuta non ripete
     esigi(spedite.length === 2 && interna.replyTo === 'lucia@officine.it', 'a a.missori@emvas.tax e dott.venturasara@gmail.com, e "Rispondi" scrive a Lucia', spedite.map(m => m.to).join(' | '));
     esigi(interna.subject === 'Radar Bandi - Officine Bianchi Srl - Macchinari, impianti e attrezzature e altro', 'oggetto: azienda e primo ambito', interna.subject);
     esigi(/Macchinari, impianti e attrezzature; Energia, fotovoltaico ed efficienza/.test(interna.text) && /Da 200\.000 a 500\.000 €/.test(interna.text)
-        && /Fra 3 e 6 mesi/.test(interna.text) && /Veneto/.test(interna.text) && /Piccola impresa/.test(interna.text)
+        && /Fra 3 e 6 mesi/.test(interna.text) && /Veneto/.test(interna.text) && /Da 10 a 49 \(piccola impresa\)/.test(interna.text)
+        && /Ricavi ultimo esercizio: Da 2 a 10 milioni €/.test(interna.text) && /Polizza catastrofale: Sì, già stipulata/.test(interna.text)
         && /Meccanica di precisione/.test(interna.text) && /333 1234567/.test(interna.text) && /Amministratore/.test(interna.text), 'con tutte le risposte, scritte per esteso');
     esigi(/nuova linea di tornitura/.test(interna.html) && /Con &lt;b&gt;fotovoltaico&lt;\/b&gt;/.test(interna.html) && /<br>Con/.test(interna.html)
         && /^<!doctype html>/.test(interna.html), 'le note ci sono, con l\'HTML neutralizzato e gli a capo');
@@ -230,6 +232,8 @@ prova('Si accettano solo le risposte che il servizio conosce', async () => {
     const casi = [
         [{ ambiti: [] }, 'ambiti'], [{ ambiti: ['inventato'] }, 'ambiti'], [{ importo: 'tanto' }, 'importo'], [{ tempi: '' }, 'tempi'],
         [{ regione: 'atlantide' }, 'regione'], [{ dimensione: 'enorme' }, 'dimensione'], [{ note: 'n'.repeat(2001) }, 'note'],
+        [{ ricavi: '' }, 'ricavi'], [{ ricavi: 'tantissimi' }, 'ricavi'], [{ polizza: '' }, 'polizza'], [{ polizza: 'forse' }, 'polizza'],
+        [{ piva: '12345678901' }, 'piva'], [{ piva: '1234' }, 'piva'], [{ piva: 'non la so' }, 'piva'],
         [{ nome: ' ' }, 'nome'], [{ cognome: '' }, 'cognome'], [{ azienda: '' }, 'azienda'], [{ email: 'lucia@officine' }, 'email'],
         [{ email: 'a@b.it, c@d.it' }, 'email'], [{ telefono: '12' }, 'telefono'], [{ contatto: 'telefono', telefono: '' }, 'telefono'], [{ privacy: false }, 'privacy']
     ];
@@ -242,6 +246,51 @@ prova('Si accettano solo le risposte che il servizio conosce', async () => {
     esigi(giusti === casi.length && conta('radarBandi') === prima, casi.length + ' risposte mancanti o sbagliate: 400 con il campo, e niente in archivio', sbagliati.join(' '));
     r = await chiama(richiesta({ email: 'senza@officine.it', telefono: '', settore: '', ruolo: '', note: '', contatto: '' }));
     esigi(r.corpo.ok === true && richieste().find(x => x.email === 'senza@officine.it').contatto === 'email', 'telefono, settore, ruolo e note sono facoltativi; il contatto vale "per email"');
+});
+
+prova('I dati dell\'impresa: ricavi, addetti, polizza, certificazioni e gli altri requisiti dei bandi', async () => {
+    azzera();
+    let r = await chiama(richiesta({
+        piva: 'IT 123 456 789 03', forma: 'capitali', anni: 'oltre-5', ateco: '25.62.00 <b>', deminimis: 'fino-100', durc: 'regolare',
+        certificazioni: ['iso-14001', 'iso-9001', 'inventata', 'nessuna'], certificazioniAltre: 'IATF 16949', profilo: ['artigiana', 'femminile', 'x']
+    }));
+    const d = richieste()[0] || {};
+    esigi(r.corpo.ok === true && d.ricavi === '2000-10000' && d.polizza === 'si' && d.dimensione === 'piccola', 'ricavi, polizza e addetti in archivio, come chiavi', JSON.stringify([d.ricavi, d.polizza, d.dimensione]));
+    esigi(d.piva === '12345678903' && d.ateco === '25.62.00 b', 'la partita IVA resta di undici cifre (via "IT" e spazi), il codice ATECO senza segni', JSON.stringify([d.piva, d.ateco]));
+    esigi(d.forma === 'capitali' && d.anni === 'oltre-5' && d.deminimis === 'fino-100' && d.durc === 'regolare', 'forma giuridica, anzianita\', de minimis e DURC');
+    esigi(JSON.stringify(d.certificazioni) === '["iso-9001","iso-14001"]' && d.certificazioniAltre === 'IATF 16949', 'certificazioni: solo quelle dell\'elenco, nel suo ordine; "nessuna" cade se ce n\'e\' una vera', JSON.stringify(d.certificazioni));
+    esigi(JSON.stringify(d.profilo) === '["femminile","artigiana"]', 'caratteristiche: solo quelle dell\'elenco', JSON.stringify(d.profilo));
+    const interna = spedite.find(m => m.to === DUE) || {};
+    esigi(/L'IMPRESA/.test(interna.text) && /Partita IVA: 12345678903/.test(interna.text) && /Forma giuridica: Società di capitali/.test(interna.text)
+        && /Attiva da: Più di 5 anni/.test(interna.text) && /Codice ATECO: 25\.62\.00/.test(interna.text), 'nella mail a noi c\'e\' il blocco dell\'impresa', interna.text);
+    esigi(/Certificazioni: ISO 9001 \(qualità\); ISO 14001 \(ambiente\); IATF 16949/.test(interna.text) && /Caratteristiche: Impresa femminile; Impresa artigiana/.test(interna.text)
+        && /De minimis, ultimi tre anni: Meno di 100\.000 €/.test(interna.text) && /DURC: In regola/.test(interna.text), '...con certificazioni (anche quelle scritte a mano), caratteristiche, de minimis e DURC');
+    esigi(/L&#39;impresa/.test(interna.html) && /ISO 9001/.test(interna.html) && !/<b>/.test(interna.html.split('25.62.00')[1].slice(0, 20)), '...anche nella versione in HTML');
+    const ric = spedite.find(m => m.to === 'lucia@officine.it') || {};
+    esigi(!/12345678903|IATF|25\.62|ISO 9001|milioni/.test(ric.html + ric.text), 'la ricevuta al cliente non ripete i dati dell\'impresa');
+
+    r = await chiama(richiesta({ email: 'senza@polizza.it', polizza: 'no', certificazioni: ['nessuna'], ricavi: 'nessuno', dimensione: 'da-costituire' }));
+    const senza = spedite.filter(m => m.to === DUE).pop() || {};
+    const dn = richieste().find(x => x.email === 'senza@polizza.it') || {};
+    esigi(r.corpo.ok === true && /Polizza catastrofale: No, non ancora \(da verificare: per molti incentivi è un requisito di accesso\)/.test(senza.text), 'senza polizza: la mail a noi lo segnala', senza.text);
+    esigi(JSON.stringify(dn.certificazioni) === '["nessuna"]' && /Certificazioni: Nessuna/.test(senza.text) && /Nessun bilancio ancora/.test(senza.text), '"nessuna certificazione" e\' una risposta, e si legge');
+
+    r = await chiama(richiesta({ email: 'minimo@officine.it', piva: '', forma: '', anni: '', ateco: '', deminimis: '', durc: '', certificazioni: [], certificazioniAltre: '', profilo: [] }));
+    const dm = richieste().find(x => x.email === 'minimo@officine.it') || {};
+    const minima = spedite.filter(m => m.to === DUE).pop() || {};
+    esigi(r.corpo.ok === true && dm.piva === '' && dm.forma === '' && JSON.stringify(dm.certificazioni) === '[]', 'partita IVA, forma, anzianita\', ATECO, de minimis, DURC, certificazioni e caratteristiche sono facoltativi');
+    esigi(!/Partita IVA|Forma giuridica|Certificazioni|Caratteristiche|De minimis|DURC|Codice ATECO/.test(minima.text), '...e le righe vuote nella mail non compaiono', minima.text);
+
+    esigi(R.partitaIva('12345678903') === '12345678903' && R.partitaIva('00488410010') === '00488410010' && R.partitaIva('12345678901') === '' && R.partitaIva('') === '', 'la cifra di controllo della partita IVA');
+
+    const e = (await dallArea('staff@revilaw.it', { azione: 'elenco' })).corpo;
+    const prima = (e.richieste || []).find(x => x.email === 'lucia@officine.it') || {};
+    esigi(prima.ricavi === '2000-10000' && prima.polizza === 'si' && prima.piva === '12345678903' && JSON.stringify(prima.certificazioni) === '["iso-9001","iso-14001"]'
+        && prima.certificazioniAltre === 'IATF 16949' && JSON.stringify(prima.profilo) === '["femminile","artigiana"]' && prima.deminimis === 'fino-100' && prima.durc === 'regolare',
+        'l\'area riservata riceve i dati dell\'impresa', JSON.stringify(prima));
+    esigi(e.etichette && e.etichette.ricavi['2000-10000'] === 'Da 2 a 10 milioni €' && e.etichette.polizze.no === 'No, non ancora' && e.etichette.certificazioni['iso-9001'] === 'ISO 9001 (qualità)'
+        && !!e.etichette.forme.capitali && !!e.etichette.anni['oltre-5'] && !!e.etichette.deminimis['100-300'] && !!e.etichette.durc.regolare && !!e.etichette.profili.femminile,
+        '...con le etichette per leggerli');
 });
 
 prova('Il campo nascosto e il modulo troppo veloce', async () => {
@@ -414,6 +463,17 @@ prova('La pagina e il servizio hanno le stesse voci', async () => {
     esigi(uguali(valoriDi('tempi'), Object.keys(R.TEMPI)), 'i tempi', String(valoriDi('tempi')));
     esigi(uguali(valoriDi('regione'), Object.keys(R.REGIONI)), 'le regioni', String(valoriDi('regione')));
     esigi(uguali(valoriDi('dimensione'), Object.keys(R.DIMENSIONI)), 'le dimensioni', String(valoriDi('dimensione')));
+    esigi(uguali(valoriDi('ricavi'), Object.keys(R.RICAVI)), 'i ricavi', String(valoriDi('ricavi')));
+    esigi(uguali(valoriDi('polizza'), Object.keys(R.POLIZZE)), 'la polizza catastrofale', String(valoriDi('polizza')));
+    esigi(uguali(valoriDi('forma'), Object.keys(R.FORME)), 'le forme giuridiche', String(valoriDi('forma')));
+    esigi(uguali(valoriDi('anni'), Object.keys(R.ANZIANITA)), 'l\'anzianita\'', String(valoriDi('anni')));
+    esigi(uguali(valoriDi('deminimis'), Object.keys(R.DEMINIMIS)), 'il de minimis', String(valoriDi('deminimis')));
+    esigi(uguali(valoriDi('durc'), Object.keys(R.DURC)), 'il DURC', String(valoriDi('durc')));
+    const caselle = nome => [...html.matchAll(new RegExp('<input[^>]*name="' + nome + '"[^>]*value="([^"]+)"><span>([^<]*)</span>', 'g'))].map(x => [x[1], x[2]]);
+    esigi(uguali(caselle('certificazioni'), Object.entries(R.CERTIFICAZIONI)), 'le certificazioni, con le loro etichette', JSON.stringify(caselle('certificazioni')));
+    esigi(uguali(caselle('profilo'), Object.entries(R.PROFILI)), 'le caratteristiche dell\'impresa, con le loro etichette', JSON.stringify(caselle('profilo')));
+    const obbligatori = ['importo', 'tempi', 'regione', 'dimensione', 'ricavi', 'polizza'].filter(id => new RegExp('<select id="' + id + '"[^>]* required').test(html));
+    esigi(obbligatori.length === 6 && !/<select id="(forma|anni|deminimis|durc)"[^>]* required/.test(html), 'obbligatori nella pagina gli stessi campi che il servizio pretende', obbligatori.join(','));
     const contatti = [...html.matchAll(/<input[^>]*name="contatto"[^>]*value="([^"]+)"/g)].map(x => x[1]);
     esigi(uguali(contatti, Object.keys(R.CONTATTI)), 'i modi di contatto', contatti.join(','));
     // anche le etichette: quello che la persona sceglie e' quello che leggiamo noi
@@ -423,6 +483,18 @@ prova('La pagina e il servizio hanno le stesse voci', async () => {
     Object.keys(R.TEMPI).forEach(k => { const t = etichetta(new RegExp('<option value="' + k + '">([^<]*)</option>')); if (t !== R.TEMPI[k]) diverse.push(k + '=' + t); });
     Object.keys(R.DIMENSIONI).forEach(k => { const t = etichetta(new RegExp('<option value="' + k + '">([^<]*)</option>')); if (t !== R.DIMENSIONI[k]) diverse.push(k + '=' + t); });
     Object.keys(R.REGIONI).forEach(k => { const t = etichetta(new RegExp('<option value="' + k + '">([^<]*)</option>')); if (t !== R.REGIONI[k]) diverse.push(k + '=' + t); });
+    // le chiavi di questi elenchi si ripetono da una tendina all'altra ("nessuno", "non-so"): si guarda dentro la tendina giusta
+    const inTendina = (id, elenco) => {
+        const m = new RegExp('<select[^>]*id="' + id + '"[^>]*>([\\s\\S]*?)</select>').exec(html);
+        const dentro = m ? m[1] : '';
+        Object.keys(elenco).forEach(k => {
+            const o = new RegExp('<option value="' + k + '">([^<]*)</option>').exec(dentro);
+            const t = o ? o[1].replace(/\s+/g, ' ').trim().replace(/&#39;|&apos;/g, '\'').replace(/&amp;/g, '&') : '';
+            if (t !== elenco[k]) diverse.push(id + ':' + k + '=' + t);
+        });
+    };
+    inTendina('ricavi', R.RICAVI); inTendina('polizza', R.POLIZZE); inTendina('forma', R.FORME);
+    inTendina('anni', R.ANZIANITA); inTendina('deminimis', R.DEMINIMIS); inTendina('durc', R.DURC);
     esigi(diverse.length === 0, 'e le stesse etichette nelle tendine', diverse.join(' | '));
 });
 

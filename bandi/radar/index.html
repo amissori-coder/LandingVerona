@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="../../assets/content-page.css">
     <link rel="stylesheet" href="../../contatti/style.css?v=6">
     <link rel="stylesheet" href="../style.css?v=9">
-    <link rel="stylesheet" href="style.css?v=1">
+    <link rel="stylesheet" href="style.css?v=2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -168,7 +168,7 @@
                     <li class="radar-passo">
                         <span class="radar-passo-numero">1</span>
                         <h3 class="radar-passo-titolo">Ci racconti l'investimento</h3>
-                        <div class="radar-passo-riga">Un questionario di due minuti: che cosa vuoi realizzare, dove, per quale importo e in che tempi.</div>
+                        <div class="radar-passo-riga">Un questionario di tre minuti: che cosa vuoi realizzare, dove, per quale importo, e i dati essenziali dell'impresa.</div>
                     </li>
                     <li class="radar-passo">
                         <span class="radar-passo-numero">2</span>
@@ -201,20 +201,23 @@
 
         <!-- IL QUESTIONARIO. Arriva al servizio email con l'azione 'bandi-radar'
              (email-service/lib/radar-bandi.js): le voci delle scelte fisse
-             (ambiti, importo, tempi, regione, dimensione) sono le chiavi di
-             quel file, e la sua prova controlla che coincidano con queste. -->
+             (ambiti, importo, tempi, regione e, per l'impresa, addetti,
+             ricavi, polizza, forma giuridica, anzianita', de minimis, DURC,
+             certificazioni, caratteristiche) sono le chiavi di quel file, e
+             la sua prova controlla che coincidano con queste. -->
         <section class="section section-alt contatti-sezione radar-modulo-sezione" id="questionario">
             <div class="container contatti-griglia">
 
                 <div class="contatti-testo">
                     <span class="section-tag">Il questionario</span>
-                    <h2 class="contatti-titolo">Due minuti, poi <span class="text-accent">ci pensiamo noi</span></h2>
+                    <h2 class="contatti-titolo">Tre minuti, poi <span class="text-accent">ci pensiamo noi</span></h2>
                     <p class="contatti-intro">
-                        Bastano poche risposte e due righe sull'operazione. Non servono preventivi né documenti:
-                        ci interessa capire che cosa vuoi fare, per sapere quali bandi guardare per te.
+                        Bastano poche risposte sull'operazione e sull'impresa. Non servono preventivi né documenti:
+                        ci interessa capire che cosa vuoi fare e chi sei, per sapere quali bandi guardare per te.
                     </p>
                     <ul class="radar-promemoria">
                         <li>Le risposte restano riservate e servono solo a questo servizio.</li>
+                        <li>Addetti, ricavi, polizza e certificazioni sono i requisiti che i bandi guardano per primi: vanno bene anche valori indicativi.</li>
                         <li>Puoi aggiornare o chiudere la richiesta quando vuoi, rispondendo alla mail di conferma.</li>
                         <li>Hai più di un investimento in mente? Descrivili tutti nello spazio delle note.</li>
                     </ul>
@@ -315,24 +318,160 @@
                         <h3 class="domande-sottotitolo radar-blocco"><span class="radar-blocco-numero">2</span>L'impresa</h3>
                         <div class="domande-griglia">
                             <div class="form-group">
-                                <label for="dimensione">Dimensione *</label>
-                                <select id="dimensione" name="dimensione" required aria-describedby="dimensioneErrore">
+                                <label for="azienda">Azienda o studio *</label>
+                                <input type="text" id="azienda" name="azienda" maxlength="200" required autocomplete="organization" aria-describedby="aziendaErrore">
+                                <span class="campo-errore" id="aziendaErrore"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="piva">Partita IVA <span class="form-optional">(facoltativo)</span></label>
+                                <input type="text" id="piva" name="piva" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="11 cifre" aria-describedby="pivaAiuto pivaErrore">
+                                <span class="radar-aiuto radar-aiuto--campo" id="pivaAiuto">Ci evita di chiederti visura e codice ATECO.</span>
+                                <span class="campo-errore" id="pivaErrore"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="dimensione">Addetti (ULA) *</label>
+                                <select id="dimensione" name="dimensione" required aria-describedby="dimensioneAiuto dimensioneErrore">
                                     <option value="">Scegli...</option>
-                                    <option value="micro">Micro impresa (meno di 10 addetti)</option>
-                                    <option value="piccola">Piccola impresa (meno di 50 addetti)</option>
-                                    <option value="media">Media impresa (meno di 250 addetti)</option>
-                                    <option value="grande">Grande impresa</option>
+                                    <option value="micro">Meno di 10 (micro impresa)</option>
+                                    <option value="piccola">Da 10 a 49 (piccola impresa)</option>
+                                    <option value="media">Da 50 a 249 (media impresa)</option>
+                                    <option value="grande">250 o più (grande impresa)</option>
                                     <option value="da-costituire">Impresa da costituire</option>
                                     <option value="professionista">Professionista o lavoratore autonomo</option>
                                 </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="dimensioneAiuto">Le unità lavorative annue: i dipendenti a tempo pieno, in media nell'anno.</span>
                                 <span class="campo-errore" id="dimensioneErrore"></span>
                             </div>
                             <div class="form-group">
-                                <label for="settore">Settore di attività <span class="form-optional">(facoltativo)</span></label>
-                                <input type="text" id="settore" name="settore" maxlength="120" placeholder="Es. meccanica, turismo, commercio" autocomplete="off" aria-describedby="settoreErrore">
-                                <span class="campo-errore" id="settoreErrore"></span>
+                                <label for="ricavi">Ricavi dell'ultimo esercizio *</label>
+                                <select id="ricavi" name="ricavi" required aria-describedby="ricaviAiuto ricaviErrore">
+                                    <option value="">Scegli...</option>
+                                    <option value="nessuno">Nessun bilancio ancora (impresa nuova o da costituire)</option>
+                                    <option value="fino-100">Fino a 100.000 €</option>
+                                    <option value="100-500">Da 100.000 a 500.000 €</option>
+                                    <option value="500-2000">Da 500.000 a 2 milioni €</option>
+                                    <option value="2000-10000">Da 2 a 10 milioni €</option>
+                                    <option value="10000-50000">Da 10 a 50 milioni €</option>
+                                    <option value="oltre-50000">Oltre 50 milioni €</option>
+                                </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="ricaviAiuto">Il totale dei ricavi dell'ultimo bilancio chiuso.</span>
+                                <span class="campo-errore" id="ricaviErrore"></span>
+                            </div>
+                            <div class="form-group domande-largo">
+                                <label for="polizza">Polizza contro i rischi catastrofali *</label>
+                                <select id="polizza" name="polizza" required aria-describedby="polizzaAiuto polizzaErrore polizzaNota">
+                                    <option value="">Scegli...</option>
+                                    <option value="si">Sì, già stipulata</option>
+                                    <option value="in-corso">In corso di stipula</option>
+                                    <option value="no">No, non ancora</option>
+                                    <option value="non-dovuta">Non siamo tenuti (impresa agricola, professionista)</option>
+                                    <option value="non-so">Non so</option>
+                                </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="polizzaAiuto">La polizza per terremoti, alluvioni e frane, obbligatoria per le imprese.</span>
+                                <span class="campo-errore" id="polizzaErrore"></span>
+                            </div>
+                            <div class="radar-nota domande-largo" id="polizzaNota" hidden>
+                                Per molti incentivi pubblici la polizza è un requisito di accesso: senza, la domanda può
+                                essere esclusa. Te lo ricordiamo quando ti segnaliamo un bando, così hai il tempo di stipularla.
                             </div>
                         </div>
+
+                        <fieldset class="form-group radar-gruppo" aria-describedby="certificazioniAiuto">
+                            <legend>Certificazioni e attestazioni <span class="form-optional">(facoltativo)</span></legend>
+                            <span class="radar-aiuto" id="certificazioniAiuto">In molti bandi danno punteggio. Scegli quelle che l'impresa ha già.</span>
+                            <div class="radar-scelte radar-scelte--fitte">
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="iso-9001"><span>ISO 9001 (qualità)</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="iso-14001"><span>ISO 14001 (ambiente)</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="iso-45001"><span>ISO 45001 (salute e sicurezza)</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="iso-50001"><span>ISO 50001 (energia)</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="iso-27001"><span>ISO/IEC 27001 (sicurezza delle informazioni)</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="parita-genere"><span>Parità di genere (UNI/PdR 125)</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="rating-legalita"><span>Rating di legalità</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="certificazioni" value="nessuna"><span>Nessuna</span></label>
+                            </div>
+                            <div class="radar-altre">
+                                <label for="certificazioniAltre">Altre certificazioni <span class="form-optional">(facoltativo)</span></label>
+                                <input type="text" id="certificazioniAltre" name="certificazioniAltre" maxlength="200" placeholder="Es. SA8000, EMAS, ISO 22000, IATF 16949" autocomplete="off" aria-describedby="certificazioniAltreErrore">
+                                <span class="campo-errore" id="certificazioniAltreErrore"></span>
+                            </div>
+                        </fieldset>
+
+                        <p class="radar-facoltativi">Per una ricerca più precisa <span class="form-optional">(tutto facoltativo)</span></p>
+                        <div class="domande-griglia">
+                            <div class="form-group">
+                                <label for="forma">Forma giuridica</label>
+                                <select id="forma" name="forma" aria-describedby="formaErrore">
+                                    <option value="">Scegli...</option>
+                                    <option value="capitali">Società di capitali (Srl, Spa)</option>
+                                    <option value="persone">Società di persone (Snc, Sas)</option>
+                                    <option value="individuale">Ditta individuale</option>
+                                    <option value="professionista">Professionista o studio</option>
+                                    <option value="cooperativa">Cooperativa o consorzio</option>
+                                    <option value="ente">Associazione o ente non profit</option>
+                                    <option value="altro">Altro</option>
+                                </select>
+                                <span class="campo-errore" id="formaErrore"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="anni">Attiva da</label>
+                                <select id="anni" name="anni" aria-describedby="anniErrore">
+                                    <option value="">Scegli...</option>
+                                    <option value="da-costituire">Ancora da costituire</option>
+                                    <option value="meno-1">Meno di 1 anno</option>
+                                    <option value="1-3">Da 1 a 3 anni</option>
+                                    <option value="3-5">Da 3 a 5 anni</option>
+                                    <option value="oltre-5">Più di 5 anni</option>
+                                </select>
+                                <span class="campo-errore" id="anniErrore"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="settore">Settore di attività</label>
+                                <input type="text" id="settore" name="settore" maxlength="120" placeholder="Es. meccanica, turismo" autocomplete="off" aria-describedby="settoreErrore">
+                                <span class="campo-errore" id="settoreErrore"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="ateco">Codice ATECO</label>
+                                <input type="text" id="ateco" name="ateco" maxlength="20" placeholder="Es. 25.62.00" autocomplete="off" aria-describedby="atecoErrore">
+                                <span class="campo-errore" id="atecoErrore"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="deminimis">Aiuti «de minimis» negli ultimi tre anni</label>
+                                <select id="deminimis" name="deminimis" aria-describedby="deminimisAiuto deminimisErrore">
+                                    <option value="">Scegli...</option>
+                                    <option value="nessuno">Nessuno</option>
+                                    <option value="fino-100">Meno di 100.000 €</option>
+                                    <option value="100-300">Da 100.000 a 300.000 €</option>
+                                    <option value="oltre-300">300.000 € o più</option>
+                                    <option value="non-so">Non so</option>
+                                </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="deminimisAiuto">I contributi pubblici già ricevuti: il tetto è 300.000 € in tre anni.</span>
+                                <span class="campo-errore" id="deminimisErrore"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="durc">Contributi e DURC</label>
+                                <select id="durc" name="durc" aria-describedby="durcAiuto durcErrore">
+                                    <option value="">Scegli...</option>
+                                    <option value="regolare">In regola</option>
+                                    <option value="da-regolarizzare">Da regolarizzare</option>
+                                    <option value="non-so">Non so</option>
+                                </select>
+                                <span class="radar-aiuto radar-aiuto--campo" id="durcAiuto">La regolarità contributiva è chiesta da quasi tutti i bandi.</span>
+                                <span class="campo-errore" id="durcErrore"></span>
+                            </div>
+                        </div>
+
+                        <fieldset class="form-group radar-gruppo">
+                            <legend>L'impresa è anche... <span class="form-optional">(facoltativo)</span></legend>
+                            <span class="radar-aiuto">Alcuni bandi sono riservati a queste imprese, altri le premiano.</span>
+                            <div class="radar-scelte radar-scelte--fitte">
+                                <label class="radar-scelta"><input type="checkbox" name="profilo" value="femminile"><span>Impresa femminile</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="profilo" value="giovanile"><span>Impresa giovanile (under 35)</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="profilo" value="startup-innovativa"><span>Startup innovativa</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="profilo" value="pmi-innovativa"><span>PMI innovativa</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="profilo" value="artigiana"><span>Impresa artigiana</span></label>
+                                <label class="radar-scelta"><input type="checkbox" name="profilo" value="agricola"><span>Impresa agricola</span></label>
+                            </div>
+                        </fieldset>
 
                         <h3 class="domande-sottotitolo radar-blocco"><span class="radar-blocco-numero">3</span>I tuoi recapiti</h3>
                         <div class="domande-griglia">
@@ -346,12 +485,7 @@
                                 <input type="text" id="cognome" name="cognome" maxlength="80" required autocomplete="family-name" aria-describedby="cognomeErrore">
                                 <span class="campo-errore" id="cognomeErrore"></span>
                             </div>
-                            <div class="form-group">
-                                <label for="azienda">Azienda o studio *</label>
-                                <input type="text" id="azienda" name="azienda" maxlength="200" required autocomplete="organization" aria-describedby="aziendaErrore">
-                                <span class="campo-errore" id="aziendaErrore"></span>
-                            </div>
-                            <div class="form-group">
+                            <div class="form-group domande-largo">
                                 <label for="ruolo">Ruolo <span class="form-optional">(facoltativo)</span></label>
                                 <input type="text" id="ruolo" name="ruolo" maxlength="80" placeholder="Es. titolare, CFO, consulente" autocomplete="organization-title" aria-describedby="ruoloErrore">
                                 <span class="campo-errore" id="ruoloErrore"></span>
@@ -482,6 +616,6 @@
     </footer>
 
     <script src="../../zls_zes/script.js"></script>
-    <script src="radar.js?v=1"></script>
+    <script src="radar.js?v=2"></script>
 </body>
 </html>

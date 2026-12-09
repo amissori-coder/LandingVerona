@@ -2,7 +2,9 @@
    RADAR BANDI - il questionario
    ------------------------------------------------------------
    La pagina /bandi/radar/: l'impresa racconta l'investimento che
-   vuole realizzare e lascia i recapiti. Il questionario parte verso
+   vuole realizzare, da' i dati che i bandi guardano per primi (addetti,
+   ricavi, polizza catastrofale, certificazioni...) e lascia i
+   recapiti. Il questionario parte verso
    il servizio email con l'azione 'bandi-radar'
    (email-service/lib/radar-bandi.js), che salva la richiesta, la
    manda a chi segue i bandi e spedisce la ricevuta.
@@ -56,9 +58,24 @@
         if (campo.type !== 'checkbox') campo.classList.toggle('errore', !!testo);
         if (testo) campo.setAttribute('aria-invalid', 'true'); else campo.removeAttribute('aria-invalid');
     }
-    function ambitiScelti() {
-        return Array.prototype.filter.call(form.querySelectorAll('input[name="ambiti"]'), function (c) { return c.checked; })
+    // le voci spuntate di un gruppo di caselle (ambiti, certificazioni, profilo)
+    function spuntati(nome) {
+        return Array.prototype.filter.call(form.querySelectorAll('input[name="' + nome + '"]'), function (c) { return c.checked; })
             .map(function (c) { return c.value; });
+    }
+    function ambitiScelti() { return spuntati('ambiti'); }
+    /* La partita IVA: undici cifre con la cifra di controllo giusta, come la
+       controlla il servizio (lib/radar-bandi.js). Davanti puo' esserci "IT". */
+    function pivaValida(v) {
+        var p = String(v || '').toUpperCase().replace(/[\s.\-]/g, '').replace(/^IT/, '');
+        if (!/^\d{11}$/.test(p)) return false;
+        var somma = 0;
+        for (var i = 0; i < 10; i++) {
+            var n = Number(p.charAt(i));
+            if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+            somma += n;
+        }
+        return (10 - somma % 10) % 10 === Number(p.charAt(10));
     }
     function validaAmbiti() {
         var ok = ambitiScelti().length > 0;
@@ -81,6 +98,10 @@
             errore(campo.id, 'Scrivi un indirizzo email valido, per esempio nome@azienda.it.');
             return false;
         }
+        if (campo.id === 'piva' && v && !pivaValida(v)) {
+            errore(campo.id, 'La partita IVA non sembra corretta: sono 11 cifre. Controllala, oppure lascia il campo vuoto.');
+            return false;
+        }
         if (campo.type === 'tel') {
             if (!v && contattoScelto() === 'telefono') { errore(campo.id, 'Per essere richiamato lascia un numero di telefono.'); return false; }
             if (v && v.replace(/[^0-9]/g, '').length < 6) { errore(campo.id, 'Il numero di telefono non sembra completo.'); return false; }
@@ -92,11 +113,21 @@
         if (campo.id === 'sito') return;
         if (campo.name === 'ambiti') { campo.addEventListener('change', function () { if (gruppoAmbiti.classList.contains('errore')) validaAmbiti(); }); return; }
         if (campo.name === 'contatto') { campo.addEventListener('change', telefonoRichiesto); return; }
+        if (campo.name === 'certificazioni') { campo.addEventListener('change', function () { soloNessuna(campo); }); return; }
         if (campo.type === 'checkbox') { campo.addEventListener('change', function () { if (campo.required) valida(campo); }); return; }
         campo.addEventListener('blur', function () { if (campo.required || campo.value.trim()) valida(campo); });
         campo.addEventListener('input', function () { if (campo.classList.contains('errore')) valida(campo); });
         if (campo.tagName === 'SELECT') campo.addEventListener('change', function () { if (campo.classList.contains('errore')) valida(campo); });
     });
+
+    // "Nessuna" e una certificazione insieme non dicono niente: resta l'ultima scelta
+    function soloNessuna(toccata) {
+        if (!toccata.checked) return;
+        Array.prototype.forEach.call(form.querySelectorAll('input[name="certificazioni"]'), function (c) {
+            if (c === toccata) return;
+            if (toccata.value === 'nessuna' || c.value === 'nessuna') c.checked = false;
+        });
+    }
 
     // chi vuole essere chiamato deve lasciare il numero: l'etichetta lo dice
     function telefonoRichiesto() {
@@ -110,6 +141,13 @@
     function avvisoTempi() { notaTempi.hidden = campoTempi.value !== 'avviato'; }
     campoTempi.addEventListener('change', avvisoTempi);
     avvisoTempi();
+
+    // l'avviso per chi non ha ancora la polizza contro i rischi catastrofali
+    var campoPolizza = $('polizza');
+    var notaPolizza = $('polizzaNota');
+    function avvisoPolizza() { notaPolizza.hidden = campoPolizza.value !== 'no'; }
+    campoPolizza.addEventListener('change', avvisoPolizza);
+    avvisoPolizza();
 
     function aggiornaConta() {
         var n = campoNote.value.length;
@@ -257,6 +295,10 @@
                     importo: valore('importo'), tempi: valore('tempi'), regione: valore('regione'),
                     note: campoNote.value.trim().slice(0, MAX_NOTE),
                     dimensione: valore('dimensione'), settore: valore('settore'),
+                    ricavi: valore('ricavi'), polizza: valore('polizza'),
+                    piva: valore('piva'), forma: valore('forma'), anni: valore('anni'), ateco: valore('ateco'),
+                    certificazioni: spuntati('certificazioni'), certificazioniAltre: valore('certificazioniAltre'),
+                    profilo: spuntati('profilo'), deminimis: valore('deminimis'), durc: valore('durc'),
                     nome: valore('nome'), cognome: valore('cognome'), azienda: valore('azienda'), ruolo: valore('ruolo'),
                     email: valore('email'), telefono: valore('telefono'), contatto: contattoScelto(),
                     privacy: $('privacy').checked === true,
