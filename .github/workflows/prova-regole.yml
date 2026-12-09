@@ -11,6 +11,10 @@ name: Prova delle regole del database
 # database di prova, e controlla che un revisore riceva solo i dati dei suoi
 # incarichi (scripts/regole/prova-area.cjs).
 #
+# Infine segue una richiesta del Radar Bandi per tutta la sua strada: dalla
+# newsletter al questionario del sito, alle mail, fino alla sezione dell'area
+# riservata dove la si lavora (scripts/regole/prova-radar.cjs).
+#
 # Non tocca il database vero e non usa chiavi: l'emulatore gira sulla macchina di
 # GitHub con dati finti. Se una regola e' sbagliata il controllo risulta fallito,
 # GitHub manda l'avviso via mail e nel registro dell'esecuzione c'e' l'elenco.
@@ -28,6 +32,9 @@ on:
       - 'email-service/api/revisore.js'
       - 'email-service/lib/revisore.js'
       - 'email-service/lib/nomi-incarichi.js'
+      - 'email-service/api/radar-bandi.js'
+      - 'email-service/lib/radar-bandi.js'
+      - 'bandi/radar/**'
       - '.github/workflows/prova-regole.yml'
   pull_request:
     paths:
@@ -37,6 +44,9 @@ on:
       - 'email-service/api/revisore.js'
       - 'email-service/lib/revisore.js'
       - 'email-service/lib/nomi-incarichi.js'
+      - 'email-service/api/radar-bandi.js'
+      - 'email-service/lib/radar-bandi.js'
+      - 'bandi/radar/**'
       - '.github/workflows/prova-regole.yml'
   workflow_dispatch:
 
@@ -82,3 +92,7 @@ jobs:
       - name: Prova l'area riservata con un revisore
         working-directory: scripts/regole
         run: npm run prova-area
+
+      - name: Prova il Radar Bandi dall'inizio alla fine
+        working-directory: scripts/regole
+        run: npm run prova-radar

@@ -102,6 +102,8 @@ const BANDI = require('../lib/richieste-bandi');
    conferma, e la conferma dalla pagina /bandi/newsletter/. Tutto in
    lib/newsletter-bandi.js. */
 const NEWSLETTER_BANDI = require('../lib/newsletter-bandi');
+// Radar Bandi: le esigenze di investimento dal questionario di /bandi/radar/
+const RADAR_BANDI = require('../lib/radar-bandi');
 
 /* stesso trasporto SMTP delle altre mail di servizio, con i tempi massimi:
    senza, un server di posta muto tiene ferma la risposta al modulo fino al
@@ -1646,7 +1648,7 @@ module.exports = async (req, res) => {
         const dalDesk = azioneDesk ? DESK.guardia(body).ok : DESK.dalDesk(body);
         if (dalDesk) {
             if (troppeDalDesk(ip)) { res.status(429).json({ ok: false, msg: 'Troppe richieste ravvicinate.' }); return; }
-        } else if (!conFirma && !soloLettura && (VERIFICATA.eventoDi(body.pagina) && ['domanda-sito', 'richiesta-bando', 'bandi-newsletter'].indexOf(String(body.azione || '')) < 0
+        } else if (!conFirma && !soloLettura && (VERIFICATA.eventoDi(body.pagina) && ['domanda-sito', 'richiesta-bando', 'bandi-newsletter', 'bandi-radar'].indexOf(String(body.azione || '')) < 0
             ? troppiInvii(ip, inviiVerificate, RL_MAX_VERIFICATE)
             : troppiInvii(ip))) {
             res.status(429).json({ ok: false, msg: 'Troppi invii ravvicinati: riprova fra qualche minuto.' }); return;
@@ -1830,6 +1832,15 @@ module.exports = async (req, res) => {
             const r = azione === 'bandi-newsletter'
                 ? await NEWSLETTER_BANDI.iscrivi(admin.firestore(), body, { ip: ip })
                 : await NEWSLETTER_BANDI.conferma(admin.firestore(), body);
+            res.status(r.stato).json(r.corpo);
+            return;
+        }
+        /* RADAR BANDI: il questionario di /bandi/radar/ con l'investimento da
+           finanziare e i recapiti. Modulo aperto, con il freno per IP qui
+           sopra; prima della scrittura generica, senza `pagina`. */
+        if (azione === 'bandi-radar') {
+            initAdmin(leggiServiceAccount());
+            const r = await RADAR_BANDI.ricevi(admin.firestore(), body, { ip: ip });
             res.status(r.stato).json(r.corpo);
             return;
         }

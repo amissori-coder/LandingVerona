@@ -1049,6 +1049,174 @@
     color: #8bb8d4;
 }
 
+/* i due collegamenti dell'apertura stanno affiancati e vanno a capo insieme */
+.bandi-hero-azioni {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 14px;
+    margin-top: 26px;
+}
+
+.bandi-hero-azioni .bandi-hero-nl {
+    margin-top: 0;
+}
+
+.bandi-hero-radar {
+    border-color: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.bandi-hero-nuovo {
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: #8bb8d4;
+    color: #0a2844;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* ============================================
+   RADAR BANDI: l'invito sotto l'elenco
+   Un riquadro scuro, lo stesso blu dell'apertura,
+   con il piccolo radar che gira. Porta alla pagina
+   del servizio (bandi/radar/).
+   ============================================ */
+.bandi-radar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 22px 28px;
+    margin: 44px 0 6px;
+    padding: 28px 32px;
+    border-radius: 14px;
+    background: var(--gradient-hero);
+    color: #ffffff;
+    box-shadow: 0 14px 34px rgba(10, 40, 68, 0.18);
+}
+
+.bandi-radar-segno {
+    width: 68px;
+    height: 68px;
+    flex: 0 0 auto;
+}
+
+.bandi-radar-segno svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.bandi-radar-anello {
+    stroke: rgba(139, 184, 212, 0.55);
+    stroke-width: 1.5;
+}
+
+.bandi-radar-fascio {
+    fill: rgba(139, 184, 212, 0.45);
+}
+
+.bandi-radar-giro {
+    transform-origin: 32px 32px;
+    animation: bandi-radar-giro 5s linear infinite;
+}
+
+.bandi-radar-punto {
+    fill: #ffffff;
+}
+
+.bandi-radar-centro {
+    fill: #8bb8d4;
+}
+
+@keyframes bandi-radar-giro {
+    to { transform: rotate(360deg); }
+}
+
+.bandi-radar-tag {
+    display: block;
+    margin-bottom: 6px;
+    color: #8bb8d4;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* assets/testo.css rimette l'allineamento dei titoli con una classe: qui a sinistra */
+.bandi-sezione .bandi-radar h2.bandi-radar-titolo {
+    margin: 0 0 8px;
+    color: #ffffff;
+    font-size: 1.45rem;
+    line-height: 1.25;
+    text-align: left !important;
+}
+
+.bandi-radar-titolo span {
+    color: #8bb8d4;
+}
+
+.bandi-radar-riga {
+    max-width: 640px;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.98rem;
+    line-height: 1.6;
+    text-align: left;
+}
+
+/* sul blu del riquadro il pulsante blu del sito sparirebbe: qui e' chiaro */
+.bandi-sezione .bandi-radar a.bandi-radar-vai {
+    white-space: nowrap;
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #0a2844;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.bandi-sezione .bandi-radar a.bandi-radar-vai:hover,
+.bandi-sezione .bandi-radar a.bandi-radar-vai:focus-visible {
+    background: #e3eef6;
+    border-color: #e3eef6;
+    color: #0a2844;
+}
+
+@media (max-width: 900px) {
+    .bandi-radar {
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: 24px 22px;
+    }
+
+    .bandi-radar-vai {
+        grid-column: 1 / -1;
+        justify-self: stretch;
+        text-align: center;
+    }
+}
+
+@media (max-width: 560px) {
+    .bandi-radar {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .bandi-radar-segno {
+        width: 54px;
+        height: 54px;
+    }
+
+    .bandi-sezione .bandi-radar h2.bandi-radar-titolo {
+        font-size: 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bandi-radar-giro {
+        animation: none;
+    }
+}
+
 .bandi-newsletter {
     position: relative;
     padding: 72px 0;

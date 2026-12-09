@@ -1233,7 +1233,8 @@
         componiIdentita(scheda, principale) {
             const base = u => ({
                 email: String(u.email || '').toLowerCase(), nome: u.nome || u.email || '',
-                ruolo: u.ruolo || 'procuratore', eventi: u.eventi === true, newsletter: u.newsletter === true
+                ruolo: u.ruolo || 'procuratore', eventi: u.eventi === true, newsletter: u.newsletter === true,
+                radar: u.radar === true
             });
             if (!eRuoloCollaboratore(scheda.ruolo)) return base(scheda);
             const id = base(principale);
@@ -1518,6 +1519,8 @@
             if (sez === 'eventi') return puoVedereEventi();
             // stessa regola per la Newsletter: si spediscono email a nome dello studio
             if (sez === 'newsletter') return puoVedereNewsletter();
+            // ...e per il Radar Bandi: dentro ci sono i recapiti di chi ha scritto dal sito
+            if (sez === 'radar') return puoVedereRadar();
             // Le richieste di correzione non passano dai ruoli e non si possono togliere:
             // sono la via di servizio con cui CHIUNQUE segnala un dato sbagliato, ed e'
             // proprio chi non ha la scrittura ad averne piu' bisogno. Restano fuori solo
@@ -1546,6 +1549,7 @@
             // Eventi e Newsletter non passano dai ruoli: chi e' abilitato puo' anche operare
             if (sez === 'eventi') return puoVedereEventi();
             if (sez === 'newsletter') return puoVedereNewsletter();
+            if (sez === 'radar') return puoVedereRadar();
             if (sez === 'richieste') return this.puoUsareRichieste();
             if (sez === 'firma') return this.puoUsareRichieste();
             if (sez === 'utilita') return this.puoUsareRichieste();
@@ -2229,6 +2233,19 @@
            puo' solo chi aveva gia' confermato: lo controlla il servizio. */
         async gestisciBandiNewsletter(email, riattiva) {
             return this._chiamaNewsletter('newsletter', { azione: riattiva ? 'bandi-riattiva' : 'bandi-disiscrivi', email: email });
+        },
+        /* Radar Bandi: le esigenze di investimento raccolte dal questionario del
+           sito (email-service/api/radar-bandi.js). Si leggono al momento e
+           restano in memoria: dentro ci sono recapiti di persone esterne, che
+           non devono finire nell'archivio condiviso ne' nel browser. */
+        async radarBandi() {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'elenco' });
+        },
+        async aggiornaRadarBandi(id, cambi) {
+            return this._chiamaNewsletter('radar-bandi', Object.assign({ azione: 'aggiorna', id: id }, cambi || {}));
+        },
+        async eliminaRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'elimina', id: id });
         },
         /* Invio di un lotto: l'HTML arriva gia' pronto, il servizio ci mette
            dentro il collegamento personale di disiscrizione. */
@@ -4338,6 +4355,7 @@
            revisione, ai contatti commerciali, agli iscritti degli eventi. */
         { id: 'comunicazioni', nome: 'Comunicazione teams di revisione', gruppo: 'Comunicazioni', icona: 'M3 8l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z' },
         { id: 'newsletter', nome: 'Newsletter commerciali', gruppo: 'Comunicazioni', icona: 'M4 6h12a2 2 0 012 2v11H6a2 2 0 01-2-2zm14 3h2a2 2 0 012 2v6a2 2 0 01-2 2h-2M7 9h6M7 13h6' },
+        { id: 'radar', nome: 'Radar Bandi', gruppo: 'Comunicazioni', icona: 'M12 3a9 9 0 109 9M12 7a5 5 0 105 5M12 12l7-7M12 12h.01' },
         { id: 'eventi', nome: 'Iscrizioni Eventi NGB', gruppo: 'Comunicazioni', icona: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z' },
         { id: 'sondaggi', nome: 'Sondaggi', icona: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 13l2 2 4-4' },
         { id: 'registro', nome: 'Registro modifiche', icona: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
@@ -4508,6 +4526,7 @@
             sondaggi: vistaSondaggi,
             eventi: vistaEventi,
             newsletter: vistaNewsletter,
+            radar: vistaRadar,
             registro: vistaRegistro,
             accessi: vistaNuoviAccessi,
             utenti: vistaUtenti,
@@ -33807,6 +33826,8 @@
        indirizzo qualsiasi del sito. */
     const PAGINE_SITO = [
         { percorso: '/', nome: 'Home - Next Generation Business' },
+        { percorso: '/bandi/', nome: 'Bandi e agevolazioni: l\'elenco aggiornato' },
+        { percorso: '/bandi/radar/', nome: 'Radar Bandi: raccontaci il tuo investimento' },
         { percorso: '/revisione-demo/', nome: 'Revisione legale: metodo, fasi e benefici' },
         { percorso: '/fcd_2026/', nome: 'Fondo Contrasto Deindustrializzazione 2026' },
         { percorso: '/bando_tipo_2026/', nome: 'Bando-tipo Mimit 2026: aiuti di Stato' },
@@ -34477,6 +34498,7 @@
             + '<button type="button" class="tab-btn' + (nlTab === 'iscritti' ? ' attivo' : '') + '" data-tab="iscritti">Iscritti (' + nInElenco + ')</button>'
             + '<button type="button" class="tab-btn' + (nlTab === 'disiscritti' ? ' attivo' : '') + '" data-tab="disiscritti">Disiscritti (' + nDisiscritti + ')</button>'
             + '<button type="button" class="tab-btn' + (nlTab === 'bandi' ? ' attivo' : '') + '" data-tab="bandi">Newsletter dei bandi' + (_nlBandi ? ' (' + _nlBandi.iscritti.length + ')' : '') + '</button>'
+            + '<button type="button" class="tab-btn' + (nlTab === 'radar' ? ' attivo' : '') + '" data-tab="radar">Radar Bandi</button>'
             + '</div>';
 
         const cfgNL = NewsletterConfig.leggi();
@@ -34519,7 +34541,10 @@
             + '<div class="header-azioni"><span class="ev-live">' + (_nlInFlight ? 'aggiornamento...' : (_nlAggiornato ? 'aggiornato alle ' + esc(new Date(_nlAggiornato).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) : 'in attesa')) + '</span>'
             + '<button class="btn btn-secondary" id="nl-aggiorna"' + (_nlInFlight ? ' disabled' : '') + '>' + (_nlInFlight ? 'Aggiorno...' : 'Aggiorna adesso') + '</button>'
             + '<button class="btn btn-primary" id="nl-nuova">Nuova newsletter</button></div></header>'
-            + kpi + schede + senzaCloud + avviso + provenienza + gestione
+            /* Nella scheda Radar Bandi i riquadri di gestione (accessi, consenso)
+               non c'entrano e spingerebbero giu' l'unica cosa che serve li': la
+               newsletter gia' pronta. */
+            + kpi + schede + senzaCloud + avviso + provenienza + (nlTab === 'radar' ? '' : gestione)
             + '<div id="nl-corpo">' + corpoNewsletter(g, disiscritti) + '</div>';
 
         $vista().querySelectorAll('.nl-schede [data-tab]').forEach(b =>
@@ -34542,6 +34567,7 @@
 
     function corpoNewsletter(g, disiscritti) {
         if (nlTab === 'bandi') return corpoBandiNewsletter();
+        if (nlTab === 'radar') return corpoRadarNewsletter();
         if (nlTab === 'iscritti') return corpoIscrittiNewsletter(g, disiscritti);
         if (nlTab === 'disiscritti') return corpoDisiscrittiNewsletter(disiscritti);
         return riepilogoInvioNewsletterHtml() + corpoElencoNewsletter();
@@ -34587,8 +34613,9 @@
             + '</div>';
     }
 
-    function corpoElencoNewsletter() {
-        const lista = Newsletter.tutte();
+    function corpoElencoNewsletter(scelte) {
+        // senza argomento: tutte. La scheda Radar Bandi passa le sole sue.
+        const lista = scelte || Newsletter.tutte();
         if (!lista.length) {
             return '<div class="card tabella-vuota">Nessuna newsletter preparata.<br>'
                 + '<span class="hint">Premi "Nuova newsletter": scegli una pagina del sito e la bozza si scrive quasi da sola.</span></div>';
@@ -34824,6 +34851,12 @@
         scope.querySelectorAll('[data-bandi-riattiva]').forEach(b => b.addEventListener('click', () => gestisciBandi(b.dataset.bandiRiattiva, true)));
         const tabB = document.getElementById('nl-tab-bandi');
         if (tabB) attrezzaTabella(tabB, { nomeFile: 'iscritti-newsletter-bandi' });
+
+        // la scheda Radar Bandi: la newsletter di presentazione gia' scritta
+        const bRd = document.getElementById('rd-nl-prepara');
+        if (bRd) bRd.addEventListener('click', () => preparaNewsletterRadar());
+        const bRdR = document.getElementById('rd-nl-richieste');
+        if (bRdR) bRdR.addEventListener('click', () => naviga('radar'));
     }
 
     /* Conferma con due pulsanti, usata per eliminazioni e invii. */
@@ -36516,6 +36549,534 @@
         }
     }
 
+
+    /* =========================================================
+       VISTA: RADAR BANDI
+       Le esigenze di investimento raccolte dal questionario del sito
+       (/bandi/radar/): chi ha scritto, che cosa vuole finanziare e a
+       che punto siamo. Ogni richiesta attraversa quattro stati: nuova,
+       presa in carico, in monitoraggio (si aspetta il bando giusto),
+       evasa. Ogni passaggio resta nella storia, con chi l'ha fatto.
+
+       I dati stanno nel servizio (email-service/api/radar-bandi.js) e
+       qui restano SOLO in memoria: sono recapiti di persone esterne,
+       non devono finire nell'archivio condiviso ne' nel browser.
+       La sezione non passa dai ruoli: la vede l'amministratore e chi e'
+       stato abilitato a mano (contrassegno `radar` sulla scheda utente).
+       E' un permesso a parte da quello della Newsletter: chi segue le
+       richieste non deve per questo poter spedire email dello studio.
+    ========================================================= */
+    const RADAR_PAGINA = SITO_PUBBLICO + '/bandi/radar/';
+    const RADAR_STATI = [
+        { id: 'nuova', nome: 'Nuova', plurale: 'Nuove', nota: 'da prendere in carico' },
+        { id: 'presa-in-carico', nome: 'Presa in carico', plurale: 'Prese in carico', nota: 'qualcuno le sta seguendo' },
+        { id: 'in-monitoraggio', nome: 'In monitoraggio', plurale: 'In monitoraggio', nota: 'aspettano il bando giusto' },
+        { id: 'evasa', nome: 'Evasa', plurale: 'Evase', nota: 'chiuse, con una risposta' }
+    ];
+    const radarStato = id => RADAR_STATI.find(s => s.id === id) || RADAR_STATI[0];
+    const radarBadge = id => '<span class="rd-stato rd-' + esc(radarStato(id).id) + '">' + esc(radarStato(id).nome) + '</span>';
+
+    /* Chi vede la sezione. Vale anche per chi nell'area non ha altro (un
+       consulente esterno invitato solo per questo): la sezione legge e scrive
+       soltanto attraverso il servizio, che rifa' da se' lo stesso controllo. */
+    function puoVedereRadar() {
+        const u = Auth.utenteCorrente; if (!u) return false;
+        if (Auth.eAdmin() || Auth.eProprietario()) return true;
+        return u.radar === true;
+    }
+
+    /* In modalita' dimostrativa non c'e' un servizio da interrogare: la sezione
+       mostra tre richieste inventate, e i cambi di stato restano in memoria.
+       Serve a far vedere come funziona, non a conservare niente. */
+    const RadarDemo = {
+        _r: null,
+        _lista() {
+            if (this._r) return this._r;
+            const g = 86400000, ora = Date.now();
+            const r = (id, giorni, stato, campi) => Object.assign({
+                id: id, quando: ora - giorni * g, stato: stato, settore: '', ruolo: '', telefono: '', contatto: 'email',
+                newsletter: false, newsletterEsito: '', notaInterna: '', aggiornato: 0, aggiornatoDa: '', avvisati: 2, confermato: true,
+                storia: [{ quando: ora - giorni * g, stato: 'nuova', da: 'sito' }]
+            }, campi);
+            this._r = [
+                r('demo-radar-0001', 1, 'nuova', {
+                    ambiti: ['macchinari', 'energia'], importo: '200-500', tempi: '3-6', regione: 'veneto', dimensione: 'piccola',
+                    ricavi: '2000-10000', polizza: 'si', piva: '12345678903', forma: 'capitali', anni: 'oltre-5', ateco: '25.62.00',
+                    certificazioni: ['iso-9001', 'iso-14001'], certificazioniAltre: '', profilo: ['artigiana'], deminimis: 'fino-100', durc: 'regolare',
+                    settore: 'Lavorazioni meccaniche', note: 'Vorremmo sostituire due centri di lavoro e mettere il fotovoltaico sul capannone. Abbiamo già i preventivi dei macchinari.',
+                    nome: 'Giulia', cognome: 'Esempio', azienda: 'Officine Esempio S.r.l.', ruolo: 'Amministratore', email: 'giulia@esempio.it', telefono: '045 0000000', contatto: 'telefono', newsletter: true, newsletterEsito: 'richiesta'
+                }),
+                r('demo-radar-0002', 6, 'in-monitoraggio', {
+                    ambiti: ['digitale'], importo: 'fino-50', tempi: 'entro-3', regione: 'lazio', dimensione: 'micro',
+                    ricavi: '100-500', polizza: 'no', forma: 'professionista', anni: '3-5', certificazioni: ['nessuna'], profilo: ['giovanile'], deminimis: 'nessuno',
+                    note: 'Nuovo gestionale e sito per vendere online.',
+                    nome: 'Marco', cognome: 'Prova', azienda: 'Studio Prova', email: 'marco@prova.it', origine: 'newsletter',
+                    notaInterna: 'Sentito al telefono: aspettiamo il voucher digitalizzazione della Regione.',
+                    storia: [{ quando: ora - 6 * g, stato: 'nuova', da: 'sito' }, { quando: ora - 5 * g, stato: 'presa-in-carico', da: 'demo' }, { quando: ora - 4 * g, stato: 'in-monitoraggio', da: 'demo' }]
+                }),
+                r('demo-radar-0003', 20, 'evasa', {
+                    ambiti: ['export', 'proprieta'], importo: '50-200', tempi: '6-12', regione: 'piu-regioni', dimensione: 'media',
+                    ricavi: '10000-50000', polizza: 'si', forma: 'capitali', anni: 'oltre-5', certificazioni: ['iso-9001', 'parita-genere'], certificazioniAltre: 'IFS Food', profilo: [], deminimis: '100-300', durc: 'regolare',
+                    settore: 'Agroalimentare', note: 'Fiere in Germania e deposito del marchio all\'estero.',
+                    nome: 'Sara', cognome: 'Dimostra', azienda: 'Dimostra S.p.A.', ruolo: 'CFO', email: 'sara@dimostra.it',
+                    storia: [{ quando: ora - 20 * g, stato: 'nuova', da: 'sito' }, { quando: ora - 19 * g, stato: 'presa-in-carico', da: 'demo' }, { quando: ora - 3 * g, stato: 'evasa', da: 'demo' }]
+                })
+            ];
+            return this._r;
+        },
+        _etichette: {
+            ambiti: { macchinari: 'Macchinari, impianti e attrezzature', energia: 'Energia, fotovoltaico ed efficienza', digitale: 'Digitalizzazione, software e cybersecurity', export: 'Internazionalizzazione e fiere', proprieta: 'Brevetti, marchi e disegni' },
+            importi: { 'fino-50': 'Fino a 50.000 euro', '50-200': 'Da 50.000 a 200.000 euro', '200-500': 'Da 200.000 a 500.000 euro' },
+            tempi: { 'entro-3': 'Entro 3 mesi', '3-6': 'Fra 3 e 6 mesi', '6-12': 'Fra 6 e 12 mesi' },
+            regioni: { veneto: 'Veneto', lazio: 'Lazio', 'piu-regioni': 'Più regioni' },
+            dimensioni: { micro: 'Meno di 10 (micro impresa)', piccola: 'Da 10 a 49 (piccola impresa)', media: 'Da 50 a 249 (media impresa)' },
+            ricavi: { '100-500': 'Da 100.000 a 500.000 euro', '2000-10000': 'Da 2 a 10 milioni di euro', '10000-50000': 'Da 10 a 50 milioni di euro' },
+            polizze: { si: 'Sì, già stipulata', no: 'No, non ancora' },
+            forme: { capitali: 'Società di capitali (Srl, Spa)', professionista: 'Professionista o studio' },
+            anni: { '3-5': 'Da 3 a 5 anni', 'oltre-5': 'Più di 5 anni' },
+            deminimis: { nessuno: 'Nessuno', 'fino-100': 'Meno di 100.000 euro', '100-300': 'Da 100.000 a 300.000 euro' },
+            durc: { regolare: 'In regola' },
+            certificazioni: { 'iso-9001': 'ISO 9001 (qualità)', 'iso-14001': 'ISO 14001 (ambiente)', 'parita-genere': 'Parità di genere (UNI/PdR 125)', nessuna: 'Nessuna' },
+            profili: { artigiana: 'Impresa artigiana', giovanile: 'Impresa giovanile (under 35)' },
+            contatti: { email: 'Per email', telefono: 'Per telefono' }
+        },
+        async elenco() {
+            return { ok: true, richieste: JSON.parse(JSON.stringify(this._lista())), etichette: this._etichette, destinatari: [], aggiornato: Date.now(), admin: true, demo: true };
+        },
+        async aggiorna(id, cambi) {
+            const x = this._lista().find(r => r.id === id);
+            if (!x) return { ok: false, msg: 'Richiesta non trovata.' };
+            const chi = Auth.utenteCorrente ? Auth.utenteCorrente.email : 'demo';
+            if (cambi.stato && cambi.stato !== x.stato) { x.stato = cambi.stato; x.storia = x.storia.concat([{ quando: Date.now(), stato: cambi.stato, da: chi }]); }
+            if (cambi.notaInterna != null) x.notaInterna = String(cambi.notaInterna);
+            x.aggiornato = Date.now(); x.aggiornatoDa = chi;
+            return { ok: true, richiesta: JSON.parse(JSON.stringify(x)) };
+        },
+        async elimina(id) { this._r = this._lista().filter(r => r.id !== id); return { ok: true }; }
+    };
+    const RadarServizio = {
+        elenco() { return Cloud.attivo ? Cloud.radarBandi() : RadarDemo.elenco(); },
+        aggiorna(id, cambi) { return Cloud.attivo ? Cloud.aggiornaRadarBandi(id, cambi) : RadarDemo.aggiorna(id, cambi); },
+        elimina(id) { return Cloud.attivo ? Cloud.eliminaRadarBandi(id) : RadarDemo.elimina(id); }
+    };
+    // i messaggi del canale comune parlano di "newsletter": qui si parla d'altro
+    const msgRadar = r => String((r && r.msg) || 'Operazione non riuscita.').replace('Servizio newsletter', 'Servizio');
+
+    let _rdDati = null;            // { richieste: [], etichette: {}, destinatari: [], admin, demo }
+    let _rdMsg = '';
+    let _rdInFlight = false;
+    let _rdLetto = 0;              // quando si e' letto (o provato a leggere) l'ultima volta
+    let _rdAggiornato = 0;
+    let rdFiltro = 'tutte';        // 'tutte' oppure uno stato
+    function caricaRadar(poi) {
+        if (_rdInFlight) return;
+        _rdInFlight = true; _rdLetto = Date.now();
+        RadarServizio.elenco().then(r => {
+            _rdInFlight = false;
+            if (!r || !r.ok) _rdMsg = msgRadar(r);
+            else {
+                _rdMsg = '';
+                _rdDati = { richieste: r.richieste || [], etichette: r.etichette || {}, destinatari: r.destinatari || [], admin: r.admin === true, demo: r.demo === true };
+                _rdAggiornato = r.aggiornato || Date.now();
+            }
+            if (poi) poi();
+        });
+    }
+    // l'etichetta di una risposta a scelta fissa; se il servizio non la conosce resta la chiave
+    function radarEt(gruppo, chiave) {
+        const g = (_rdDati && _rdDati.etichette && _rdDati.etichette[gruppo]) || {};
+        return g[chiave] || chiave || '';
+    }
+    function radarConti() {
+        const c = {}; RADAR_STATI.forEach(s => { c[s.id] = 0; });
+        ((_rdDati && _rdDati.richieste) || []).forEach(r => { c[radarStato(r.stato).id]++; });
+        return c;
+    }
+    const radarPersona = r => [r.nome, r.cognome].filter(Boolean).join(' ');
+    // da dove e' partita la richiesta: la pagina del sito oppure il pulsante della newsletter
+    const radarOrigine = r => r.origine === 'newsletter' ? 'dalla newsletter' : ((!r.origine || r.origine === 'radar') ? 'dal sito' : 'da: ' + r.origine);
+    // "3 giorni fa": su una richiesta nuova conta piu' della data
+    function radarDaQuanto(ts) {
+        const g = Math.floor((Date.now() - (ts || 0)) / 86400000);
+        if (g <= 0) return 'oggi';
+        return g === 1 ? 'ieri' : g + ' giorni fa';
+    }
+
+    function vistaRadar() {
+        if (!puoVedereRadar()) { naviga(primaVistaVisibile() || 'dashboard'); return; }
+        const admin = Auth.eAdmin() || Auth.eProprietario();
+        // stessa pausa della Newsletter: un servizio che risponde subito con un errore
+        // non deve far ripartire lettura e disegno all'infinito
+        if (!_rdInFlight && Date.now() - _rdLetto > 15000) {
+            caricaRadar(() => { if (vistaCorrente === 'radar') vistaRadar(); });
+        }
+        if (admin && _sondUtenti === null) utentiSond(() => { if (vistaCorrente === 'radar') vistaRadar(); });
+
+        const tutte = (_rdDati && _rdDati.richieste) || [];
+        const conti = radarConti();
+        const viste = rdFiltro === 'tutte' ? tutte : tutte.filter(r => radarStato(r.stato).id === rdFiltro);
+
+        const kpi = '<div class="kpi-griglia rd-kpi">'
+            + RADAR_STATI.map(s => '<button type="button" class="kpi rd-kpi-' + s.id + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">'
+                + '<div class="etichetta">' + esc(s.plurale) + '</div><div class="valore">' + conti[s.id] + '</div>'
+                + '<div class="nota">' + esc(s.nota) + '</div></button>').join('')
+            + '</div>';
+        const schede = '<div class="tab-dest rd-schede" style="margin-bottom:16px;">'
+            + '<button type="button" class="tab-btn' + (rdFiltro === 'tutte' ? ' attivo' : '') + '" data-filtro="tutte">Tutte (' + tutte.length + ')</button>'
+            + RADAR_STATI.map(s => '<button type="button" class="tab-btn' + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">' + esc(s.plurale) + ' (' + conti[s.id] + ')</button>').join('')
+            + '</div>';
+
+        const dest = (_rdDati && _rdDati.destinatari) || [];
+        const nAbilitati = (_sondUtenti || []).filter(u => u.radar === true && !eRuoloAdmin(u.ruolo)).length;
+        const gestione = admin
+            ? '<div class="card s-admin"><div class="s-admin-txt"><strong>Accesso alla sezione</strong>'
+            + '<div class="hint">Oltre all\'amministratore, ' + (nAbilitati === 1 ? 'vede il Radar Bandi <b>1</b> altro utente' : 'vedono il Radar Bandi <b>' + nAbilitati + '</b> utenti abilitati')
+            + '. Abilita qui chi deve seguire le richieste insieme a te.</div></div>'
+            + '<div class="s-admin-azioni"><button class="btn btn-secondary" id="rd-accessi">Gestisci accessi</button></div></div>'
+            : '';
+        const comeArrivano = '<div class="card s-admin rd-info"><div class="s-admin-txt"><strong>Da dove arrivano</strong>'
+            + '<div class="hint">Dal questionario della pagina <a href="' + esc(RADAR_PAGINA) + '" target="_blank" rel="noopener">Radar Bandi</a> del sito. '
+            + 'Ogni richiesta arriva anche per email' + (dest.length ? ' a <b>' + dest.map(esc).join('</b> e <b>') + '</b>' : ' ai referenti dei bandi')
+            + ', e chi l\'ha mandata riceve una conferma.</div></div>'
+            + '<div class="s-admin-azioni">'
+            + (puoVedereNewsletter() ? '<button class="btn btn-secondary" id="rd-newsletter">Newsletter di presentazione</button>' : '')
+            + '<a class="btn btn-secondary" href="' + esc(RADAR_PAGINA) + '" target="_blank" rel="noopener">Apri il questionario</a></div></div>';
+        const demo = (_rdDati && _rdDati.demo)
+            ? '<div class="card tabella-vuota rd-demo">Modalità dimostrativa: queste richieste sono <strong>esempi inventati</strong> e i cambi di stato non vengono conservati.</div>'
+            : '';
+        const avviso = _rdMsg ? '<div class="card tabella-vuota">' + esc(_rdMsg) + '<br><span class="hint">Riprova con "Aggiorna adesso".</span></div>' : '';
+
+        let corpo;
+        if (!_rdDati) {
+            corpo = _rdMsg ? '' : '<div class="card tabella-vuota">Lettura delle richieste in corso...</div>';
+        } else if (!tutte.length) {
+            corpo = '<div class="card tabella-vuota">Nessuna richiesta, per ora.<br>'
+                + '<span class="hint">Arrivano dal questionario della pagina Radar Bandi' + (puoVedereNewsletter() ? ': per farlo conoscere, spedisci la newsletter di presentazione.' : '.') + '</span></div>';
+        } else if (!viste.length) {
+            corpo = '<div class="card tabella-vuota">Nessuna richiesta in questo stato.</div>';
+        } else {
+            corpo = '<div class="card tabella-wrap" id="rd-tab"><table class="dati rd-tabella"><thead><tr>'
+                + '<th>Ricevuta il</th><th>Azienda</th><th>Referente</th><th>Investimento</th><th>Importo</th><th>Regione</th><th>Tempi</th><th>Stato</th><th></th>'
+                + '</tr></thead><tbody>'
+                + viste.map(r => '<tr data-id="' + esc(r.id) + '" class="rd-riga' + (radarStato(r.stato).id === 'nuova' ? ' rd-riga-nuova' : '') + '">'
+                    + '<td>' + esc(fmtDataOra(r.quando)) + '<div class="hint">' + esc(radarDaQuanto(r.quando)) + ' &middot; ' + esc(radarOrigine(r)) + '</div></td>'
+                    + '<td><strong>' + esc(r.azienda || '-') + '</strong>' + (r.settore ? '<div class="hint">' + esc(r.settore) + '</div>' : '')
+                    + (r.ricavi ? '<div class="hint">Ricavi: ' + esc(radarEt('ricavi', r.ricavi)) + '</div>' : '')
+                    + (r.polizza === 'no' ? '<div class="hint rd-attn">senza polizza catastrofale</div>' : '') + '</td>'
+                    + '<td>' + esc(radarPersona(r) || '-') + '<div class="hint">' + esc(r.email) + (r.telefono ? '<br>' + esc(r.telefono) : '') + '</div></td>'
+                    + '<td>' + (r.ambiti || []).map(a => esc(radarEt('ambiti', a))).join('<br>') + '</td>'
+                    + '<td>' + esc(radarEt('importi', r.importo)) + '</td>'
+                    + '<td>' + esc(radarEt('regioni', r.regione)) + '</td>'
+                    + '<td>' + esc(radarEt('tempi', r.tempi)) + '</td>'
+                    + '<td>' + radarBadge(r.stato) + (r.notaInterna ? '<div class="hint rd-con-nota" title="' + esc(r.notaInterna) + '">con nota interna</div>' : '') + '</td>'
+                    + '<td class="td-azioni"><button class="btn btn-sm btn-secondary" data-apri-radar="' + esc(r.id) + '">Apri</button></td>'
+                    + '</tr>').join('')
+                + '</tbody></table></div>';
+        }
+
+        $vista().innerHTML = '<header><div><h1>Radar Bandi</h1>'
+            + '<p class="descrizione">Le esigenze di investimento che le imprese ci raccontano dal sito: prendile in carico, tieni d\'occhio i bandi e segna quando hanno avuto risposta.</p></div>'
+            + '<div class="header-azioni"><span class="ev-live">' + (_rdInFlight ? 'aggiornamento...' : (_rdAggiornato ? 'aggiornato alle ' + esc(new Date(_rdAggiornato).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) : '')) + '</span>'
+            + '<button class="btn btn-secondary" id="rd-aggiorna"' + (_rdInFlight ? ' disabled' : '') + '>' + (_rdInFlight ? 'Aggiorno...' : 'Aggiorna adesso') + '</button></div></header>'
+            /* Prima le richieste, che sono il lavoro; i riquadri di servizio (da dove
+               arrivano, chi vede la sezione) stanno sotto, dove non spingono giu'
+               l'elenco a ogni apertura. */
+            + kpi + demo + avviso + schede
+            + '<div id="rd-corpo">' + corpo + '</div>'
+            + '<div class="rd-servizio">' + comeArrivano + gestione + '</div>';
+
+        $vista().querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
+            // un secondo clic sullo stesso riquadro toglie il filtro
+            rdFiltro = (b.classList.contains('kpi') && rdFiltro === b.dataset.filtro) ? 'tutte' : b.dataset.filtro;
+            vistaRadar();
+        }));
+        document.getElementById('rd-aggiorna').addEventListener('click', () => { _rdMsg = ''; _rdLetto = 0; vistaRadar(); });
+        const bAcc = document.getElementById('rd-accessi');
+        if (bAcc) bAcc.addEventListener('click', () => utentiSond(u => modaleRadarAbilitati(u)));
+        const bNl = document.getElementById('rd-newsletter');
+        if (bNl) bNl.addEventListener('click', () => { nlTab = 'radar'; naviga('newsletter'); });
+        $vista().querySelectorAll('[data-apri-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); modaleRadar(b.dataset.apriRadar); }));
+        $vista().querySelectorAll('tr.rd-riga').forEach(tr => tr.addEventListener('click', e => {
+            if (e.target.closest('a, button, input, select, textarea')) return;
+            modaleRadar(tr.dataset.id);
+        }));
+        const tab = document.getElementById('rd-tab');
+        if (tab) attrezzaTabella(tab, { nomeFile: 'radar-bandi-richieste' });
+    }
+
+    /* La scheda di una richiesta: tutte le risposte, i recapiti, lo stato (che
+       si cambia con un clic), la nota interna e la storia dei passaggi. */
+    function modaleRadar(id) {
+        const r = ((_rdDati && _rdDati.richieste) || []).find(x => x.id === id);
+        if (!r) { toast('Richiesta non trovata: aggiorna l\'elenco.', 'rosso'); return; }
+        const admin = Auth.eAdmin() || Auth.eProprietario();
+        const riga = (et, val) => val ? '<div class="rd-campo"><span>' + esc(et) + '</span><strong>' + val + '</strong></div>' : '';
+        const statoAtt = radarStato(r.stato).id;
+        const oggetto = 'Radar Bandi - ' + (r.azienda || radarPersona(r));
+        const esitoNl = r.newsletter
+            // gli esiti sono quelli che scrive il servizio (lib/radar-bandi.js): 'richiesta' o 'non riuscita'
+            ? (r.newsletterEsito === 'non riuscita'
+                ? 'L\'ha chiesta, ma l\'iscrizione <span class="rd-attn">non è riuscita</span>: invitalo a iscriversi dalla pagina dei bandi'
+                : 'Sì' + (r.newsletterEsito === 'richiesta' ? ' (deve confermare dalla mail)' : ''))
+            : 'No';
+        // i dati dell'impresa: quelli che un bando guarda per primi
+        const elencoEt = (gruppo, chiavi) => (chiavi || []).map(k => radarEt(gruppo, k)).filter(Boolean);
+        const certificazioni = elencoEt('certificazioni', r.certificazioni).concat(r.certificazioniAltre ? [r.certificazioniAltre] : []);
+        const polizza = r.polizza
+            ? esc(radarEt('polizze', r.polizza)) + (r.polizza === 'no' ? ' <span class="rd-attn">&middot; per molti incentivi è un requisito</span>' : '')
+            : '';
+        const impresaA = riga('Addetti (ULA)', esc(radarEt('dimensioni', r.dimensione)))
+            + riga('Ricavi', esc(radarEt('ricavi', r.ricavi)))
+            + riga('Polizza catastrofale', polizza)
+            + riga('Certificazioni', esc(certificazioni.join(', ')))
+            + riga('Caratteristiche', esc(elencoEt('profili', r.profilo).join(', ')));
+        const impresaB = riga('Partita IVA', esc(r.piva))
+            + riga('Forma giuridica', esc(radarEt('forme', r.forma)))
+            + riga('Attiva da', esc(radarEt('anni', r.anni)))
+            + riga('Settore', esc(r.settore))
+            + riga('Codice ATECO', esc(r.ateco))
+            + riga('De minimis, 3 anni', esc(radarEt('deminimis', r.deminimis)))
+            + riga('DURC', esc(radarEt('durc', r.durc)));
+        const storia = (r.storia || []).slice().reverse().map(s => '<li>' + radarBadge(s.stato)
+            + '<span class="rd-storia-chi">' + esc(fmtDataOra(s.quando)) + ' &middot; ' + (s.da === 'sito' ? 'ricevuta dal sito' : esc(s.da || '')) + '</span></li>').join('');
+
+        apriModale('<div class="rd-scheda">'
+            + '<div class="rd-testa"><div><h2>' + esc(r.azienda || radarPersona(r) || 'Richiesta') + '</h2>'
+            + '<p class="hint" style="margin:2px 0 0;">Ricevuta il ' + esc(fmtDataOra(r.quando)) + ' (' + esc(radarDaQuanto(r.quando)) + ') &middot; ' + esc(radarOrigine(r))
+            + (r.confermato ? '' : ' &middot; <span class="rd-attn">la mail di conferma al richiedente non è partita</span>') + '</p></div>'
+            + '<div id="rd-stato-ora">' + radarBadge(r.stato) + '</div></div>'
+
+            + '<div class="rd-colonne">'
+            + '<section><h3>Che cosa vuole finanziare</h3>'
+            + '<div class="rd-chips">' + (r.ambiti || []).map(a => '<span class="rd-chip">' + esc(radarEt('ambiti', a)) + '</span>').join('') + '</div>'
+            + riga('Importo previsto', esc(radarEt('importi', r.importo)))
+            + riga('Quando', esc(radarEt('tempi', r.tempi)))
+            + riga('Dove', esc(radarEt('regioni', r.regione)))
+            + '</section>'
+            + '<section><h3>A chi rispondere</h3>'
+            + riga('Referente', esc(radarPersona(r)) + (r.ruolo ? ' <span class="rd-leggero">(' + esc(r.ruolo) + ')</span>' : ''))
+            + riga('Email', '<a href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '">' + esc(r.email) + '</a>')
+            + riga('Telefono', r.telefono ? '<a href="tel:' + esc(r.telefono.replace(/[^\d+]/g, '')) + '">' + esc(r.telefono) + '</a>' : '')
+            + riga('Preferisce', esc(radarEt('contatti', r.contatto)))
+            + riga('Newsletter dei bandi', esitoNl)
+            + '</section></div>'
+
+            + '<section class="rd-impresa"><h3>L\'impresa</h3>'
+            + ((impresaA || impresaB)
+                ? '<div class="rd-colonne"><div>' + impresaA + '</div><div>' + impresaB + '</div></div>'
+                : '<p class="hint" style="margin:0;">Non ha indicato i dati dell\'impresa.</p>')
+            + '</section>'
+
+            + '<section><h3>L\'operazione, con le sue parole</h3>'
+            + (r.note ? '<div class="rd-note">' + esc(r.note) + '</div>' : '<p class="hint" style="margin:0;">Non ha aggiunto una descrizione.</p>')
+            + '</section>'
+
+            + '<section><h3>A che punto siamo</h3>'
+            + '<div class="rd-passi" role="group" aria-label="Stato della richiesta">'
+            + RADAR_STATI.map(s => '<button type="button" class="rd-passo rd-' + s.id + (s.id === statoAtt ? ' attivo' : '') + '" data-stato="' + s.id + '"' + (s.id === statoAtt ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(s.nome) + '</button>').join('')
+            + '</div>'
+            + '<p class="hint" style="margin:8px 0 0;"><b>Presa in carico</b>: qualcuno ha sentito il cliente. <b>In monitoraggio</b>: sappiamo cosa cerca e aspettiamo il bando giusto. <b>Evasa</b>: ha avuto la sua risposta.</p>'
+            + '</section>'
+
+            + '<section><h3>Nota interna</h3>'
+            + '<div class="campo" style="margin:0;"><textarea id="rd-nota" rows="3" maxlength="2000" placeholder="Per esempio: sentito il 12/12, aspetta il bando regionale sull\'efficienza energetica" style="max-width:none;">' + esc(r.notaInterna || '') + '</textarea>'
+            + '<div class="hint">La vede solo chi ha accesso a questa sezione, mai il cliente.</div></div>'
+            + '<div style="margin-top:8px;"><button class="btn btn-sm btn-secondary" id="rd-salva-nota">Salva la nota</button></div>'
+            + '</section>'
+
+            + '<section><h3>Storia</h3><ul class="rd-storia">' + storia + '</ul></section>'
+
+            + '<div class="modale-azioni">'
+            + (admin ? '<button class="btn btn-ghost rd-elimina" id="rd-elimina">Elimina la richiesta</button>' : '')
+            + '<a class="btn btn-secondary" href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '">Scrivi al cliente</a>'
+            + '<button class="btn btn-primary" id="rd-chiudi">Chiudi</button></div>'
+            + '</div>', { classe: 'larga', titolo: 'Radar Bandi' });
+
+        const applica = nuova => {
+            const i = _rdDati.richieste.findIndex(x => x.id === id);
+            if (i >= 0) _rdDati.richieste[i] = nuova;
+        };
+        document.getElementById('rd-chiudi').addEventListener('click', chiudiModale);
+        document.querySelectorAll('.rd-passo').forEach(b => b.addEventListener('click', () => {
+            const stato = b.dataset.stato;
+            if (b.classList.contains('attivo')) return;
+            conAttesa(b, async () => {
+                const res = await RadarServizio.aggiorna(id, { stato: stato });
+                if (!res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); return; }
+                applica(res.richiesta);
+                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: ' + radarStato(stato).nome.toLowerCase(), 'sistema', id, null, r.azienda || ''); } catch (e) { }
+                toast('Richiesta di ' + (r.azienda || radarPersona(r)) + ': ' + radarStato(stato).nome.toLowerCase() + '.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+                modaleRadar(id);
+            }, { testo: 'Attendi...' });
+        }));
+        document.getElementById('rd-salva-nota').addEventListener('click', e => {
+            const nota = document.getElementById('rd-nota').value;
+            conAttesa(e.currentTarget, async () => {
+                const res = await RadarServizio.aggiorna(id, { notaInterna: nota });
+                if (!res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); return; }
+                applica(res.richiesta);
+                toast('Nota salvata.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+            }, { testo: 'Salvo...' });
+        });
+        const bEl = document.getElementById('rd-elimina');
+        if (bEl) bEl.addEventListener('click', () => confermaNewsletter(
+            'Eliminare la richiesta di ' + (r.azienda || radarPersona(r)) + '?',
+            'Sparisce dall\'archivio con i suoi recapiti e non si può recuperare. Serve per le prove, i doppioni e per chi chiede la cancellazione dei suoi dati: una richiesta chiusa si segna "Evasa", non si elimina.',
+            bSi => conAttesa(bSi, async () => {
+                const res = await RadarServizio.elimina(id);
+                if (!res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); return; }
+                _rdDati.richieste = _rdDati.richieste.filter(x => x.id !== id);
+                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: richiesta eliminata', 'sistema', id, null, r.azienda || ''); } catch (e) { }
+                chiudiModale(); toast('Richiesta eliminata.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+            }, { testo: 'Elimino...' }),
+            'Elimina'));
+    }
+
+    /* Chi puo' vedere la sezione, oltre all'amministratore. Il permesso e' il
+       contrassegno `radar` sulla scheda dell'utente: e' quello che guarda il
+       servizio, e la scheda la scrive solo l'amministratore. */
+    function modaleRadarAbilitati(utenti) {
+        if (!(Auth.eAdmin() || Auth.eProprietario())) return;
+        utenti = utenti || [];
+        const me = Auth.utenteCorrente ? String(Auth.utenteCorrente.email).toLowerCase() : '';
+        // amministratori (la vedono gia') e collaboratori (ereditano dal loro riferimento) non sono in elenco
+        const lista = utenti.filter(u => String(u.email).toLowerCase() !== me && !eRuoloCollaboratore(u.ruolo) && !eRuoloAdmin(u.ruolo));
+        const righe = lista.length ? lista.map(u => {
+            const e = String(u.email).toLowerCase();
+            return '<div class="mi-utente" data-email="' + esc(e) + '">'
+                + '<label class="mi-flag"><input type="checkbox" class="rd-ab" value="' + esc(e) + '" data-prima="' + (u.radar === true ? '1' : '0') + '"' + (u.radar === true ? ' checked' : '') + '> abilitato</label>'
+                + '<span class="mi-nome">' + esc(u.nome || e) + '</span><span class="mi-mail">' + esc(e) + '</span>'
+                + (u.attivo === false ? '<span class="ev-avviso">utenza disattivata: non può accedere</span>' : '')
+                + '</div>';
+        }).join('') : '<p class="hint">Nessun altro utente disponibile.</p>';
+        const ko = _sondUtentiKo;
+        apriModale('<h2>Chi può vedere il Radar Bandi</h2>'
+            + '<p class="hint" style="margin:-4px 0 12px;">Dentro ci sono i recapiti di chi ha scritto dal sito: abilita solo chi segue le richieste. '
+            + 'Chi non è ancora un utente dell\'area va prima creato dalla sezione <b>Utenti</b>; poi lo abiliti qui. '
+            + 'L\'abilitazione vale solo per questa sezione: non dà accesso alle newsletter né agli altri dati.</p>'
+            + (ko ? '<div class="ev-blocco">Elenco utenze non disponibile in questo momento. <button type="button" class="btn btn-sm btn-secondary" id="rda-riprova">Riprova</button></div>' : '')
+            + '<div class="campo"><div class="mi-lista-top"><label style="margin:0;">Utenti</label></div>'
+            + '<input type="text" id="rda-cerca" class="mi-cerca" placeholder="Cerca per nome o email">'
+            + '<div class="mi-utenti">' + righe + '</div></div>'
+            + '<div class="modale-azioni"><button class="btn btn-secondary" id="rda-no">Annulla</button>'
+            + '<button class="btn btn-primary" id="rda-si"' + ((ko || !lista.length) ? ' disabled' : '') + '>Salva</button></div>', { classe: 'larga' });
+        const bRip = document.getElementById('rda-riprova');
+        if (bRip) bRip.addEventListener('click', () => {
+            bRip.disabled = true; bRip.textContent = 'Attendi...';
+            ricaricaUtentiSond(u => { chiudiModale(); modaleRadarAbilitati(u); });
+        });
+        const cerca = document.getElementById('rda-cerca');
+        cerca.addEventListener('input', () => {
+            const q = cerca.value.trim().toLowerCase();
+            document.querySelectorAll('.mi-utente').forEach(l => { l.style.display = (!q || l.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none'; });
+        });
+        document.getElementById('rda-no').addEventListener('click', chiudiModale);
+        document.getElementById('rda-si').addEventListener('click', e => {
+            // si scrive solo dove e' davvero cambiato
+            const cambiate = Array.from(document.querySelectorAll('.rd-ab')).filter(c => (c.dataset.prima === '1') !== !!c.checked);
+            if (!cambiate.length) { chiudiModale(); return; }
+            conAttesa(e.currentTarget, async () => {
+                const falliti = [];
+                for (const c of cambiate) {
+                    try {
+                        if (Cloud.attivo) await Cloud.salvaUtente(c.value, { radar: !!c.checked });
+                        else {
+                            const loc = Auth.utenti(); const x = loc.find(u => String(u.email).toLowerCase() === c.value);
+                            if (x) { x.radar = !!c.checked; Store.scrivi(CHIAVI.utenti, loc); }
+                        }
+                        // l'elenco in memoria resta allineato, senza rileggerlo
+                        const u = utenti.find(x => String(x.email).toLowerCase() === c.value); if (u) u.radar = !!c.checked;
+                    } catch (err) { falliti.push(c.value); }
+                }
+                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: accessi aggiornati', 'sistema', 'radar', null, cambiate.map(c => (c.checked ? '+' : '-') + c.value).join(' ')); } catch (err) { }
+                chiudiModale();
+                if (falliti.length) toast('Permesso non registrato per ' + falliti.join(', ') + ': riprova.', 'rosso');
+                else toast('Accessi aggiornati. Chi è già dentro li vede al prossimo accesso.', 'verde');
+                if (vistaCorrente === 'radar') vistaRadar();
+            }, { testo: 'Salvo...' });
+        });
+    }
+
+    /* --- la newsletter di presentazione ---
+       Il servizio si fa conoscere con una newsletter commerciale come le altre,
+       solo che e' gia' scritta: nella scheda "Radar Bandi" della sezione
+       Newsletter un pulsante prepara la bozza, col pulsante che porta al
+       questionario. Resta una bozza qualsiasi: si rilegge, si corregge, si
+       scelgono i destinatari e si spedisce dal compositore di sempre. */
+    const RADAR_MODELLO = 'radar-bandi';
+    function bozzaNewsletterRadar() {
+        return {
+            id: uid(), modello: RADAR_MODELLO,
+            nome: 'Radar Bandi - presentazione del servizio',
+            oggetto: 'I bandi li monitoriamo noi: raccontaci il tuo investimento',
+            preheader: 'Un servizio nuovo e gratuito: tre minuti di questionario e, quando esce il bando giusto, ti chiamiamo noi.',
+            occhiello: 'Finanza agevolata',
+            titolo: 'Radar Bandi: i bandi li teniamo d\'occhio noi',
+            sommario: 'Raccontaci l\'investimento che hai in mente. Da quel momento non devi più controllare i bandi: li seguiamo noi, e ti contattiamo quando esce quello adatto.',
+            perche: {
+                titolo: 'Perché non devi più rincorrere i bandi',
+                testo: 'I bandi escono ogni settimana, su decine di siti diversi: Ministeri, Regioni, Camere di commercio, Invitalia, Simest. Molti restano aperti poche settimane, alcuni si chiudono in poche ore per esaurimento dei fondi.\n\n'
+                    + 'Tenerli d\'occhio tutti, mentre si manda avanti un\'azienda, è un lavoro a parte. E il rischio è sempre lo stesso: scoprire il bando giusto quando è già chiuso.\n\n'
+                    + 'Per questo nasce **Radar Bandi**: un servizio **gratuito** con cui ci dici una volta sola che cosa vuoi fare. Al resto pensiamo noi.'
+            },
+            come: {
+                titolo: 'Come funziona',
+                testo: '- **Ci racconti l\'investimento.** Tre minuti: che cosa vuoi fare e i dati essenziali dell\'impresa.\n'
+                    + '- **Noi monitoriamo i bandi.** Ogni nuova misura la confrontiamo con quello che ci hai raccontato.\n'
+                    + '- **Ti contattiamo noi.** Quando esce il bando adatto ti chiamiamo, con requisiti e scadenze già verificati.'
+            },
+            cosa: {
+                titolo: 'Che cosa fare adesso',
+                testo: 'Compila il questionario: bastano tre minuti e non ti impegna a nulla. Ti chiediamo l\'operazione che hai in mente e pochi dati dell\'impresa (addetti, ricavi, polizza catastrofale, certificazioni): sono i requisiti che i bandi guardano per primi.\n\n'
+                    + 'Se intanto vuoi continuare a vedere tutti i bandi appena escono, puoi anche [iscriverti alla newsletter dei bandi](' + SITO_PUBBLICO + '/bandi/#newsletter): le due cose stanno bene insieme.'
+            },
+            cta: { testo: 'Racconta il tuo investimento', url: RADAR_PAGINA + '?origine=newsletter' },
+            fonte: { url: RADAR_PAGINA, titolo: 'Radar Bandi' },
+            gruppi: [], esclusi: [], singoli: [], stato: 'bozza',
+            creato: timbroEmail(),
+            invii: []
+        };
+    }
+    // la bozza non ancora spedita, se c'e': non se ne prepara una seconda uguale
+    const bozzaRadarAperta = () => Newsletter.tutte().find(n => n.modello === RADAR_MODELLO && (!n.stato || n.stato === 'bozza')) || null;
+    function preparaNewsletterRadar() {
+        let n = bozzaRadarAperta();
+        if (!n) {
+            n = bozzaNewsletterRadar();
+            Newsletter.salvaUna(n);
+            try { Audit.registra(Auth.utenteCorrente, 'Newsletter Radar Bandi preparata', 'sistema', n.id, null, n.nome); } catch (e) { }
+            if (vistaCorrente === 'newsletter') vistaNewsletter();
+        }
+        modaleNewsletter(n.id);
+    }
+    /* La scheda "Radar Bandi" della sezione Newsletter: la newsletter pronta, le
+       sue copie gia' preparate o spedite, e il collegamento alle richieste. */
+    function corpoRadarNewsletter() {
+        const mie = Newsletter.tutte().filter(n => n.modello === RADAR_MODELLO);
+        const aperta = bozzaRadarAperta();
+        const passo = (n, titolo, testo) => '<li><span class="rd-num">' + n + '</span><div><strong>' + titolo + '</strong><span>' + testo + '</span></div></li>';
+        return '<div class="card rd-lancio">'
+            + '<div class="rd-lancio-txt"><span class="rd-occhiello">Finanza agevolata &middot; servizio gratuito</span>'
+            + '<h2>Radar Bandi: i bandi li monitoriamo noi</h2>'
+            + '<p>Il cliente ci racconta una volta sola l\'investimento che vuole finanziare e smette di controllare i bandi: li seguiamo noi e lo contattiamo quando esce quello adatto. '
+            + 'Qui trovi la newsletter che lo presenta, <strong>già scritta</strong>: la rileggi, scegli i destinatari e la spedisci.</p>'
+            + '<div class="rd-lancio-azioni">'
+            + '<button class="btn btn-primary" id="rd-nl-prepara">' + (aperta ? 'Apri la bozza già pronta' : 'Prepara la newsletter') + '</button>'
+            + '<a class="btn btn-secondary" href="' + esc(RADAR_PAGINA) + '" target="_blank" rel="noopener">Vedi il questionario</a>'
+            + (puoVedereRadar() ? '<button class="btn btn-secondary" id="rd-nl-richieste">Richieste ricevute</button>' : '')
+            + '</div></div>'
+            + '<ol class="rd-giro">'
+            + passo(1, 'La newsletter', 'Spiega il servizio e invita a iscriversi anche alla newsletter dei bandi.')
+            + passo(2, 'Il questionario', 'Il pulsante della mail porta alla pagina Radar Bandi: poche domande, uno spazio per descrivere l\'operazione, i recapiti.')
+            + passo(3, 'Le richieste', 'Arrivano per email ai referenti dei bandi e restano nella sezione Radar Bandi, dove si segna a che punto sono.')
+            + '</ol></div>'
+            + (mie.length
+                ? '<h3 class="rd-titoletto">Le newsletter del Radar Bandi</h3>' + corpoElencoNewsletter(mie)
+                : '<div class="card tabella-vuota">La newsletter di presentazione non è ancora stata preparata.<br><span class="hint">Premi "Prepara la newsletter": si apre nel compositore di sempre, con i testi già scritti.</span></div>');
+    }
 
     /* =========================================================
        VISTA: COMUNICAZIONI (programmate, bozze, storico invii)

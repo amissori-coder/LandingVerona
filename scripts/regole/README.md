@@ -53,6 +53,30 @@ Controlla che:
 - le altre porte del servizio (email libere, sblocco) lo tengano nel suo
   perimetro.
 
+## Il Radar Bandi, dall'inizio alla fine
+
+`npm run prova-radar` usa gli stessi pezzi (area riservata, servizio email con la
+posta finta, database di prova con le regole) e in piu' le pagine pubbliche
+`/bandi/radar/` e `/bandi/newsletter/`. Di finto, oltre alla posta, c'e' solo
+Cloudflare: la casella "non sono un robot" e la sua verifica rispondono dalla
+prova, ma il controllo del servizio e' acceso e un gettone sbagliato viene
+respinto. Segue una richiesta per tutta la sua strada:
+
+- l'amministratore prepara la newsletter dalla scheda "Radar Bandi" e se ne
+  manda una prova: nella mail c'e' il pulsante che porta al questionario;
+- il cliente apre quel collegamento, compila e invia: la richiesta e' in
+  archivio con risposte, recapiti, consenso e provenienza;
+- partono l'avviso a chi segue i bandi, la ricevuta al cliente e la conferma
+  dell'iscrizione alla newsletter dei bandi, che il cliente conferma dal suo
+  collegamento;
+- nell'area l'amministratore vede la richiesta, la prende in carico, scrive una
+  nota e abilita una collega; la collega la lavora ma non la elimina; chi non
+  e' abilitato non la vede; nessuno legge o cambia le richieste dal database
+  scavalcando il servizio, e nessuno si abilita da se';
+- i freni del servizio: campo nascosto, modulo troppo veloce, gettone sbagliato
+  o mancante, consenso mancante, tre richieste al giorno per indirizzo, troppe
+  richieste ravvicinate dalla stessa rete.
+
 ## Quando si cambiano le regole
 
 1. Si modifica `area-riservata/firestore.rules` e si riporta lo stesso testo
