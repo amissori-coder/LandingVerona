@@ -5,8 +5,9 @@ chi legge e chi scrive che cosa nel database dell'area riservata. Qui si provano
 sull'**emulatore** di Firebase, senza toccare il database vero e senza chiavi:
 per ogni tipo di utente (amministratore, vice, responsabile qualita',
 procuratore, coordinatore, marketing, ruolo su misura, revisore, collaboratori,
-invitati al sondaggio, utente disabilitato, sconosciuto, senza accesso) si
-tentano una sessantina di operazioni e si guarda se passano.
+invitati al sondaggio, utente disabilitato, collaboratore esterno del Radar
+Bandi, sconosciuto, senza accesso) si tentano una sessantina di operazioni e si
+guarda se passano.
 
 ```
 cd scripts/regole
@@ -29,9 +30,16 @@ delle regole: `.github/workflows/prova-regole.yml`.
    (`email-service/lib/revisore.js`), che gli passa solo quelli dei suoi
    incarichi. Gli restano la propria scheda utente, la definizione dei ruoli, i
    modelli e i messaggi privati.
-3. **Tutti gli altri.** Ogni operazione di ogni ruolo deve dare l'esito scritto
-   in `attesi.json`: e' una fotografia di 884 esiti. Se una modifica alle regole
-   ne cambia anche uno solo, la prova si ferma e dice quale.
+3. **Il collaboratore esterno del Radar Bandi.** Ha un accesso (email e
+   password) e una riga nell'elenco degli esterni tenuto dal servizio
+   (`radarEsterni`), ma non e' un utente dell'area: il database non gli da' e
+   non gli lascia scrivere **niente**, nemmeno la sua stessa riga. Le richieste
+   gliele porge il servizio (`email-service/api/radar-bandi.js`). E le raccolte
+   del Radar Bandi dal browser non le legge e non le scrive nessuno,
+   amministratore compreso.
+4. **Tutti gli altri.** Ogni operazione di ogni ruolo deve dare l'esito scritto
+   in `attesi.json`: e' una fotografia di 1.062 esiti. Se una modifica alle
+   regole ne cambia anche uno solo, la prova si ferma e dice quale.
 
 ## La prova nel browser
 
@@ -75,9 +83,24 @@ respinto. Segue una richiesta per tutta la sua strada:
   nota e abilita una collega; la collega la lavora ma non la elimina; chi non
   e' abilitato non la vede; nessuno legge o cambia le richieste dal database
   scavalcando il servizio, e nessuno si abilita da se';
+- i **collaboratori esterni**: l'amministratore ne aggiunge uno da "Gestisci
+  accessi" (un indirizzo che e' gia' un utente dell'area viene rifiutato). Non
+  diventa un utente: gli arriva la mail per impostare la password, e un accesso
+  che qualcun altro si fosse creato prima con il suo indirizzo smette di valere
+  (password azzerata, sessione chiusa). La imposta dalla pagina vera, entra e
+  nel menu ha **solo** il Radar Bandi, anche
+  ricaricando la pagina con un'altra sezione nell'indirizzo. Lavora la
+  richiesta (il suo nome resta nella storia), ma dal database non legge e non
+  scrive niente, le altre dodici porte del servizio gli rispondono 403, non
+  elimina e non gestisce gli accessi. Sospeso, alla prima lettura torna alla
+  schermata di accesso e non rientra; riattivato rientra; tolto, e' fuori;
 - i freni del servizio: campo nascosto, modulo troppo veloce, gettone sbagliato
   o mancante, consenso mancante, tre richieste al giorno per indirizzo, troppe
   richieste ravvicinate dalla stessa rete.
+
+Con `SCATTI=/una/cartella npm run prova-radar` la prova salva anche le schermate
+dei collaboratori esterni (la finestra degli accessi e quello che vede
+l'esterno): servono a guardarle, non a verificarle.
 
 ## Quando si cambiano le regole
 

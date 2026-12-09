@@ -528,7 +528,9 @@ servizio per tutte le email di accesso, con mittente e link Revilaw.
 ## Come funziona (in breve)
 
 - L'app chiama `POST /api/invia-email` con `{ email, tipo }`.
-- La funzione verifica che l'email sia un **utente abilitato** (collezione `utenti` su Firestore).
+- La funzione verifica che l'email sia un **utente abilitato** (collezione `utenti` su Firestore)
+  oppure, se una scheda utente non c'e', un **collaboratore esterno attivo del Radar Bandi**
+  (`radarEsterni`, vedi piu' sotto): a lui la mail dice che e' stato abilitato a quella sola sezione.
 - Genera con Firebase Admin il link di reimpostazione, ne estrae il codice e
   costruisce un link su `nextgenerationbusiness.it/area-riservata/reimposta.html`.
 - Invia l'email via il relay SMTP configurato (Brevo, con DKIM del dominio → niente spam).
@@ -2214,9 +2216,13 @@ Il servizio e' `/api/radar-bandi`, con il token dell'utente:
 
 | `azione` | Che cosa fa |
 |---|---|
-| `elenco` | tutte le richieste dalla piu' recente (al massimo 1.000), i conti per stato, le etichette delle risposte e i destinatari delle mail |
+| `elenco` | tutte le richieste dalla piu' recente (al massimo 1.000), i conti per stato, le etichette delle risposte e i destinatari delle mail (a un esterno i destinatari non arrivano; all'amministratore arriva anche l'elenco degli esterni) |
 | `aggiorna` | con `id`, e `stato` e/o `notaInterna`: cambia lo stato (aggiungendo una riga alla storia) e/o la nota |
 | `elimina` | con `id`: toglie la richiesta dall'archivio. **Solo l'amministratore**: serve per le prove, i doppioni e per chi chiede la cancellazione dei suoi dati |
+| `profilo` | dice chi sta chiamando: amministratore, utente abilitato o collaboratore esterno (con nome e societa'). L'area lo usa per far entrare un esterno, che non ha una scheda utente da leggere |
+| `esterni` | l'elenco dei collaboratori esterni. **Solo l'amministratore** |
+| `esterno-salva` | con `email`, e `nome`, `societa`, `attivo`: aggiunge un esterno o ne cambia i dati e lo stato (attivo o sospeso). **Solo l'amministratore** |
+| `esterno-elimina` | con `email`: toglie un esterno. **Solo l'amministratore** |
 
 **Chi puo' entrare.** L'amministratore (e il titolare), piu' gli utenti che
 hanno il contrassegno `radar: true` sulla propria scheda (`utenti/<email>`): lo
@@ -2227,10 +2233,55 @@ studio, e viceversa. Vale per qualunque ruolo, anche per chi nell'area non vede
 altro: la sezione legge e scrive solo attraverso questo servizio. I
 collaboratori ereditano il permesso dell'utente per cui lavorano.
 
+**I collaboratori esterni.** Consulenti che non fanno parte dello studio e che
+nell'area devono vedere **solo il Radar Bandi**. Li aggiunge l'amministratore
+da **Gestisci accessi** (nome, email, societa'), e da li' li sospende, li
+riattiva e li toglie; ogni modifica vale subito. **Non sono utenti dell'area**:
+non hanno una scheda in `utenti`, ma una riga nella raccolta `radarEsterni`
+(`lib/radar-esterni.js`: `nome`, `societa`, `attivo`, `creato`, `creatoDa`,
+`ultimoAccesso`; al massimo 50), che legge e scrive solo l'account di servizio.
+E' una scelta di sicurezza, non di comodo:
+
+- le regole di Firestore aprono il database solo a chi ha una scheda utente
+  attiva. Un esterno non ce l'ha, quindi dal browser **non legge e non scrive
+  niente**: ne' archivi, ne' utenti, ne' le richieste, ne' la sua stessa riga.
+  Non serve cambiare le regole, e non c'e' un momento in cui regole vecchie
+  potrebbero dargli piu' di quanto deve avere;
+- tutte le altre porte del servizio riconoscono solo gli utenti dell'area
+  (`lib/utente-effettivo.js`): a un esterno rispondono 403. Lo riconosce
+  soltanto `autorizzaRadar`, e soltanto quando una scheda utente **non c'e'**:
+  una scheda in `utenti`, anche disattivata, vince sempre sull'elenco degli
+  esterni (un indirizzo che e' gia' un utente non si puo' aggiungere come
+  esterno: risposta 409);
+- un esterno lavora le richieste come un utente abilitato (stato, nota
+  interna, con il suo indirizzo nella storia), ma **non le elimina, non
+  gestisce gli accessi** e non riceve gli indirizzi interni a cui arrivano gli
+  avvisi.
+
+**Si entra solo dalla mail d'invito.** Un accesso (email e password) chiunque
+puo' crearselo per un indirizzo qualsiasi: finche' l'indirizzo non e' abilitato
+non apre niente, ma se qualcuno l'avesse creato *prima*, con una password sua,
+per l'indirizzo di un consulente, entrerebbe al posto suo nel momento in cui
+l'amministratore lo aggiunge. Per questo `esterno-salva`, quando l'esterno e'
+nuovo e subito prima di scriverlo (`accessoPulito`): se un accesso c'e' gia'
+gli mette una password casuale e ne chiude le sessioni; se non c'e' lo crea,
+sempre con una password casuale. E `autorizzaRadar`, per gli esterni, verifica
+il gettone **con il controllo della revoca**: una sessione aperta prima
+dell'invito non vale nemmeno per l'ora in cui il gettone sarebbe ancora buono.
+Se l'accesso non si riesce a mettere in sicurezza, l'esterno non viene aggiunto.
+
+Poi l'area gli manda la mail per impostare la password (`/api/invia-email`, la
+stessa degli utenti, con un testo che parla del Radar Bandi). Entra dalla schermata di accesso di sempre: l'area
+chiede al servizio chi e' (`profilo`) e gli mostra una sola voce di menu, senza
+sincronizzare archivi, senza presenza e senza registro. Sospeso o tolto, alla
+prima lettura viene riportato alla schermata di accesso; l'account (email e
+password) resta, ma non apre piu' niente.
+
 Le richieste **non** passano dall'archivio condiviso dell'area ne' restano nel
-browser: l'area le chiede al servizio ogni volta. Le raccolte `radarBandi` e
-`radarBandiLimiti` le scrive solo l'account di servizio (le regole di Firestore
-non le aprono a nessuno) e il backup notturno le copia con tutte le altre.
+browser: l'area le chiede al servizio ogni volta. Le raccolte `radarBandi`,
+`radarBandiLimiti` e `radarEsterni` le scrive solo l'account di servizio (le
+regole di Firestore non le aprono a nessuno) e il backup notturno le copia con
+tutte le altre.
 
 ### La newsletter che presenta il servizio
 
