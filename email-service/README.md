@@ -765,6 +765,7 @@ d'ambiente non ne parte nessuno.
 | `/api/riepilogo-iscrizioni` | `0 22,23 * * *` | il riepilogo serale delle iscrizioni agli organizzatori (lavora solo a mezzanotte di Milano) |
 | `/api/conferme-email` | `*/10 * * * *` — ogni dieci minuti | rispedisce la mail di conferma dell'iscrizione a chi non l'ha avuta (mai partita, o rifiutata dal server di posta) e manda UN promemoria, mail e SMS (dalle 8 alle 21), a chi dopo un giorno non ha ancora confermato; fino alla fine dell'evento, un giro alla volta. Vedi "Il giro automatico delle mail di conferma" |
 | `/api/newsletter-bandi` | `4,19,34,49 * * * *` — ogni quarto d'ora | legge i bandi pubblicati sul sito e, quando ce ne sono di nuovi, li manda agli iscritti alla newsletter dei bandi (un'ora dopo l'ultimo bando nuovo, dalle 8 alle 20 ora di Roma), riprendendo un invio lasciato a meta'. Vedi "Newsletter dei bandi" |
+| `/api/radar-riscontri` | `23 6,8,10 * * *` — tre volte nella mattina (ora UTC) | Radar Bandi: confronta le richieste aperte con i bandi pubblicati sul sito e avvisa per email quando un bando e' riconducibile a una richiesta (ai referenti dei bandi; per le richieste riservate, solo a chi le ha riservate). Il confronto lo fa il primo giro che riesce, gli altri trovano il giorno gia' chiuso. Vedi "Il confronto giornaliero con i bandi" |
 | `/api/promemoria-seconda-persona` | `8,28,48 7-18 * * 1-5` — ogni venti minuti, giorni feriali | "l'invito vale per due persone": UNA mail, solo testo, a chi si e' iscritto con il codice riservato arrivato per PEC quando e' l'unica persona della sua azienda (lavora solo lun-ven, 9-19 ora di Milano). Vedi "L'invito vale per due persone" |
 | `/api/circolarizzazioni` | `*/5 * * * *` — ogni cinque minuti | circolarizzazioni via PEC: legge la casella dedicata (ricevute e risposte), poi spedisce le lettere in coda e i solleciti arrivati alla data, e fa le pulizie. Vedi "Circolarizzazioni via PEC" |
 
@@ -2216,9 +2217,11 @@ Il servizio e' `/api/radar-bandi`, con il token dell'utente:
 
 | `azione` | Che cosa fa |
 |---|---|
-| `elenco` | tutte le richieste dalla piu' recente (al massimo 1.000), i conti per stato, le etichette delle risposte e i destinatari delle mail (a un esterno i destinatari non arrivano; all'amministratore arriva anche l'elenco degli esterni) |
+| `elenco` | le richieste **che chi chiama puo' vedere**, dalla piu' recente (al massimo 1.000), con i bandi riconducibili a ciascuna, i conti per stato, le etichette delle risposte, i destinatari delle mail (a un esterno i destinatari non arrivano; all'amministratore arriva anche l'elenco degli esterni), `puoRiservare` e l'ora dell'ultimo confronto con i bandi |
 | `aggiorna` | con `id`, e `stato` e/o `notaInterna`: cambia lo stato (aggiungendo una riga alla storia) e/o la nota |
 | `elimina` | con `id`: toglie la richiesta dall'archivio. **Solo l'amministratore**: serve per le prove, i doppioni e per chi chiede la cancellazione dei suoi dati |
+| `riserva` | con `id` e `riservata` (vero o falso): riserva la richiesta a chi chiama, o toglie la riserva. **Solo l'amministratore, con il suo accesso** (non chi lavora per suo conto) |
+| `confronta` | fa partire subito il confronto con i bandi pubblicati, senza aspettare quello del mattino. **Solo l'amministratore**; non piu' di una volta ogni due minuti (429) |
 | `profilo` | dice chi sta chiamando: amministratore, utente abilitato o collaboratore esterno (con nome e societa'). L'area lo usa per far entrare un esterno, che non ha una scheda utente da leggere |
 | `esterni` | l'elenco dei collaboratori esterni. **Solo l'amministratore** |
 | `esterno-salva` | con `email`, e `nome`, `societa`, `attivo`: aggiunge un esterno o ne cambia i dati e lo stato (attivo o sospeso). **Solo l'amministratore** |
@@ -2277,6 +2280,75 @@ sincronizzare archivi, senza presenza e senza registro. Sospeso o tolto, alla
 prima lettura viene riportato alla schermata di accesso; l'account (email e
 password) resta, ma non apre piu' niente.
 
+### Le richieste riservate
+
+Un amministratore puo' **riservare a se'** una richiesta (dalla riga
+dell'elenco o dalla scheda, *Riserva a me*). Sulla richiesta resta scritto
+`riservata: <il suo indirizzo>` e `riservataDal`. Da quel momento:
+
+- la richiesta **la vede e la lavora solo lui**. Per tutti gli altri (un altro
+  amministratore, gli utenti abilitati, i collaboratori esterni, chi lavora per
+  suo conto) non esiste: non e' nell'elenco, non entra nei conti, e `aggiorna`,
+  `elimina` e `riserva` rispondono 404. Lo decide `visibile()` in
+  `lib/radar-bandi.js`, e si guarda l'indirizzo **con cui si e' entrati**
+  (`sessione`), non l'utente per cui si lavora;
+- gli **avvisi sui bandi riconducibili** a quella richiesta arrivano solo al suo
+  indirizzo (vedi sotto);
+- nel registro delle attivita' dell'area, che leggono anche gli altri
+  amministratori, la riserva e i passaggi di stato di una richiesta riservata
+  sono annotati **senza il nome dell'impresa**.
+
+Due cose da sapere. La mail con cui la richiesta e' **arrivata** parte subito,
+ai referenti dei bandi, prima che qualcuno possa riservarla: chi l'ha ricevuta
+la conserva. E la riserva e' legata all'indirizzo: se quell'amministratore
+venisse tolto dall'area, le sue richieste riservate resterebbero invisibili a
+tutti; per liberarle basta svuotare il campo `riservata` della richiesta dalla
+console di Firebase (o togliere la riserva prima).
+
+### Il confronto giornaliero con i bandi (`/api/radar-riscontri`)
+
+Una volta al giorno il servizio confronta ogni richiesta ancora aperta (tutte
+tranne le **evase**) con i bandi pubblicati sul sito, e quando un bando e'
+**riconducibile** a una richiesta avvisa per email. Le regole stanno in
+`lib/radar-riscontri.js`:
+
+- **i bandi** si leggono dal sito (`/bandi/dati.js`, lo stesso file della pagina
+  dei bandi, senza eseguirlo). Contano quelli aperti, quelli che devono aprire e
+  quelli "in arrivo"; i chiusi no;
+- **il territorio**: un bando nazionale vale per tutti, uno regionale solo per
+  chi investe in quella regione (chi ha risposto "piu' regioni" si confronta con
+  tutti);
+- **la finalita'**: serve almeno una finalita' in comune fra quello che
+  l'impresa vuole finanziare e le finalita' del bando (`FINALITA_DI`: macchinari
+  e immobili sono *investimenti*, brevetti e marchi sono *proprieta'
+  industriale* e *certificazioni*, e cosi' via; "Altro" da solo non fa scattare
+  niente). I bandi per le nuove imprese non si segnalano a un'impresa con piu'
+  di cinque anni che non vuole avviarne una; chi sta avviando un'impresa si
+  confronta con quei bandi anche se non l'ha spuntato;
+- e' un'**indicazione da verificare**, non un controllo dei requisiti: lo dicono
+  la mail e la scheda.
+
+Sulla richiesta restano `riscontri` (i bandi riconducibili oggi: id, titolo,
+ente, regione, stato, date, il perche' e da quando), `riscontriQuando` e
+`riscontriAvvisati` (gli id gia' segnalati). L'area li mostra sulla riga e
+nella scheda, con il collegamento alla scheda del bando sul sito.
+
+**Gli avvisi.** Una mail sola per giro, e solo se c'e' qualcosa di **nuovo**:
+ogni coppia richiesta-bando si segnala una volta (un bando prorogato non si
+risegnala; una richiesta nuova si confronta con tutti i bandi che ci sono gia').
+Le richieste di tutti vanno in una mail ai referenti dei bandi
+(`BANDI_DESTINATARI`); le richieste **riservate** in una mail a parte, **solo a
+chi le ha riservate**, e nella mail dei referenti non compaiono.
+
+**Quando.** Il lavoro e' programmato in `vercel.json` tre volte nella mattina
+(`23 6,8,10 * * *`, ora UTC), ma il confronto lo fa il primo giro che riesce:
+gli altri trovano il giorno gia' chiuso (`meta/radarRiscontri`) e non fanno
+niente. Servono se il sito non risponde o la posta non parte: in quei casi non
+si perde niente (i bandi trovati si scrivono lo stesso, ma non risultano
+segnalati) e il giro dopo riprova. Dall'area l'amministratore puo' farlo partire
+quando vuole con **Confronta adesso**, per esempio subito dopo aver pubblicato
+un bando. La porta del lavoro programmato risponde solo con `CRON_SECRET`.
+
 Le richieste **non** passano dall'archivio condiviso dell'area ne' restano nel
 browser: l'area le chiede al servizio ogni volta. Le raccolte `radarBandi`,
 `radarBandiLimiti` e `radarEsterni` le scrive solo l'account di servizio (le
@@ -2293,7 +2365,8 @@ commerciale come le altre: si rilegge, si scelgono i destinatari e si spedisce
 dal compositore. Il parametro `origine` finisce sulla richiesta, cosi' si sa
 quante arrivano dalla newsletter e quante dal sito.
 
-- **Le prove**: `node prove/radar-bandi.prove.js`.
+- **Le prove**: `node prove/radar-bandi.prove.js` (anche le richieste riservate
+  e il confronto giornaliero con i bandi).
 
 ## Download dell'ebook per gli iscritti (`/api/scarica-ebook`)
 

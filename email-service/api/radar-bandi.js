@@ -4,15 +4,26 @@
    Le esigenze di investimento raccolte dal questionario del sito
    (/bandi/radar/, lib/radar-bandi.js), per la sezione Radar Bandi
    dell'area riservata. Azioni:
-     elenco    tutte le richieste, dalla piu' recente, con i conti
-               per stato e le etichette delle risposte (all'amministratore
-               anche l'elenco dei collaboratori esterni);
+     elenco    le richieste che chi chiama puo' vedere, dalla piu'
+               recente, con i conti per stato, le etichette delle
+               risposte e i bandi pubblicati riconducibili a ciascuna
+               (all'amministratore anche l'elenco dei collaboratori
+               esterni). Le richieste che un amministratore ha
+               riservato a se' le vede solo lui;
      aggiorna  cambia lo stato di una richiesta (nuova, presa in
                carico, in monitoraggio, evasa) e/o la nota interna;
                ogni cambio di stato resta nella storia, con chi l'ha
                fatto;
      elimina   toglie una richiesta dall'archivio (prove, doppioni,
                richieste di cancellazione): solo l'amministratore;
+     riserva   riserva una richiesta a chi chiama, o toglie la riserva:
+               solo un amministratore, entrato con il suo accesso (non
+               chi lavora a suo nome). Da quel momento la vede solo lui,
+               e gli avvisi sui bandi riconducibili arrivano solo a lui;
+     confronta rifa' adesso il confronto fra le richieste aperte e i
+               bandi pubblicati (lib/radar-riscontri.js), che di suo
+               gira ogni mattina (api/radar-riscontri.js): solo
+               l'amministratore;
      profilo   chi sta chiamando: amministratore, utente abilitato o
                collaboratore esterno. Serve all'area riservata per far
                entrare un esterno, che non ha una scheda utente da
@@ -40,6 +51,7 @@ const crypto = require('crypto');
 const N = require('../lib/newsletter');
 const R = require('../lib/radar-bandi');
 const ESTERNI = require('../lib/radar-esterni');
+const RISCONTRI = require('../lib/radar-riscontri');
 
 /* L'ACCESSO DI UN ESTERNO NUOVO PARTE PULITO.
    Chiunque puo' creare un accesso (email e password) per un indirizzo
@@ -90,8 +102,14 @@ module.exports = async (req, res) => {
             });
             return;
         }
+        // l'indirizzo con cui si e' entrati: e' quello che conta per le richieste riservate
+        const vede = String(aut.sessione || '').toLowerCase();
+        // riserva le richieste solo un amministratore entrato con il suo accesso, non chi lavora a suo nome
+        const puoRiservare = aut.admin === true && vede === String(aut.email || '').toLowerCase();
         if (azione === 'elenco') {
-            const dati = await R.elenco(db);
+            const dati = await R.elenco(db, vede);
+            dati.puoRiservare = puoRiservare;
+            dati.confronto = await RISCONTRI.ultimo(db);
             // gli indirizzi a cui arrivano gli avvisi sono interni: a un esterno non servono
             if (aut.esterno) dati.destinatari = [];
             // all'amministratore anche l'elenco dei collaboratori esterni: gli serve per
@@ -115,13 +133,29 @@ module.exports = async (req, res) => {
             if (body.stato != null) cambi.stato = body.stato;
             if (body.notaInterna != null) cambi.notaInterna = body.notaInterna;
             // nella storia finisce l'utente effettivo: un collaboratore lavora a nome del suo riferimento
-            const r = await R.aggiorna(db, body.id, cambi, aut.email);
+            const r = await R.aggiorna(db, body.id, cambi, aut.email, vede);
             res.status(r.stato).json(r.corpo);
+            return;
+        }
+        if (azione === 'riserva') {
+            if (!puoRiservare) { res.status(403).json({ ok: false, msg: 'Solo l\'amministratore, entrato con il suo accesso, può riservare a sé una richiesta.' }); return; }
+            const r = await R.riserva(db, body.id, body.riservata === true, vede);
+            if (r.corpo.ok) console.log('Radar bandi: richiesta ' + String(body.id).slice(0, 80) + (body.riservata === true ? ' riservata a ' : ' non più riservata, da ') + vede);
+            res.status(r.stato).json(r.corpo);
+            return;
+        }
+        if (azione === 'confronta') {
+            if (!aut.admin) { res.status(403).json({ ok: false, msg: 'Solo l\'amministratore può rifare il confronto con i bandi.' }); return; }
+            const conti = await RISCONTRI.giro(db, { forza: true });
+            if (conti.troppoPresto) { res.status(429).json({ ok: false, msg: 'Il confronto è appena stato fatto: riprova fra un paio di minuti.' }); return; }
+            if (conti.erroreSito) { res.status(502).json({ ok: false, msg: 'Non riesco a leggere i bandi dal sito in questo momento: riprova fra poco.' }); return; }
+            console.log('Radar bandi, confronto a mano da ' + aut.email + ':', JSON.stringify(conti));
+            res.status(200).json({ ok: true, conti: conti });
             return;
         }
         if (azione === 'elimina') {
             if (!aut.admin) { res.status(403).json({ ok: false, msg: 'Solo l\'amministratore può cancellare una richiesta.' }); return; }
-            const r = await R.elimina(db, body.id);
+            const r = await R.elimina(db, body.id, vede);
             res.status(r.stato).json(r.corpo);
             return;
         }

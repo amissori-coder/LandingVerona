@@ -42,6 +42,21 @@
    monitoraggio, evasa. Ogni cambio resta nella storia della
    richiesta, con chi l'ha fatto e quando.
 
+   LE RICHIESTE RISERVATE. Un amministratore puo' riservare a se' una
+   richiesta (campo `riservata`, con il suo indirizzo): da quel momento
+   la vede e la lavora solo lui. Per tutti gli altri (gli altri
+   amministratori, gli utenti abilitati, i collaboratori esterni e chi
+   lavora a suo nome) e' come se non ci fosse: non e' nell'elenco, e
+   cambiarla o cancellarla risponde "non trovata". Anche gli avvisi sui
+   bandi riconducibili (lib/radar-riscontri.js) per una richiesta
+   riservata arrivano solo a lui. La mail di ARRIVO della richiesta
+   invece e' gia' partita ai referenti dei bandi quando la si riserva:
+   riservare nasconde la richiesta da li' in avanti, non richiama una
+   mail gia' consegnata.
+
+   I BANDI RICONDUCIBILI (`riscontri`) li scrive, una volta al giorno,
+   lib/radar-riscontri.js: qui si leggono soltanto, per l'area riservata.
+
    LA NEWSLETTER DEI BANDI. Nel questionario c'e' un riquadro a parte,
    con un consenso suo, facoltativo e mai gia' spuntato: il testo della
    casella e' lo stesso del modulo di /bandi/ (stessa versione del
@@ -581,6 +596,22 @@ async function ricevi(db, corpo, opz) {
 }
 
 /* --- l'area riservata --- */
+/* Chi vede una richiesta: tutti quelli abilitati alla sezione, a meno che un
+   amministratore l'abbia riservata a se'. `chi` e' l'indirizzo con cui si e'
+   entrati (non quello a nome del quale si lavora): una richiesta riservata
+   non la vede nemmeno un collaboratore di chi l'ha riservata. */
+function visibile(v, chi) {
+    const di = String((v && v.riservata) || '').toLowerCase();
+    return !di || di === String(chi || '').toLowerCase();
+}
+function riscontriPerArea(v) {
+    return (Array.isArray(v) ? v : []).slice(0, 30).filter(x => x && typeof x.id === 'string' && /^[a-z0-9-]{1,80}$/.test(x.id)).map(x => ({
+        id: x.id, titolo: String(x.titolo || ''), ente: String(x.ente || ''), regione: String(x.regione || ''),
+        stato: String(x.stato || ''), apertura: String(x.apertura || ''), chiusura: String(x.chiusura || ''),
+        comuni: Array.isArray(x.comuni) ? x.comuni.map(String).slice(0, 6) : [],
+        perche: Array.isArray(x.perche) ? x.perche.map(String).slice(0, 6) : [], dal: Number(x.dal) || 0
+    }));
+}
 function perArea(id, v) {
     v = v || {};
     return {
@@ -605,15 +636,19 @@ function perArea(id, v) {
         aggiornato: Number(v.aggiornato) || 0, aggiornatoDa: String(v.aggiornatoDa || ''),
         avvisati: Number(v.avvisati) || 0, confermato: v.confermato === true,
         // da dove e' partita: 'radar' (la pagina), 'newsletter' (il pulsante della mail)...
-        origine: String(v.origine || '')
+        origine: String(v.origine || ''),
+        // riservata: arriva solo a chi l'ha riservata, quindi qui basta dire che lo e'
+        riservata: !!v.riservata, riservataDal: Number(v.riservataDal) || 0,
+        // i bandi pubblicati riconducibili a questa richiesta (lib/radar-riscontri.js)
+        riscontri: riscontriPerArea(v.riscontri), riscontriQuando: Number(v.riscontriQuando) || 0
     };
 }
-/* Tutte le richieste, dalla piu' recente, con i conti per stato e le
-   etichette delle risposte: l'area riservata non le riscrive. */
-async function elenco(db) {
+/* Le richieste che `chi` puo' vedere, dalla piu' recente, con i conti per
+   stato e le etichette delle risposte: l'area riservata non le riscrive. */
+async function elenco(db, chi) {
     const snap = await db.collection(COLL).orderBy('quando', 'desc').limit(MAX_ELENCO).get();
     const richieste = [];
-    snap.forEach(d => { richieste.push(perArea(d.id, d.data())); });
+    snap.forEach(d => { const v = d.data(); if (visibile(v, chi)) richieste.push(perArea(d.id, v)); });
     const conti = {};
     Object.keys(STATI).forEach(k => { conti[k] = 0; });
     richieste.forEach(r => { conti[r.stato] = (conti[r.stato] || 0) + 1; });
@@ -629,8 +664,10 @@ async function elenco(db) {
 }
 function idValido(id) { return /^[A-Za-z0-9-]{12,80}$/.test(String(id || '')); }
 /* Cambia lo stato di una richiesta e/o la nota interna. Ogni cambio di stato
-   resta nella storia, con chi l'ha fatto. cambi: { stato, notaInterna }. */
-async function aggiorna(db, id, cambi, chi) {
+   resta nella storia, con chi l'ha fatto. cambi: { stato, notaInterna }.
+   `vede` e' l'indirizzo con cui si e' entrati: una richiesta riservata a un
+   altro risponde "non trovata", come se non ci fosse. */
+async function aggiorna(db, id, cambi, chi, vede) {
     if (!idValido(id)) return { stato: 400, corpo: { ok: false, msg: 'Richiesta non valida.' } };
     const c = cambi || {};
     const nuovoStato = c.stato == null ? '' : String(c.stato);
@@ -647,6 +684,7 @@ async function aggiorna(db, id, cambi, chi) {
         const s = await tx.get(rif);
         if (!s.exists) return null;
         const v = s.data() || {};
+        if (!visibile(v, vede)) return null;
         const patch = { aggiornato: ora, aggiornatoDa: autore };
         const prima = STATI[v.stato] ? v.stato : 'nuova';
         if (nuovoStato && nuovoStato !== prima) {
@@ -663,17 +701,41 @@ async function aggiorna(db, id, cambi, chi) {
 /* Toglie una richiesta dall'archivio (una prova, un doppione, una persona che
    chiede la cancellazione dei suoi dati). Solo l'amministratore: lo decide
    api/radar-bandi.js. */
-async function elimina(db, id) {
+async function elimina(db, id, vede) {
     if (!idValido(id)) return { stato: 400, corpo: { ok: false, msg: 'Richiesta non valida.' } };
     const rif = db.collection(COLL).doc(String(id));
     const s = await rif.get();
-    if (!s.exists) return { stato: 404, corpo: { ok: false, msg: 'Richiesta non trovata: forse è già stata cancellata.' } };
+    if (!s.exists || !visibile(s.data(), vede)) return { stato: 404, corpo: { ok: false, msg: 'Richiesta non trovata: forse è già stata cancellata.' } };
     await rif.delete();
     return { stato: 200, corpo: { ok: true } };
 }
+/* Riserva una richiesta a `chi` (si === true) oppure toglie la riserva. Chi lo
+   puo' fare lo decide api/radar-bandi.js (un amministratore, entrato con il
+   suo accesso). Una richiesta gia' riservata a un altro non si vede, quindi
+   non si puo' nemmeno prendere: "non trovata". */
+async function riserva(db, id, si, chi) {
+    if (!idValido(id)) return { stato: 400, corpo: { ok: false, msg: 'Richiesta non valida.' } };
+    const io = testo(chi, 200).toLowerCase();
+    if (!indirizzoValido(io)) return { stato: 400, corpo: { ok: false, msg: 'Utente non valido.' } };
+    const rif = db.collection(COLL).doc(String(id));
+    const ora = Date.now();
+    const esito = await db.runTransaction(async tx => {
+        const s = await tx.get(rif);
+        if (!s.exists) return null;
+        const v = s.data() || {};
+        if (!visibile(v, io)) return null;
+        const patch = si === true
+            ? { riservata: io, riservataDal: Number(v.riservata ? v.riservataDal : 0) || ora }
+            : { riservata: '', riservataDal: 0 };
+        tx.set(rif, patch, { merge: true });
+        return Object.assign({}, v, patch);
+    });
+    if (!esito) return { stato: 404, corpo: { ok: false, msg: 'Richiesta non trovata: forse è stata cancellata.' } };
+    return { stato: 200, corpo: { ok: true, richiesta: perArea(String(id), esito) } };
+}
 
 module.exports = {
-    ricevi, elenco, aggiorna, elimina, mailInterna, mailRicevuta, etichette, partitaIva,
+    ricevi, elenco, aggiorna, elimina, riserva, visibile, mailInterna, mailRicevuta, etichette, partitaIva,
     AMBITI, IMPORTI, TEMPI, DIMENSIONI, REGIONI, CONTATTI, STATI,
     RICAVI, POLIZZE, FORME, ANZIANITA, DEMINIMIS, DURC, CERTIFICAZIONI, PROFILI,
     COLL, COLL_LIMITI, PAGINA, MAX_NOTE, MAX_AL_GIORNO
