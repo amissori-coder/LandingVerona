@@ -887,5 +887,7 @@ module.exports = {
     iscrivi, conferma, disiscrivi, giro, elenco, gestisci,
     // per le prove e per chi volesse ricomporre un aggiornamento
     componiAggiornamento, mailConferma, mailGiaIscritto, idIscritto, leggiBandiDalSito, inFinestra,
-    COLL, COLL_GIRI, QUIETE_MS, ATTESA_MASSIMA_MS, MAX_MAIL_GIORNO, MAX_ERRORI, VALIDITA_CONFERMA_MS
+    COLL, COLL_GIRI, QUIETE_MS, ATTESA_MASSIMA_MS, MAX_MAIL_GIORNO, MAX_ERRORI, VALIDITA_CONFERMA_MS,
+    // il testo della casella: lo stesso nel modulo di /bandi/ e nel questionario di Radar Bandi
+    VERSIONE_CONSENSO
 };

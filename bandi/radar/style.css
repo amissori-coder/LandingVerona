@@ -662,6 +662,97 @@
     margin-bottom: 20px;
 }
 
+/* ---------- Le descrizioni dei campi ----------
+   Sotto il titolo di ogni blocco, due righe su che cosa si chiede e perche';
+   sotto ogni campo, che cosa scrivere. assets/testo.css giustifica i paragrafi
+   e le classi che finiscono in -intro e -testo: in una colonna stretta la
+   giustificazione apre buchi fra le parole, qui si torna a sinistra. */
+.radar-modulo p.radar-blocco-intro {
+    margin: -6px 0 18px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    text-align: left !important;
+    -webkit-hyphens: manual !important;
+    hyphens: manual !important;
+}
+
+.radar-modulo .radar-facoltativi + p.radar-blocco-intro {
+    margin-top: -8px;
+}
+
+.radar-modulo .radar-aiuto {
+    line-height: 1.45;
+    text-align: left !important;
+    -webkit-hyphens: manual !important;
+    hyphens: manual !important;
+}
+
+/* la descrizione delle note sta sotto il contatore dei caratteri */
+.radar-modulo .domande-conta + .radar-aiuto--campo {
+    margin-top: 4px;
+}
+
+/* ---------- La newsletter dei bandi, con il suo consenso ----------
+   Un riquadro a parte, sotto il consenso del servizio: si capisce che e'
+   un'altra cosa, facoltativa, e che il consenso e' distinto. */
+.radar-nl {
+    margin: 6px 0 22px;
+    padding: 16px 18px 14px;
+    background: var(--accent-bg, #F3F7FB);
+    border: 1px solid var(--accent-border, #D5E2EE);
+    border-left: 3px solid #164068;
+    border-radius: 10px;
+}
+
+.radar-modulo .radar-nl p.radar-nl-titolo {
+    margin: 0 0 4px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--text-primary);
+    text-align: left !important;
+}
+
+.radar-modulo .radar-nl-titolo .form-optional {
+    font-weight: 500;
+}
+
+.radar-modulo .radar-nl p.radar-nl-testo,
+.radar-modulo .radar-nl p.radar-nl-conferma {
+    margin: 0 0 12px;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    text-align: left !important;
+    -webkit-hyphens: manual !important;
+    hyphens: manual !important;
+}
+
+.radar-modulo .radar-nl .form-check {
+    margin-bottom: 0;
+}
+
+.radar-modulo .radar-nl .form-check label {
+    color: var(--text-primary);
+}
+
+.radar-modulo .radar-nl p.radar-nl-conferma {
+    margin: 10px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--accent-border, #D5E2EE);
+    font-weight: 600;
+    color: #164068;
+}
+
+.radar-nl-conferma[hidden] {
+    display: none;
+}
+
+.radar-nl--scelta {
+    border-color: #164068;
+}
+
 /* Sul telefono le certificazioni e le caratteristiche dell'impresa non stanno
    una per riga (sarebbero quattordici righe): si dispongono come targhette,
    una accanto all'altra finche' ci stanno. */

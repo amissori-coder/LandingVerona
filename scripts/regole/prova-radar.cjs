@@ -277,7 +277,26 @@ async function compila(p) {
     await pc.goto(linkRadar || LOCALE + '/bandi/radar/?origine=newsletter');
     await pc.waitForSelector('#radarForm', { timeout: 15000 });
     posta.length = 0;
+    // le descrizioni dei campi e il riquadro della newsletter, come li vede chi arriva
+    const descritti = await pc.evaluate(() => {
+        const modulo = document.getElementById('radarForm');
+        const campi = [...modulo.querySelectorAll('input[id], select[id], textarea[id]')].filter(c => !['sito', 'privacy', 'nome', 'cognome'].includes(c.id));
+        const muti = campi.filter(c => {
+            const a = (c.getAttribute('aria-describedby') || '').split(/\s+/).map(i => document.getElementById(i)).find(e => e && /Aiuto$/.test(e.id));
+            return !a || a.textContent.trim().length < 20 || !a.getClientRects().length;
+        }).map(c => c.id);
+        return { quanti: campi.length, muti: muti, blocchi: modulo.querySelectorAll('.radar-blocco-intro').length };
+    });
+    verifica('ogni campo del questionario ha sotto la sua descrizione, in vista', descritti.quanti >= 18 && descritti.muti.length === 0 && descritti.blocchi === 4, descritti);
+    const nlPrima = await pc.evaluate(() => ({
+        spuntata: document.getElementById('newsletter').checked, obbligatoria: document.getElementById('newsletter').required,
+        avviso: !document.getElementById('newsletterConferma').hidden,
+        testo: document.querySelector('label[for="newsletter"]').textContent.replace(/\s+/g, ' ').trim()
+    }));
+    verifica('la newsletter dei bandi è un consenso a parte: non spuntato, facoltativo, con il suo testo', nlPrima.spuntata === false && nlPrima.obbligatoria === false && nlPrima.avviso === false
+        && nlPrima.testo === 'Voglio ricevere via email gli aggiornamenti sui nuovi bandi e acconsento al trattamento dei miei dati come descritto nella privacy policy.', nlPrima);
     await compila(pc);
+    verifica('spuntato il consenso, il riquadro dice che arriva la mail di conferma', await pc.isVisible('#newsletterConferma') && /confermare/.test(await pc.textContent('#newsletterConferma')));
     // la pagina ferma da se' quello che il servizio respingerebbe
     await pc.selectOption('#ricavi', ''); await pc.selectOption('#polizza', ''); await pc.fill('#piva', '12345678901');
     await pc.click('#radarInvia');
@@ -311,6 +330,8 @@ async function compila(p) {
     verifica('...con i recapiti e la preferenza di contatto', r0.email === CLIENTE && r0.telefono === RISPOSTE.telefono && r0.contatto === 'telefono' && r0.azienda === RISPOSTE.azienda && r0.nome === 'Lucia' && r0.cognome === 'Bianchi',
         { email: r0.email, telefono: r0.telefono, contatto: r0.contatto, azienda: r0.azienda });
     verifica('...con il consenso e la provenienza "newsletter"', r0.privacy === true && r0.consenso && r0.consenso.quando > 0 && r0.origine === 'newsletter', { privacy: r0.privacy, consenso: r0.consenso, origine: r0.origine });
+    verifica('...e, a parte, il consenso alla newsletter dei bandi: quando e su quale testo', r0.newsletter === true && !!r0.consensoNewsletter && r0.consensoNewsletter.versione === 'bandi-newsletter-1'
+        && r0.consensoNewsletter.quando === r0.quando && r0.consensoNewsletter.versione !== r0.consenso.versione, { newsletter: r0.newsletter, consensoNewsletter: r0.consensoNewsletter });
 
     console.log('\n== 3. Le mail ==');
     const interna = posta.find(m => /^Radar Bandi - /.test(String(m.subject))) || {};
@@ -331,6 +352,8 @@ async function compila(p) {
         const confermata = await pc.waitForFunction(() => /Iscrizione confermata/.test((document.getElementById('titolo') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false);
         const iscritti = (await db.collection('bandiNewsletter').get()).docs.map(d => d.data());
         verifica('il cliente conferma dal collegamento: iscrizione attiva', confermata && iscritti.length === 1 && iscritti[0].stato === 'attiva' && iscritti[0].email === CLIENTE, [await pc.textContent('#titolo').catch(() => ''), iscritti.map(x => x.stato)]);
+        verifica('...e sulla scheda dell\'iscritto c\'è il consenso, con la stessa versione del testo e la provenienza', iscritti.length === 1 && iscritti[0].privacy === true
+            && (iscritti[0].consenso || {}).versione === 'bandi-newsletter-1' && iscritti[0].origine === 'radar', iscritti.map(x => [x.consenso, x.origine]));
     }
     await ctxCliente.close();
 
@@ -347,6 +370,7 @@ async function compila(p) {
     await pa.click('#rd-tab tbody tr.rd-riga');
     await pa.waitForSelector('.rd-scheda', { timeout: 10000 });
     const testoScheda = await pa.textContent('.rd-scheda');
+    verifica('la scheda dice che ha chiesto la newsletter, e quando ha dato il consenso', /Newsletter dei bandi\s*Sì, consenso del \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(testoScheda), (/Newsletter dei bandi.{0,80}/.exec(testoScheda) || [''])[0]);
     verifica('la scheda mostra i dati dell\'impresa', ['Da 10 a 49 (piccola impresa)', 'Da 2 a 10 milioni', 'Sì, già stipulata', '12345678903', 'ISO 9001 (qualità), ISO 14001 (ambiente), IATF 16949', 'Impresa artigiana', 'Società di capitali', '25.62.00', 'In regola'].every(x => testoScheda.includes(x)), testoScheda.slice(0, 1200));
     verifica('la scheda mostra risposte, descrizione e recapiti', [RISPOSTE.azienda, 'Macchinari, impianti', 'Da 200.000 a 500.000', 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono, 'Per telefono'].every(x => testoScheda.includes(x)), testoScheda.slice(0, 700));
     await pa.click('.rd-passo[data-stato="presa-in-carico"]');
@@ -453,6 +477,8 @@ async function compila(p) {
     for (let i = 0; i < 4; i++) esiti.push((await daFuori(buona('insistente@esempio.example', { note: 'Richiesta numero ' + (i + 1) }), '198.51.100.' + (20 + i))).http);
     verifica('lo stesso indirizzo: tre richieste al giorno, la quarta è fermata', esiti.join(',') === '200,200,200,429' && (await richieste()).length === 3, esiti);
     verifica('...e senza newsletter richiesta partono solo avviso e ricevuta', posta.length === 6 && !posta.some(m => /^Conferma l'iscrizione/.test(String(m.subject))), posta.map(m => m.subject));
+    verifica('...e non resta nessun consenso alla newsletter, né un iscritto in più', (await richieste()).every(x => x.newsletter === false && !x.consensoNewsletter)
+        && (await db.collection('bandiNewsletter').get()).size === 1, (await richieste()).map(x => [x.newsletter, x.consensoNewsletter]));
     const raffica = [];
     for (let i = 0; i < 12; i++) raffica.push((await daFuori(buona('raffica' + i + '@esempio.example', { privacy: false }), '198.51.100.99')).http);
     verifica('troppe richieste ravvicinate dalla stessa rete: il servizio frena', raffica.includes(429) && raffica[0] === 400, raffica);

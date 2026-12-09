@@ -36604,7 +36604,7 @@
                     ricavi: '2000-10000', polizza: 'si', piva: '12345678903', forma: 'capitali', anni: 'oltre-5', ateco: '25.62.00',
                     certificazioni: ['iso-9001', 'iso-14001'], certificazioniAltre: '', profilo: ['artigiana'], deminimis: 'fino-100', durc: 'regolare',
                     settore: 'Lavorazioni meccaniche', note: 'Vorremmo sostituire due centri di lavoro e mettere il fotovoltaico sul capannone. Abbiamo già i preventivi dei macchinari.',
-                    nome: 'Giulia', cognome: 'Esempio', azienda: 'Officine Esempio S.r.l.', ruolo: 'Amministratore', email: 'giulia@esempio.it', telefono: '045 0000000', contatto: 'telefono', newsletter: true, newsletterEsito: 'richiesta'
+                    nome: 'Giulia', cognome: 'Esempio', azienda: 'Officine Esempio S.r.l.', ruolo: 'Amministratore', email: 'giulia@esempio.it', telefono: '045 0000000', contatto: 'telefono', newsletter: true, newsletterEsito: 'richiesta', newsletterConsenso: ora - g
                 }),
                 r('demo-radar-0002', 6, 'in-monitoraggio', {
                     ambiti: ['digitale'], importo: 'fino-50', tempi: 'entro-3', regione: 'lazio', dimensione: 'micro',
@@ -36817,7 +36817,8 @@
             // gli esiti sono quelli che scrive il servizio (lib/radar-bandi.js): 'richiesta' o 'non riuscita'
             ? (r.newsletterEsito === 'non riuscita'
                 ? 'L\'ha chiesta, ma l\'iscrizione <span class="rd-attn">non è riuscita</span>: invitalo a iscriversi dalla pagina dei bandi'
-                : 'Sì' + (r.newsletterEsito === 'richiesta' ? ' (deve confermare dalla mail)' : ''))
+                : 'Sì' + (r.newsletterConsenso ? ', consenso del ' + esc(fmtDataOra(r.newsletterConsenso)) : '')
+                    + (r.newsletterEsito === 'richiesta' ? ' (deve confermare dalla mail)' : ''))
             : 'No';
         // i dati dell'impresa: quelli che un bando guarda per primi
         const elencoEt = (gruppo, chiavi) => (chiavi || []).map(k => radarEt(gruppo, k)).filter(Boolean);
