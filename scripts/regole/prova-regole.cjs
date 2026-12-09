@@ -10,7 +10,7 @@
 
        cd scripts/regole && npm install && npm run prova
 
-   TRE CONTROLLI.
+   QUATTRO CONTROLLI.
    1. Il testo delle regole nella guida (FIREBASE-SETUP.md) e'
       uguale al file firestore.rules: sono due copie, e quella
       che si incolla in console deve essere quella provata.
@@ -19,7 +19,14 @@
       l'elenco degli utenti, e non gli lascia scrivere nulla. I
       suoi dati glieli prepara il servizio email
       (email-service/lib/revisore.js).
-   3. TUTTI GLI ALTRI: ogni operazione di ogni ruolo da'
+   3. IL COLLABORATORE ESTERNO DEL RADAR BANDI: ha un accesso
+      (email e password) e sta nell'elenco degli esterni tenuto dal
+      servizio, ma NON e' un utente dell'area. Il database non gli
+      da' e non gli lascia scrivere niente: le richieste gliele
+      porge il servizio (email-service/api/radar-bandi.js). Le
+      raccolte del Radar Bandi, poi, dal browser non le legge
+      nessuno, nemmeno l'amministratore.
+   4. TUTTI GLI ALTRI: ogni operazione di ogni ruolo da'
       l'esito scritto in attesi.json. E' una fotografia: se una
       modifica alle regole cambia anche un solo esito, la prova
       si ferma e dice quale. Se il cambiamento e' voluto, si
@@ -62,6 +69,7 @@ const UTENTI = {
     'spento.q@studio.it': { ruolo: 'qualita', attivo: false }
 };
 const ESTRANEO = 'nessuno@altrove.it';       // ha un account ma non una scheda
+const ESTERNO = 'consulente@fuori.it';       // collaboratore esterno del Radar Bandi: un account e una riga in radarEsterni, nessuna scheda utente
 const ARCHIVI = ['incarichi', 'persone', 'audit', 'fattureStato', 'richieste', 'controlliQualita', 'comunicazioni', 'rating', 'firmeEmail', 'presenza', 'eventiConfig', 'newsletter', 'allerte'];
 
 /* le operazioni da provare: nome -> funzione(db) che torna una promessa */
@@ -97,6 +105,14 @@ function operazioni(chi) {
     ops['leggi una raccolta del servizio (circInvii)'] = db => getDoc(doc(db, 'circInvii', 'x'));
     ops['leggi meta/abilitazioni'] = db => getDoc(doc(db, 'meta', 'abilitazioni'));
     ops['leggi le iscrizioni agli eventi'] = db => getDoc(doc(db, 'iscrizioni', 'x'));
+    // il Radar Bandi: richieste ed elenco degli esterni li legge e li scrive solo il servizio
+    ops['leggi una richiesta del Radar Bandi'] = db => getDoc(doc(db, 'radarBandi', 'x'));
+    ops['elenco delle richieste del Radar Bandi'] = db => getDocs(collection(db, 'radarBandi'));
+    ops['scrivi una richiesta del Radar Bandi'] = db => setDoc(doc(db, 'radarBandi', 'x'), { stato: 'evasa' }, { merge: true });
+    ops['elenco degli esterni del Radar Bandi'] = db => getDocs(collection(db, 'radarEsterni'));
+    ops['leggi un esterno del Radar Bandi'] = db => getDoc(doc(db, 'radarEsterni', ESTERNO));
+    ops['si aggiunge agli esterni del Radar Bandi'] = db => setDoc(doc(db, 'radarEsterni', chi), { attivo: true, nome: 'Da solo' }, { merge: true });
+    ops['toglie un esterno del Radar Bandi'] = db => deleteDoc(doc(db, 'radarEsterni', ESTERNO));
     return ops;
 }
 
@@ -115,10 +131,12 @@ async function matrice() {
             for (const e of Object.keys(UTENTI)) await setDoc(doc(db, 'messaggi', e), { lista: [] });
             await setDoc(doc(db, 'circInvii', 'x'), { a: 1 });
             await setDoc(doc(db, 'iscrizioni', 'x'), { a: 1 });
+            await setDoc(doc(db, 'radarBandi', 'x'), { stato: 'nuova', email: 'cliente@azienda.example' });
+            await setDoc(doc(db, 'radarEsterni', ESTERNO), { attivo: true, nome: 'Consulente Di Fuori', creato: 1 });
         });
     };
     const esiti = {};
-    for (const chi of Object.keys(UTENTI).concat([ESTRANEO, ''])) {
+    for (const chi of Object.keys(UTENTI).concat([ESTRANEO, ESTERNO, ''])) {
         const ops = operazioni(chi || 'anonimo@x.it');
         for (const nome of Object.keys(ops)) {
             await semina();
@@ -171,6 +189,17 @@ async function matrice() {
     }
     controllo('spento@studio.it', 'leggi archivio/ruoli', 'no'); controllo('spento@studio.it', 'leggi la propria scheda utente', 'no');
 
+    /* ---- 3. il collaboratore esterno del Radar Bandi ---- */
+    {
+        const tutte = Object.keys(operazioni(ESTERNO));
+        // dal database non passa niente: ne' gli archivi, ne' gli utenti, ne' le richieste, ne' la sua stessa riga
+        for (const op of tutte) controllo(ESTERNO, op, 'no');
+        // e le raccolte del Radar Bandi dal browser non le tocca nessuno, amministratore compreso
+        const radar = tutte.filter(op => /Radar Bandi/.test(op));
+        verifica('le operazioni sul Radar Bandi provate sono sette', radar.length === 7, radar);
+        for (const chi of Object.keys(UTENTI).concat([ESTRANEO, '(senza accesso)'])) for (const op of radar) controllo(chi, op, 'no');
+    }
+
     /* ---- un campione letto a occhio, per non fidarsi solo della fotografia ---- */
     controllo('admin@studio.it', 'leggi archivio/incarichi', 'si'); controllo('admin@studio.it', 'crea un utente', 'si'); controllo('vice@studio.it', 'scrivi archivio/ruoli', 'si');
     controllo('qualita@studio.it', 'leggi archivio/incarichi', 'si'); controllo('qualita@studio.it', 'scrivi archivio/incarichi', 'si'); controllo('qualita@studio.it', 'crea un utente', 'no');
@@ -179,7 +208,7 @@ async function matrice() {
     controllo('sond@fuori.it', 'leggi archivio/incarichi', 'no'); controllo('sond@fuori.it', 'leggi archivio/sondaggi', 'si'); controllo('sond@fuori.it', 'scrivi archivio/sondaggi', 'si'); controllo('sondris@fuori.it', 'scrivi archivio/sondaggi', 'no');
     controllo('spento.q@studio.it', 'leggi archivio/incarichi', 'no'); controllo(ESTRANEO, 'leggi archivio/incarichi', 'no'); controllo('(senza accesso)', 'leggi archivio/incarichi', 'no');
 
-    /* ---- 3. la fotografia: ogni operazione di ogni ruolo ---- */
+    /* ---- 4. la fotografia: ogni operazione di ogni ruolo ---- */
     if (AGGIORNA) {
         const ordinati = {}; Object.keys(esiti).sort().forEach(k => { ordinati[k] = esiti[k]; });
         fs.writeFileSync(ATTESI, JSON.stringify(ordinati, null, 1) + '\n');

@@ -14,6 +14,7 @@
 
 const admin = require('firebase-admin');
 const nodemailer = require('nodemailer');
+const ESTERNI = require('../lib/radar-esterni');
 
 // Legge la chiave di servizio dalla variabile d'ambiente.
 // Accetta due formati, per comodità di inserimento su Vercel:
@@ -90,10 +91,13 @@ async function consumaGettone(email) {
 /* Il collegamento sta solo nel pulsante: mai scritto per esteso nell'HTML
    (come nelle altre email del sito). Nella versione di solo testo, che non
    ha pulsanti, c'e' una volta, nella sua riga. */
-function corpoEmail(link, tipo) {
+function corpoEmail(link, tipo, esterno) {
+    // un collaboratore esterno del Radar Bandi entra solo in quella sezione: glielo si dice
     const intro = tipo === 'recupero'
-        ? 'Hai richiesto di reimpostare la password per accedere all\'Area riservata incarichi di Revilaw S.p.A.'
-        : 'Il tuo accesso all\'Area riservata incarichi di Revilaw S.p.A. è stato abilitato. Per completare l\'attivazione imposta la tua password.';
+        ? 'Hai richiesto di reimpostare la password per accedere all\'Area riservata ' + (esterno ? '' : 'incarichi ') + 'di Revilaw S.p.A.'
+        : (esterno
+            ? 'Sei stato abilitato alla sezione Radar Bandi dell\'Area riservata di Revilaw S.p.A.: ci trovi le esigenze di investimento che le imprese raccontano dal sito. Per entrare imposta la tua password.'
+            : 'Il tuo accesso all\'Area riservata incarichi di Revilaw S.p.A. è stato abilitato. Per completare l\'attivazione imposta la tua password.');
     const testo =
 `Gentile utente,
 
@@ -144,8 +148,11 @@ module.exports = async (req, res) => {
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { res.status(400).json({ ok: false, msg: 'Email non valida' }); return; }
 
         // gate: l'email deve essere un utente abilitato e attivo (collezione "utenti")
+        // oppure, se una scheda utente non c'e', un collaboratore esterno attivo del
+        // Radar Bandi (lib/radar-esterni.js): anche lui deve potersi dare una password
         const doc = await admin.firestore().collection('utenti').doc(email).get();
-        if (!doc.exists || doc.data().attivo === false) {
+        const esterno = !doc.exists && !!(await ESTERNI.attivo(admin.firestore(), email));
+        if (!esterno && (!doc.exists || doc.data().attivo === false)) {
             // per non rivelare chi è abilitato, rispondiamo comunque ok senza inviare
             res.status(200).json({ ok: true });
             return;
@@ -177,7 +184,7 @@ module.exports = async (req, res) => {
         if (!oob) throw new Error('oobCode non ricavabile');
         const link = base + '/area-riservata/reimposta.html?mode=resetPassword&oobCode=' + encodeURIComponent(oob);
 
-        const { testo, html } = corpoEmail(link, tipo);
+        const { testo, html } = corpoEmail(link, tipo, esterno);
         const fromName = process.env.SMTP_FROM_NAME || 'Revilaw S.p.A.';
         const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER;
         await trasporto().sendMail({

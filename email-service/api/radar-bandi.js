@@ -5,23 +5,64 @@
    (/bandi/radar/, lib/radar-bandi.js), per la sezione Radar Bandi
    dell'area riservata. Azioni:
      elenco    tutte le richieste, dalla piu' recente, con i conti
-               per stato e le etichette delle risposte;
+               per stato e le etichette delle risposte (all'amministratore
+               anche l'elenco dei collaboratori esterni);
      aggiorna  cambia lo stato di una richiesta (nuova, presa in
                carico, in monitoraggio, evasa) e/o la nota interna;
                ogni cambio di stato resta nella storia, con chi l'ha
                fatto;
      elimina   toglie una richiesta dall'archivio (prove, doppioni,
-               richieste di cancellazione): solo l'amministratore.
+               richieste di cancellazione): solo l'amministratore;
+     profilo   chi sta chiamando: amministratore, utente abilitato o
+               collaboratore esterno. Serve all'area riservata per far
+               entrare un esterno, che non ha una scheda utente da
+               leggere.
+   I collaboratori esterni (lib/radar-esterni.js), solo per
+   l'amministratore:
+     esterni          l'elenco;
+     esterno-salva    aggiunge un esterno, o ne cambia nome, societa'
+                      e stato (attivo o sospeso). A un esterno nuovo
+                      azzera la password e chiude le sessioni aperte:
+                      si entra solo dalla mail d'invito;
+     esterno-elimina  lo toglie.
 
    Sono dati personali: l'endpoint NON e' pubblico. Chi chiama deve
    essere autenticato e abilitato alla sezione Radar Bandi
-   (lib/newsletter.js, autorizzaRadar): l'amministratore, e chi ha il
-   contrassegno `radar` sulla scheda utente. E' un permesso diverso da
-   quello della Newsletter.
+   (lib/newsletter.js, autorizzaRadar): l'amministratore, chi ha il
+   contrassegno `radar` sulla scheda utente, e i collaboratori esterni
+   attivi. E' un permesso diverso da quello della Newsletter. Un
+   esterno vede e lavora le richieste come un utente abilitato; non le
+   cancella, non gestisce gli accessi e non legge gli indirizzi interni
+   a cui arrivano gli avvisi.
    ============================================================ */
 
+const crypto = require('crypto');
 const N = require('../lib/newsletter');
 const R = require('../lib/radar-bandi');
+const ESTERNI = require('../lib/radar-esterni');
+
+/* L'ACCESSO DI UN ESTERNO NUOVO PARTE PULITO.
+   Chiunque puo' creare un accesso (email e password) per un indirizzo
+   qualsiasi: finche' quell'indirizzo non e' abilitato non apre niente. Ma se
+   qualcuno l'avesse creato PRIMA, con una password sua, per l'indirizzo di un
+   consulente che poi l'amministratore aggiunge, da quel momento entrerebbe al
+   posto suo. Quindi, nel momento in cui un esterno viene aggiunto:
+     - se un accesso con quell'indirizzo c'e' gia', la password diventa una
+       stringa casuale che nessuno conosce e le sessioni aperte si chiudono
+       (autorizzaRadar, per gli esterni, rifiuta i gettoni emessi prima);
+     - se non c'e', lo si crea, con una password casuale.
+   In tutti e due i casi alla password si arriva solo dal collegamento della
+   mail d'invito, cioe' solo chi legge quella casella. */
+async function accessoPulito(email) {
+    const auth = N.admin.auth();
+    const segreta = crypto.randomBytes(36).toString('base64url') + 'aZ9!';
+    let utente = null;
+    try { utente = await auth.getUserByEmail(email); }
+    catch (e) { if (!e || e.code !== 'auth/user-not-found') throw e; }
+    if (!utente) { await auth.createUser({ email: email, password: segreta }); return; }
+    await auth.updateUser(utente.uid, { password: segreta });
+    await auth.revokeRefreshTokens(utente.uid);
+}
 
 module.exports = async (req, res) => {
     const origin = process.env.ALLOWED_ORIGIN || '*';
@@ -41,8 +82,32 @@ module.exports = async (req, res) => {
         const db = N.admin.firestore();
         const azione = String(body.azione || 'elenco');
 
+        if (azione === 'profilo') {
+            if (aut.esterno) await ESTERNI.segnaAccesso(db, aut.scheda);
+            res.status(200).json({
+                ok: true, email: aut.sessione, admin: aut.admin === true, esterno: aut.esterno === true,
+                nome: aut.esterno ? String((aut.scheda || {}).nome || '') : '', societa: aut.esterno ? String((aut.scheda || {}).societa || '') : ''
+            });
+            return;
+        }
         if (azione === 'elenco') {
-            res.status(200).json(Object.assign({ ok: true, aggiornato: Date.now(), admin: aut.admin === true }, await R.elenco(db)));
+            const dati = await R.elenco(db);
+            // gli indirizzi a cui arrivano gli avvisi sono interni: a un esterno non servono
+            if (aut.esterno) dati.destinatari = [];
+            // all'amministratore anche l'elenco dei collaboratori esterni: gli serve per
+            // contare chi vede la sezione e per leggere per nome chi ha lavorato una richiesta
+            if (aut.admin) dati.esterni = await ESTERNI.elenco(db);
+            res.status(200).json(Object.assign({ ok: true, aggiornato: Date.now(), admin: aut.admin === true, esterno: aut.esterno === true }, dati));
+            return;
+        }
+        if (azione === 'esterni' || azione === 'esterno-salva' || azione === 'esterno-elimina') {
+            if (!aut.admin) { res.status(403).json({ ok: false, msg: 'Solo l\'amministratore gestisce gli accessi al Radar Bandi.' }); return; }
+            if (azione === 'esterni') { res.status(200).json({ ok: true, esterni: await ESTERNI.elenco(db) }); return; }
+            const r = azione === 'esterno-salva'
+                ? await ESTERNI.salva(db, { email: body.email, nome: body.nome, societa: body.societa, attivo: body.attivo }, aut.email, accessoPulito)
+                : await ESTERNI.elimina(db, body.email);
+            if (r.corpo.ok) console.log('Radar bandi, accessi: ' + azione + ' ' + String(body.email || '').toLowerCase().slice(0, 200) + ' da ' + aut.email);
+            res.status(r.stato).json(r.corpo);
             return;
         }
         if (azione === 'aggiorna') {

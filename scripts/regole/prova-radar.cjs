@@ -31,8 +31,16 @@
    5. La collega abilitata lavora la richiesta ma non la elimina;
       chi non e' abilitato non la vede; nessuno la legge dal
       database scavalcando il servizio, e nessuno si abilita da se'.
-   6. L'amministratore elimina la richiesta.
-   7. I freni del servizio: robot, gettone sbagliato, consenso
+   6. I collaboratori esterni. L'amministratore ne aggiunge uno da
+      "Gestisci accessi": non diventa un utente dell'area, gli arriva
+      la mail per impostare la password (un accesso creato prima da
+      qualcun altro con il suo indirizzo smette di valere), entra e
+      nel menu ha SOLO il Radar Bandi. Lavora la richiesta, ma dal database non legge e
+      non scrive niente, le altre porte del servizio gli dicono di
+      no, e non gestisce gli accessi. Sospeso o tolto, e' fuori.
+   7. L'amministratore vede il lavoro di tutti ed elimina la
+      richiesta.
+   8. I freni del servizio: robot, gettone sbagliato, consenso
       mancante, troppe richieste dallo stesso indirizzo.
    ============================================================ */
 'use strict';
@@ -50,6 +58,9 @@ const SITO_VERO = 'https://nextgenerationbusiness.it', SERVIZIO_VERO = 'https://
 const REGOLE = fs.readFileSync(path.join(REPO, 'area-riservata/firestore.rules'), 'utf8');
 const RICHIESTE = require(path.join(REPO, 'email-service/lib/richieste-bandi.js'));
 const GETTONE = 'gettone-di-prova';
+// SCATTI=/una/cartella salva lungo la prova le schermate dei collaboratori esterni (per guardarle, non per verificarle)
+const SCATTI = process.env.SCATTI || '';
+const scatto = async (p, nome) => { if (SCATTI) await p.screenshot({ path: path.join(SCATTI, nome + '.png') }).catch(() => { }); };
 const CLIENTE = 'lucia.bianchi@officine-bianchi.example';
 
 let passate = 0, fallite = 0;
@@ -144,7 +155,7 @@ const aChi = m => [].concat(m.to || []).join(', ').toLowerCase();
 const involucro = (nome, corpo) => `export * from 'https://www.gstatic.com/firebasejs/11.6.1/${nome}?vero';\n${corpo}`;
 const versoIlServizio = [];   // le porte del servizio VERO chiamate dalle pagine pubbliche
 async function contesto(browser) {
-    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, locale: 'it-IT' });
+    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, locale: 'it-IT', deviceScaleFactor: SCATTI ? 2 : 1 });
     await ctx.route('**/*', r => {
         const u = r.request().url();
         if (u.includes('firebase-config.js')) return r.fulfill({ contentType: 'application/javascript', body: `window.RV_FIREBASE_CONFIG = { apiKey: 'finta', authDomain: '${PROGETTO}.firebaseapp.com', projectId: '${PROGETTO}' }; window.RV_EMAIL_SERVICE_URL = '${SERVIZIO}invia-email';` });
@@ -195,6 +206,14 @@ const diretto = (p, cosa, arg) => p.evaluate(async ([cosa, arg]) => {
         if (cosa === 'leggi-una') { const s = await F.getDocFromServer(F.doc(db, 'radarBandi', arg)); return 'letto' + (s.exists() ? '' : ' (vuoto)'); }
         if (cosa === 'cambia-stato') { await F.updateDoc(F.doc(db, 'radarBandi', arg), { stato: 'evasa' }); return 'scritto'; }
         if (cosa === 'abilita') { await F.updateDoc(F.doc(db, 'utenti', arg), { radar: true }); return 'scritto'; }
+        if (cosa === 'leggi-utenti') { const s = await F.getDocs(F.collection(db, 'utenti')); return 'letto: ' + s.size + ' utenti'; }
+        if (cosa === 'leggi-scheda') { const s = await F.getDocFromServer(F.doc(db, 'utenti', arg)); return 'letto' + (s.exists() ? '' : ' (vuoto)'); }
+        if (cosa === 'leggi-archivio') { const s = await F.getDocFromServer(F.doc(db, 'archivio', arg)); return 'letto' + (s.exists() ? '' : ' (vuoto)'); }
+        if (cosa === 'leggi-esterni') { const s = await F.getDocs(F.collection(db, 'radarEsterni')); return 'letto: ' + s.size + ' esterni'; }
+        if (cosa === 'leggi-esterno') { const s = await F.getDocFromServer(F.doc(db, 'radarEsterni', arg)); return 'letto' + (s.exists() ? '' : ' (vuoto)'); }
+        if (cosa === 'scrivi-esterno') { await F.setDoc(F.doc(db, 'radarEsterni', arg), { attivo: true, nome: 'Da solo' }, { merge: true }); return 'scritto'; }
+        if (cosa === 'crea-utente') { await F.setDoc(F.doc(db, 'utenti', arg), { attivo: true, ruolo: 'admin', nome: 'Da solo', radar: true }); return 'scritto'; }
+        if (cosa === 'scrivi-archivio') { await F.setDoc(F.doc(db, 'archivio', arg), { json: '[]', da: 'esterno' }); return 'scritto'; }
         return '?';
     } catch (e) { return String(e.code || e.message); }
 }, [cosa, arg]);
@@ -430,24 +449,205 @@ async function compila(p) {
     r = await chiama('radar-bandi', '', { azione: 'elenco' });
     verifica('senza accesso il servizio non risponde', (r.http === 401 || r.http === 403) && !r.richieste, r);
 
-    console.log('\n== 6. L\'amministratore chiude e poi elimina ==');
+    console.log('\n== 6. I collaboratori esterni: vedono solo il Radar Bandi ==');
+    const MARCO = 'marco@consulenti.example';
+    const esterni = async () => (await db.collection('radarEsterni').get()).docs.map(d => Object.assign({ email: d.id }, d.data()));
+    const esisteUtente = async email => (await db.collection('utenti').doc(email).get()).exists;
+    const erroreEsterno = p => p.waitForFunction(() => { const e = document.getElementById('rde-errore'); return e && !e.hidden && e.textContent.trim(); }, null, { timeout: 10000 }).then(() => p.textContent('#rde-errore'), () => '');
+    const rigaMarco = '.rde-riga[data-email="' + MARCO + '"]';
+    // Prima ancora che l'amministratore lo aggiunga, qualcuno si crea da se' un accesso con
+    // l'indirizzo del consulente, scegliendosi la password, e si tiene una sessione aperta.
+    const PW_ALTRUI = 'Scelta-Da-Un-Altro-9!';
+    const identita = (azione, corpo) => fetchVero('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:' + azione + '?key=finta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(x => x.json());
+    const conGettone = async (idToken, corpo) => {
+        const x = await fetchVero(SERVIZIO + 'radar-bandi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ idToken: idToken }, corpo)) });
+        return Object.assign({ http: x.status }, await x.json().catch(() => ({})));
+    };
+    const gettoneAltrui = (await identita('signUp', { email: MARCO, password: PW_ALTRUI, returnSecureToken: true })).idToken;
+    r = await conGettone(gettoneAltrui, { azione: 'elenco' });
+    verifica('un accesso che chiunque si crea con l\'indirizzo di un consulente, finché non è fra gli esterni, non apre niente', !!gettoneAltrui && r.http === 403 && !r.richieste, r);
+    await new Promise(ok => setTimeout(ok, 1500));   // le sessioni si chiudono "da questo secondo in poi"
+    await pa.keyboard.press('Escape');
+    await apriRadar(pa);
+    await pa.click('#rd-accessi');
+    await pa.waitForSelector('#rde-aggiungi', { timeout: 10000 });
+    let bloccoEst = await pa.textContent('#rde-blocco');
+    verifica('in "Gestisci accessi" c\'è il blocco dei collaboratori esterni, ancora vuoto, e dice che vedono solo il Radar Bandi',
+        /Nessun collaboratore esterno/.test(bloccoEst) && /solo il Radar Bandi/.test(bloccoEst) && await pa.locator('.rde-riga').count() === 0, bloccoEst.slice(0, 300));
+    await pa.fill('#rde-nome', 'Elena Verdi'); await pa.fill('#rde-email', 'elena@studio.it');
+    await pa.click('#rde-aggiungi');
+    let errEst = await erroreEsterno(pa);
+    verifica('un indirizzo che è già un utente dell\'area non diventa un esterno', /già un utente/.test(errEst) && (await esterni()).length === 0, errEst);
+    await pa.fill('#rde-nome', ''); await pa.fill('#rde-email', MARCO);
+    await pa.click('#rde-aggiungi');
+    errEst = await erroreEsterno(pa);
+    verifica('senza nome non si aggiunge nessuno', /nome e il cognome/.test(errEst) && (await esterni()).length === 0, errEst);
+    posta.length = 0;
+    await pa.fill('#rde-nome', 'Marco Esterno'); await pa.fill('#rde-email', 'Marco@Consulenti.example'); await pa.fill('#rde-societa', 'Consulenti Associati');
+    await pa.click('#rde-aggiungi');
+    await pa.waitForSelector(rigaMarco, { timeout: 15000 });
+    let es = await esterni();
+    verifica('aggiunto un esterno: sta nell\'elenco tenuto dal servizio, con chi l\'ha aggiunto', es.length === 1 && es[0].email === MARCO && es[0].attivo === true && es[0].nome === 'Marco Esterno'
+        && es[0].societa === 'Consulenti Associati' && es[0].creatoDa === 'admin@studio.it' && es[0].creato > 0, es);
+    verifica('...e NON è un utente dell\'area', !(await esisteUtente(MARCO)));
+    verifica('...ha il suo accesso', !!(await admin.auth().getUserByEmail(MARCO).catch(() => null)));
+    r = await conGettone(gettoneAltrui, { azione: 'elenco' });
+    verifica('...la sessione aperta prima da qualcun altro con il suo indirizzo non entra', r.http === 401 && !r.richieste, r);
+    const ritenta = await identita('signInWithPassword', { email: MARCO, password: PW_ALTRUI, returnSecureToken: true });
+    verifica('...e la password che quello si era scelto non vale più: si entra solo dalla mail', !ritenta.idToken && !!ritenta.error, ritenta.error || ritenta);
+    await finche(async () => posta.length >= 1, 8000);
+    const mailAccesso = posta.find(m => aChi(m) === MARCO) || {};
+    verifica('...e gli parte la mail per impostare la password, che parla del Radar Bandi', posta.length === 1 && /Imposta la password/.test(String(mailAccesso.subject)) && /Radar Bandi/.test(String(mailAccesso.html)),
+        posta.map(m => [m.to, m.subject]));
+    const testoRiga = await pa.textContent(rigaMarco);
+    verifica('la riga in elenco: nome, società, indirizzo e "non è ancora entrato"', ['Marco Esterno', 'Consulenti Associati', MARCO, 'Non è ancora entrato'].every(x => testoRiga.includes(x)), testoRiga);
+    verifica('il modulo torna vuoto, pronto per il prossimo', await pa.inputValue('#rde-nome') === '' && await pa.inputValue('#rde-email') === '' && await pa.inputValue('#rde-societa') === '');
+    verifica('il riquadro "Accesso alla sezione" conta anche lui', /1 altro utente e 1 collaboratore esterno/.test((await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ')), (await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ').slice(-260));
+    await pa.fill('#rde-nome', 'Marco Bis'); await pa.fill('#rde-email', MARCO);
+    await pa.click('#rde-aggiungi');
+    errEst = await erroreEsterno(pa);
+    verifica('lo stesso indirizzo non si aggiunge due volte', /già fra i collaboratori esterni/.test(errEst) && (await esterni()).length === 1 && (await esterni())[0].nome === 'Marco Esterno', errEst);
+    await pa.fill('#rde-nome', ''); await pa.fill('#rde-email', '');
+    await pa.waitForTimeout(SCATTI ? 4500 : 0);   // gli avvisi a scomparsa se ne vanno, e la schermata resta pulita
+    await pa.locator('#rde-blocco').scrollIntoViewIfNeeded();
+    await scatto(pa, 'accessi-amministratore');
+
+    // l'esterno: imposta la password dal collegamento della mail, come farebbe davvero
+    const ctxMarco = await contesto(browser);
+    const pm = await pagina(ctxMarco);
+    const linkPw = /href="([^"]*reimposta\.html\?[^"]+)"/.exec(String(mailAccesso.html || ''));
+    verifica('la mail porta alla pagina per scegliere la password', !!linkPw, String(mailAccesso.html || '').slice(0, 300));
+    if (linkPw) {
+        await pm.goto(inLocale(linkPw[1]));
+        await pm.waitForSelector('#form-reset:not(.hidden)', { timeout: 20000 });
+        verifica('...che riconosce il suo indirizzo', await pm.inputValue('#reset-email') === MARCO, await pm.inputValue('#reset-email'));
+        await pm.fill('#p1', PW); await pm.fill('#p2', PW);
+        await pm.click('#btn-salva');
+        verifica('...e la password si imposta', await pm.waitForFunction(() => /Password impostata/.test(document.getElementById('sottotitolo').textContent), null, { timeout: 15000 }).then(() => true, () => false), await pm.textContent('#sottotitolo'));
+    }
+    await entra(pm, MARCO);
+    verifica('l\'esterno entra, e nel menu ha una voce sola: Radar Bandi', (await menu(pm)).join(',') === 'radar', await menu(pm));
+    await pm.waitForSelector('#rd-tab tbody tr.rd-riga', { timeout: 15000 });
+    verifica('...l\'area gli si apre direttamente lì, con la richiesta', /Radar Bandi/.test(await pm.textContent('#vista h1')) && /Officine Bianchi/.test(await pm.textContent('#rd-tab')), await pm.textContent('#vista h1'));
+    verifica('...sotto il suo nome c\'è scritto chi è', /Marco Esterno/.test(await pm.textContent('#utente-nome')) && /Collaboratore esterno/.test(await pm.textContent('#utente-ruolo')), [await pm.textContent('#utente-nome'), await pm.textContent('#utente-ruolo')]);
+    verifica('...senza il manuale dell\'area e senza colleghi connessi', !(await pm.isVisible('#btn-manuale')) && (await pm.textContent('#presenza-box')).trim() === '', await pm.textContent('#presenza-box'));
+    await scatto(pm, 'esterno-radar');
+    const servizioMarco = (await pm.textContent('.rd-servizio')).replace(/\s+/g, ' ');
+    verifica('...senza "Gestisci accessi", senza la newsletter di presentazione e senza gli indirizzi interni degli avvisi',
+        await pm.locator('#rd-accessi').count() === 0 && await pm.locator('#rd-newsletter').count() === 0 && !DESTINATARI.some(d => servizioMarco.toLowerCase().includes(d)), servizioMarco);
+    for (const vista of ['dashboard', 'incarichi', 'persone', 'newsletter', 'eventi', 'utenti', 'registro', 'dati']) {
+        await pm.evaluate(v => { location.hash = '#' + v; }, vista);
+    }
+    await pm.reload();
+    await pm.waitForSelector('#nav-principale .nav-voce', { timeout: 25000 });
+    await pm.waitForSelector('#rd-corpo', { timeout: 15000 });
+    verifica('ricaricando la pagina resta dentro, sempre e solo nel Radar Bandi (anche con un\'altra sezione nell\'indirizzo)', (await menu(pm)).join(',') === 'radar' && /Radar Bandi/.test(await pm.textContent('#vista h1')), [await menu(pm), await pm.textContent('#vista h1')]);
+    await pm.waitForSelector('#rd-tab tbody tr.rd-riga', { timeout: 15000 });
+    await pm.click('#rd-tab tbody tr.rd-riga');
+    await pm.waitForSelector('.rd-scheda', { timeout: 10000 });
+    verifica('apre la richiesta: legge la nota interna e non ha "Elimina"', /efficienza energetica/.test(await pm.inputValue('#rd-nota')) && await pm.locator('#rd-elimina').count() === 0);
+    await pm.click('.rd-passo[data-stato="evasa"]');
+    await pm.waitForFunction(() => { const a = document.querySelector('.rd-passo.attivo'); return a && a.dataset.stato === 'evasa'; }, null, { timeout: 10000 });
+    tutte = await richieste();
+    verifica('la lavora: "Evasa", con il suo indirizzo nella storia', tutte[0].stato === 'evasa' && tutte[0].storia.length === 4 && tutte[0].storia[3].da === MARCO, tutte[0].storia);
+    await pm.click('#rd-chiudi');
+    es = await esterni();
+    verifica('il servizio segna quando è entrato', es[0].ultimoAccesso > 0, es[0]);
+
+    // dalla console del browser, a mano: il database non gli da' niente
+    const letture = [await diretto(pm, 'leggi-utenti'), await diretto(pm, 'leggi-scheda', 'admin@studio.it'), await diretto(pm, 'leggi-scheda', MARCO), await diretto(pm, 'leggi-archivio', 'incarichi'),
+        await diretto(pm, 'leggi-archivio', 'persone'), await diretto(pm, 'leggi-archivio', 'ruoli'), await diretto(pm, 'leggi-archivio', 'sondaggi'), await diretto(pm, 'leggi-richieste'),
+        await diretto(pm, 'leggi-una', idRichiesta), await diretto(pm, 'leggi-esterni'), await diretto(pm, 'leggi-esterno', MARCO)];
+    verifica('dal database non legge niente: né utenti, né archivi, né richieste, né l\'elenco degli esterni', letture.every(x => x === 'permission-denied'), letture);
+    const scritture = [await diretto(pm, 'crea-utente', MARCO), await diretto(pm, 'abilita', 'elena@studio.it'), await diretto(pm, 'scrivi-esterno', MARCO), await diretto(pm, 'scrivi-esterno', 'amico@consulenti.example'),
+        await diretto(pm, 'cambia-stato', idRichiesta), await diretto(pm, 'scrivi-archivio', 'incarichi')];
+    verifica('...e non scrive niente: non si fa utente, non abilita altri, non tocca gli archivi', scritture.every(x => x === 'permission-denied') && !(await esisteUtente(MARCO)) && (await esterni()).length === 1
+        && (await scheda('elena@studio.it')).radar !== true, scritture);
+    // le altre porte del servizio, col suo accesso
+    const porte = [['newsletter', { azione: 'elenco' }], ['iscrizioni', {}], ['presenze', {}], ['revisore', { azione: 'leggi' }], ['circolarizzazioni', { azione: 'elenco' }], ['andamento-newsletter', {}],
+        ['programma-newsletter', { azione: 'stato', campagne: [] }], ['importa-iscrizioni', {}], ['invia-newsletter', {}], ['invia-comunicazione', {}], ['abilita-utente', { email: MARCO }], ['sblocco-incarico', { azione: 'richiedi' }]];
+    const esitiPorte = [];
+    for (const [porta, corpo] of porte) esitiPorte.push(porta + ' ' + (await chiama(porta, MARCO, corpo)).http);
+    verifica('le altre porte del servizio gli rispondono tutte di no', esitiPorte.every(x => / 403$/.test(x)), esitiPorte);
+    r = await chiama('radar-bandi', MARCO, { azione: 'elenco' });
+    verifica('dal Radar Bandi riceve le richieste, ma non gli indirizzi interni né l\'elenco degli altri esterni', r.http === 200 && r.esterno === true && r.admin === false && r.richieste.length === 1
+        && Array.isArray(r.destinatari) && r.destinatari.length === 0 && r.esterni === undefined, { http: r.http, esterno: r.esterno, destinatari: r.destinatari, esterni: r.esterni });
+    const vietate = [];
+    for (const corpo of [{ azione: 'elimina', id: idRichiesta }, { azione: 'esterni' }, { azione: 'esterno-salva', email: 'amico@consulenti.example', nome: 'Un Amico' }, { azione: 'esterno-salva', email: MARCO, nome: 'Marco Capo' }, { azione: 'esterno-elimina', email: MARCO }])
+        vietate.push(corpo.azione + ' ' + (await chiama('radar-bandi', MARCO, corpo)).http);
+    verifica('...non elimina richieste e non gestisce gli accessi, nemmeno chiamando il servizio da sé', vietate.every(x => / 403$/.test(x)) && (await richieste()).length === 1 && (await esterni()).length === 1 && (await esterni())[0].nome === 'Marco Esterno', vietate);
+
+    // l'amministratore vede il suo lavoro, per nome
     await pa.keyboard.press('Escape');
     await apriRadar(pa);
     await pa.click('#rd-aggiorna');
-    await pa.waitForFunction(() => /monitoraggio/i.test((document.querySelector('#rd-tab') || {}).textContent || ''), null, { timeout: 15000 });
-    verifica('l\'amministratore vede il lavoro della collega', (await pa.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()))).join(',') === '0,0,1,0');
+    await pa.waitForFunction(() => Array.from(document.querySelectorAll('.rd-kpi .kpi .valore')).map(x => x.textContent.trim()).join(',') === '0,0,0,1', null, { timeout: 15000 }).catch(() => { });
     await pa.click('#rd-tab tbody tr.rd-riga');
     await pa.waitForSelector('.rd-scheda', { timeout: 10000 });
-    await pa.click('.rd-passo[data-stato="evasa"]');
-    await pa.waitForFunction(() => { const a = document.querySelector('.rd-passo.attivo'); return a && a.dataset.stato === 'evasa'; }, null, { timeout: 10000 });
-    verifica('"Evasa": quattro passaggi nella storia, dal sito alla chiusura', (await richieste())[0].stato === 'evasa' && (await richieste())[0].storia.map(x => x.stato).join(' > ') === 'nuova > presa-in-carico > in-monitoraggio > evasa', (await richieste())[0].storia);
+    verifica('l\'amministratore legge nella storia chi ha chiuso la richiesta: l\'esterno, per nome', /Marco Esterno \(esterno\)/.test(await pa.textContent('.rd-scheda')), (await pa.textContent('.rd-scheda')).slice(-300));
+    await pa.click('#rd-chiudi');
+
+    // poi lo sospende: da quel momento e' fuori
+    await pa.click('#rd-accessi');
+    await pa.waitForSelector(rigaMarco, { timeout: 10000 });
+    verifica('l\'amministratore vede quando è entrato l\'ultima volta', await finche(async () => /Ultimo accesso: \d{2}\/\d{2}\/\d{4}/.test(await pa.textContent(rigaMarco)), 10000), await pa.textContent(rigaMarco));
+    posta.length = 0;
+    // gli avvisi restano a video qualche secondo: si tolgono quelli di prima ("Aggiunto..."),
+    // cosi' quello che si legge qui e' di sicuro la risposta a QUESTO clic
+    await pa.evaluate(() => document.querySelectorAll('#toast-area .toast').forEach(t => t.remove()));
+    await pa.click(rigaMarco + ' .rde-b-mail');
+    const avvisoMail = await pa.waitForFunction(() => Array.from(document.querySelectorAll('#toast-area .toast')).map(t => t.textContent).find(t => /mail/i.test(t)), null, { timeout: 10000 }).then(h => h.jsonValue(), () => '');
+    verifica('"Rimanda la mail di accesso" a pochi minuti dalla prima: il servizio non la rimanda, e l\'area lo dice chiaro', /NON inviata/.test(avvisoMail) && posta.length === 0, [avvisoMail, posta.length]);
+    await pa.click(rigaMarco + ' .rde-b-stato');
+    await pa.waitForSelector(rigaMarco + '.rde-sospeso', { timeout: 10000 });
+    await pa.waitForTimeout(SCATTI ? 4500 : 0);
+    await scatto(pa, 'accessi-sospeso');
+    verifica('sospeso: lo dice l\'elenco, e la riga lo mostra', (await esterni())[0].attivo === false && /Sospeso: non può entrare/.test(await pa.textContent(rigaMarco)) && await pa.locator(rigaMarco + ' .rde-b-mail').count() === 0, await pa.textContent(rigaMarco));
+    r = await chiama('radar-bandi', MARCO, { azione: 'elenco' });
+    verifica('...il servizio non gli dà più le richieste', r.http === 403 && !r.richieste, r);
+    await pm.click('#rd-aggiorna');
+    verifica('...e alla prima lettura l\'area lo riporta alla schermata di accesso', await pm.waitForSelector('#schermata-login:not(.hidden)', { timeout: 15000 }).then(() => true, () => false) && !(await pm.isVisible('#app')));
+    await pm.fill('#login-email', MARCO); await pm.fill('#login-password', PW);
+    await pm.click('#form-login button[type="submit"]');
+    const rifiuto = await pm.waitForFunction(() => { const e = document.getElementById('login-errore'); return e && !e.classList.contains('hidden') && e.textContent.trim(); }, null, { timeout: 15000 }).then(h => h.jsonValue(), () => '');
+    verifica('...se riprova a entrare, non entra', /non abilitata/i.test(rifiuto) && !(await pm.isVisible('#app')), rifiuto);
+
+    // riattivato, rientra; tolto, e' fuori per sempre
+    await pa.click(rigaMarco + ' .rde-b-stato');
+    await pa.waitForSelector(rigaMarco + ':not(.rde-sospeso)', { timeout: 10000 });
+    verifica('riattivato: può di nuovo entrare', (await esterni())[0].attivo === true);
+    await entra(pm, MARCO);
+    verifica('...e rientra, sempre e solo nel Radar Bandi', (await menu(pm)).join(',') === 'radar', await menu(pm));
+    await pa.click(rigaMarco + ' .rde-b-togli');
+    verifica('"Togli" chiede conferma sul pulsante, e al primo clic non toglie niente', /Confermi\?/.test(await pa.textContent(rigaMarco + ' .rde-b-togli')) && (await esterni()).length === 1, await pa.textContent(rigaMarco + ' .rde-b-togli'));
+    await pa.click(rigaMarco + ' .rde-b-togli');
+    verifica('tolto, al secondo clic: nell\'elenco non c\'è più', await finche(async () => (await esterni()).length === 0, 10000) && await pa.waitForSelector(rigaMarco, { state: 'detached', timeout: 10000 }).then(() => true, () => false), await esterni());
+    verifica('...e il riquadro degli accessi torna a contare solo la collega', !/collaborator[ei] estern[oi]/.test((await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ')), (await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ').slice(-260));
+    await pm.reload();
+    verifica('...lui, ricaricando la pagina, si ritrova alla schermata di accesso', await pm.waitForSelector('#schermata-login:not(.hidden)', { timeout: 20000 }).then(() => true, () => false) && !(await pm.isVisible('#app')));
+    r = await chiama('radar-bandi', MARCO, { azione: 'profilo' });
+    verifica('...e il servizio non lo riconosce più, anche se l\'accesso (email e password) esiste ancora', r.http === 403 && !!(await admin.auth().getUserByEmail(MARCO).catch(() => null)), r);
+    await ctxMarco.close();
+
+    console.log('\n== 7. L\'amministratore vede il lavoro di tutti e poi elimina ==');
+    await pa.keyboard.press('Escape');
+    await apriRadar(pa);
+    await pa.click('#rd-aggiorna');
+    await pa.waitForFunction(() => Array.from(document.querySelectorAll('.rd-kpi .kpi .valore')).map(x => x.textContent.trim()).join(',') === '0,0,0,1', null, { timeout: 15000 }).catch(() => { });
+    verifica('l\'amministratore vede il lavoro della collega e dell\'esterno: la richiesta è evasa', (await pa.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()))).join(',') === '0,0,0,1');
+    await pa.click('#rd-tab tbody tr.rd-riga');
+    await pa.waitForSelector('.rd-scheda', { timeout: 10000 });
+    verifica('quattro passaggi nella storia, dal sito alla chiusura, ciascuno con chi l\'ha fatto', (await richieste())[0].stato === 'evasa' && (await richieste())[0].storia.map(x => x.stato).join(' > ') === 'nuova > presa-in-carico > in-monitoraggio > evasa'
+        && (await richieste())[0].storia.map(x => x.da).join(' > ') === 'sito > admin@studio.it > anna@studio.it > ' + MARCO, (await richieste())[0].storia);
+    const storiaFinale = await pa.textContent('.rd-scheda');
+    verifica('...e nella scheda si leggono tutti e quattro (dell\'esterno, ormai tolto, resta l\'indirizzo)', [/ricevuta dal sito/, /admin@studio\.it/, /anna@studio\.it/, /marco@consulenti\.example/].every(x => x.test(storiaFinale)), storiaFinale.slice(-400));
     await pa.click('#rd-elimina');
     await pa.waitForSelector('#nlc-si', { timeout: 10000 });
     await pa.click('#nlc-si');
     verifica('l\'amministratore elimina la richiesta, dopo la conferma: in archivio non c\'è più', await finche(async () => (await richieste()).length === 0, 10000), (await richieste()).length);
     await ctxAdmin.close();
 
-    console.log('\n== 7. I freni del servizio ==');
+    console.log('\n== 8. I freni del servizio ==');
     const buona = (email, piu) => Object.assign({
         azione: 'bandi-radar', ambiti: ['digitale'], importo: 'fino-50', tempi: 'oltre-12', regione: 'lazio', dimensione: 'micro', settore: 'Servizi', note: 'Gestionale nuovo.',
         ricavi: 'fino-100', polizza: 'non-so',

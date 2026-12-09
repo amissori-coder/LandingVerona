@@ -101,9 +101,34 @@ const db = {
         return esito;
     }
 };
+/* Gli accessi (email e password), finti: email -> { uid, password, validoDa }.
+   Un gettone e' "token-<email>"; con "#<n>" in coda dice anche in che istante
+   e' stato emesso, per provare la revoca: revocare le sessioni porta avanti
+   `validoDa`, e un gettone emesso prima non passa il controllo della revoca. */
+const accessi = new Map();
+let istante = 100, uidFinti = 0;
+const erroreAuth = codice => Object.assign(new Error(codice), { code: codice });
+const accessoDi = uid => { for (const a of accessi.values()) if (a.uid === uid) return a; throw erroreAuth('auth/user-not-found'); };
 const admin = {
     initializeApp() { }, credential: { cert: () => ({}) }, apps: [], firestore: () => db,
-    auth: () => ({ verifyIdToken: async t => { if (!/^token-/.test(String(t))) throw new Error('token non valido'); return { email: String(t).slice(6) }; } })
+    auth: () => ({
+        verifyIdToken: async (t, controllaRevoca) => {
+            const m = /^token-([^#]+)(?:#(\d+))?$/.exec(String(t));
+            if (!m) throw new Error('token non valido');
+            const a = accessi.get(m[1]);
+            if (controllaRevoca && a && m[2] && Number(m[2]) < a.validoDa) throw erroreAuth('auth/id-token-revoked');
+            return { email: m[1] };
+        },
+        getUserByEmail: async e => { const a = accessi.get(e); if (!a) throw erroreAuth('auth/user-not-found'); return { uid: a.uid, email: e }; },
+        createUser: async p => {
+            if (accessi.has(p.email)) throw erroreAuth('auth/email-already-exists');
+            const a = { uid: 'uid-' + (++uidFinti), password: p.password, validoDa: 0, daChi: 'servizio' };
+            accessi.set(p.email, a); return { uid: a.uid, email: p.email };
+        },
+        updateUser: async (uid, p) => { Object.assign(accessoDi(uid), p, { daChi: 'servizio' }); return { uid: uid }; },
+        revokeRefreshTokens: async uid => { accessoDi(uid).validoDa = ++istante; },
+        generatePasswordResetLink: async e => 'https://progetto.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=codice-' + encodeURIComponent(e)
+    })
 };
 admin.firestore.FieldPath = { documentId: () => '__name__' };
 admin.firestore.FieldValue = { serverTimestamp: () => orologio, increment: n => n, arrayUnion: (...a) => a, delete: () => null };
@@ -147,6 +172,8 @@ const RADICE = path.join(__dirname, '..');
 const servizio = require(path.join(RADICE, 'api/iscrizione-nuova.js'));
 const area = require(path.join(RADICE, 'api/radar-bandi.js'));
 const R = require(path.join(RADICE, 'lib/radar-bandi.js'));
+const ESTERNI = require(path.join(RADICE, 'lib/radar-esterni.js'));
+process.env.APP_BASE_URL = 'https://nextgenerationbusiness.it';
 
 let ok = 0, ko = 0;
 function esigi(cond, cosa, extra) {
@@ -180,7 +207,7 @@ function richiesta(campi) {
 const conta = coll => [...dati.keys()].filter(k => k.startsWith(coll + '/')).length;
 const richieste = () => [...dati.keys()].filter(k => k.startsWith('radarBandi/')).map(k => Object.assign({ _id: k.split('/')[1] }, dati.get(k)));
 function azzera() {
-    dati.clear(); spedite = []; mailGuasta = 0; gettoniVisti = [];
+    dati.clear(); accessi.clear(); spedite = []; mailGuasta = 0; gettoniVisti = [];
     dati.set('utenti/staff@revilaw.it', { attivo: true, ruolo: 'admin', nome: 'Staff' });
     dati.set('utenti/sara@spaceup.it', { attivo: true, ruolo: 'staff', nome: 'Sara', radar: true });
     dati.set('utenti/newsletter@revilaw.it', { attivo: true, ruolo: 'staff', newsletter: true });
@@ -465,6 +492,207 @@ prova('L\'area riservata: elenco, stati, storia, nota interna, cancellazione', a
     esigi(r.stato === 200 && !dati.has('radarBandi/' + id) && conta('radarBandi') === 1, 'l\'amministratore la toglie');
     r = await dallArea('staff@revilaw.it', { azione: 'elimina', id: id });
     esigi(r.stato === 404, 'due volte: 404');
+});
+
+const MARCO = 'marco@consulenti.example';
+prova('I collaboratori esterni: li aggiunge, li sospende e li toglie solo l\'amministratore', async () => {
+    azzera();
+    await chiama(richiesta());
+    for (const chi of ['sara@spaceup.it', 'collega@revilaw.it', 'newsletter@revilaw.it', '']) {
+        const a = await dallArea(chi, { azione: 'esterni' });
+        const b = await dallArea(chi, { azione: 'esterno-salva', email: MARCO, nome: 'Marco Verdi' });
+        const c = await dallArea(chi, { azione: 'esterno-elimina', email: MARCO });
+        esigi([a, b, c].every(r => (r.stato === 403 || r.stato === 401) && !r.corpo.esterni) && conta('radarEsterni') === 0,
+            (chi || 'chi non ha fatto l\'accesso') + ': non vede e non tocca gli accessi', [a.stato, b.stato, c.stato].join(','));
+    }
+    let r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: '  Marco@Consulenti.Example ', nome: ' Marco   Verdi ', societa: 'Consulenti Finanza Agevolata Srl' });
+    const scheda = dati.get('radarEsterni/' + MARCO) || {};
+    esigi(r.stato === 200 && r.corpo.ok === true && r.corpo.nuovo === true && scheda.attivo === true && scheda.nome === 'Marco Verdi'
+        && scheda.societa === 'Consulenti Finanza Agevolata Srl' && scheda.creatoDa === 'staff@revilaw.it' && scheda.creato > 0,
+        'l\'amministratore aggiunge un esterno: scheda attiva, indirizzo in minuscolo, con chi l\'ha creata', JSON.stringify(scheda));
+    esigi(!dati.has('utenti/' + MARCO), 'e NON nasce una scheda fra gli utenti dell\'area');
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: 'non-un-indirizzo', nome: 'Tizio' });
+    esigi(r.stato === 400 && r.corpo.campo === 'email', 'indirizzo non valido: respinto');
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: 'nuova@consulenti.example', nome: '   ' });
+    esigi(r.stato === 400 && r.corpo.campo === 'nome' && conta('radarEsterni') === 1, 'senza nome: respinto');
+    for (const gia of ['collega@revilaw.it', 'spento@revilaw.it', 'Staff@Revilaw.it']) {
+        r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: gia, nome: 'Già Utente' });
+        esigi(r.stato === 409 && r.corpo.giaUtente === true && conta('radarEsterni') === 1, gia + ' è già un utente dell\'area (anche se disattivato): non diventa un esterno', JSON.stringify(r.corpo));
+    }
+    r = await dallArea('staff@revilaw.it', { azione: 'esterni' });
+    esigi(r.stato === 200 && r.corpo.esterni.length === 1 && r.corpo.esterni[0].email === MARCO && r.corpo.esterni[0].attivo === true && r.corpo.esterni[0].ultimoAccesso === 0,
+        'l\'elenco degli esterni, per l\'amministratore', JSON.stringify(r.corpo.esterni));
+    avanza(60000);
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, attivo: false });
+    const sospesa = dati.get('radarEsterni/' + MARCO) || {};
+    esigi(r.stato === 200 && r.corpo.nuovo === false && sospesa.attivo === false && sospesa.nome === 'Marco Verdi' && sospesa.creato === scheda.creato && sospesa.aggiornato > scheda.creato,
+        'sospeso: restano nome e data di creazione', JSON.stringify(sospesa));
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, attivo: true, nome: 'Marco Verdi Rossi' });
+    esigi(r.stato === 200 && dati.get('radarEsterni/' + MARCO).attivo === true && dati.get('radarEsterni/' + MARCO).nome === 'Marco Verdi Rossi', 'riattivato, con il nome corretto');
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-elimina', email: MARCO });
+    esigi(r.stato === 200 && conta('radarEsterni') === 0, 'tolto: la scheda non c\'è più');
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-elimina', email: MARCO });
+    esigi(r.stato === 404, 'toglierlo due volte: non trovato');
+    for (let i = 0; i < ESTERNI.MAX_ESTERNI; i++) dati.set('radarEsterni/e' + i + '@consulenti.example', { email: 'e' + i + '@consulenti.example', nome: 'Esterno ' + i, attivo: true });
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, nome: 'Marco Verdi' });
+    esigi(r.stato === 400 && !dati.has('radarEsterni/' + MARCO), 'c\'è un tetto al numero di esterni', JSON.stringify(r.corpo));
+});
+
+prova('Un collaboratore esterno vede e lavora solo il Radar Bandi', async () => {
+    azzera();
+    await chiama(richiesta());
+    const id = richieste()[0]._id;
+    let r = await dallArea(MARCO, { azione: 'profilo' });
+    let e = await dallArea(MARCO, { azione: 'elenco' });
+    esigi(r.stato === 403 && e.stato === 403 && !e.corpo.richieste, 'chi non è né utente né esterno: fuori, senza dati');
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, nome: 'Marco Verdi', societa: 'Consulenti Srl' });
+
+    r = await dallArea(MARCO, { azione: 'profilo' });
+    esigi(r.stato === 200 && r.corpo.esterno === true && r.corpo.admin === false && r.corpo.nome === 'Marco Verdi' && r.corpo.email === MARCO, 'aggiunto: il servizio lo riconosce come esterno, mai come amministratore', JSON.stringify(r.corpo));
+    esigi(dati.get('radarEsterni/' + MARCO).ultimoAccesso > 0, 'e segna il suo ultimo accesso');
+    e = await dallArea(MARCO, { azione: 'elenco' });
+    const daAdmin = await dallArea('staff@revilaw.it', { azione: 'elenco' });
+    esigi(e.stato === 200 && e.corpo.richieste.length === 1 && e.corpo.richieste[0].azienda === 'Officine Bianchi Srl' && e.corpo.admin === false && e.corpo.esterno === true, 'vede le richieste del Radar Bandi');
+    esigi(e.corpo.destinatari.length === 0 && daAdmin.corpo.destinatari.length === 2 && !JSON.stringify(e.corpo).includes('emvas'), 'ma non gli indirizzi interni a cui arrivano gli avvisi', JSON.stringify(e.corpo.destinatari));
+    r = await dallArea(MARCO, { azione: 'aggiorna', id: id, stato: 'presa-in-carico', notaInterna: 'La seguo io.' });
+    const dopo = dati.get('radarBandi/' + id);
+    esigi(r.stato === 200 && dopo.stato === 'presa-in-carico' && dopo.notaInterna === 'La seguo io.' && dopo.storia[dopo.storia.length - 1].da === MARCO, 'la prende in carico e scrive la nota: nella storia resta il suo indirizzo', JSON.stringify(dopo.storia));
+    r = await dallArea(MARCO, { azione: 'elimina', id: id });
+    esigi(r.stato === 403 && dati.has('radarBandi/' + id), 'non cancella le richieste');
+    const a = await dallArea(MARCO, { azione: 'esterni' });
+    const b = await dallArea(MARCO, { azione: 'esterno-salva', email: 'amico@consulenti.example', nome: 'Un Amico' });
+    const c = await dallArea(MARCO, { azione: 'esterno-elimina', email: MARCO });
+    esigi(a.stato === 403 && b.stato === 403 && c.stato === 403 && conta('radarEsterni') === 1 && !a.corpo.esterni, 'non vede gli altri accessi e non ne aggiunge');
+
+    // tutto il resto dell'area: senza una scheda utente non c'e' da dove partire
+    const UE = require('../lib/utente-effettivo');
+    const N = require('../lib/newsletter');
+    esigi((await UE.utenteEffettivo(db, MARCO)).ok === false, 'per il resto del servizio non è un utente');
+    esigi((await N.autorizza('token-' + MARCO)).stato === 403, 'la Newsletter non lo riconosce');
+    const porte = ['abilita-utente', 'andamento-newsletter', 'circolarizzazioni', 'importa-iscrizioni', 'invia-comunicazione', 'invia-newsletter',
+        'iscrizioni', 'newsletter', 'presenze', 'programma-newsletter', 'revisore', 'sblocco-incarico'];
+    // lo sblocco di un incarico ha due azioni che chiedono l'accesso (le altre passano dal collegamento firmato della mail)
+    const AZIONI = { 'sblocco-incarico': ['richiedi', 'annulla'] };
+    const esiti = [];
+    for (const p of porte) {
+        for (const azione of (AZIONI[p] || ['elenco'])) {
+            let esito;
+            try {
+                const porta = require(path.join(RADICE, 'api', p + '.js'));
+                const rr = await invoca(porta, { idToken: 'token-' + MARCO, azione: azione, email: MARCO, incaricoId: 'x', motivo: 'prova di accesso', oggetto: 'x', testo: 'x', destinatari: ['x@y.example'] });
+                esito = rr.stato;
+            } catch (err) { esito = 'errore: ' + String(err && err.message).slice(0, 80); }
+            esiti.push(p + (AZIONI[p] ? ':' + azione : '') + '=' + esito);
+        }
+    }
+    esigi(esiti.every(x => /=403$/.test(x)), 'tutte le altre porte del servizio che chiedono un accesso lo respingono (403)', esiti.join(' '));
+    const tutteLePorte = fs.readdirSync(path.join(RADICE, 'api')).filter(f => /\.js$/.test(f) && !/^diretta-/.test(f) && f !== 'radar-bandi.js'
+        && /idToken/.test(fs.readFileSync(path.join(RADICE, 'api', f), 'utf8'))).map(f => f.replace(/\.js$/, '')).sort();
+    esigi(JSON.stringify(tutteLePorte) === JSON.stringify(porte.slice().sort()), 'e sono tutte: una porta nuova che chiede un accesso va aggiunta a questa prova', tutteLePorte.join(','));
+
+    // sospeso, riattivato, tolto: vale dalla chiamata dopo
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, attivo: false });
+    r = await dallArea(MARCO, { azione: 'elenco' });
+    const pr = await dallArea(MARCO, { azione: 'profilo' });
+    const ag = await dallArea(MARCO, { azione: 'aggiorna', id: id, stato: 'evasa' });
+    esigi(r.stato === 403 && pr.stato === 403 && ag.stato === 403 && !r.corpo.richieste && dati.get('radarBandi/' + id).stato === 'presa-in-carico', 'sospeso: non legge e non scrive più niente, subito');
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, attivo: true });
+    esigi((await dallArea(MARCO, { azione: 'elenco' })).stato === 200, 'riattivato: rientra');
+    // se diventa un utente dell'area vale la sua scheda utenti, e basta
+    dati.set('utenti/' + MARCO, { attivo: true, ruolo: 'staff', nome: 'Marco' });
+    r = await dallArea(MARCO, { azione: 'elenco' });
+    esigi(r.stato === 403 && /Gestisci accessi/.test(r.corpo.msg), 'diventato un utente dell\'area senza il permesso del Radar: conta la scheda utente, non quella da esterno', JSON.stringify(r.corpo));
+    dati.set('utenti/' + MARCO, { attivo: false, ruolo: 'staff', nome: 'Marco', radar: true });
+    esigi((await dallArea(MARCO, { azione: 'elenco' })).stato === 403, 'e un utente disattivato non rientra dalla porta degli esterni');
+    dati.delete('utenti/' + MARCO);
+    await dallArea('staff@revilaw.it', { azione: 'esterno-elimina', email: MARCO });
+    r = await dallArea(MARCO, { azione: 'elenco' });
+    esigi(r.stato === 403 && !r.corpo.richieste, 'tolto dagli accessi: fuori');
+});
+
+prova('L\'accesso di un esterno nuovo parte pulito: si entra solo dalla mail d\'invito', async () => {
+    azzera();
+    await chiama(richiesta());
+    // qualcuno si e' creato da se' un accesso con l'indirizzo del consulente, e ha una sessione aperta
+    const SUA = 'Password-Scelta-Da-Un-Altro-1';
+    accessi.set(MARCO, { uid: 'uid-altrui', password: SUA, validoDa: 0, daChi: 'altri' });
+    const vecchio = 'token-' + MARCO + '#' + (++istante);
+    let r = await invoca(area, { idToken: vecchio, azione: 'elenco' });
+    esigi(r.stato === 403 && !r.corpo.richieste, 'finché l\'indirizzo non è fra gli esterni, quell\'accesso non apre niente');
+    // tentativi che NON creano un esterno: l'accesso di nessuno viene toccato
+    accessi.set('collega@revilaw.it', { uid: 'uid-collega', password: 'Sua-Di-Sempre-1', validoDa: 0, daChi: 'altri' });
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: 'collega@revilaw.it', nome: 'Già Utente' });
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, nome: '   ' });
+    await dallArea(MARCO, { azione: 'esterno-salva', email: MARCO, nome: 'Marco Da Solo' });
+    esigi(accessi.get('collega@revilaw.it').password === 'Sua-Di-Sempre-1' && accessi.get('collega@revilaw.it').validoDa === 0
+        && accessi.get(MARCO).password === SUA && accessi.get(MARCO).validoDa === 0 && conta('radarEsterni') === 0,
+        'un\'aggiunta respinta (già utente, senza nome, chiesta da chi non è amministratore) non tocca la password di nessuno');
+
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, nome: 'Marco Verdi' });
+    const dopo = accessi.get(MARCO);
+    esigi(r.stato === 200 && r.corpo.nuovo === true && dopo.uid === 'uid-altrui' && dopo.password !== SUA && dopo.password.length >= 40 && dopo.daChi === 'servizio',
+        'aggiunto: la password scelta da un altro non vale più, ora è una stringa casuale che nessuno conosce', dopo.password.length);
+    esigi(dopo.validoDa > 0, '...e le sessioni aperte con quell\'indirizzo sono chiuse');
+    r = await invoca(area, { idToken: vecchio, azione: 'elenco' });
+    const pr = await invoca(area, { idToken: vecchio, azione: 'profilo' });
+    const ag = await invoca(area, { idToken: vecchio, azione: 'aggiorna', id: richieste()[0]._id, stato: 'evasa' });
+    esigi(r.stato === 401 && pr.stato === 401 && ag.stato === 401 && !r.corpo.richieste && richieste()[0].stato === 'nuova',
+        'il gettone di prima dell\'invito non entra: né elenco, né profilo, né modifiche', [r.stato, pr.stato, ag.stato].join(','));
+    r = await invoca(area, { idToken: 'token-' + MARCO + '#' + (++istante), azione: 'elenco' });
+    esigi(r.stato === 200 && r.corpo.esterno === true && r.corpo.richieste.length === 1, 'chi entra dopo (con la password impostata dalla mail) lavora normalmente');
+
+    // sospendere, riattivare, cambiare nome: non e' un esterno nuovo, la sua password resta la sua
+    const prima = Object.assign({}, accessi.get(MARCO));
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, attivo: false });
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, attivo: true, nome: 'Marco Verdi Rossi' });
+    esigi(accessi.get(MARCO).password === prima.password && accessi.get(MARCO).validoDa === prima.validoDa, 'sospendere, riattivare o correggere il nome non gli cambia la password');
+    // tolto e riaggiunto: si riparte dalla mail
+    await dallArea('staff@revilaw.it', { azione: 'esterno-elimina', email: MARCO });
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, nome: 'Marco Verdi' });
+    esigi(accessi.get(MARCO).password !== prima.password && accessi.get(MARCO).validoDa > prima.validoDa, 'tolto e riaggiunto: si riparte dalla mail, con una password nuova');
+
+    // un indirizzo che non ha mai avuto un accesso: glielo crea il servizio
+    r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: 'nuova@consulenti.example', nome: 'Nuova Arrivata' });
+    const creato = accessi.get('nuova@consulenti.example') || {};
+    esigi(r.stato === 200 && creato.daChi === 'servizio' && String(creato.password || '').length >= 40, 'a chi non ha mai avuto un accesso lo crea il servizio, con una password casuale');
+
+    // se l'accesso non si riesce a mettere in sicurezza, l'esterno non viene aggiunto
+    const authVero = admin.auth;
+    admin.auth = () => Object.assign(authVero(), { getUserByEmail: async () => { throw erroreAuth('auth/internal-error'); } });
+    let scritto;
+    try {
+        const zitto = console.error; console.error = () => { };
+        r = await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: 'sfortunato@consulenti.example', nome: 'Sfortunato' });
+        console.error = zitto;
+        scritto = dati.has('radarEsterni/sfortunato@consulenti.example');
+    } finally { admin.auth = authVero; }
+    esigi(r.stato === 500 && scritto === false, 'se l\'accesso non si può mettere in sicurezza, l\'esterno NON viene aggiunto', r.stato + ' ' + scritto);
+});
+
+prova('La mail per impostare la password arriva anche al collaboratore esterno', async () => {
+    azzera();
+    const posta = require(path.join(RADICE, 'api/invia-email.js'));
+    let r = await invoca(posta, { email: MARCO, tipo: 'attivazione' });
+    esigi(r.stato === 200 && spedite.length === 0, 'a chi non è né utente né esterno non si scrive (e non lo si dice)', JSON.stringify(r.corpo));
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, nome: 'Marco Verdi' });
+    r = await invoca(posta, { email: MARCO.toUpperCase(), tipo: 'attivazione' });
+    const m = spedite[0] || {};
+    esigi(r.stato === 200 && r.corpo.ok === true && !r.corpo.saltato && spedite.length === 1 && m.to === MARCO && /Imposta la password/.test(m.subject), 'all\'esterno arriva la mail per impostare la password', JSON.stringify(r.corpo));
+    esigi(/sezione Radar Bandi/.test(m.text) && !/Area riservata incarichi/.test(m.text), '...che gli dice che entra nella sezione Radar Bandi');
+    esigi(/area-riservata\/reimposta\.html\?mode=resetPassword&oobCode=codice-/.test(m.html) && !/firebaseapp\.com/.test(m.html), '...con il collegamento sul dominio dello studio');
+    avanza(6 * 60 * 1000);
+    r = await invoca(posta, { email: MARCO, tipo: 'recupero' });
+    esigi(spedite.length === 2 && /Reimposta la password/.test(spedite[1].subject), '"Password dimenticata" funziona anche per lui');
+    avanza(6 * 60 * 1000);
+    await dallArea('staff@revilaw.it', { azione: 'esterno-salva', email: MARCO, attivo: false });
+    r = await invoca(posta, { email: MARCO, tipo: 'attivazione' });
+    esigi(r.stato === 200 && spedite.length === 2, 'sospeso: niente mail');
+    // un utente dell'area continua a ricevere la sua, con il testo di sempre
+    avanza(6 * 60 * 1000);
+    r = await invoca(posta, { email: 'collega@revilaw.it', tipo: 'attivazione' });
+    esigi(spedite.length === 3 && /Area riservata incarichi/.test(spedite[2].text) && !/Radar Bandi/.test(spedite[2].text), 'per gli utenti dell\'area non cambia niente');
+    r = await invoca(posta, { email: 'spento@revilaw.it', tipo: 'attivazione' });
+    esigi(spedite.length === 3, 'e a un utente disattivato non si scrive, come prima');
 });
 
 prova('La pagina e il servizio hanno le stesse voci', async () => {
