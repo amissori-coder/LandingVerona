@@ -46,7 +46,7 @@
     <link rel="stylesheet" href="../zls_zes/style.css">
     <link rel="stylesheet" href="../assets/content-page.css">
     <link rel="stylesheet" href="../contatti/style.css?v=6">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -118,10 +118,17 @@
                 cerca per regione o per tipologia di agevolazione e chiedici informazioni
                 sul bando che ti interessa.
             </p>
-            <a href="#newsletter" class="bandi-hero-nl">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                Ricevi i nuovi bandi via email
-            </a>
+            <div class="bandi-hero-azioni">
+                <a href="#newsletter" class="bandi-hero-nl">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                    Ricevi i nuovi bandi via email
+                </a>
+                <a href="radar/" class="bandi-hero-nl bandi-hero-radar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/><path d="m12 12 7-7"/></svg>
+                    Radar Bandi: li seguiamo noi
+                    <span class="bandi-hero-nuovo">Nuovo</span>
+                </a>
+            </div>
         </div>
     </section>
 
@@ -207,12 +214,34 @@
                     <div class="bandi-vuoto-azioni">
                         <button type="button" class="btn btn-outline-dark" id="azzeraVuoto">Azzera i filtri</button>
                         <a href="#richiesta" class="btn btn-primary" data-richiedi="">Scrivici</a>
+                        <a href="radar/" class="btn btn-outline-dark">Attiva Radar Bandi</a>
                     </div>
                 </div>
 
                 <noscript>
                     <p class="bandi-noscript">Per vedere l'elenco dei bandi serve JavaScript. Puoi comunque scriverci a <a href="mailto:info@nextgenerationbusiness.it">info@nextgenerationbusiness.it</a>.</p>
                 </noscript>
+
+                <!-- RADAR BANDI. Per chi non ha trovato il bando adatto (o non vuole
+                     piu' cercarlo): racconta l'investimento e i bandi li seguiamo noi.
+                     La pagina del servizio e' bandi/radar/. -->
+                <aside class="bandi-radar" aria-labelledby="radarInvitoTitolo">
+                    <span class="bandi-radar-segno" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none" focusable="false">
+                            <circle cx="32" cy="32" r="29" class="bandi-radar-anello"/>
+                            <circle cx="32" cy="32" r="18" class="bandi-radar-anello"/>
+                            <g class="bandi-radar-giro"><path d="M32 32 61 32A29 29 0 0 0 52.5 11.5Z" class="bandi-radar-fascio"/></g>
+                            <circle cx="45" cy="21" r="3" class="bandi-radar-punto"/>
+                            <circle cx="32" cy="32" r="2.5" class="bandi-radar-centro"/>
+                        </svg>
+                    </span>
+                    <div class="bandi-radar-corpo">
+                        <span class="bandi-radar-tag">Radar Bandi &middot; nuovo servizio gratuito</span>
+                        <h2 class="bandi-radar-titolo" id="radarInvitoTitolo">Non hai trovato il bando giusto? <span>Lo cerchiamo noi.</span></h2>
+                        <div class="bandi-radar-riga">Raccontaci l'investimento che hai in mente: da quel momento i bandi li monitoriamo noi e ti contattiamo quando esce quello adatto alla tua impresa.</div>
+                    </div>
+                    <a href="radar/" class="btn btn-primary bandi-radar-vai">Attiva Radar Bandi</a>
+                </aside>
 
                 <p class="bandi-avvertenza">
                     Le schede sono sintesi a scopo informativo e non sostituiscono i testi ufficiali dei bandi:

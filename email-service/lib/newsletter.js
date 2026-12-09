@@ -13,7 +13,7 @@
 
 const crypto = require('crypto');
 const admin = require('firebase-admin');
-const { utenteEffettivo, firmaCollaboratore, eRuoloAdmin } = require('./utente-effettivo');
+const { utenteEffettivo, firmaCollaboratore, eRuoloAdmin, PROPRIETARIO } = require('./utente-effettivo');
 
 function leggiServiceAccount() {
     const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
@@ -435,6 +435,32 @@ async function autorizza(idToken) {
     };
 }
 
+/* La sezione Radar Bandi dell'area riservata (le esigenze di investimento
+   raccolte dal sito, lib/radar-bandi.js). Come la Newsletter non passa dai
+   ruoli: la vede l'amministratore e chi e' stato abilitato a mano, con il
+   contrassegno `radar` sulla sua scheda. E' un permesso A PARTE da quello
+   della Newsletter: chi segue le richieste dei bandi non deve per questo
+   poter spedire email a nome dello studio. */
+async function autorizzaRadar(idToken) {
+    if (!idToken) return { ok: false, stato: 401, msg: 'Autenticazione mancante' };
+    let decoded;
+    try { decoded = await admin.auth().verifyIdToken(String(idToken)); }
+    catch (e) { return { ok: false, stato: 401, msg: 'Sessione non valida: rientra e riprova.' }; }
+    const email = String(decoded.email || '').toLowerCase();
+    if (!EMAIL_RE.test(email)) return { ok: false, stato: 401, msg: 'Utente non valido' };
+    const ue = await utenteEffettivo(admin.firestore(), email);
+    if (!ue.ok) return { ok: false, stato: 403, msg: ue.msg || 'Utenza non abilitata.' };
+    // il titolare ha sempre i poteri dell'amministratore, come nell'area riservata
+    const capo = eRuoloAdmin(ue.ruolo) || ue.email === PROPRIETARIO;
+    if (capo || ue.dati.radar === true) {
+        return { ok: true, email: ue.email, sessione: email, collab: firmaCollaboratore(ue), ruolo: ue.ruolo, admin: capo };
+    }
+    return {
+        ok: false, stato: 403,
+        msg: 'Non sei abilitato alla sezione Radar Bandi. Chiedi all\'amministratore di abilitarti da "Gestisci accessi".'
+    };
+}
+
 /* Elenco degli indirizzi che hanno chiesto di non ricevere piu' nulla.
    Lo consultano sia la sezione (per mostrarli) sia l'invio (per saltarli). */
 async function disiscritti(db) {
@@ -466,6 +492,6 @@ module.exports = {
     linkBandiConferma, linkBandiDisiscrizione, linkBandiUnClic, PAGINA_BANDI_NEWSLETTER,
     PAGINA_DISISCRIZIONE, PAGINA_COMPLETA, PAGINA_B2B, PAGINA_CONFERMA_EMAIL,
     PAGINA_NUOVO_INCONTRO, BASE,
-    EMAIL_RE, autorizza, disiscritti, testo,
+    EMAIL_RE, autorizza, autorizzaRadar, disiscritti, testo,
     brevoAttivo, chiamataBrevo, bloccatiBrevo
 };

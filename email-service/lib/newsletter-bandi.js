@@ -411,8 +411,13 @@ async function iscrivi(db, corpo, opz) {
     if (!azienda) return { stato: 400, corpo: { ok: false, campo: 'azienda', msg: 'Indica l\'azienda o lo studio.' } };
     if (consenso(c.privacy) !== true) return { stato: 400, corpo: { ok: false, campo: 'privacy', msg: 'Per iscriverti serve il consenso a ricevere gli aggiornamenti e al trattamento dei dati.' } };
 
-    // la casella "non sono un robot", dopo i controlli dei campi: il gettone vale una volta sola
-    const cap = await CAPTCHA.verifica(c.captcha, (opz && opz.ip) || '', { azione: 'bandi-newsletter' });
+    /* la casella "non sono un robot", dopo i controlli dei campi: il gettone vale una volta sola.
+       opz.senzaCaptcha lo passa SOLO il servizio, quando l'iscrizione arriva da un altro
+       modulo che la casella l'ha gia' controllata (il questionario di Radar Bandi,
+       lib/radar-bandi.js): dal corpo della richiesta non si puo' chiedere. */
+    const cap = (opz && opz.senzaCaptcha === true)
+        ? { ok: true }
+        : await CAPTCHA.verifica(c.captcha, (opz && opz.ip) || '', { azione: 'bandi-newsletter' });
     if (!cap.ok) {
         return {
             stato: 400, corpo: {

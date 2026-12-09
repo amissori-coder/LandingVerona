@@ -2098,6 +2098,122 @@ altre.
 
 - **Le prove**: `node prove/newsletter-bandi.prove.js`.
 
+## Radar Bandi (`/bandi/radar/`, dentro `/api/iscrizione-nuova`, e `/api/radar-bandi`)
+
+Il **Radar Bandi** rovescia il lavoro della pagina dei bandi: invece di venire a
+controllare che cosa e' uscito, l'impresa ci racconta una volta sola
+l'investimento che vuole fare, e i bandi li seguiamo noi. La pagina
+`/bandi/radar/` ha un questionario breve; chi lo manda viene richiamato quando
+esce l'agevolazione adatta. Il servizio e' gratuito e non impegna a niente.
+
+Tutto sta in `lib/radar-bandi.js`. Le porte sono due: quella pubblica del
+questionario (un'azione di `/api/iscrizione-nuova`, come gli altri moduli del
+sito) e quella riservata dell'area (`/api/radar-bandi`).
+
+### Il questionario
+
+La pagina manda `azione: "bandi-radar"` con:
+
+- **che cosa** vuole finanziare (`ambiti`, una o piu' voci: macchinari, immobili,
+  digitale, energia, ricerca, export, personale, start-up, proprieta'
+  industriale, altro), **quanto** (`importo`, per fasce), **quando** (`tempi`),
+  **dove** (`regione`, o "piu' regioni") e la **dimensione** dell'impresa;
+- il **settore** e le **note**: lo spazio libero in cui descrivere l'operazione
+  (al massimo 2.000 caratteri);
+- i **recapiti**: nome, cognome, azienda, ruolo, email, telefono e come
+  preferisce essere richiamato (`contatto`: email o telefono; se sceglie il
+  telefono, il numero diventa obbligatorio);
+- il consenso al trattamento (`privacy`, obbligatorio) e la casella facoltativa
+  per iscriversi anche alla **newsletter dei bandi** (`newsletter`).
+
+Le risposte a scelta fissa sono chiavi: il servizio accetta solo quelle che
+conosce (gli elenchi sono in testa a `lib/radar-bandi.js`, e una prova verifica
+che la pagina e il servizio abbiano le stesse voci). Un errore torna con il
+campo a cui si riferisce (`campo`), cosi' la pagina lo mostra accanto alla
+domanda giusta.
+
+Le difese sono quelle degli altri moduli: limite per indirizzo IP, campo
+nascosto (`sito`), tempo minimo di compilazione (3 secondi), casella di
+Turnstile con l'azione `bandi-radar`, e al massimo **3 richieste al giorno** per
+indirizzo email (il contatore sta in `radarBandiLimiti`, per impronta
+dell'indirizzo e non in chiaro).
+
+### Che cosa succede a una richiesta
+
+1. Viene **salvata** nella raccolta `radarBandi`, con lo stato `nuova` e la
+   prima riga della storia. Si salva prima di spedire: una mail che non parte
+   non fa perdere la richiesta.
+2. Se la casella e' spuntata, l'indirizzo viene **iscritto alla newsletter dei
+   bandi** con il giro di sempre (mail di conferma, vale dopo il clic). L'esito
+   resta sulla richiesta (`newsletterEsito`).
+3. Parte la **mail interna** ai destinatari delle richieste dei bandi: gli
+   stessi di `lib/richieste-bandi.js`, cioe' `BANDI_DESTINATARI` oppure i due
+   indirizzi predefiniti. Oggetto `Radar Bandi - <azienda> - <primo ambito>`,
+   risposta diretta al richiedente (`Reply-To`), tutte le risposte e il
+   collegamento alla sezione dell'area riservata.
+4. Parte la **ricevuta** al richiedente: conferma che il Radar e' attivo e
+   riepiloga le sole risposte a scelta fissa. Il testo libero non viene mai
+   rispedito indietro: un modulo pubblico non deve poter usare il nostro
+   mittente per recapitare a terzi un testo scelto da chi lo compila.
+
+Sulla richiesta restano `avvisati` (a quanti destinatari e' arrivata la mail
+interna) e `confermato` (la ricevuta e' partita). Se la mail interna non parte
+la pagina lo dice e invita a scrivere o telefonare; la richiesta resta comunque
+in archivio e nell'area riservata si vede.
+
+### Nell'area riservata
+
+Sezione **Radar Bandi** (gruppo Comunicazioni): i conti per stato, l'elenco
+delle richieste con i filtri per colonna e l'esportazione CSV, e la scheda di
+ogni richiesta con tutte le risposte, la descrizione, i recapiti, la storia.
+Gli stati sono quattro, nell'ordine in cui una richiesta li attraversa:
+
+| Stato | Vuol dire |
+|---|---|
+| **Nuova** | appena arrivata, nessuno l'ha ancora guardata |
+| **Presa in carico** | qualcuno ha sentito il cliente |
+| **In monitoraggio** | sappiamo che cosa cerca e aspettiamo il bando giusto |
+| **Evasa** | ha avuto la sua risposta |
+
+Lo stato si cambia con un clic dalla scheda, e si puo' tornare indietro. Ogni
+passaggio finisce nella `storia` della richiesta, con la data e chi l'ha fatto
+(per un collaboratore, l'utente per cui lavora). C'e' anche una **nota interna**,
+che vede solo chi ha accesso alla sezione.
+
+Il servizio e' `/api/radar-bandi`, con il token dell'utente:
+
+| `azione` | Che cosa fa |
+|---|---|
+| `elenco` | tutte le richieste dalla piu' recente (al massimo 1.000), i conti per stato, le etichette delle risposte e i destinatari delle mail |
+| `aggiorna` | con `id`, e `stato` e/o `notaInterna`: cambia lo stato (aggiungendo una riga alla storia) e/o la nota |
+| `elimina` | con `id`: toglie la richiesta dall'archivio. **Solo l'amministratore**: serve per le prove, i doppioni e per chi chiede la cancellazione dei suoi dati |
+
+**Chi puo' entrare.** L'amministratore (e il titolare), piu' gli utenti che
+hanno il contrassegno `radar: true` sulla propria scheda (`utenti/<email>`): lo
+mette l'amministratore dalla sezione, con **Gestisci accessi**. E' un permesso
+**a parte** da quello della Newsletter (`lib/newsletter.js`, `autorizzaRadar`):
+chi segue le richieste dei bandi non per questo puo' spedire email a nome dello
+studio, e viceversa. Vale per qualunque ruolo, anche per chi nell'area non vede
+altro: la sezione legge e scrive solo attraverso questo servizio. I
+collaboratori ereditano il permesso dell'utente per cui lavorano.
+
+Le richieste **non** passano dall'archivio condiviso dell'area ne' restano nel
+browser: l'area le chiede al servizio ogni volta. Le raccolte `radarBandi` e
+`radarBandiLimiti` le scrive solo l'account di servizio (le regole di Firestore
+non le aprono a nessuno) e il backup notturno le copia con tutte le altre.
+
+### La newsletter che presenta il servizio
+
+Nella sezione **Newsletter**, scheda **Radar Bandi**, il pulsante *Prepara la
+newsletter* crea una bozza gia' scritta (perche' non serve piu' rincorrere i
+bandi, come funziona, che cosa fare, l'invito alla newsletter dei bandi) con il
+pulsante che porta a `/bandi/radar/?origine=newsletter`. E' una newsletter
+commerciale come le altre: si rilegge, si scelgono i destinatari e si spedisce
+dal compositore. Il parametro `origine` finisce sulla richiesta, cosi' si sa
+quante arrivano dalla newsletter e quante dal sito.
+
+- **Le prove**: `node prove/radar-bandi.prove.js`.
+
 ## Download dell'ebook per gli iscritti (`/api/scarica-ebook`)
 
 Endpoint **pubblico**: lo chiamano le pagine degli ebook sul sito
