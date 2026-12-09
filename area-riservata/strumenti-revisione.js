@@ -28,7 +28,7 @@
    modifica cambiare SR_DATI_VERSIONE in app.js (e la ?v= di app.js in index.html).
 ========================================================= */
 window.RV_STRUMENTI_REVISIONE = {
- "aggiornato": "2026-12-06",
+ "aggiornato": "2026-12-09",
  "fasi": {
   "interim": "Fase interim",
   "final": "Fase final",
@@ -2580,10 +2580,10 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "allegato-2-attestazione-frontespizio-da-inviare-con-il-bilancio": {
    "nome": "Allegato 2: attestazione (frontespizio da inviare con il bilancio)",
-   "descrizione": "Frontespizio su carta intestata che la società manda con il bilancio: valore delle rimanenze e data della conta.",
+   "descrizione": "Frontespizio che la società compila su propria carta intestata e manda con il bilancio: valore delle rimanenze, data e luoghi della conta, personale presente, chi lo ha compilato.",
    "file": "strumenti-revisione/allegati/allegato-2-attestazione-frontespizio-da-inviare-con-il-bilancio.docx",
    "tipo": "docx",
-   "kb": 248,
+   "kb": 194,
    "testo": true
   },
   "allegato-3-focus-sulla-revisione-delle-rimanenze-di-magazzino": {
@@ -2637,7 +2637,7 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "verbale-di-verifica-del-magazzino": {
    "nome": "Verbale di verifica del magazzino",
-   "descrizione": "Il verbale della verifica di magazzino: data e luogo della conta, partecipanti, controlli svolti.",
+   "descrizione": "Il verbale della verifica di magazzino: dati della conta, obiettivi, check list inventariale, lavoro svolto (conta delle materie prime e verifica dal fisico al contabile) e conclusioni.",
    "file": "strumenti-revisione/allegati/verbale-di-verifica-del-magazzino.docx",
    "tipo": "docx",
    "kb": 227,
@@ -3314,4 +3314,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=5df022817a", "pagine": 88, "kb": 1497, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=f6f1e25904", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=c32deb6f2b", "pagine": 37, "kb": 1358, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=1a1c8c18df", "pagine": 87, "kb": 1450, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=f6f1e25904", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=c32deb6f2b", "pagine": 37, "kb": 1358, "documenti": 11}}};
