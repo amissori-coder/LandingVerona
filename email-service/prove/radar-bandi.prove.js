@@ -862,7 +862,10 @@ prova('Lo smistamento: una richiesta nuova la vede solo chi smista, che la riser
     dati.set('radarBandi/2026-11-01T10-00-00-000Z-vecchia01', { quando: orologio - 40 * 24 * 3600 * 1000, email: 'vecchia@cliente.it', azienda: 'Vecchia Richiesta Srl', nome: 'Anna', cognome: 'Prima', ambiti: ['digitale'], regione: 'lazio', stato: 'nuova', storia: [], avvisati: 2 });
     spedite = [];
     esigi((await inElenco('sara@spaceup.it')).richieste.some(x => x.azienda === 'Vecchia Richiesta Srl' && x.daSmistare === false && x.daInoltrare === false), 'una richiesta arrivata prima di questa regola resta visibile a tutti');
-    await smista('2026-11-01T10-00-00-000Z-vecchia01', false);
+    const v1 = await smista('2026-11-01T10-00-00-000Z-vecchia01', false);
+    esigi(v1.stato === 200 && v1.corpo.richiesta.riservata === true && !(await inElenco('sara@spaceup.it')).richieste.some(x => x.azienda === 'Vecchia Richiesta Srl')
+        && (await inElenco(SMISTA)).richieste.some(x => x.azienda === 'Vecchia Richiesta Srl' && x.riservata === true) && spedite.length === 0,
+        '...ma chi smista puo\' riservarla a se\' anche adesso: gli altri non la vedono piu\'', JSON.stringify(v1.corpo).slice(0, 200));
     const v2 = await smista('2026-11-01T10-00-00-000Z-vecchia01', true);
     esigi(v2.stato === 200 && !v2.corpo.inoltro && spedite.length === 0, '...e se viene riservata e poi condivisa non parte nessuna mail: ai referenti era gia\' arrivata');
 
