@@ -36849,7 +36849,8 @@
             + '<div class="hint">Oltre all\'amministratore, ' + (nAbilitati === 1 ? 'vede il Radar Bandi <b>1</b> altro utente' : 'vedono il Radar Bandi <b>' + nAbilitati + '</b> utenti abilitati')
             + (nEsterni ? ' e <b>' + nEsterni + '</b> ' + (nEsterni === 1 ? 'collaboratore esterno' : 'collaboratori esterni') : '')
             + '. Abilita qui chi deve seguire le richieste insieme a te, anche da fuori dello studio.</div></div>'
-            + '<div class="s-admin-azioni"><button class="btn btn-secondary" id="rd-accessi">Gestisci accessi</button></div></div>'
+            + '<div class="s-admin-azioni"><button class="btn btn-secondary" id="rd-esterni">Collaboratori esterni</button>'
+            + '<button class="btn btn-secondary" id="rd-accessi">Gestisci accessi</button></div></div>'
             : '';
         const comeArrivano = '<div class="card s-admin rd-info"><div class="s-admin-txt"><strong>Da dove arrivano</strong>'
             + '<div class="hint">Dal questionario della pagina <a href="' + esc(RADAR_PAGINA) + '" target="_blank" rel="noopener">Radar Bandi</a> del sito. '
@@ -36910,6 +36911,8 @@
         document.getElementById('rd-aggiorna').addEventListener('click', () => { _rdMsg = ''; _rdLetto = 0; vistaRadar(); });
         const bAcc = document.getElementById('rd-accessi');
         if (bAcc) bAcc.addEventListener('click', () => utentiSond(u => modaleRadarAbilitati(u)));
+        const bEst = document.getElementById('rd-esterni');
+        if (bEst) bEst.addEventListener('click', () => utentiSond(u => modaleRadarAbilitati(u, 'esterni')));
         const bNl = document.getElementById('rd-newsletter');
         if (bNl) bNl.addEventListener('click', () => { nlTab = 'radar'; naviga('newsletter'); });
         $vista().querySelectorAll('[data-apri-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); modaleRadar(b.dataset.apriRadar); }));
@@ -37060,9 +37063,15 @@
          sono utenti dell'area. Stanno in un elenco a parte, tenuto dal servizio, e
          nell'area vedono SOLO il Radar Bandi. Si aggiungono, si sospendono e si
          tolgono da qui, e ogni modifica vale subito. */
-    function modaleRadarAbilitati(utenti) {
+    /* Due schede: gli utenti dell'area (spunte, poi "Salva") e i collaboratori
+       esterni (ogni gesto vale subito). Stavano una sotto l'altra, ma con un
+       elenco di utenti lungo la seconda parte finiva sotto il bordo della
+       finestra e non la trovava nessuno. */
+    function modaleRadarAbilitati(utenti, scheda) {
         if (!(Auth.eAdmin() || Auth.eProprietario())) return;
         utenti = utenti || [];
+        const suEsterni = scheda === 'esterni';
+        const nEst = ((_rdDati && _rdDati.esterni) || []).length;
         const me = Auth.utenteCorrente ? String(Auth.utenteCorrente.email).toLowerCase() : '';
         // amministratori (la vedono gia') e collaboratori (ereditano dal loro riferimento) non sono in elenco
         const lista = utenti.filter(u => String(u.email).toLowerCase() !== me && !eRuoloCollaboratore(u.ruolo) && !eRuoloAdmin(u.ruolo));
@@ -37078,19 +37087,51 @@
         apriModale('<h2>Chi può vedere il Radar Bandi</h2>'
             + '<p class="hint" style="margin:-4px 0 12px;">Dentro ci sono i recapiti di chi ha scritto dal sito: abilita solo chi segue le richieste. '
             + 'L\'abilitazione vale solo per questa sezione: non dà accesso alle newsletter né agli altri dati.</p>'
+            + '<div class="tab-dest rda-schede" role="tablist" aria-label="Chi può vedere il Radar Bandi">'
+            + '<button type="button" class="tab-btn' + (suEsterni ? '' : ' attivo') + '" role="tab" id="rda-tab-utenti" aria-controls="rda-pane-utenti" aria-selected="' + !suEsterni + '" data-scheda="utenti">Utenti dell\'area riservata</button>'
+            + '<button type="button" class="tab-btn' + (suEsterni ? ' attivo' : '') + '" role="tab" id="rda-tab-esterni" aria-controls="rda-pane-esterni" aria-selected="' + suEsterni + '" data-scheda="esterni">Collaboratori esterni<span id="rda-conta-esterni">' + (nEst ? ' (' + nEst + ')' : '') + '</span></button>'
+            + '</div>'
+            + '<div class="tab-pane' + (suEsterni ? ' nascosto' : '') + '" id="rda-pane-utenti" role="tabpanel" aria-labelledby="rda-tab-utenti">'
             + (ko ? '<div class="ev-blocco">Elenco utenze non disponibile in questo momento. <button type="button" class="btn btn-sm btn-secondary" id="rda-riprova">Riprova</button></div>' : '')
-            + '<div class="campo"><div class="mi-lista-top"><label style="margin:0;">Utenti dell\'area riservata</label></div>'
-            + '<p class="hint rde-nota">Spunta chi deve seguire le richieste e premi <b>Salva</b>. Un collega che non è ancora un utente va prima creato dalla sezione <b>Utenti</b>.</p>'
+            + '<div class="campo">'
+            + '<p class="hint rde-nota">Spunta chi deve seguire le richieste e premi <b>Salva</b>. Un collega che non è ancora un utente va prima creato dalla sezione <b>Utenti</b>; '
+            + 'chi non fa parte dello studio si aggiunge dalla scheda <b>Collaboratori esterni</b>.</p>'
             + '<input type="text" id="rda-cerca" class="mi-cerca" placeholder="Cerca per nome o email">'
             + '<div class="mi-utenti">' + righe + '</div></div>'
+            + '</div>'
+            + '<div class="tab-pane' + (suEsterni ? '' : ' nascosto') + '" id="rda-pane-esterni" role="tabpanel" aria-labelledby="rda-tab-esterni">'
             + '<div class="campo rde" id="rde-blocco"></div>'
+            + '</div>'
             + '<div class="modale-azioni"><button class="btn btn-secondary" id="rda-no">Chiudi</button>'
             + '<button class="btn btn-primary" id="rda-si"' + ((ko || !lista.length) ? ' disabled' : '') + '>Salva</button></div>', { classe: 'larga' });
         radarBloccoEsterni(document.getElementById('rde-blocco'));
+        // "Salva" riguarda le spunte: nella scheda degli esterni resta solo se c'e' una spunta non ancora salvata
+        const spunteCambiate = () => Array.from(document.querySelectorAll('.rd-ab')).filter(c => (c.dataset.prima === '1') !== !!c.checked);
+        const schede = Array.from(document.querySelectorAll('.rda-schede .tab-btn'));
+        let aperta = suEsterni ? 'esterni' : 'utenti';
+        const piede = () => { document.getElementById('rda-si').classList.toggle('nascosto', aperta === 'esterni' && !spunteCambiate().length); };
+        const mostraScheda = quale => {
+            aperta = quale;
+            schede.forEach(b => { const att = b.dataset.scheda === quale; b.classList.toggle('attivo', att); b.setAttribute('aria-selected', att ? 'true' : 'false'); b.tabIndex = att ? 0 : -1; });
+            document.getElementById('rda-pane-utenti').classList.toggle('nascosto', quale !== 'utenti');
+            document.getElementById('rda-pane-esterni').classList.toggle('nascosto', quale !== 'esterni');
+            piede();
+        };
+        schede.forEach((b, i) => {
+            b.addEventListener('click', () => mostraScheda(b.dataset.scheda));
+            // fra le schede ci si sposta con le frecce, come ci si aspetta da una fila di schede
+            b.addEventListener('keydown', e => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                e.preventDefault();
+                const altra = schede[(i + (e.key === 'ArrowRight' ? 1 : schede.length - 1)) % schede.length];
+                mostraScheda(altra.dataset.scheda); altra.focus();
+            });
+        });
+        mostraScheda(aperta);
         const bRip = document.getElementById('rda-riprova');
         if (bRip) bRip.addEventListener('click', () => {
             bRip.disabled = true; bRip.textContent = 'Attendi...';
-            ricaricaUtentiSond(u => { chiudiModale(); modaleRadarAbilitati(u); });
+            ricaricaUtentiSond(u => { chiudiModale(); modaleRadarAbilitati(u, aperta); });
         });
         const cerca = document.getElementById('rda-cerca');
         cerca.addEventListener('input', () => {
@@ -37100,7 +37141,7 @@
         document.getElementById('rda-no').addEventListener('click', chiudiModale);
         document.getElementById('rda-si').addEventListener('click', e => {
             // si scrive solo dove e' davvero cambiato
-            const cambiate = Array.from(document.querySelectorAll('.rd-ab')).filter(c => (c.dataset.prima === '1') !== !!c.checked);
+            const cambiate = spunteCambiate();
             if (!cambiate.length) { chiudiModale(); return; }
             conAttesa(e.currentTarget, async () => {
                 const falliti = [];
@@ -37132,14 +37173,18 @@
     function radarBloccoEsterni(blocco) {
         if (!blocco) return;
         let esterni = ((_rdDati && _rdDati.esterni) || []).slice();
-        let errore = '';
-        // i campi del modulo sopravvivono a un ridisegno (per esempio dopo un errore)
-        const bozza = { nome: '', email: '', societa: '' };
+        let toccato = false;   // qualcosa e' stato cambiato da qui: la rilettura partita prima non deve piu' sovrascriverlo
         const ordina = () => esterni.sort((a, b) => String(a.nome || a.email).localeCompare(String(b.nome || b.email), 'it', { sensitivity: 'base' }));
-        // l'elenco in memoria e il conto nel riquadro "Accesso alla sezione" restano allineati
-        const allinea = () => {
+        // l'elenco in memoria, il conto nel riquadro "Accesso alla sezione" e quello sulla scheda restano allineati
+        const memoria = () => {
             ordina();
             if (_rdDati) _rdDati.esterni = esterni.slice();
+            const conta = document.getElementById('rda-conta-esterni');
+            if (conta) conta.textContent = esterni.length ? ' (' + esterni.length + ')' : '';
+        };
+        const allinea = () => {
+            toccato = true;
+            memoria();
             if (vistaCorrente === 'radar') vistaRadar();
         };
         const inviaAccesso = async (email, nuovo) => {
@@ -37149,8 +37194,13 @@
             if (invio && invio.ok) return { tono: 'verde', msg: (nuovo ? 'Aggiunto. ' : '') + 'Mail per impostare la password inviata a ' + email + ' (potrebbe finire nello spam).' };
             return { tono: 'rosso', msg: (nuovo ? 'Aggiunto, ma la mail di accesso non è partita: ' : 'Mail non inviata: ') + ((invio && invio.msg) || 'riprova.') };
         };
-        const disegna = () => {
-            const righe = esterni.length ? esterni.map(x => {
+        /* L'elenco si ridisegna da solo, senza toccare il modulo: chi sta scrivendo
+           un nome non si vede sparire il campo da sotto le dita quando l'elenco
+           cambia (una sospensione, o la rilettura fatta aprendo la finestra). */
+        const disegnaElenco = () => {
+            const lista = blocco.querySelector('.rde-lista');
+            if (!lista) return;
+            lista.innerHTML = esterni.length ? esterni.map(x => {
                 const stato = x.attivo
                     ? (x.ultimoAccesso ? 'Ultimo accesso: ' + fmtDataOra(x.ultimoAccesso) : 'Non è ancora entrato')
                     : 'Sospeso: non può entrare';
@@ -37165,39 +37215,23 @@
                     + '<button type="button" class="btn btn-sm btn-secondary rde-b-togli">Togli</button>'
                     + '</div></div>';
             }).join('') : '<p class="hint rde-vuoto">Nessun collaboratore esterno, per ora.</p>';
-            blocco.innerHTML = '<div class="mi-lista-top"><label style="margin:0;">Collaboratori esterni</label></div>'
-                + '<p class="hint rde-nota">Consulenti che non fanno parte dello studio. Entrano nell\'area riservata con la propria email e vedono <b>solo il Radar Bandi</b>: '
-                + 'niente incarichi, aderenti, newsletter o altri dati. Lavorano le richieste come te, ma non le cancellano e non gestiscono gli accessi. '
-                + 'Qui le modifiche valgono subito.</p>'
-                + '<div class="rde-lista">' + righe + '</div>'
-                + '<div class="rde-nuovo">'
-                + '<div class="rde-nuovo-titolo">Aggiungi un collaboratore esterno</div>'
-                + '<div class="rde-campi">'
-                + '<div class="rde-campo"><label for="rde-nome">Nome e cognome</label><input type="text" id="rde-nome" maxlength="120" autocomplete="off" value="' + esc(bozza.nome) + '"></div>'
-                + '<div class="rde-campo"><label for="rde-email">Email</label><input type="email" id="rde-email" maxlength="200" autocomplete="off" inputmode="email" value="' + esc(bozza.email) + '"></div>'
-                + '<div class="rde-campo"><label for="rde-societa">Società <span class="rde-fac">(facoltativa)</span></label><input type="text" id="rde-societa" maxlength="120" autocomplete="off" value="' + esc(bozza.societa) + '"></div>'
-                + '</div>'
-                + '<p class="rde-errore" id="rde-errore" role="alert"' + (errore ? '' : ' hidden') + '>' + esc(errore) + '</p>'
-                + '<div class="rde-nuovo-azioni"><button type="button" class="btn btn-primary" id="rde-aggiungi">Aggiungi e invia la mail di accesso</button>'
-                + '<span class="hint">Riceve una mail con il collegamento per impostare la password.</span></div>'
-                + '</div>';
 
             const trova = b => esterni.find(x => x.email === b.closest('.rde-riga').dataset.email);
-            blocco.querySelectorAll('.rde-b-mail').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
+            lista.querySelectorAll('.rde-b-mail').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
                 const x = trova(b); if (!x) return;
                 const esito = await inviaAccesso(x.email, false);
                 toast(esito.msg, esito.tono);
             }, { testo: 'Invio…' })));
-            blocco.querySelectorAll('.rde-b-stato').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
+            lista.querySelectorAll('.rde-b-stato').forEach(b => b.addEventListener('click', () => conAttesa(b, async () => {
                 const x = trova(b); if (!x) return;
                 const r = await RadarServizio.salvaEsterno({ email: x.email, attivo: !x.attivo });
                 if (!r || !r.ok) { toast(msgRadar(r), 'rosso'); return; }
                 Object.assign(x, r.esterno || { attivo: !x.attivo });
                 try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collaboratore esterno ' + (x.attivo ? 'riattivato' : 'sospeso'), 'sistema', 'radar', null, x.email); } catch (err) { }
                 toast(x.attivo ? (x.nome || x.email) + ' può di nuovo entrare.' : (x.nome || x.email) + ' è sospeso: da adesso non entra più.', 'verde');
-                allinea(); disegna();
+                allinea(); disegnaElenco();
             }, { testo: 'Attendi…' })));
-            blocco.querySelectorAll('.rde-b-togli').forEach(b => b.addEventListener('click', () => {
+            lista.querySelectorAll('.rde-b-togli').forEach(b => b.addEventListener('click', () => {
                 // due clic: il primo chiede conferma sul pulsante stesso, senza aprire un'altra finestra
                 if (b.dataset.sicuro !== '1') {
                     b.dataset.sicuro = '1'; b.textContent = 'Confermi? Togli'; b.classList.remove('btn-secondary'); b.classList.add('btn-danger');
@@ -37211,41 +37245,60 @@
                     esterni = esterni.filter(y => y.email !== x.email);
                     try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collaboratore esterno tolto', 'sistema', 'radar', null, x.email); } catch (err) { }
                     toast((x.nome || x.email) + ' non ha più accesso al Radar Bandi.', 'verde');
-                    allinea(); disegna();
+                    allinea(); disegnaElenco();
                 }, { testo: 'Tolgo…' });
             }));
-
-            const cNome = document.getElementById('rde-nome'), cEmail = document.getElementById('rde-email'), cSoc = document.getElementById('rde-societa');
-            const bAgg = document.getElementById('rde-aggiungi');
-            const aggiungi = () => conAttesa(bAgg, async () => {
-                bozza.nome = cNome.value.trim(); bozza.email = cEmail.value.trim().toLowerCase(); bozza.societa = cSoc.value.trim();
-                const sbaglio = (campo, msg) => { errore = msg; disegna(); const c = document.getElementById('rde-' + campo); if (c) c.focus(); };
-                if (!bozza.nome) { sbaglio('nome', 'Scrivi il nome e il cognome del collaboratore.'); return; }
-                if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(bozza.email)) { sbaglio('email', 'L\'indirizzo email non sembra valido.'); return; }
-                if (esterni.some(x => x.email === bozza.email)) { sbaglio('email', 'Questo indirizzo è già fra i collaboratori esterni.'); return; }
-                const r = await RadarServizio.salvaEsterno({ email: bozza.email, nome: bozza.nome, societa: bozza.societa, attivo: true });
-                if (!r || !r.ok) { sbaglio((r && r.campo) || 'email', msgRadar(r)); return; }
-                const nuovo = r.esterno || { email: bozza.email, nome: bozza.nome, societa: bozza.societa, attivo: true, ultimoAccesso: 0 };
-                esterni = esterni.filter(y => y.email !== nuovo.email).concat([nuovo]);
-                try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collaboratore esterno aggiunto', 'sistema', 'radar', null, nuovo.email); } catch (err) { }
-                const esito = await inviaAccesso(nuovo.email, true);
-                bozza.nome = ''; bozza.email = ''; bozza.societa = ''; errore = '';
-                toast(esito.msg, esito.tono);
-                allinea(); disegna();
-            }, { testo: 'Aggiungo…' });
-            bAgg.addEventListener('click', aggiungi);
-            [cNome, cEmail, cSoc].forEach(c => c.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } }));
         };
+
+        // Il modulo sta sopra l'elenco: aggiungere e' il gesto per cui si apre questa scheda,
+        // e non deve finire sotto il bordo della finestra quando gli esterni sono parecchi.
+        blocco.innerHTML = '<p class="hint rde-nota">Consulenti che non fanno parte dello studio. Entrano nell\'area riservata con la propria email e vedono <b>solo il Radar Bandi</b>: '
+            + 'niente incarichi, aderenti, newsletter o altri dati. Lavorano le richieste come te, ma non le cancellano e non gestiscono gli accessi. '
+            + 'Qui le modifiche valgono subito.</p>'
+            + '<div class="rde-nuovo">'
+            + '<div class="rde-nuovo-titolo">Aggiungi un collaboratore esterno</div>'
+            + '<div class="rde-campi">'
+            + '<div class="rde-campo"><label for="rde-nome">Nome e cognome</label><input type="text" id="rde-nome" maxlength="120" autocomplete="off"></div>'
+            + '<div class="rde-campo"><label for="rde-email">Email</label><input type="email" id="rde-email" maxlength="200" autocomplete="off" inputmode="email"></div>'
+            + '<div class="rde-campo"><label for="rde-societa">Società <span class="rde-fac">(facoltativa)</span></label><input type="text" id="rde-societa" maxlength="120" autocomplete="off"></div>'
+            + '</div>'
+            + '<p class="rde-errore" id="rde-errore" role="alert" hidden></p>'
+            + '<div class="rde-nuovo-azioni"><button type="button" class="btn btn-primary" id="rde-aggiungi">Aggiungi e invia la mail di accesso</button>'
+            + '<span class="hint">Riceve una mail con il collegamento per impostare la password.</span></div>'
+            + '</div>'
+            + '<div class="rde-elenco-titolo">Chi ha già accesso</div>'
+            + '<div class="rde-lista"></div>';
+
+        const cNome = document.getElementById('rde-nome'), cEmail = document.getElementById('rde-email'), cSoc = document.getElementById('rde-societa');
+        const bAgg = document.getElementById('rde-aggiungi'), pErr = document.getElementById('rde-errore');
+        const errore = msg => { pErr.textContent = msg || ''; pErr.hidden = !msg; };
+        const sbaglio = (campo, msg) => { errore(msg); const c = document.getElementById('rde-' + campo); if (c) c.focus(); };
+        const aggiungi = () => conAttesa(bAgg, async () => {
+            errore('');
+            const nome = cNome.value.trim(), email = cEmail.value.trim().toLowerCase(), societa = cSoc.value.trim();
+            if (!nome) { sbaglio('nome', 'Scrivi il nome e il cognome del collaboratore.'); return; }
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { sbaglio('email', 'L\'indirizzo email non sembra valido.'); return; }
+            if (esterni.some(x => x.email === email)) { sbaglio('email', 'Questo indirizzo è già fra i collaboratori esterni.'); return; }
+            const r = await RadarServizio.salvaEsterno({ email: email, nome: nome, societa: societa, attivo: true });
+            if (!r || !r.ok) { sbaglio((r && r.campo) || 'email', msgRadar(r)); return; }
+            const nuovo = r.esterno || { email: email, nome: nome, societa: societa, attivo: true, ultimoAccesso: 0 };
+            esterni = esterni.filter(y => y.email !== nuovo.email).concat([nuovo]);
+            try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collaboratore esterno aggiunto', 'sistema', 'radar', null, nuovo.email); } catch (err) { }
+            const esito = await inviaAccesso(nuovo.email, true);
+            cNome.value = ''; cEmail.value = ''; cSoc.value = '';
+            toast(esito.msg, esito.tono);
+            allinea(); disegnaElenco();
+        }, { testo: 'Aggiungo…' });
+        bAgg.addEventListener('click', aggiungi);
+        [cNome, cEmail, cSoc].forEach(c => c.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } }));
+
         ordina();
-        disegna();
+        disegnaElenco();
         // l'elenco puo' essere cambiato da un'altra postazione: lo si rilegge aprendo la finestra
         RadarServizio.esterni().then(r => {
-            if (!r || !r.ok || !Array.isArray(r.esterni) || !blocco.isConnected) return;
-            // non si ridisegna sotto le dita di chi sta gia' scrivendo nel modulo
-            const scrive = ['rde-nome', 'rde-email', 'rde-societa'].some(id => { const c = document.getElementById(id); return c && c.value.trim(); });
-            esterni = r.esterni.slice(); ordina();
-            if (_rdDati) _rdDati.esterni = esterni.slice();
-            if (!scrive) disegna();
+            if (!r || !r.ok || !Array.isArray(r.esterni) || !blocco.isConnected || toccato) return;
+            esterni = r.esterni.slice();
+            memoria(); disegnaElenco();
         });
     }
 

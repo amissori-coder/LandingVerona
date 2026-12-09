@@ -418,7 +418,7 @@ async function compila(p) {
     await apriRadar(pn);
     await pn.waitForSelector('#rd-tab tbody tr.rd-riga', { timeout: 15000 });
     verifica('...vede la richiesta, già "presa in carico"', /Officine Bianchi/.test(await pn.textContent('#rd-tab')) && (await pn.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()))).join(',') === '0,1,0,0');
-    verifica('...senza "Gestisci accessi"', await pn.locator('#rd-accessi').count() === 0);
+    verifica('...senza "Gestisci accessi"', await pn.locator('#rd-accessi').count() === 0 && await pn.locator('#rd-esterni').count() === 0);
     await pn.click('#rd-tab tbody tr.rd-riga');
     await pn.waitForSelector('.rd-scheda', { timeout: 10000 });
     verifica('...legge la nota interna lasciata dall\'amministratore', /efficienza energetica/.test(await pn.inputValue('#rd-nota')));
@@ -470,7 +470,13 @@ async function compila(p) {
     await pa.keyboard.press('Escape');
     await apriRadar(pa);
     await pa.click('#rd-accessi');
+    await pa.waitForSelector('#rda-tab-esterni', { timeout: 10000 });
+    verifica('"Gestisci accessi" si apre sugli utenti, e in alto c\'è la scheda "Collaboratori esterni"',
+        await pa.locator('#rda-tab-esterni').isVisible() && await pa.locator('.rd-ab').first().isVisible() && !(await pa.locator('#rde-aggiungi').isVisible()));
+    await pa.click('#rda-tab-esterni');
     await pa.waitForSelector('#rde-aggiungi', { timeout: 10000 });
+    verifica('...nella scheda degli esterni restano il modulo e "Chiudi": "Salva" riguarda le spunte degli utenti',
+        !(await pa.locator('.rd-ab').first().isVisible()) && !(await pa.locator('#rda-si').isVisible()) && await pa.locator('#rda-no').isVisible());
     let bloccoEst = await pa.textContent('#rde-blocco');
     verifica('in "Gestisci accessi" c\'è il blocco dei collaboratori esterni, ancora vuoto, e dice che vedono solo il Radar Bandi',
         /Nessun collaboratore esterno/.test(bloccoEst) && /solo il Radar Bandi/.test(bloccoEst) && await pa.locator('.rde-riga').count() === 0, bloccoEst.slice(0, 300));
@@ -502,6 +508,7 @@ async function compila(p) {
     const testoRiga = await pa.textContent(rigaMarco);
     verifica('la riga in elenco: nome, società, indirizzo e "non è ancora entrato"', ['Marco Esterno', 'Consulenti Associati', MARCO, 'Non è ancora entrato'].every(x => testoRiga.includes(x)), testoRiga);
     verifica('il modulo torna vuoto, pronto per il prossimo', await pa.inputValue('#rde-nome') === '' && await pa.inputValue('#rde-email') === '' && await pa.inputValue('#rde-societa') === '');
+    verifica('la scheda conta gli esterni', /Collaboratori esterni \(1\)/.test(await pa.textContent('#rda-tab-esterni')), await pa.textContent('#rda-tab-esterni'));
     verifica('il riquadro "Accesso alla sezione" conta anche lui', /1 altro utente e 1 collaboratore esterno/.test((await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ')), (await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ').slice(-260));
     await pa.fill('#rde-nome', 'Marco Bis'); await pa.fill('#rde-email', MARCO);
     await pa.click('#rde-aggiungi');
@@ -534,7 +541,7 @@ async function compila(p) {
     await scatto(pm, 'esterno-radar');
     const servizioMarco = (await pm.textContent('.rd-servizio')).replace(/\s+/g, ' ');
     verifica('...senza "Gestisci accessi", senza la newsletter di presentazione e senza gli indirizzi interni degli avvisi',
-        await pm.locator('#rd-accessi').count() === 0 && await pm.locator('#rd-newsletter').count() === 0 && !DESTINATARI.some(d => servizioMarco.toLowerCase().includes(d)), servizioMarco);
+        await pm.locator('#rd-accessi').count() === 0 && await pm.locator('#rd-esterni').count() === 0 && await pm.locator('#rd-newsletter').count() === 0 && !DESTINATARI.some(d => servizioMarco.toLowerCase().includes(d)), servizioMarco);
     for (const vista of ['dashboard', 'incarichi', 'persone', 'newsletter', 'eventi', 'utenti', 'registro', 'dati']) {
         await pm.evaluate(v => { location.hash = '#' + v; }, vista);
     }
@@ -587,9 +594,12 @@ async function compila(p) {
     verifica('l\'amministratore legge nella storia chi ha chiuso la richiesta: l\'esterno, per nome', /Marco Esterno \(esterno\)/.test(await pa.textContent('.rd-scheda')), (await pa.textContent('.rd-scheda')).slice(-300));
     await pa.click('#rd-chiudi');
 
-    // poi lo sospende: da quel momento e' fuori
-    await pa.click('#rd-accessi');
+    // poi lo sospende: da quel momento e' fuori. Ci arriva dal pulsante della pagina,
+    // che apre la finestra direttamente sulla scheda degli esterni
+    await pa.click('#rd-esterni');
     await pa.waitForSelector(rigaMarco, { timeout: 10000 });
+    verifica('il pulsante "Collaboratori esterni" della pagina apre la finestra già su quella scheda, con il modulo in vista',
+        await pa.locator('#rde-nome').isVisible() && await pa.getAttribute('#rda-tab-esterni', 'aria-selected') === 'true' && !(await pa.locator('.rd-ab').first().isVisible()));
     verifica('l\'amministratore vede quando è entrato l\'ultima volta', await finche(async () => /Ultimo accesso: \d{2}\/\d{2}\/\d{4}/.test(await pa.textContent(rigaMarco)), 10000), await pa.textContent(rigaMarco));
     posta.length = 0;
     // gli avvisi restano a video qualche secondo: si tolgono quelli di prima ("Aggiunto..."),
