@@ -28,15 +28,18 @@
        la Newsletter), elenco dalla piu' recente con i conti, cambio
        di stato con la storia, nota interna, cancellazione solo
        dell'amministratore;
-     - le richieste riservate: un amministratore riserva a se' una
-       richiesta e da quel momento la vede e la lavora solo lui; per
-       gli altri (un altro amministratore, la collega abilitata, il
-       collaboratore esterno) non c'e' piu';
+     - lo smistamento: una richiesta nuova arriva per email a UNA
+       persona sola (chi smista) e nell'area la vede solo lei, finche'
+       non decide: se la riserva a se' resta solo sua (per un altro
+       amministratore, la collega abilitata, il collaboratore esterno
+       non esiste); se la condivide la vedono tutti e la mail della
+       richiesta parte anche agli altri referenti, una volta sola;
      - il confronto giornaliero con i bandi pubblicati
        (lib/radar-riscontri.js, api/radar-riscontri.js): quando un
        bando e' riconducibile a una richiesta (territorio e finalita'),
        un avviso per i soli bandi nuovi, una volta sola; per le
-       richieste riservate l'avviso arriva solo a chi le ha riservate;
+       richieste riservate o ancora da smistare l'avviso arriva solo a
+       chi smista, per quelle condivise a tutti i referenti;
        se il sito non risponde o la posta non parte non si perde
        niente e si riprova;
      - la pagina e il servizio hanno le stesse voci.
@@ -196,6 +199,10 @@ const RISCONTRI = require(path.join(RADICE, 'lib/radar-riscontri.js'));
 const DATI_BANDI = require(path.join(RADICE, 'lib/dati-bandi.js'));
 const lavoroProgrammato = require(path.join(RADICE, 'api/radar-riscontri.js'));
 process.env.APP_BASE_URL = 'https://nextgenerationbusiness.it';
+// chi smista le richieste: l'unico a cui arrivano le nuove, e che le vede finche' non decide.
+// Sul servizio vero e' il titolare dello studio; qui l'amministratore della prova.
+const SMISTA = 'staff@revilaw.it';
+process.env.RADAR_SMISTA = SMISTA;
 
 let ok = 0, ko = 0;
 function esigi(cond, cosa, extra) {
@@ -237,11 +244,17 @@ function azzera() {
     dati.set('utenti/spento@revilaw.it', { attivo: false, ruolo: 'admin' });
 }
 const DUE = 'a.missori@emvas.tax, dott.venturasara@gmail.com';
+// chi smista decide: la condivide con chi segue la sezione (aTutti) oppure la riserva a se'
+const smista = (id, aTutti) => dallArea(SMISTA, { azione: 'riserva', id: id, riservata: !aTutti });
+// molte prove partono da richieste gia' condivise: chi smista le condivide tutte
+async function condividiTutte() {
+    for (const x of richieste()) if (x.daSmistare === true) await smista(x._id, true);
+}
 
 const prove = [];
 function prova(titolo, fn) { prove.push({ titolo: titolo, fn: fn }); }
 
-prova('La richiesta si salva, arriva ai due destinatari e la ricevuta non ripete i testi liberi', async () => {
+prova('La richiesta si salva, arriva solo a chi smista e la ricevuta non ripete i testi liberi', async () => {
     azzera();
     const r = await chiama(richiesta());
     esigi(r.stato === 200 && JSON.stringify(r.corpo) === '{"ok":true}', 'risposta: ok, e nient\'altro', JSON.stringify(r.corpo));
@@ -251,9 +264,12 @@ prova('La richiesta si salva, arriva ai due destinatari e la ricevuta non ripete
         && /\nCon <b>/.test(d[0].note), 'salvata in radarBandi, con le chiavi delle risposte e gli a capo delle note', JSON.stringify(d[0]));
     esigi(d[0].stato === 'nuova' && d[0].storia.length === 1 && d[0].storia[0].stato === 'nuova' && d[0].storia[0].da === 'sito'
         && d[0].privacy === true && d[0].consenso.versione === 'radar-bandi-1', 'nasce "nuova", con la storia e il consenso');
-    esigi(d[0].avvisati === 2 && d[0].confermato === true, 'con l\'esito delle due mail');
-    const interna = spedite.find(m => m.to === DUE) || {};
-    esigi(spedite.length === 2 && interna.replyTo === 'lucia@officine.it', 'a a.missori@emvas.tax e dott.venturasara@gmail.com, e "Rispondi" scrive a Lucia', spedite.map(m => m.to).join(' | '));
+    esigi(d[0].avvisati === 1 && d[0].confermato === true, 'con l\'esito delle due mail');
+    esigi(d[0].daSmistare === true && d[0].altriAvvisati === false && !d[0].riservata, 'nasce "da smistare": agli altri referenti non e\' ancora arrivata');
+    const interna = spedite.find(m => m.to === SMISTA) || {};
+    esigi(spedite.length === 2 && interna.replyTo === 'lucia@officine.it', 'la mail della richiesta va a UNA persona sola, chi smista, e "Rispondi" scrive a Lucia', spedite.map(m => m.to).join(' | '));
+    esigi(!spedite.some(m => /a\.missori|venturasara/.test([m.to, m.cc, m.bcc, m.replyTo].join(' '))), 'agli altri referenti dei bandi non parte niente: ne\' in copia, ne\' come indirizzo di risposta');
+    esigi(/arrivata solo a te/.test(interna.html) && /arrivata solo a te/.test(interna.text) && /riservarla a te oppure condividerla/.test(interna.text), 'e la mail lo dice: decidi tu se riservarla o condividerla');
     esigi(interna.subject === 'Radar Bandi - Officine Bianchi Srl - Macchinari, impianti e attrezzature e altro', 'oggetto: azienda e primo ambito', interna.subject);
     esigi(/Macchinari, impianti e attrezzature; Energia, fotovoltaico ed efficienza/.test(interna.text) && /Da 200\.000 a 500\.000 €/.test(interna.text)
         && /Fra 3 e 6 mesi/.test(interna.text) && /Veneto/.test(interna.text) && /Da 10 a 49 \(piccola impresa\)/.test(interna.text)
@@ -263,7 +279,7 @@ prova('La richiesta si salva, arriva ai due destinatari e la ricevuta non ripete
         && /^<!doctype html>/.test(interna.html), 'le note ci sono, con l\'HTML neutralizzato e gli a capo');
     esigi(/area-riservata/.test(interna.html) && /Radar Bandi/.test(interna.html), 'e rimanda alla sezione dell\'area riservata');
     const ric = spedite.find(m => m.to === 'lucia@officine.it') || {};
-    esigi(/^Radar Bandi: da ora i bandi li seguiamo noi/.test(ric.subject) && ric.replyTo === DUE, 'la ricevuta a Lucia, con "Rispondi" verso chi segue i bandi', ric.subject);
+    esigi(/^Radar Bandi: da ora i bandi li seguiamo noi/.test(ric.subject) && ric.replyTo === SMISTA, 'la ricevuta a Lucia, con "Rispondi" verso chi smista (non verso tutti i referenti)', ric.subject + ' ' + ric.replyTo);
     esigi(/Buongiorno Lucia/.test(ric.text) && /Macchinari, impianti e attrezzature/.test(ric.text) && /Da 200\.000 a 500\.000 €/.test(ric.text) && /Veneto/.test(ric.text),
         'saluta per nome e riepiloga le risposte a scelta fissa');
     esigi(!/tornitura|fotovoltaico<|Officine|Meccanica di precisione|333 1234567|Amministratore/.test(ric.html + ric.text + ric.subject), 'ma NON ripete note, settore, azienda, ruolo e telefono');
@@ -309,7 +325,7 @@ prova('I dati dell\'impresa: ricavi, addetti, polizza, certificazioni e gli altr
     esigi(d.forma === 'capitali' && d.anni === 'oltre-5' && d.deminimis === 'fino-100' && d.durc === 'regolare', 'forma giuridica, anzianita\', de minimis e DURC');
     esigi(JSON.stringify(d.certificazioni) === '["iso-9001","iso-14001"]' && d.certificazioniAltre === 'IATF 16949', 'certificazioni: solo quelle dell\'elenco, nel suo ordine; "nessuna" cade se ce n\'e\' una vera', JSON.stringify(d.certificazioni));
     esigi(JSON.stringify(d.profilo) === '["femminile","artigiana"]', 'caratteristiche: solo quelle dell\'elenco', JSON.stringify(d.profilo));
-    const interna = spedite.find(m => m.to === DUE) || {};
+    const interna = spedite.find(m => m.to === SMISTA) || {};
     esigi(/L'IMPRESA/.test(interna.text) && /Partita IVA: 12345678903/.test(interna.text) && /Forma giuridica: Società di capitali/.test(interna.text)
         && /Attiva da: Più di 5 anni/.test(interna.text) && /Codice ATECO: 25\.62\.00/.test(interna.text), 'nella mail a noi c\'e\' il blocco dell\'impresa', interna.text);
     esigi(/Certificazioni: ISO 9001 \(qualità\); ISO 14001 \(ambiente\); IATF 16949/.test(interna.text) && /Caratteristiche: Impresa femminile; Impresa artigiana/.test(interna.text)
@@ -319,14 +335,14 @@ prova('I dati dell\'impresa: ricavi, addetti, polizza, certificazioni e gli altr
     esigi(!/12345678903|IATF|25\.62|ISO 9001|milioni/.test(ric.html + ric.text), 'la ricevuta al cliente non ripete i dati dell\'impresa');
 
     r = await chiama(richiesta({ email: 'senza@polizza.it', polizza: 'no', certificazioni: ['nessuna'], ricavi: 'nessuno', dimensione: 'da-costituire' }));
-    const senza = spedite.filter(m => m.to === DUE).pop() || {};
+    const senza = spedite.filter(m => m.to === SMISTA).pop() || {};
     const dn = richieste().find(x => x.email === 'senza@polizza.it') || {};
     esigi(r.corpo.ok === true && /Polizza catastrofale: No, non ancora \(da verificare: per molti incentivi è un requisito di accesso\)/.test(senza.text), 'senza polizza: la mail a noi lo segnala', senza.text);
     esigi(JSON.stringify(dn.certificazioni) === '["nessuna"]' && /Certificazioni: Nessuna/.test(senza.text) && /Nessun bilancio ancora/.test(senza.text), '"nessuna certificazione" e\' una risposta, e si legge');
 
     r = await chiama(richiesta({ email: 'minimo@officine.it', piva: '', forma: '', anni: '', ateco: '', deminimis: '', durc: '', certificazioni: [], certificazioniAltre: '', profilo: [] }));
     const dm = richieste().find(x => x.email === 'minimo@officine.it') || {};
-    const minima = spedite.filter(m => m.to === DUE).pop() || {};
+    const minima = spedite.filter(m => m.to === SMISTA).pop() || {};
     esigi(r.corpo.ok === true && dm.piva === '' && dm.forma === '' && JSON.stringify(dm.certificazioni) === '[]', 'partita IVA, forma, anzianita\', ATECO, de minimis, DURC, certificazioni e caratteristiche sono facoltativi');
     esigi(!/Partita IVA|Forma giuridica|Certificazioni|Caratteristiche|De minimis|DURC|Codice ATECO/.test(minima.text), '...e le righe vuote nella mail non compaiono', minima.text);
 
@@ -368,7 +384,7 @@ prova('Con TURNSTILE_SECRET serve il gettone, e di questo modulo', async () => {
     } finally { delete process.env.TURNSTILE_SECRET; }
 });
 
-prova('Con la posta giu\' la richiesta e\' salva; BANDI_DESTINATARI cambia i destinatari', async () => {
+prova('Con la posta giu\' la richiesta e\' salva; BANDI_DESTINATARI dice a chi va quando viene condivisa', async () => {
     azzera();
     mailGuasta = 2;
     let r = await chiama(richiesta());
@@ -378,7 +394,23 @@ prova('Con la posta giu\' la richiesta e\' salva; BANDI_DESTINATARI cambia i des
     try {
         r = await chiama(richiesta({ email: 'due@officine.it' }));
         const interna = spedite.find(m => m.replyTo === 'due@officine.it') || {};
-        esigi(r.corpo.ok === true && interna.to === 'bandi@studio.it, altro@studio.it', 'i destinatari sono quelli di BANDI_DESTINATARI, gli stessi delle richieste dei bandi', interna.to);
+        esigi(r.corpo.ok === true && interna.to === SMISTA, 'anche con BANDI_DESTINATARI la richiesta nuova arriva solo a chi smista', interna.to);
+        spedite = [];
+        const c = await smista(idDi('due@officine.it'), true);
+        esigi(c.stato === 200 && c.corpo.inoltro === 'fatto' && spedite.length === 1 && spedite[0].to === 'bandi@studio.it, altro@studio.it' && spedite[0].replyTo === 'due@officine.it',
+            'condivisa: l\'inoltro va agli altri referenti, quelli di BANDI_DESTINATARI', (spedite[0] || {}).to);
+        // chi smista e' fra i referenti: l'inoltro non gli torna indietro
+        process.env.BANDI_DESTINATARI = SMISTA + ', altro@studio.it';
+        await chiama(richiesta({ email: 'tre@officine.it' }));
+        spedite = [];
+        await smista(idDi('tre@officine.it'), true);
+        esigi(spedite.length === 1 && spedite[0].to === 'altro@studio.it', 'se chi smista e\' fra i referenti, l\'inoltro va solo agli altri', spedite.map(m => m.to).join(' | '));
+        // nessun altro referente: non c'e' niente da inoltrare
+        process.env.BANDI_DESTINATARI = SMISTA;
+        await chiama(richiesta({ email: 'quattro@officine.it' }));
+        spedite = [];
+        const solo = await smista(idDi('quattro@officine.it'), true);
+        esigi(solo.corpo.inoltro === 'nessuno' && spedite.length === 0 && dati.get('radarBandi/' + idDi('quattro@officine.it')).altriAvvisati === true, 'se non ci sono altri referenti non parte nessun inoltro');
     } finally { delete process.env.BANDI_DESTINATARI; }
 });
 
@@ -411,7 +443,7 @@ prova('La newsletter dei bandi, per chi la chiede: doppio consenso e nessun seco
         esigi(spedite.length === 3 && !!conferma.subject && /bandi\/newsletter\/\?d=/.test(conferma.html || ''), 'tre mail: a noi, la ricevuta e la conferma dell\'iscrizione con il suo collegamento', spedite.map(m => m.subject).join(' | '));
         const ric = spedite.find(m => m.to === 'lucia@officine.it' && /^Radar Bandi/.test(m.subject)) || {};
         esigi(/seconda mail/.test(ric.text) && /confermare/.test(ric.text), 'la ricevuta dice di confermare dalla seconda mail');
-        const interna = spedite.find(m => m.to === DUE) || {};
+        const interna = spedite.find(m => m.to === SMISTA) || {};
         esigi(/ha dato il consenso e chiesto l'iscrizione/.test(interna.text), 'e a noi lo si dice');
         // il consenso alla newsletter e' un altro consenso: resta scritto quando, e su quale testo
         const NB = require('../lib/newsletter-bandi');
@@ -438,6 +470,7 @@ prova('La newsletter dei bandi, per chi la chiede: doppio consenso e nessun seco
 prova('L\'area riservata: chi puo\' entrare', async () => {
     azzera();
     await chiama(richiesta());
+    await condividiTutte();
     let r = await dallArea('', { azione: 'elenco' });
     esigi(r.stato === 401, 'senza accesso: 401');
     r = await invoca(area, { idToken: 'falso', azione: 'elenco' });
@@ -470,11 +503,13 @@ prova('L\'area riservata: elenco, stati, storia, nota interna, cancellazione', a
     await chiama(richiesta({ email: 'prima@officine.it', azienda: 'Prima Srl' }));
     avanza(60000);
     await chiama(richiesta({ email: 'seconda@officine.it', azienda: 'Seconda Srl', ambiti: ['export'] }));
+    await condividiTutte();
     let r = await dallArea('sara@spaceup.it', { azione: 'elenco' });
     const el = r.corpo.richieste || [];
     esigi(el.length === 2 && el[0].azienda === 'Seconda Srl' && el[1].azienda === 'Prima Srl', 'dalla piu\' recente', el.map(x => x.azienda).join(', '));
     esigi(r.corpo.conti.nuova === 2 && r.corpo.conti.evasa === 0 && r.corpo.etichette.ambiti.export === 'Internazionalizzazione e fiere'
         && r.corpo.etichette.stati['in-monitoraggio'] === 'In monitoraggio' && r.corpo.destinatari.length === 2, 'con i conti per stato, le etichette e i destinatari delle mail');
+    esigi(r.corpo.smista === SMISTA && Array.isArray(r.corpo.altri) && r.corpo.altri.join(', ') === DUE, 'e dice chi smista le richieste nuove e a chi parte la mail quando ne condivide una', JSON.stringify([r.corpo.smista, r.corpo.altri]));
     esigi(el[0].note && el[0].email === 'seconda@officine.it' && el[0].telefono === '333 1234567' && el[0].stato === 'nuova', 'ogni richiesta porta risposte, note e recapiti');
     const id = el[1].id;
 
@@ -520,6 +555,7 @@ const MARCO = 'marco@consulenti.example';
 prova('I collaboratori esterni: li aggiunge, li sospende e li toglie solo l\'amministratore', async () => {
     azzera();
     await chiama(richiesta());
+    await condividiTutte();
     for (const chi of ['sara@spaceup.it', 'collega@revilaw.it', 'newsletter@revilaw.it', '']) {
         const a = await dallArea(chi, { azione: 'esterni' });
         const b = await dallArea(chi, { azione: 'esterno-salva', email: MARCO, nome: 'Marco Verdi' });
@@ -563,6 +599,7 @@ prova('I collaboratori esterni: li aggiunge, li sospende e li toglie solo l\'amm
 prova('Un collaboratore esterno vede e lavora solo il Radar Bandi', async () => {
     azzera();
     await chiama(richiesta());
+    await condividiTutte();
     const id = richieste()[0]._id;
     let r = await dallArea(MARCO, { azione: 'profilo' });
     let e = await dallArea(MARCO, { azione: 'elenco' });
@@ -576,6 +613,7 @@ prova('Un collaboratore esterno vede e lavora solo il Radar Bandi', async () => 
     const daAdmin = await dallArea('staff@revilaw.it', { azione: 'elenco' });
     esigi(e.stato === 200 && e.corpo.richieste.length === 1 && e.corpo.richieste[0].azienda === 'Officine Bianchi Srl' && e.corpo.admin === false && e.corpo.esterno === true, 'vede le richieste del Radar Bandi');
     esigi(e.corpo.destinatari.length === 0 && daAdmin.corpo.destinatari.length === 2 && !JSON.stringify(e.corpo).includes('emvas'), 'ma non gli indirizzi interni a cui arrivano gli avvisi', JSON.stringify(e.corpo.destinatari));
+    esigi(e.corpo.smista === '' && Array.isArray(e.corpo.altri) && e.corpo.altri.length === 0 && daAdmin.corpo.smista === SMISTA && !JSON.stringify(e.corpo).includes(SMISTA), 'ne\' chi smista le richieste', JSON.stringify([e.corpo.smista, e.corpo.altri]));
     r = await dallArea(MARCO, { azione: 'aggiorna', id: id, stato: 'presa-in-carico', notaInterna: 'La seguo io.' });
     const dopo = dati.get('radarBandi/' + id);
     esigi(r.stato === 200 && dopo.stato === 'presa-in-carico' && dopo.notaInterna === 'La seguo io.' && dopo.storia[dopo.storia.length - 1].da === MARCO, 'la prende in carico e scrive la nota: nella storia resta il suo indirizzo', JSON.stringify(dopo.storia));
@@ -635,6 +673,7 @@ prova('Un collaboratore esterno vede e lavora solo il Radar Bandi', async () => 
 prova('L\'accesso di un esterno nuovo parte pulito: si entra solo dalla mail d\'invito', async () => {
     azzera();
     await chiama(richiesta());
+    await condividiTutte();
     // qualcuno si e' creato da se' un accesso con l'indirizzo del consulente, e ha una sessione aperta
     const SUA = 'Password-Scelta-Da-Un-Altro-1';
     accessi.set(MARCO, { uid: 'uid-altrui', password: SUA, validoDa: 0, daChi: 'altri' });
@@ -729,65 +768,120 @@ const idDi = email => richieste().find(r => r.email === email)._id;
 const inElenco = async chi => (await dallArea(chi, { azione: 'elenco' })).corpo;
 const UN_GIORNO = 24 * 3600 * 1000;
 
-prova('Le richieste riservate: le vede e le lavora solo chi le ha riservate', async () => {
+prova('Lo smistamento: una richiesta nuova la vede solo chi smista, che la riserva a se\' o la condivide', async () => {
     azzera();
     dati.set('utenti/altro-admin@revilaw.it', { attivo: true, ruolo: 'viceadmin', nome: 'Altro Amministratore' });
     dati.set('utenti/aiuto@spaceup.it', { attivo: true, ruolo: 'collaboratore', collaboratoreDi: 'sara@spaceup.it' });
     dati.set('radarEsterni/consulente@fuori.it', { email: 'consulente@fuori.it', nome: 'Consulente Esterno', attivo: true, creato: 1 });
+    const ALTRI = ['altro-admin@revilaw.it', 'sara@spaceup.it', 'aiuto@spaceup.it', 'consulente@fuori.it'];
     await chiama(richiesta({ email: 'riservata@cliente.it', azienda: 'Cliente Riservato Srl' }));
     avanza(60000);
     await chiama(richiesta({ email: 'di-tutti@cliente.it', azienda: 'Cliente Di Tutti Srl' }));
     const riservata = idDi('riservata@cliente.it'), diTutti = idDi('di-tutti@cliente.it');
 
-    let e = await inElenco('staff@revilaw.it');
-    esigi(e.richieste.length === 2 && e.puoRiservare === true && e.richieste.every(r => r.riservata === false), 'all\'inizio l\'amministratore le vede tutte e due, nessuna riservata, e puo\' riservarle');
-    esigi((await inElenco('sara@spaceup.it')).puoRiservare === false && (await inElenco('consulente@fuori.it')).puoRiservare === false, 'la collega abilitata e l\'esterno non possono riservare');
-
-    // chi non e' amministratore non riserva
-    for (const chi of ['sara@spaceup.it', 'aiuto@spaceup.it', 'consulente@fuori.it']) {
-        const no = await dallArea(chi, { azione: 'riserva', id: riservata, riservata: true });
-        esigi(no.stato === 403 && !dati.get('radarBandi/' + riservata).riservata, chi + ' non puo\' riservare una richiesta', JSON.stringify(no));
+    // appena arrivate: le vede solo chi smista
+    let e = await inElenco(SMISTA);
+    esigi(e.richieste.length === 2 && e.puoRiservare === true && e.richieste.every(r => r.daSmistare === true && r.riservata === false && r.daInoltrare === true),
+        'appena arrivate le vede chi smista, tutte e due "da smistare"', JSON.stringify(e.richieste.map(r => [r.daSmistare, r.riservata])));
+    for (const chi of ALTRI) {
+        const el = await inElenco(chi);
+        esigi(el.ok === true && el.richieste.length === 0 && el.puoRiservare === false && Object.values(el.conti).every(n => n === 0) && !JSON.stringify(el).includes('Cliente'),
+            chi + ' non vede niente finche\' chi smista non ha deciso: ne\' richieste, ne\' conti', JSON.stringify(el.conti));
+        const cambia = await dallArea(chi, { azione: 'aggiorna', id: diTutti, stato: 'presa-in-carico' });
+        const decide = await dallArea(chi, { azione: 'riserva', id: diTutti, riservata: false });
+        esigi(cambia.stato === 404 && decide.stato === 403 && dati.get('radarBandi/' + diTutti).stato === 'nuova' && dati.get('radarBandi/' + diTutti).daSmistare === true,
+            '...non la lavora e non la smista lui', cambia.stato + ' ' + decide.stato);
     }
-    esigi((await dallArea('staff@revilaw.it', { azione: 'riserva', id: 'x', riservata: true })).stato === 400, 'un identificativo che non e\' una richiesta: 400');
-    esigi((await dallArea('staff@revilaw.it', { azione: 'riserva', id: 'richiesta-che-non-esiste-0001', riservata: true })).stato === 404, 'una richiesta che non c\'e\': 404');
+    esigi((await dallArea('altro-admin@revilaw.it', { azione: 'riserva', id: riservata, riservata: true })).stato === 403 && (await dallArea('altro-admin@revilaw.it', { azione: 'elimina', id: riservata })).stato === 404
+        && dati.has('radarBandi/' + riservata), 'nemmeno un altro amministratore: non se la prende e non la cancella');
+    esigi((await dallArea(SMISTA, { azione: 'riserva', id: 'x', riservata: true })).stato === 400, 'un identificativo che non e\' una richiesta: 400');
+    esigi((await dallArea(SMISTA, { azione: 'riserva', id: 'richiesta-che-non-esiste-0001', riservata: true })).stato === 404, 'una richiesta che non c\'e\': 404');
+    // chi smista la puo' lavorare anche prima di decidere
+    const lavoraPrima = await dallArea(SMISTA, { azione: 'aggiorna', id: riservata, notaInterna: 'la guardo io' });
+    esigi(lavoraPrima.stato === 200 && lavoraPrima.corpo.richiesta.daSmistare === true, 'chi smista la lavora anche prima di decidere, e resta da smistare');
 
-    const r = await dallArea('staff@revilaw.it', { azione: 'riserva', id: riservata, riservata: true });
+    // la prima: riservata a se'
+    spedite = [];
+    const r = await smista(riservata, false);
     const scritta = dati.get('radarBandi/' + riservata);
-    esigi(r.stato === 200 && r.corpo.richiesta.riservata === true && scritta.riservata === 'staff@revilaw.it' && scritta.riservataDal === orologio,
-        'l\'amministratore la riserva a se\': sulla richiesta resta scritto a chi e da quando', JSON.stringify(r.corpo).slice(0, 200));
-    esigi(scritta.azienda === 'Cliente Riservato Srl' && scritta.stato === 'nuova' && scritta.storia.length === 1, 'il resto della richiesta non cambia');
+    esigi(r.stato === 200 && r.corpo.richiesta.riservata === true && r.corpo.richiesta.daSmistare === false && !r.corpo.inoltro && scritta.riservata === SMISTA && scritta.riservataDal === orologio
+        && scritta.daSmistare === false && scritta.smistata === orologio && scritta.smistataDa === SMISTA, 'riservata a se\': sulla richiesta resta scritto a chi, da quando, e che e\' stata smistata', JSON.stringify(r.corpo).slice(0, 200));
+    esigi(spedite.length === 0 && scritta.altriAvvisati === false, '...e agli altri referenti non parte nessuna mail');
+    esigi(scritta.azienda === 'Cliente Riservato Srl' && scritta.stato === 'nuova' && scritta.storia.length === 1 && scritta.notaInterna === 'la guardo io', 'il resto della richiesta non cambia');
 
-    e = await inElenco('staff@revilaw.it');
-    esigi(e.richieste.length === 2 && e.richieste.find(x => x.id === riservata).riservata === true && e.richieste.find(x => x.id === diTutti).riservata === false,
-        'chi l\'ha riservata continua a vederla, segnata come riservata');
-    for (const chi of ['altro-admin@revilaw.it', 'sara@spaceup.it', 'aiuto@spaceup.it', 'consulente@fuori.it']) {
+    // la seconda: condivisa. Da qui la vedono gli altri, e la mail della richiesta parte anche agli altri referenti
+    avanza(60000);
+    const c = await smista(diTutti, true);
+    const condivisa = dati.get('radarBandi/' + diTutti);
+    esigi(c.stato === 200 && c.corpo.inoltro === 'fatto' && c.corpo.richiesta.daSmistare === false && c.corpo.richiesta.riservata === false && c.corpo.richiesta.daInoltrare === false
+        && condivisa.daSmistare === false && condivisa.riservata === '' && condivisa.altriAvvisati === true && condivisa.inoltrata === orologio && condivisa.avvisati === 3,
+        'condivisa: non e\' piu\' da smistare, e resta scritto che e\' stata inoltrata', JSON.stringify(c.corpo).slice(0, 200));
+    const inoltro = spedite[0] || { html: '', text: '' };
+    esigi(spedite.length === 1 && inoltro.to === DUE && inoltro.replyTo === 'di-tutti@cliente.it' && /^Radar Bandi - Cliente Di Tutti Srl/.test(inoltro.subject),
+        'la mail della richiesta parte ora agli altri referenti dei bandi, con "Rispondi" verso il cliente', spedite.map(m => m.to + ' ' + m.subject).join(' | '));
+    esigi(/è stata condivisa con chi segue il Radar Bandi/.test(inoltro.html) && /ricevuta il/.test(inoltro.text) && !/arrivata solo a te/.test(inoltro.html) && inoltro.html.includes('Cliente Di Tutti Srl')
+        && !inoltro.html.includes('Cliente Riservato'), '...dice che e\' stata condivisa, porta la richiesta intera, e non nomina quella riservata');
+
+    e = await inElenco(SMISTA);
+    esigi(e.richieste.length === 2 && e.richieste.find(x => x.id === riservata).riservata === true && e.richieste.find(x => x.id === diTutti).riservata === false && e.richieste.every(x => !x.daSmistare),
+        'chi smista continua a vederle tutte e due: una riservata, una condivisa');
+    for (const chi of ALTRI) {
         const el = await inElenco(chi);
         esigi(el.ok === true && el.richieste.length === 1 && el.richieste[0].id === diTutti && el.conti.nuova === 1 && !JSON.stringify(el).includes('Cliente Riservato'),
-            chi + ' non la vede piu\': ne\' in elenco, ne\' nei conti', JSON.stringify(el.conti));
+            chi + ' vede solo quella condivisa: della riservata ne\' la riga, ne\' i conti', JSON.stringify(el.conti));
         const cambia = await dallArea(chi, { azione: 'aggiorna', id: riservata, stato: 'evasa', notaInterna: 'provo' });
-        esigi(cambia.stato === 404 && dati.get('radarBandi/' + riservata).stato === 'nuova' && dati.get('radarBandi/' + riservata).notaInterna === '',
-            '...e non la cambia: per lui non esiste', JSON.stringify(cambia));
+        esigi(cambia.stato === 404 && dati.get('radarBandi/' + riservata).stato === 'nuova' && dati.get('radarBandi/' + riservata).notaInterna === 'la guardo io',
+            '...e la riservata non la cambia: per lui non esiste', JSON.stringify(cambia));
     }
+    const lavoraSara = await dallArea('sara@spaceup.it', { azione: 'aggiorna', id: diTutti, stato: 'presa-in-carico' });
+    esigi(lavoraSara.stato === 200 && lavoraSara.corpo.richiesta.stato === 'presa-in-carico', 'quella condivisa la lavora chi segue la sezione, come sempre');
     const toglie = await dallArea('altro-admin@revilaw.it', { azione: 'elimina', id: riservata });
-    esigi(toglie.stato === 404 && dati.has('radarBandi/' + riservata), 'nemmeno un altro amministratore la cancella');
-    const prende = await dallArea('altro-admin@revilaw.it', { azione: 'riserva', id: riservata, riservata: true });
-    const libera = await dallArea('altro-admin@revilaw.it', { azione: 'riserva', id: riservata, riservata: false });
-    esigi(prende.stato === 404 && libera.stato === 404 && dati.get('radarBandi/' + riservata).riservata === 'staff@revilaw.it', '...ne\' se la prende, ne\' le toglie la riserva');
+    const prende = await dallArea('altro-admin@revilaw.it', { azione: 'riserva', id: diTutti, riservata: true });
+    esigi(toglie.stato === 404 && dati.has('radarBandi/' + riservata) && prende.stato === 403 && dati.get('radarBandi/' + diTutti).riservata === '',
+        'un altro amministratore non cancella la riservata, e non riserva a se\' quella condivisa: smista una persona sola');
 
-    const lavora = await dallArea('staff@revilaw.it', { azione: 'aggiorna', id: riservata, stato: 'presa-in-carico', notaInterna: 'cliente mio' });
-    esigi(lavora.stato === 200 && lavora.corpo.richiesta.stato === 'presa-in-carico' && lavora.corpo.richiesta.riservata === true && dati.get('radarBandi/' + riservata).riservata === 'staff@revilaw.it',
+    const lavora = await dallArea(SMISTA, { azione: 'aggiorna', id: riservata, stato: 'presa-in-carico', notaInterna: 'cliente mio' });
+    esigi(lavora.stato === 200 && lavora.corpo.richiesta.stato === 'presa-in-carico' && lavora.corpo.richiesta.riservata === true && dati.get('radarBandi/' + riservata).riservata === SMISTA,
         'chi l\'ha riservata la lavora come prima, e resta riservata');
-    // un altro amministratore riserva la sua: ognuno vede le proprie
-    await dallArea('altro-admin@revilaw.it', { azione: 'riserva', id: diTutti, riservata: true });
-    esigi((await inElenco('staff@revilaw.it')).richieste.map(x => x.id).join() === riservata && (await inElenco('altro-admin@revilaw.it')).richieste.map(x => x.id).join() === diTutti
-        && (await inElenco('sara@spaceup.it')).richieste.length === 0, 'due amministratori, una riservata a testa: ognuno vede la sua, gli altri nessuna');
-    await dallArea('altro-admin@revilaw.it', { azione: 'riserva', id: diTutti, riservata: false });
 
+    // ci ripensa: quella condivisa torna riservata (sparisce agli altri), poi di nuovo condivisa senza una seconda mail
+    spedite = [];
+    await smista(diTutti, false);
+    esigi((await inElenco('sara@spaceup.it')).richieste.length === 0 && (await inElenco('consulente@fuori.it')).richieste.length === 0 && spedite.length === 0, 'una condivisa che torna riservata sparisce di nuovo agli altri');
+    const dinuovo = await smista(diTutti, true);
+    esigi(dinuovo.stato === 200 && !dinuovo.corpo.inoltro && spedite.length === 0 && (await inElenco('sara@spaceup.it')).richieste.length === 1, 'condivisa di nuovo: la rivedono, e la mail della richiesta non riparte');
+
+    // la riservata, alla fine, viene condivisa: e' adesso che la mail parte agli altri
     avanza(60000);
-    const via = await dallArea('staff@revilaw.it', { azione: 'riserva', id: riservata, riservata: false });
-    esigi(via.stato === 200 && via.corpo.richiesta.riservata === false && dati.get('radarBandi/' + riservata).riservata === '' && (await inElenco('sara@spaceup.it')).richieste.length === 2,
-        'tolta la riserva, torna visibile a chi segue la sezione');
-    esigi((await dallArea('staff@revilaw.it', { azione: 'elimina', id: riservata })).stato === 200 && !dati.has('radarBandi/' + riservata), 'e l\'amministratore la cancella come sempre');
+    const via = await smista(riservata, true);
+    esigi(via.stato === 200 && via.corpo.inoltro === 'fatto' && via.corpo.richiesta.riservata === false && dati.get('radarBandi/' + riservata).riservata === '' && spedite.length === 1 && spedite[0].to === DUE
+        && spedite[0].html.includes('Cliente Riservato Srl') && (await inElenco('sara@spaceup.it')).richieste.length === 2, 'tolta la riserva: diventa di tutti, e la mail parte agli altri referenti in quel momento');
+    esigi((await dallArea(SMISTA, { azione: 'elimina', id: riservata })).stato === 200 && !dati.has('radarBandi/' + riservata), 'e l\'amministratore la cancella come sempre');
+
+    // le richieste arrivate PRIMA di questa regola non hanno il contrassegno: erano gia' di tutti, e lo restano
+    dati.set('radarBandi/2026-11-01T10-00-00-000Z-vecchia01', { quando: orologio - 40 * 24 * 3600 * 1000, email: 'vecchia@cliente.it', azienda: 'Vecchia Richiesta Srl', nome: 'Anna', cognome: 'Prima', ambiti: ['digitale'], regione: 'lazio', stato: 'nuova', storia: [], avvisati: 2 });
+    spedite = [];
+    esigi((await inElenco('sara@spaceup.it')).richieste.some(x => x.azienda === 'Vecchia Richiesta Srl' && x.daSmistare === false && x.daInoltrare === false), 'una richiesta arrivata prima di questa regola resta visibile a tutti');
+    await smista('2026-11-01T10-00-00-000Z-vecchia01', false);
+    const v2 = await smista('2026-11-01T10-00-00-000Z-vecchia01', true);
+    esigi(v2.stato === 200 && !v2.corpo.inoltro && spedite.length === 0, '...e se viene riservata e poi condivisa non parte nessuna mail: ai referenti era gia\' arrivata');
+
+    // senza RADAR_SMISTA chi smista e' il titolare dello studio
+    const TITOLARE = require('../lib/utente-effettivo').PROPRIETARIO;
+    delete process.env.RADAR_SMISTA;
+    try {
+        azzera();
+        dati.set('utenti/' + TITOLARE, { attivo: true, ruolo: 'staff', nome: 'Titolare' });
+        await chiama(richiesta({ email: 'nuova@cliente.it', azienda: 'Nuova Cliente Srl' }));
+        const arrivo = spedite.find(m => m.replyTo === 'nuova@cliente.it') || {};
+        esigi(R.smistatore() === TITOLARE && arrivo.to === TITOLARE && !spedite.some(m => /venturasara/.test([m.to, m.cc, m.bcc, m.replyTo].join(' '))),
+            'senza RADAR_SMISTA chi smista e\' il titolare: la richiesta nuova arriva solo a lui', spedite.map(m => m.to).join(' | '));
+        esigi((await inElenco(TITOLARE)).richieste.length === 1 && (await inElenco(TITOLARE)).puoRiservare === true && (await inElenco('staff@revilaw.it')).richieste.length === 0
+            && (await inElenco('staff@revilaw.it')).puoRiservare === false && (await inElenco('sara@spaceup.it')).richieste.length === 0, '...la vede solo lui, e solo lui la smista');
+        spedite = [];
+        const cond = await dallArea(TITOLARE, { azione: 'riserva', id: idDi('nuova@cliente.it'), riservata: false });
+        esigi(cond.corpo.inoltro === 'fatto' && spedite.length === 1 && spedite[0].to === 'dott.venturasara@gmail.com', 'condivisa: l\'inoltro va all\'altro referente, non di nuovo a lui', spedite.map(m => m.to).join(' | '));
+    } finally { process.env.RADAR_SMISTA = SMISTA; }
 });
 
 prova('Quando un bando e\' riconducibile a una richiesta: il territorio e la finalita\'', async () => {
@@ -851,6 +945,7 @@ prova('Il confronto giornaliero: un avviso per i bandi nuovi, una volta sola', a
     await chiama(richiesta({ email: 'chiusa@cliente.it', azienda: 'Gia Servita Spa', ambiti: ['digitale'], regione: 'lazio' }));
     avanza(60000);
     await chiama(richiesta({ email: 'niente@cliente.it', azienda: 'Senza Bandi Srl', ambiti: ['altro'], regione: 'puglia' }));
+    await condividiTutte();
     await dallArea('staff@revilaw.it', { azione: 'aggiorna', id: idDi('chiusa@cliente.it'), stato: 'evasa' });
     const veneto = idDi('veneto@cliente.it'), lazio = idDi('lazio@cliente.it');
     spedite = [];
@@ -921,45 +1016,72 @@ prova('Il confronto giornaliero: un avviso per i bandi nuovi, una volta sola', a
     // una richiesta nuova si confronta con tutti i bandi che ci sono gia'
     avanza(UN_GIORNO);
     await chiama(richiesta({ email: 'nuova@cliente.it', azienda: 'Appena Arrivata Srl', ambiti: ['digitale'], regione: 'sicilia' }));
+    await condividiTutte();
     spedite = [];
     c = await RISCONTRI.giro(db);
-    esigi(c.mail === 1 && spedite.length === 1 && spedite[0].html.includes('Appena Arrivata Srl') && spedite[0].html.includes('Voucher digitale nazionale') && !spedite[0].html.includes('Officine Venete'),
-        'una richiesta arrivata dopo si confronta con i bandi che ci sono gia\'');
+    esigi(c.mail === 1 && spedite.length === 1 && spedite[0].to === DUE && spedite[0].html.includes('Appena Arrivata Srl') && spedite[0].html.includes('Voucher digitale nazionale') && !spedite[0].html.includes('Officine Venete'),
+        'una richiesta arrivata dopo (e condivisa) si confronta con i bandi che ci sono gia\'');
 });
 
-prova('Le richieste riservate: l\'avviso dei bandi arriva solo a chi le ha riservate', async () => {
+prova('A chi va l\'avviso dei bandi: riservate e da smistare solo a chi smista, condivise a tutti i referenti', async () => {
     azzera();
     await chiama(richiesta({ email: 'riservata@cliente.it', azienda: 'Cliente Riservato Srl', ambiti: ['macchinari'], regione: 'veneto' }));
     avanza(60000);
     await chiama(richiesta({ email: 'di-tutti@cliente.it', azienda: 'Cliente Di Tutti Srl', ambiti: ['macchinari'], regione: 'veneto' }));
-    const riservata = idDi('riservata@cliente.it');
-    await dallArea('staff@revilaw.it', { azione: 'riserva', id: riservata, riservata: true });
+    avanza(60000);
+    await chiama(richiesta({ email: 'in-attesa@cliente.it', azienda: 'Cliente In Attesa Srl', ambiti: ['macchinari'], regione: 'veneto' }));
+    const riservata = idDi('riservata@cliente.it'), diTutti = idDi('di-tutti@cliente.it'), inAttesa = idDi('in-attesa@cliente.it');
+    await smista(riservata, false);
+    await smista(diTutti, true);
     sitoBandi = fileBandi([bando('veneto-macchinari', 'Veneto', ['investimenti'], { titolo: 'Fondo macchinari Veneto' })]);
     spedite = [];
     let c = await RISCONTRI.giro(db);
-    const aiReferenti = spedite.find(m => m.to === DUE), aLui = spedite.find(m => m.to === 'staff@revilaw.it');
-    esigi(c.mail === 2 && spedite.length === 2 && !!aiReferenti && !!aLui, 'due mail: una ai referenti dei bandi, una a chi ha riservato', spedite.map(m => m.to).join(' | '));
-    esigi(aiReferenti && aiReferenti.html.includes('Cliente Di Tutti Srl') && !aiReferenti.html.includes('Cliente Riservato') && !aiReferenti.text.includes('Cliente Riservato')
-        && !aiReferenti.html.includes('riservata@cliente.it') && !aiReferenti.subject.includes('Riservato'), 'nella mail dei referenti la richiesta riservata non c\'e\': ne\' il nome, ne\' i recapiti');
-    esigi(aLui && aLui.html.includes('Cliente Riservato Srl') && !aLui.html.includes('Cliente Di Tutti') && /\(riservate\)/.test(aLui.subject) && /questa mail arriva solo a te/.test(aLui.html)
-        && !/dott\.venturasara|a\.missori/.test(String(aLui.to) + String(aLui.cc || '') + String(aLui.bcc || '')), 'quella di chi ha riservato ha solo la sua, lo dice, e non va a nessun altro', aLui && aLui.subject);
-    esigi(dati.get('radarBandi/' + riservata).riscontriAvvisati.join() === 'veneto-macchinari' && dati.get('radarBandi/' + riservata).riservata === 'staff@revilaw.it', 'e resta segnalata, e riservata');
-    esigi((await inElenco('staff@revilaw.it')).richieste.find(x => x.id === riservata).riscontri.length === 1 && !JSON.stringify(await inElenco('sara@spaceup.it')).includes(riservata),
-        'i suoi bandi li vede solo lui anche nell\'area');
+    const aiReferenti = spedite.find(m => m.to === DUE), aLui = spedite.find(m => m.to === SMISTA);
+    esigi(c.mail === 2 && spedite.length === 2 && !!aiReferenti && !!aLui, 'due mail: una ai referenti dei bandi, una a chi smista', spedite.map(m => m.to).join(' | '));
+    esigi(aiReferenti && aiReferenti.html.includes('Cliente Di Tutti Srl') && !/Cliente Riservato|Cliente In Attesa/.test(aiReferenti.html + aiReferenti.text + aiReferenti.subject)
+        && !/riservata@cliente\.it|in-attesa@cliente\.it/.test(aiReferenti.html + aiReferenti.text), 'nella mail dei referenti c\'e\' solo la richiesta condivisa: della riservata e di quella da smistare ne\' il nome, ne\' i recapiti');
+    esigi(aLui && aLui.html.includes('Cliente Riservato Srl') && aLui.html.includes('Cliente In Attesa Srl') && !aLui.html.includes('Cliente Di Tutti') && /\(solo per te\)/.test(aLui.subject)
+        && /questa mail arriva solo a te/.test(aLui.html) && !/dott\.venturasara|a\.missori/.test(String(aLui.to) + String(aLui.cc || '') + String(aLui.bcc || '')),
+        'quella di chi smista ha la riservata e quella ancora da smistare, lo dice, e non va a nessun altro', aLui && aLui.subject);
+    esigi(aLui && /Cliente Riservato Srl[^<]*<span[^>]*>\(riservata a te\)/.test(aLui.html) && /Cliente In Attesa Srl[^<]*<span[^>]*>\(da smistare\)/.test(aLui.html) && /riservata a te/.test(aLui.text) && /da smistare/.test(aLui.text),
+        '...e di ciascuna dice se e\' riservata o ancora da smistare');
+    esigi(dati.get('radarBandi/' + riservata).riscontriAvvisatiSolo.join() === 'veneto-macchinari' && !(dati.get('radarBandi/' + riservata).riscontriAvvisati || []).length
+        && dati.get('radarBandi/' + inAttesa).riscontriAvvisatiSolo.join() === 'veneto-macchinari' && dati.get('radarBandi/' + diTutti).riscontriAvvisati.join() === 'veneto-macchinari'
+        && dati.get('radarBandi/' + riservata).riservata === SMISTA && dati.get('radarBandi/' + inAttesa).daSmistare === true, 'sulle richieste resta scritto a chi e\' stato detto, e il confronto non le smista da se\'');
+    esigi((await inElenco(SMISTA)).richieste.find(x => x.id === riservata).riscontri.length === 1 && !JSON.stringify(await inElenco('sara@spaceup.it')).includes(riservata)
+        && !JSON.stringify(await inElenco('sara@spaceup.it')).includes(inAttesa), 'i loro bandi li vede solo lui anche nell\'area');
 
-    // riservata DOPO essere stata segnalata a tutti: i bandi nuovi, da li' in avanti, solo a lui
+    // il giorno dopo: niente di nuovo, nessuna mail
+    avanza(UN_GIORNO); spedite = [];
+    c = await RISCONTRI.giro(db);
+    esigi(c.mail === 0 && spedite.length === 0, 'il giorno dopo, senza novita\', non parte niente a nessuno');
+
+    // quella da smistare viene condivisa: il bando gia' detto solo a lui, al giro dopo, arriva anche agli altri
+    await smista(inAttesa, true);
+    avanza(UN_GIORNO); spedite = [];
+    c = await RISCONTRI.giro(db);
+    esigi(c.mail === 1 && spedite.length === 1 && spedite[0].to === DUE && spedite[0].html.includes('Cliente In Attesa Srl') && spedite[0].html.includes('Fondo macchinari Veneto')
+        && !/Cliente Riservato|Cliente Di Tutti/.test(spedite[0].html), 'condivisa dopo: il bando che era stato detto solo a lui ora arriva a tutti i referenti, una volta', spedite.map(m => m.to + ' ' + m.subject).join(' | '));
+    avanza(UN_GIORNO); spedite = [];
+    esigi((await RISCONTRI.giro(db)).mail === 0 && spedite.length === 0, '...e poi basta');
+
+    // quella condivisa torna riservata DOPO essere stata segnalata a tutti: i bandi nuovi, da li' in avanti, solo a lui
     avanza(UN_GIORNO);
-    await dallArea('staff@revilaw.it', { azione: 'riserva', id: idDi('di-tutti@cliente.it'), riservata: true });
+    await smista(diTutti, false);
     sitoBandi = fileBandi([bando('veneto-macchinari', 'Veneto', ['investimenti']), bando('naz-investimenti', 'Nazionale', ['investimenti'], { titolo: 'Nuova Sabatini di prova' })]);
     spedite = [];
     c = await RISCONTRI.giro(db);
-    esigi(c.mail === 1 && spedite.length === 1 && spedite[0].to === 'staff@revilaw.it' && spedite[0].html.includes('Cliente Di Tutti Srl') && spedite[0].html.includes('Cliente Riservato Srl')
-        && spedite[0].html.includes('Nuova Sabatini di prova'), 'riservata anche l\'altra: il bando nuovo arriva per tutte e due solo a lui, e ai referenti non parte niente', spedite.map(m => m.to).join(' | '));
+    const perLui = spedite.find(m => m.to === SMISTA) || { html: '' }, perTutti = spedite.find(m => m.to === DUE) || { html: '' };
+    esigi(c.mail === 2 && spedite.length === 2 && perLui.html.includes('Cliente Di Tutti Srl') && perLui.html.includes('Cliente Riservato Srl') && perLui.html.includes('Nuova Sabatini di prova')
+        && !perLui.html.includes('Fondo macchinari Veneto'), 'riservata anche l\'altra: il bando nuovo, per tutte e due, arriva solo a lui (e quello gia\' segnalato non si ripete)', spedite.map(m => m.to).join(' | '));
+    esigi(perTutti.html.includes('Cliente In Attesa Srl') && perTutti.html.includes('Nuova Sabatini di prova') && !/Cliente Di Tutti|Cliente Riservato/.test(perTutti.html),
+        '...e ai referenti arriva solo per la richiesta che e\' rimasta condivisa');
 });
 
 prova('Se il sito non risponde o la posta non parte non si perde niente, e si riprova', async () => {
     azzera();
     await chiama(richiesta({ email: 'veneto@cliente.it', azienda: 'Officine Venete Srl', ambiti: ['macchinari'], regione: 'veneto' }));
+    await condividiTutte();
     const veneto = idDi('veneto@cliente.it');
     spedite = [];
     const silenzio = async fn => { const e = console.error, w = console.warn; console.error = () => { }; console.warn = () => { }; try { return await fn(); } finally { console.error = e; console.warn = w; } };
@@ -987,6 +1109,7 @@ prova('Se il sito non risponde o la posta non parte non si perde niente, e si ri
     // una richiesta cancellata mentre il giro gira non torna in archivio
     azzera();
     await chiama(richiesta({ email: 'veneto@cliente.it', azienda: 'Officine Venete Srl', ambiti: ['macchinari'], regione: 'veneto' }));
+    await condividiTutte();
     const id = idDi('veneto@cliente.it');
     sitoBandi = fileBandi([bando('veneto-macchinari', 'Veneto', ['investimenti'])]);
     // la cancellazione arriva dopo la lettura dell'elenco e prima della scrittura: nel momento in cui parte la mail
@@ -995,6 +1118,35 @@ prova('Se il sito non risponde o la posta non parte non si perde niente, e si ri
     spedite.push = (...a) => { dati.delete('radarBandi/' + id); return veroPush(...a); };
     c = await silenzio(() => RISCONTRI.giro(db));
     esigi(!dati.has('radarBandi/' + id) && c.mail === 1 && spedite.length === 1, 'una richiesta cancellata durante il giro non ricompare come scheda vuota', JSON.stringify(c));
+
+    // condivisa con la posta giu': la richiesta e' condivisa lo stesso, e l'inoltro agli altri referenti lo ritenta il giro
+    azzera();
+    await chiama(richiesta({ email: 'lazio@cliente.it', azienda: 'Studio Laziale', ambiti: ['altro'], regione: 'lazio' }));
+    const lazio = idDi('lazio@cliente.it');
+    sitoBandi = fileBandi([bando('veneto-macchinari', 'Veneto', ['investimenti'])]);
+    spedite = []; mailGuasta = 1;
+    const cond = await silenzio(() => smista(lazio, true));
+    esigi(cond.stato === 200 && cond.corpo.inoltro === 'non-partito' && cond.corpo.richiesta.daInoltrare === true && spedite.length === 0 && dati.get('radarBandi/' + lazio).altriAvvisati === false
+        && dati.get('radarBandi/' + lazio).daSmistare === false && (await inElenco('sara@spaceup.it')).richieste.length === 1,
+        'condivisa con la posta giu\': la vedono lo stesso, e resta scritto che la mail agli altri referenti non e\' partita', JSON.stringify(cond.corpo).slice(0, 160));
+    mailGuasta = 1;
+    c = await silenzio(() => RISCONTRI.giro(db));
+    esigi(c.inoltri === 0 && c.mailFallite === 1 && spedite.length === 0 && !dati.get('meta/radarRiscontri').giorno, 'il giro del mattino riprova; se la posta e\' ancora giu\' il giorno resta aperto', JSON.stringify(c));
+    c = await RISCONTRI.giro(db);
+    esigi(c.inoltri === 1 && c.mailFallite === 0 && spedite.length === 1 && spedite[0].to === DUE && spedite[0].replyTo === 'lazio@cliente.it' && /è stata condivisa/.test(spedite[0].html)
+        && dati.get('radarBandi/' + lazio).altriAvvisati === true && dati.get('radarBandi/' + lazio).inoltrata > 0, 'al giro dopo l\'inoltro parte, ed e\' la mail della richiesta', JSON.stringify(c));
+    avanza(UN_GIORNO); spedite = [];
+    c = await RISCONTRI.giro(db);
+    esigi(c.inoltri === 0 && spedite.length === 0, 'una volta sola');
+    // una richiesta riservata, o ancora da smistare, il giro non la inoltra mai
+    await chiama(richiesta({ email: 'mia@cliente.it', azienda: 'Solo Mia Srl', ambiti: ['altro'], regione: 'lazio' }));
+    avanza(60000);
+    await chiama(richiesta({ email: 'attesa@cliente.it', azienda: 'In Attesa Srl', ambiti: ['altro'], regione: 'lazio' }));
+    await smista(idDi('mia@cliente.it'), false);
+    avanza(UN_GIORNO); spedite = [];
+    c = await RISCONTRI.giro(db);
+    esigi(c.inoltri === 0 && spedite.length === 0 && dati.get('radarBandi/' + idDi('mia@cliente.it')).altriAvvisati === false && dati.get('radarBandi/' + idDi('attesa@cliente.it')).altriAvvisati === false,
+        'una richiesta riservata, o ancora da smistare, il giro non la inoltra a nessuno', JSON.stringify(c));
 });
 
 prova('Il confronto a mano dall\'area riservata e il lavoro programmato', async () => {

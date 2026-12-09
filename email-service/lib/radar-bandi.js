@@ -13,10 +13,9 @@
    api/iscrizione-nuova.js, come gli altri moduli aperti del sito
    (text/plain, freno per indirizzo IP). Come le richieste dei bandi
    (lib/richieste-bandi.js), DUE mail:
-     A NOI   la richiesta completa, a chi segue i bandi (gli stessi
-             destinatari delle richieste: BANDI_DESTINATARI, oppure
-             a.missori@emvas.tax e dott.venturasara@gmail.com), con
-             "Rispondi" che scrive direttamente alla persona;
+     A NOI   la richiesta completa, con "Rispondi" che scrive
+             direttamente alla persona. Arriva SOLO A CHI SMISTA le
+             richieste (vedi sotto), non a tutti i referenti dei bandi;
      A LORO  una ricevuta che riepiloga le SOLE risposte a scelta
              fissa (ambiti, importo, tempi, regione): sono testi
              nostri. Le note, il settore e gli altri campi liberi non
@@ -42,17 +41,27 @@
    monitoraggio, evasa. Ogni cambio resta nella storia della
    richiesta, con chi l'ha fatto e quando.
 
-   LE RICHIESTE RISERVATE. Un amministratore puo' riservare a se' una
-   richiesta (campo `riservata`, con il suo indirizzo): da quel momento
-   la vede e la lavora solo lui. Per tutti gli altri (gli altri
-   amministratori, gli utenti abilitati, i collaboratori esterni e chi
-   lavora a suo nome) e' come se non ci fosse: non e' nell'elenco, e
-   cambiarla o cancellarla risponde "non trovata". Anche gli avvisi sui
-   bandi riconducibili (lib/radar-riscontri.js) per una richiesta
-   riservata arrivano solo a lui. La mail di ARRIVO della richiesta
-   invece e' gia' partita ai referenti dei bandi quando la si riserva:
-   riservare nasconde la richiesta da li' in avanti, non richiama una
-   mail gia' consegnata.
+   CHI SMISTA, E LE RICHIESTE RISERVATE. Una richiesta nuova non va a
+   tutti: arriva per email a UNA persona sola, chi smista (il titolare
+   dello studio, oppure l'indirizzo in RADAR_SMISTA), e nell'area
+   riservata la vede solo lui (`daSmistare: true`). E' lui che decide:
+     - RISERVATA A SE' (campo `riservata`, con il suo indirizzo): la
+       vede e la lavora solo lui. Per tutti gli altri (gli altri
+       amministratori, gli utenti abilitati, i collaboratori esterni e
+       chi lavora a suo nome) e' come se non ci fosse: non e'
+       nell'elenco, e cambiarla o cancellarla risponde "non trovata";
+     - CONDIVISA: da quel momento la vede chi ha accesso alla sezione,
+       e la mail della richiesta parte anche agli altri referenti dei
+       bandi (BANDI_DESTINATARI meno chi smista). Parte una volta sola
+       (`altriAvvisati`); se la posta non va, la richiesta e' condivisa
+       lo stesso e l'inoltro lo ritenta il giro del mattino
+       (lib/radar-riscontri.js).
+   Finche' non ha deciso, nessun altro sa che la richiesta esiste. Anche
+   gli avvisi sui bandi riconducibili (lib/radar-riscontri.js) seguono
+   la stessa regola: per una richiesta riservata o ancora da smistare
+   arrivano solo a lui, per una condivisa a tutti i referenti.
+   Le richieste arrivate PRIMA di questa regola non hanno `daSmistare`:
+   erano gia' state mandate a tutti, e restano condivise.
 
    I BANDI RICONDUCIBILI (`riscontri`) li scrive, una volta al giorno,
    lib/radar-riscontri.js: qui si leggono soltanto, per l'area riservata.
@@ -81,6 +90,7 @@ const { avvolgi, senzaTrattiniLunghi } = require('./mail-layout');
 const CAPTCHA = require('./captcha');
 const { indirizzoValido, formaPerContare } = require('./domande-sito');
 const RICHIESTE = require('./richieste-bandi');
+const { PROPRIETARIO } = require('./utente-effettivo');
 
 const COLL = 'radarBandi';
 const COLL_LIMITI = 'radarBandiLimiti';
@@ -329,7 +339,14 @@ function etichette(r) {
 }
 
 /* --- le due mail --- */
-function mailInterna(r) {
+/* opz.soloPerTe: e' la mail di arrivo, che va solo a chi smista;
+   opz.condivisa: e' l'inoltro agli altri referenti, dopo che chi smista ha
+   deciso di condividerla. */
+function mailInterna(r, opz) {
+    opz = opz || {};
+    const nota = opz.soloPerTe
+        ? 'Questa richiesta è arrivata solo a te, e nell\'area riservata la vedi solo tu. Decidi lì se riservarla a te oppure condividerla con chi segue il Radar Bandi: solo in quel caso verrà inoltrata anche agli altri referenti.'
+        : (opz.condivisa ? 'Questa richiesta, ricevuta il ' + quandoLeggibile(r.quando) + ', è stata condivisa con chi segue il Radar Bandi: da ora la trovi anche nell\'area riservata.' : '');
     const chi = (r.nome + ' ' + r.cognome).trim();
     const e = etichette(r);
     const riga = (k, v) => v
@@ -362,6 +379,7 @@ function mailInterna(r) {
     ].map(g => [g[0], g[1].filter(x => x[1])]).filter(g => g[1].length);
     const dentro = '<div style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase;color:#2A5A85;text-align:left;">Radar Bandi · nuova esigenza di investimento</div>'
         + '<p style="margin:0 0 14px;text-align:left;">Un\'impresa ha compilato il questionario di Radar Bandi: da ora i bandi adatti a questo investimento vanno seguiti per lei.</p>'
+        + (nota ? '<p style="margin:0 0 14px;padding:10px 14px;background-color:#FFF8E1;border-left:3px solid #C9A227;text-align:left;">' + esc(nota) + '</p>' : '')
         + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;font-size:14px;">'
         + gruppi.map(g => titolo(g[0]) + g[1].map(x => riga(x[0], x[1])).join('')).join('') + '</table>'
         + '<p style="margin:0 0 14px;text-align:left;"><b>Descrizione dell\'operazione</b><br>' + (r.note ? esc(r.note).split('\n').join('<br>') : '<i>(nessuna descrizione)</i>') + '</p>'
@@ -369,11 +387,11 @@ function mailInterna(r) {
         + '<p style="margin:0;font-size:13px;color:#475569;text-align:left;">La richiesta è nell\'area riservata, sezione Radar Bandi, dove si segna se è presa in carico, in monitoraggio o evasa: <a href="' + AREA + '" style="color:#164068;">' + AREA.replace('https://', '') + '</a></p>';
     const oggetto = senzaTrattiniLunghi('Radar Bandi - ' + (r.azienda || chi) + ' - ' + (e.ambiti[0] || 'nuova esigenza') + (e.ambiti.length > 1 ? ' e altro' : ''))
         .replace(/[\r\n]+/g, ' ').slice(0, 250);
-    const testoMail = ['RADAR BANDI - nuova esigenza di investimento',
+    const testoMail = ['RADAR BANDI - nuova esigenza di investimento'].concat(nota ? [nota] : []).concat([
         gruppi.map(g => g[0].toUpperCase() + '\n' + g[1].map(x => x[0] + ': ' + x[1]).join('\n')).join('\n\n'),
         'Descrizione dell\'operazione:\n' + (r.note || '(nessuna descrizione)'),
         'Rispondendo a questo messaggio si scrive direttamente a ' + r.email + '.',
-        'Area riservata, sezione Radar Bandi: ' + AREA].join('\n\n');
+        'Area riservata, sezione Radar Bandi: ' + AREA]).join('\n\n');
     return { oggetto: oggetto, html: avvolgi(dentro), testo: senzaTrattiniLunghi(testoMail) };
 }
 /* Nella ricevuta, dei campi liberi resta solo il nome di battesimo, e solo
@@ -530,7 +548,9 @@ async function ricevi(db, corpo, opz) {
         privacy: true, consenso: { versione: VERSIONE_CONSENSO, quando: ora },
         stato: 'nuova', storia: [{ quando: ora, stato: 'nuova', da: 'sito' }],
         notaInterna: '',
-        origine: testo(c.origine, 40) || 'radar'
+        origine: testo(c.origine, 40) || 'radar',
+        // la vede solo chi smista, finche' non decide; agli altri referenti non e' ancora arrivata
+        daSmistare: true, altriAvvisati: false
     };
     // il consenso alla newsletter e' un altro consenso: quando, e su quale testo
     if (vuoleNewsletter) r.consensoNewsletter = { versione: require('./newsletter-bandi').VERSIONE_CONSENSO, quando: ora };
@@ -559,11 +579,12 @@ async function ricevi(db, corpo, opz) {
         }
     }
 
-    // 3) le mail: se non partono, la richiesta e' comunque salva
-    const a = RICHIESTE.destinatari();
+    // 3) le mail: se non partono, la richiesta e' comunque salva.
+    // La richiesta arriva SOLO a chi smista: agli altri referenti parte quando la condivide.
+    const a = [smistatore()];
     let avvisati = 0, confermato = false;
     const trans = trasporto();
-    const interna = mailInterna(r);
+    const interna = mailInterna(r, { soloPerTe: true });
     try {
         await trans.sendMail({
             from: mittente(), to: a.join(', '),
@@ -579,7 +600,8 @@ async function ricevi(db, corpo, opz) {
     try {
         await trans.sendMail({
             from: mittente(), to: email,
-            // chi risponde alla ricevuta scrive a chi segue i bandi, non a noreply
+            // chi risponde alla ricevuta scrive a chi smista le richieste, non a noreply
+            // (e non agli altri referenti: non sanno ancora che la richiesta esiste)
             replyTo: a.join(', '),
             subject: ricevuta.oggetto, html: ricevuta.html, text: ricevuta.testo
         });
@@ -595,14 +617,55 @@ async function ricevi(db, corpo, opz) {
     return { stato: 200, corpo: { ok: true } };
 }
 
+/* --- chi smista --- */
+/* L'unico a cui arriva la mail di una richiesta nuova, e l'unico che la vede
+   finche' non ha deciso se riservarla a se' o condividerla: il titolare dello
+   studio, a meno che RADAR_SMISTA dica un altro indirizzo. */
+function smistatore() {
+    const v = String(process.env.RADAR_SMISTA || '').trim().toLowerCase();
+    return indirizzoValido(v) ? v : PROPRIETARIO;
+}
+// gli altri referenti dei bandi: a loro una richiesta arriva solo quando viene condivisa
+function altriDestinatari() {
+    const io = smistatore();
+    return RICHIESTE.destinatari().filter(d => String(d).toLowerCase() !== io);
+}
+/* La mail della richiesta agli ALTRI referenti: parte quando chi smista la
+   condivide, una volta sola. `v` e' la richiesta com'e' in archivio.
+   Risponde 'fatto', 'nessuno' (non ci sono altri referenti) o 'non-partito'
+   (in quel caso `altriAvvisati` resta falso e si riprova). */
+async function inoltra(rif, v) {
+    const altri = altriDestinatari();
+    if (!altri.length) {
+        try { await rif.update({ altriAvvisati: true }); } catch (_) { /* cancellata nel frattempo */ }
+        return 'nessuno';
+    }
+    const m = mailInterna(v, { condivisa: true });
+    const trans = trasporto();
+    try {
+        await trans.sendMail({ from: mittente(), to: altri.join(', '), replyTo: v.email, subject: m.oggetto, html: m.html, text: m.testo });
+    } catch (e) {
+        console.error('Radar bandi, inoltro agli altri referenti non partito:', motivo(e));
+        return 'non-partito';
+    } finally {
+        try { trans.close(); } catch (_) { /* niente da chiudere */ }
+    }
+    try { await rif.update({ altriAvvisati: true, inoltrata: Date.now(), avvisati: (Number(v.avvisati) || 0) + altri.length }); }
+    catch (e) { console.warn('Radar bandi, inoltro fatto ma non segnato:', motivo(e)); }
+    return 'fatto';
+}
+
 /* --- l'area riservata --- */
-/* Chi vede una richiesta: tutti quelli abilitati alla sezione, a meno che un
-   amministratore l'abbia riservata a se'. `chi` e' l'indirizzo con cui si e'
-   entrati (non quello a nome del quale si lavora): una richiesta riservata
-   non la vede nemmeno un collaboratore di chi l'ha riservata. */
+/* Chi vede una richiesta. Finche' e' da smistare, solo chi smista. Poi: tutti
+   quelli abilitati alla sezione se e' stata condivisa, solo chi l'ha
+   riservata se e' riservata. `chi` e' l'indirizzo con cui si e' entrati (non
+   quello a nome del quale si lavora): una richiesta riservata non la vede
+   nemmeno un collaboratore di chi l'ha riservata. */
 function visibile(v, chi) {
+    const io = String(chi || '').toLowerCase();
+    if (v && v.daSmistare === true) return !!io && io === smistatore();
     const di = String((v && v.riservata) || '').toLowerCase();
-    return !di || di === String(chi || '').toLowerCase();
+    return !di || di === io;
 }
 function riscontriPerArea(v) {
     return (Array.isArray(v) ? v : []).slice(0, 30).filter(x => x && typeof x.id === 'string' && /^[a-z0-9-]{1,80}$/.test(x.id)).map(x => ({
@@ -637,8 +700,11 @@ function perArea(id, v) {
         avvisati: Number(v.avvisati) || 0, confermato: v.confermato === true,
         // da dove e' partita: 'radar' (la pagina), 'newsletter' (il pulsante della mail)...
         origine: String(v.origine || ''),
-        // riservata: arriva solo a chi l'ha riservata, quindi qui basta dire che lo e'
+        // da smistare: arriva solo a chi smista. Riservata: solo a chi l'ha riservata. Qui basta dire che lo e'
+        daSmistare: v.daSmistare === true, smistata: Number(v.smistata) || 0,
         riservata: !!v.riservata, riservataDal: Number(v.riservataDal) || 0,
+        // daInoltrare: agli altri referenti la mail della richiesta non e' ancora arrivata (parte quando la si condivide)
+        daInoltrare: v.altriAvvisati === false, inoltrata: Number(v.inoltrata) || 0,
         // i bandi pubblicati riconducibili a questa richiesta (lib/radar-riscontri.js)
         riscontri: riscontriPerArea(v.riscontri), riscontriQuando: Number(v.riscontriQuando) || 0
     };
@@ -659,7 +725,9 @@ async function elenco(db, chi) {
             ricavi: RICAVI, polizze: POLIZZE, forme: FORME, anni: ANZIANITA, deminimis: DEMINIMIS, durc: DURC,
             certificazioni: CERTIFICAZIONI, profili: PROFILI
         },
-        destinatari: RICHIESTE.destinatari(), pagina: PAGINA
+        destinatari: RICHIESTE.destinatari(), pagina: PAGINA,
+        // chi smista le richieste nuove, e a chi parte la mail quando ne condivide una
+        smista: smistatore(), altri: altriDestinatari()
     };
 }
 function idValido(id) { return /^[A-Za-z0-9-]{12,80}$/.test(String(id || '')); }
@@ -709,10 +777,11 @@ async function elimina(db, id, vede) {
     await rif.delete();
     return { stato: 200, corpo: { ok: true } };
 }
-/* Riserva una richiesta a `chi` (si === true) oppure toglie la riserva. Chi lo
-   puo' fare lo decide api/radar-bandi.js (un amministratore, entrato con il
-   suo accesso). Una richiesta gia' riservata a un altro non si vede, quindi
-   non si puo' nemmeno prendere: "non trovata". */
+/* Smista una richiesta: la riserva a `chi` (si === true) oppure la condivide
+   con chi ha accesso alla sezione (si === false). Chi lo puo' fare lo decide
+   api/radar-bandi.js (chi smista, entrato con il suo accesso). Quando viene
+   condivisa e agli altri referenti non e' ancora arrivata, parte la mail
+   della richiesta anche a loro: `inoltro` dice com'e' andata. */
 async function riserva(db, id, si, chi) {
     if (!idValido(id)) return { stato: 400, corpo: { ok: false, msg: 'Richiesta non valida.' } };
     const io = testo(chi, 200).toLowerCase();
@@ -727,15 +796,22 @@ async function riserva(db, id, si, chi) {
         const patch = si === true
             ? { riservata: io, riservataDal: Number(v.riservata ? v.riservataDal : 0) || ora }
             : { riservata: '', riservataDal: 0 };
+        // la prima decisione chiude lo smistamento
+        if (v.daSmistare === true) { patch.daSmistare = false; patch.smistata = ora; patch.smistataDa = io; }
         tx.set(rif, patch, { merge: true });
         return Object.assign({}, v, patch);
     });
     if (!esito) return { stato: 404, corpo: { ok: false, msg: 'Richiesta non trovata: forse è stata cancellata.' } };
-    return { stato: 200, corpo: { ok: true, richiesta: perArea(String(id), esito) } };
+    let inoltro = '';
+    if (si !== true && esito.altriAvvisati === false) {
+        inoltro = await inoltra(rif, esito);
+        if (inoltro !== 'non-partito') { esito.altriAvvisati = true; if (inoltro === 'fatto') esito.inoltrata = Date.now(); }
+    }
+    return { stato: 200, corpo: { ok: true, richiesta: perArea(String(id), esito), inoltro: inoltro } };
 }
 
 module.exports = {
-    ricevi, elenco, aggiorna, elimina, riserva, visibile, mailInterna, mailRicevuta, etichette, partitaIva,
+    ricevi, elenco, aggiorna, elimina, riserva, visibile, smistatore, altriDestinatari, inoltra, mailInterna, mailRicevuta, etichette, partitaIva,
     AMBITI, IMPORTI, TEMPI, DIMENSIONI, REGIONI, CONTATTI, STATI,
     RICAVI, POLIZZE, FORME, ANZIANITA, DEMINIMIS, DURC, CERTIFICAZIONI, PROFILI,
     COLL, COLL_LIMITI, PAGINA, MAX_NOTE, MAX_AL_GIORNO

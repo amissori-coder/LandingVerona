@@ -53,6 +53,7 @@ Serve per generare i link di reimpostazione password.
 | `PRESENZA_NAPOLI_CHIAVE` | la chiave stampata nel QR del cartello al desk (lettere e numeri, 12-20 caratteri): **la stessa** con cui si genera il cartello, vedi "Accredito dal QR al desk" |
 | `DOMANDE_DESTINATARI` | *(facoltativa)* a chi arrivano le domande del modulo `/contatti/` e le richieste di check-up dalle pagine dei temi, indirizzi separati da virgola. Senza: `info@nextgenerationbusiness.it`. Vedi "Domande dal sito" |
 | `BANDI_DESTINATARI` | *(facoltativa)* chi segue i bandi, indirizzi separati da virgola: riceve le richieste di informazioni dell'area `/bandi/`, il resoconto di ogni aggiornamento della newsletter dei bandi e le risposte degli iscritti. Senza: `a.missori@emvas.tax` e `dott.venturasara@gmail.com`. Vedi "Richieste dall'area bandi" e "Newsletter dei bandi" |
+| `RADAR_SMISTA` | *(facoltativa)* chi **smista** le richieste del Radar Bandi: l'unico a cui arriva una richiesta nuova e l'unico che la vede finche' non decide se riservarla a se' o condividerla. Un solo indirizzo, quello con cui entra nell'area (deve essere un amministratore). Senza: il titolare (`a.missori@emvas.tax`). Vedi "Lo smistamento" |
 | `CONFERMA_RISPONDI_A` | *(facoltativa)* l'indirizzo a cui va "Rispondi" sulla mail di conferma dell'iscrizione. Senza: `info@nextgenerationbusiness.it` |
 | `PROMEMORIA_SECONDA_PERSONA` | *(facoltativa)* `no` spegne la mail "l'invito vale per due persone" (per esempio a sala piena). Senza: accesa. Vedi "L'invito vale per due persone" |
 | `SOLLECITO_FROM_EMAIL` | *(facoltativa)* il mittente del sollecito personale della conferma email (a un'ora dalla mail non cliccata). Senza: `revilaw@nextgenerationbusiness.it` (il dominio autenticato su Brevo: `revilaw.it` non lo e'). **Deve essere un mittente verificato su Brevo** o di un dominio autenticato: il giro lo controlla prima di spedire. Vedi "Il sollecito personale" |
@@ -765,7 +766,7 @@ d'ambiente non ne parte nessuno.
 | `/api/riepilogo-iscrizioni` | `0 22,23 * * *` | il riepilogo serale delle iscrizioni agli organizzatori (lavora solo a mezzanotte di Milano) |
 | `/api/conferme-email` | `*/10 * * * *` — ogni dieci minuti | rispedisce la mail di conferma dell'iscrizione a chi non l'ha avuta (mai partita, o rifiutata dal server di posta) e manda UN promemoria, mail e SMS (dalle 8 alle 21), a chi dopo un giorno non ha ancora confermato; fino alla fine dell'evento, un giro alla volta. Vedi "Il giro automatico delle mail di conferma" |
 | `/api/newsletter-bandi` | `4,19,34,49 * * * *` — ogni quarto d'ora | legge i bandi pubblicati sul sito e, quando ce ne sono di nuovi, li manda agli iscritti alla newsletter dei bandi (un'ora dopo l'ultimo bando nuovo, dalle 8 alle 20 ora di Roma), riprendendo un invio lasciato a meta'. Vedi "Newsletter dei bandi" |
-| `/api/radar-riscontri` | `23 6,8,10 * * *` — tre volte nella mattina (ora UTC) | Radar Bandi: confronta le richieste aperte con i bandi pubblicati sul sito e avvisa per email quando un bando e' riconducibile a una richiesta (ai referenti dei bandi; per le richieste riservate, solo a chi le ha riservate). Il confronto lo fa il primo giro che riesce, gli altri trovano il giorno gia' chiuso. Vedi "Il confronto giornaliero con i bandi" |
+| `/api/radar-riscontri` | `23 6,8,10 * * *` — tre volte nella mattina (ora UTC) | Radar Bandi: confronta le richieste aperte con i bandi pubblicati sul sito e avvisa per email quando un bando e' riconducibile a una richiesta (ai referenti dei bandi per le richieste condivise; per quelle riservate o ancora da smistare, solo a chi smista). Il confronto lo fa il primo giro che riesce, gli altri trovano il giorno gia' chiuso. Vedi "Il confronto giornaliero con i bandi" |
 | `/api/promemoria-seconda-persona` | `8,28,48 7-18 * * 1-5` — ogni venti minuti, giorni feriali | "l'invito vale per due persone": UNA mail, solo testo, a chi si e' iscritto con il codice riservato arrivato per PEC quando e' l'unica persona della sua azienda (lavora solo lun-ven, 9-19 ora di Milano). Vedi "L'invito vale per due persone" |
 | `/api/circolarizzazioni` | `*/5 * * * *` — ogni cinque minuti | circolarizzazioni via PEC: legge la casella dedicata (ricevute e risposte), poi spedisce le lettere in coda e i solleciti arrivati alla data, e fa le pulizie. Vedi "Circolarizzazioni via PEC" |
 
@@ -2176,23 +2177,28 @@ dell'indirizzo e non in chiaro).
    distinto da quello al servizio) e l'esito (`newsletterEsito`); sulla scheda
    dell'iscritto resta il suo, con `origine: 'radar'`. L'area riservata mostra
    quando il consenso e' stato dato.
-3. Parte la **mail interna** ai destinatari delle richieste dei bandi: gli
-   stessi di `lib/richieste-bandi.js`, cioe' `BANDI_DESTINATARI` oppure i due
-   indirizzi predefiniti. Oggetto `Radar Bandi - <azienda> - <primo ambito>`,
+3. Parte la **mail interna**, ma **solo a chi smista le richieste**
+   (`RADAR_SMISTA`, altrimenti il titolare): agli altri referenti dei bandi
+   non arriva ancora niente (vedi "Lo smistamento"). Oggetto
+   `Radar Bandi - <azienda> - <primo ambito>`,
    risposta diretta al richiedente (`Reply-To`), tutte le risposte in tre
    blocchi (l'investimento, l'impresa, il referente) e il collegamento alla
-   sezione dell'area riservata. Se l'impresa dice di non avere la polizza
-   catastrofale la riga lo segnala: per molti incentivi e' un requisito.
+   sezione dell'area riservata, con una riga che dice che la richiesta e'
+   arrivata solo a lui e che tocca a lui decidere. Se l'impresa dice di non
+   avere la polizza catastrofale la riga lo segnala: per molti incentivi e' un
+   requisito.
 4. Parte la **ricevuta** al richiedente: conferma che il Radar e' attivo e
    riepiloga le sole risposte a scelta fissa sull'investimento (non i dati
    dell'impresa). Il testo libero non viene mai
    rispedito indietro: un modulo pubblico non deve poter usare il nostro
-   mittente per recapitare a terzi un testo scelto da chi lo compila.
+   mittente per recapitare a terzi un testo scelto da chi lo compila. Chi
+   risponde alla ricevuta scrive a chi smista.
 
 Sulla richiesta restano `avvisati` (a quanti destinatari e' arrivata la mail
-interna) e `confermato` (la ricevuta e' partita). Se la mail interna non parte
+interna: uno all'arrivo, poi anche gli altri referenti se viene condivisa) e
+`confermato` (la ricevuta e' partita). Se la mail interna non parte
 la pagina lo dice e invita a scrivere o telefonare; la richiesta resta comunque
-in archivio e nell'area riservata si vede.
+in archivio e nell'area riservata chi smista la vede.
 
 ### Nell'area riservata
 
@@ -2217,10 +2223,10 @@ Il servizio e' `/api/radar-bandi`, con il token dell'utente:
 
 | `azione` | Che cosa fa |
 |---|---|
-| `elenco` | le richieste **che chi chiama puo' vedere**, dalla piu' recente (al massimo 1.000), con i bandi riconducibili a ciascuna, i conti per stato, le etichette delle risposte, i destinatari delle mail (a un esterno i destinatari non arrivano; all'amministratore arriva anche l'elenco degli esterni), `puoRiservare` e l'ora dell'ultimo confronto con i bandi |
+| `elenco` | le richieste **che chi chiama puo' vedere**, dalla piu' recente (al massimo 1.000), con i bandi riconducibili a ciascuna, i conti per stato, le etichette delle risposte, i destinatari delle mail, chi smista (`smista`) e a chi parte la mail di una richiesta condivisa (`altri`) (a un esterno questi indirizzi non arrivano; all'amministratore arriva anche l'elenco degli esterni), `puoRiservare` (vero solo per chi smista) e l'ora dell'ultimo confronto con i bandi. Ogni richiesta dice se e' `daSmistare`, se e' `riservata` e se la mail agli altri referenti deve ancora partire (`daInoltrare`) |
 | `aggiorna` | con `id`, e `stato` e/o `notaInterna`: cambia lo stato (aggiungendo una riga alla storia) e/o la nota |
 | `elimina` | con `id`: toglie la richiesta dall'archivio. **Solo l'amministratore**: serve per le prove, i doppioni e per chi chiede la cancellazione dei suoi dati |
-| `riserva` | con `id` e `riservata` (vero o falso): riserva la richiesta a chi chiama, o toglie la riserva. **Solo l'amministratore, con il suo accesso** (non chi lavora per suo conto) |
+| `riserva` | con `id` e `riservata`: **vero** riserva la richiesta a chi chiama, **falso** la condivide con chi ha accesso alla sezione (e, se agli altri referenti non e' ancora arrivata, manda loro la mail della richiesta: la risposta porta `inoltro`, `fatto`, `nessuno` o `non-partito`). **Solo chi smista le richieste, con il suo accesso** (non un altro amministratore, non chi lavora per suo conto): agli altri 403 |
 | `confronta` | fa partire subito il confronto con i bandi pubblicati, senza aspettare quello del mattino. **Solo l'amministratore**; non piu' di una volta ogni due minuti (429) |
 | `profilo` | dice chi sta chiamando: amministratore, utente abilitato o collaboratore esterno (con nome e societa'). L'area lo usa per far entrare un esterno, che non ha una scheda utente da leggere |
 | `esterni` | l'elenco dei collaboratori esterni. **Solo l'amministratore** |
@@ -2280,30 +2286,53 @@ sincronizzare archivi, senza presenza e senza registro. Sospeso o tolto, alla
 prima lettura viene riportato alla schermata di accesso; l'account (email e
 password) resta, ma non apre piu' niente.
 
-### Le richieste riservate
+### Lo smistamento: richieste riservate e richieste condivise
 
-Un amministratore puo' **riservare a se'** una richiesta (dalla riga
-dell'elenco o dalla scheda, *Riserva a me*). Sulla richiesta resta scritto
-`riservata: <il suo indirizzo>` e `riservataDal`. Da quel momento:
+Le richieste non arrivano a tutti. C'e' **una persona sola che le smista**
+(`smistatore()` in `lib/radar-bandi.js`: `RADAR_SMISTA`, altrimenti il
+titolare), e ogni richiesta passa da lui prima di arrivare a chiunque altro:
 
-- la richiesta **la vede e la lavora solo lui**. Per tutti gli altri (un altro
-  amministratore, gli utenti abilitati, i collaboratori esterni, chi lavora per
-  suo conto) non esiste: non e' nell'elenco, non entra nei conti, e `aggiorna`,
-  `elimina` e `riserva` rispondono 404. Lo decide `visibile()` in
-  `lib/radar-bandi.js`, e si guarda l'indirizzo **con cui si e' entrati**
-  (`sessione`), non l'utente per cui si lavora;
-- gli **avvisi sui bandi riconducibili** a quella richiesta arrivano solo al suo
-  indirizzo (vedi sotto);
-- nel registro delle attivita' dell'area, che leggono anche gli altri
-  amministratori, la riserva e i passaggi di stato di una richiesta riservata
-  sono annotati **senza il nome dell'impresa**.
+1. **Appena arrivata e' "da smistare"** (`daSmistare: true`,
+   `altriAvvisati: false`). La mail interna parte solo a lui; nell'area la vede
+   solo lui, con il cartellino *Da smistare*, un avviso in cima all'elenco e il
+   filtro *Da smistare (n)*. Per tutti gli altri (gli altri amministratori, gli
+   utenti abilitati, i collaboratori esterni, chi lavora per suo conto) **non
+   esiste**: non e' nell'elenco, non entra nei conti, e `aggiorna`, `elimina` e
+   `riserva` rispondono 404 o 403.
+2. Lui decide, dalla riga o dalla scheda:
+   - **Riserva a me**: sulla richiesta resta `riservata: <il suo indirizzo>` e
+     `riservataDal`. Continua a vederla e a lavorarla solo lui, e agli altri
+     referenti la mail della richiesta non parte mai;
+   - **Condividi** (dopo una conferma): la richiesta diventa visibile a chi ha
+     accesso alla sezione, e **la mail della richiesta parte anche agli altri
+     referenti dei bandi** (`altriDestinatari()`: `BANDI_DESTINATARI` meno chi
+     smista), con una riga che dice che e' stata condivisa. Parte una volta
+     sola (`altriAvvisati`, `inoltrata`); se la posta non va la richiesta e'
+     condivisa lo stesso, l'area lo dice e il confronto giornaliero ritenta
+     l'inoltro.
+   La prima decisione chiude lo smistamento (`daSmistare: false`, `smistata`,
+   `smistataDa`).
+3. La scelta **si puo' cambiare**: una richiesta riservata si condivide, una
+   condivisa si riserva (e sparisce dall'elenco degli altri; quello che hanno
+   gia' letto o ricevuto resta a loro).
 
-Due cose da sapere. La mail con cui la richiesta e' **arrivata** parte subito,
-ai referenti dei bandi, prima che qualcuno possa riservarla: chi l'ha ricevuta
-la conserva. E la riserva e' legata all'indirizzo: se quell'amministratore
-venisse tolto dall'area, le sue richieste riservate resterebbero invisibili a
-tutti; per liberarle basta svuotare il campo `riservata` della richiesta dalla
-console di Firebase (o togliere la riserva prima).
+Chi vede che cosa lo decide `visibile()` in `lib/radar-bandi.js`, e si guarda
+l'indirizzo **con cui si e' entrati** (`sessione`), non l'utente per cui si
+lavora. Gli **avvisi sui bandi riconducibili** seguono la stessa regola: per
+una richiesta da smistare o riservata arrivano solo a chi smista, per una
+condivisa a tutti i referenti (vedi sotto). Nel registro delle attivita'
+dell'area, che leggono anche gli altri amministratori, quello che si fa su una
+richiesta da smistare o riservata e' annotato **senza il nome dell'impresa**.
+
+Tre cose da sapere. Le richieste arrivate **prima** di questa regola non hanno
+`daSmistare`: restano condivise, come erano, e ai referenti erano gia' arrivate.
+Le mail vanno ai **referenti dei bandi** (`BANDI_DESTINATARI`): un collaboratore
+esterno aggiunto da *Gestisci accessi* vede le richieste condivise nell'area, ma
+le mail le riceve solo se il suo indirizzo e' fra i referenti. E tutto e' legato
+all'indirizzo di chi smista: se venisse tolto dall'area, le richieste da
+smistare e quelle riservate resterebbero invisibili a tutti; per liberarle si
+cambia `RADAR_SMISTA` (per quelle da smistare) o si svuota il campo `riservata`
+dalla console di Firebase.
 
 ### Il confronto giornaliero con i bandi (`/api/radar-riscontri`)
 
@@ -2329,16 +2358,22 @@ tranne le **evase**) con i bandi pubblicati sul sito, e quando un bando e'
   la mail e la scheda.
 
 Sulla richiesta restano `riscontri` (i bandi riconducibili oggi: id, titolo,
-ente, regione, stato, date, il perche' e da quando), `riscontriQuando` e
-`riscontriAvvisati` (gli id gia' segnalati). L'area li mostra sulla riga e
-nella scheda, con il collegamento alla scheda del bando sul sito.
+ente, regione, stato, date, il perche' e da quando), `riscontriQuando`,
+`riscontriAvvisati` (gli id gia' segnalati a tutti i referenti) e
+`riscontriAvvisatiSolo` (quelli segnalati solo a chi smista). L'area li mostra
+sulla riga e nella scheda, con il collegamento alla scheda del bando sul sito.
 
 **Gli avvisi.** Una mail sola per giro, e solo se c'e' qualcosa di **nuovo**:
 ogni coppia richiesta-bando si segnala una volta (un bando prorogato non si
 risegnala; una richiesta nuova si confronta con tutti i bandi che ci sono gia').
-Le richieste di tutti vanno in una mail ai referenti dei bandi
-(`BANDI_DESTINATARI`); le richieste **riservate** in una mail a parte, **solo a
-chi le ha riservate**, e nella mail dei referenti non compaiono.
+Le richieste **condivise** vanno in una mail ai referenti dei bandi
+(`BANDI_DESTINATARI`); quelle **riservate o ancora da smistare** in una mail a
+parte, **solo a chi smista** (oggetto `Radar Bandi (solo per te): ...`, e
+accanto a ogni impresa "riservata a te" o "da smistare"), e nella mail dei
+referenti non compaiono. Un bando segnalato solo a lui, se poi la richiesta
+viene condivisa, al giro dopo viene segnalato anche agli altri referenti.
+Lo stesso giro ritenta, prima degli avvisi, l'**inoltro** delle richieste
+condivise la cui mail agli altri referenti non era partita.
 
 **Quando.** Il lavoro e' programmato in `vercel.json` tre volte nella mattina
 (`23 6,8,10 * * *`, ora UTC), ma il confronto lo fa il primo giro che riesce:
@@ -2365,8 +2400,8 @@ commerciale come le altre: si rilegge, si scelgono i destinatari e si spedisce
 dal compositore. Il parametro `origine` finisce sulla richiesta, cosi' si sa
 quante arrivano dalla newsletter e quante dal sito.
 
-- **Le prove**: `node prove/radar-bandi.prove.js` (anche le richieste riservate
-  e il confronto giornaliero con i bandi).
+- **Le prove**: `node prove/radar-bandi.prove.js` (anche lo smistamento, le
+  richieste riservate e il confronto giornaliero con i bandi).
 
 ## Download dell'ebook per gli iscritti (`/api/scarica-ebook`)
 

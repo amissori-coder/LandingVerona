@@ -5121,6 +5121,28 @@ body.pc-stampa-report { overflow: hidden; }
 .rd-con-bandi { font-size: 0.72rem; font-weight: 600; margin-top: 3px; color: var(--verde); }
 .rd-tabella .rd-b-riserva { color: #5B4B8A; }
 .rd-testa .rd-riservata { font-size: 0.78rem; padding: 5px 12px; margin-right: 4px; }
+/* lo smistamento: una richiesta nuova arriva solo a chi smista, che decide se
+   riservarla a se' o condividerla. Finche' non decide porta questo cartellino */
+.rd-da-smistare {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--ambra-bg); color: var(--ambra);
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+}
+.rd-testa .rd-da-smistare { font-size: 0.78rem; padding: 5px 12px; margin-right: 4px; }
+.rd-tabella .rd-b-condividi { color: var(--blu-700); }
+.rd-smista-avviso {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap;
+    padding: 14px 18px; margin-bottom: 16px; border-left: 3px solid var(--ambra); background: var(--ambra-bg);
+}
+.rd-smista-avviso > div { flex: 1 1 340px; }
+.rd-smista-avviso .hint { margin-top: 3px; text-align: left; }
+.rd-smista-avviso .btn { flex: 0 0 auto; }
+.rd-schede .rd-tab-attn { color: var(--ambra); font-weight: 700; }
+.rd-riserva-azioni { display: flex; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+/* la conferma prima di condividere: poche righe, da leggere d'un fiato */
+.rd-conferma p { text-align: left; margin: 0 0 12px; }
+.rd-conferma p:last-child { margin-bottom: 0; }
+.rd-scheda section.rd-riserva-attn { padding: 12px 14px; border-radius: 8px; border-left: 3px solid var(--ambra); background: var(--ambra-bg); }
+.rd-scheda section.rd-riserva-attn h3 { border-bottom-color: transparent; padding-bottom: 0; color: var(--ambra); }
 .rd-bandi-lista { list-style: none; margin: 0; padding: 0; }
 .rd-bandi-lista li { padding: 8px 0; border-bottom: 1px dashed var(--grigio-200); }
 .rd-bandi-lista li:last-child { border-bottom: none; }

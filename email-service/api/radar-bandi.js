@@ -16,10 +16,14 @@
                fatto;
      elimina   toglie una richiesta dall'archivio (prove, doppioni,
                richieste di cancellazione): solo l'amministratore;
-     riserva   riserva una richiesta a chi chiama, o toglie la riserva:
-               solo un amministratore, entrato con il suo accesso (non
-               chi lavora a suo nome). Da quel momento la vede solo lui,
-               e gli avvisi sui bandi riconducibili arrivano solo a lui;
+     riserva   smista una richiesta: la riserva a chi chiama
+               (riservata: true) oppure la condivide con chi ha accesso
+               alla sezione (riservata: false). Lo fa UNA persona sola,
+               chi smista le richieste (lib/radar-bandi.js, smistatore),
+               entrata con il suo accesso: e' anche l'unica a cui
+               arrivano le richieste nuove, e finche' non decide le vede
+               solo lei. Condividendo, la mail della richiesta parte
+               anche agli altri referenti dei bandi (`inoltro`);
      confronta rifa' adesso il confronto fra le richieste aperte e i
                bandi pubblicati (lib/radar-riscontri.js), che di suo
                gira ogni mattina (api/radar-riscontri.js): solo
@@ -104,14 +108,15 @@ module.exports = async (req, res) => {
         }
         // l'indirizzo con cui si e' entrati: e' quello che conta per le richieste riservate
         const vede = String(aut.sessione || '').toLowerCase();
-        // riserva le richieste solo un amministratore entrato con il suo accesso, non chi lavora a suo nome
-        const puoRiservare = aut.admin === true && vede === String(aut.email || '').toLowerCase();
+        // smista le richieste (le riserva a se' o le condivide) UNA persona sola: chi smista, entrato
+        // con il suo accesso (non chi lavora a suo nome). E' anche l'unico a cui arrivano le nuove.
+        const puoRiservare = aut.admin === true && vede === String(aut.email || '').toLowerCase() && vede === R.smistatore();
         if (azione === 'elenco') {
             const dati = await R.elenco(db, vede);
             dati.puoRiservare = puoRiservare;
             dati.confronto = await RISCONTRI.ultimo(db);
             // gli indirizzi a cui arrivano gli avvisi sono interni: a un esterno non servono
-            if (aut.esterno) dati.destinatari = [];
+            if (aut.esterno) { dati.destinatari = []; dati.altri = []; dati.smista = ''; }
             // all'amministratore anche l'elenco dei collaboratori esterni: gli serve per
             // contare chi vede la sezione e per leggere per nome chi ha lavorato una richiesta
             if (aut.admin) dati.esterni = await ESTERNI.elenco(db);
@@ -138,9 +143,9 @@ module.exports = async (req, res) => {
             return;
         }
         if (azione === 'riserva') {
-            if (!puoRiservare) { res.status(403).json({ ok: false, msg: 'Solo l\'amministratore, entrato con il suo accesso, può riservare a sé una richiesta.' }); return; }
+            if (!puoRiservare) { res.status(403).json({ ok: false, msg: 'Solo chi smista le richieste, entrato con il suo accesso, può riservarle a sé o condividerle.' }); return; }
             const r = await R.riserva(db, body.id, body.riservata === true, vede);
-            if (r.corpo.ok) console.log('Radar bandi: richiesta ' + String(body.id).slice(0, 80) + (body.riservata === true ? ' riservata a ' : ' non più riservata, da ') + vede);
+            if (r.corpo.ok) console.log('Radar bandi: richiesta ' + String(body.id).slice(0, 80) + (body.riservata === true ? ' riservata a ' : ' condivisa da ') + vede + (r.corpo.inoltro ? ' (inoltro agli altri referenti: ' + r.corpo.inoltro + ')' : ''));
             res.status(r.stato).json(r.corpo);
             return;
         }

@@ -28,14 +28,25 @@
    dei requisiti: beneficiari, codici ATECO, soglie e spese ammissibili
    li guarda chi legge l'avviso. Per questo la mail lo dice.
 
-   GLI AVVISI. Una mail al giorno, e solo se c'e' qualcosa di NUOVO:
-   una coppia richiesta-bando si segnala una volta sola (resta scritta
-   in `riscontriAvvisati` sulla richiesta). Le richieste di tutti
-   finiscono in un'unica mail ai referenti dei bandi (gli stessi
-   destinatari delle richieste: lib/richieste-bandi.js). Le richieste
-   RISERVATE (lib/radar-bandi.js, `riservata`) no: per ciascuno che ne
-   ha riservate parte una mail a parte, solo a lui, e nella mail dei
-   referenti non compaiono.
+   GLI AVVISI. Una mail al giorno, e solo se c'e' qualcosa di NUOVO.
+   A chi arriva dipende da come la richiesta e' stata smistata
+   (lib/radar-bandi.js):
+     - CONDIVISA: un'unica mail ai referenti dei bandi (gli stessi
+       destinatari delle richieste: lib/richieste-bandi.js);
+     - RISERVATA, o ancora DA SMISTARE: una mail a parte, solo a chi
+       l'ha riservata (o a chi smista). Nella mail dei referenti non
+       compare.
+   Una coppia richiesta-bando si segnala una volta sola a ciascun
+   pubblico: `riscontriAvvisati` sono i bandi gia' detti a tutti i
+   referenti, `riscontriAvvisatiSolo` quelli detti solo a chi l'ha
+   riservata o la doveva smistare. Cosi' un bando segnalato a lui solo,
+   se poi la richiesta viene condivisa, al giro dopo arriva anche agli
+   altri; e una richiesta condivisa che torna riservata non gli
+   risegnala quello che ha gia' ricevuto.
+
+   GLI INOLTRI RIMASTI INDIETRO. Una richiesta condivisa la cui mail
+   agli altri referenti non e' partita (`altriAvvisati: false`) viene
+   rimandata da qui, prima degli avvisi.
 
    L'ORDINE CONTA. Prima si spedisce, poi si segna come avvisato: se la
    posta non parte, il giorno non viene chiuso e il giro successivo
@@ -201,7 +212,8 @@ function componi(voci, etFinalita, riservate) {
                 + '</td></tr>';
         }).join('');
         return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 18px;background-color:#f0f4f8;border:1px solid #c8d8e8;border-radius:8px;"><tr><td style="padding:12px 16px;">'
-            + '<div style="font-size:16px;font-weight:bold;color:#0A2844;text-align:left;">' + esc(r.azienda || chi || 'Richiesta') + '</div>'
+            + '<div style="font-size:16px;font-weight:bold;color:#0A2844;text-align:left;">' + esc(r.azienda || chi || 'Richiesta')
+            + (riservate ? ' <span style="font-size:12px;font-weight:normal;color:#5B4B8A;">(' + (r.daSmistare === true ? 'da smistare' : 'riservata a te') + ')</span>' : '') + '</div>'
             + '<div style="font-size:13px;color:#475569;text-align:left;">' + esc([chi, r.email, r.telefono].filter(Boolean).join(' · ')) + '</div>'
             + '<div style="margin:4px 0 6px;font-size:13px;text-align:left;">Vuole finanziare: ' + esc(e.ambiti.join('; ')) + ' · ' + esc(e.regione) + (e.importo ? ' · ' + esc(e.importo) : '') + '</div>'
             + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="font-size:14px;">' + righe + '</table>'
@@ -209,22 +221,22 @@ function componi(voci, etFinalita, riservate) {
     }).join('');
     const quante = nBandi === 1 ? '1 bando riconducibile' : nBandi + ' bandi riconducibili';
     const aChi = voci.length === 1 ? 'a 1 richiesta' : 'a ' + voci.length + ' richieste';
-    const dentro = '<div style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase;color:#2A5A85;text-align:left;">Radar Bandi · confronto con i bandi pubblicati' + (riservate ? ' · richieste riservate' : '') + '</div>'
+    const dentro = '<div style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase;color:#2A5A85;text-align:left;">Radar Bandi · confronto con i bandi pubblicati' + (riservate ? ' · solo per te' : '') + '</div>'
         + '<p style="margin:0 0 14px;text-align:left;">Il confronto di oggi fra le richieste aperte e i bandi pubblicati sul sito ha trovato <b>' + quante + '</b> ' + aChi + '.'
-        + (riservate ? ' Sono richieste che hai riservato a te: questa mail arriva solo a te.' : '') + '</p>'
+        + (riservate ? ' Sono richieste riservate a te o ancora da smistare: questa mail arriva solo a te.' : '') + '</p>'
         + blocchi
         + '<p style="margin:0 0 6px;font-size:13px;color:#475569;text-align:left;">È un\'indicazione da verificare: il confronto guarda dove si fa l\'investimento e a che cosa serve, non i requisiti del bando (beneficiari, codici ATECO, soglie, spese ammissibili). Ogni coppia richiesta-bando viene segnalata una volta sola.</p>'
         + '<p style="margin:0;font-size:13px;color:#475569;text-align:left;">Le richieste, con i bandi riconducibili a ciascuna, sono nell\'area riservata, sezione Radar Bandi: <a href="' + AREA + '" style="color:#164068;">' + AREA.replace('https://', '') + '</a></p>';
-    const testo = ['RADAR BANDI - confronto con i bandi pubblicati' + (riservate ? ' (richieste riservate)' : ''),
-        'Il confronto di oggi ha trovato ' + quante + ' ' + aChi + '.' + (riservate ? ' Sono richieste che hai riservato a te: questa mail arriva solo a te.' : ''),
+    const testo = ['RADAR BANDI - confronto con i bandi pubblicati' + (riservate ? ' (solo per te)' : ''),
+        'Il confronto di oggi ha trovato ' + quante + ' ' + aChi + '.' + (riservate ? ' Sono richieste riservate a te o ancora da smistare: questa mail arriva solo a te.' : ''),
         voci.map(v => {
             const r = v.r, e = et(r);
-            return (r.azienda || [r.nome, r.cognome].filter(Boolean).join(' ')) + ' (' + r.email + ')\nVuole finanziare: ' + e.ambiti.join('; ') + ' - ' + e.regione + '\n'
+            return (r.azienda || [r.nome, r.cognome].filter(Boolean).join(' ')) + ' (' + r.email + ')' + (riservate ? ' - ' + (r.daSmistare === true ? 'da smistare' : 'riservata a te') : '') + '\nVuole finanziare: ' + e.ambiti.join('; ') + ' - ' + e.regione + '\n'
                 + v.nuovi.map(x => '- ' + x.b.titolo + ' (' + [x.b.ente, x.b.regione].filter(Boolean).join(', ') + ') - ' + quandoBando(x.b) + ' - ' + PAGINA_BANDI + '#' + x.b.id + '\n  Perché: ' + x.comuni.map(fin).join('; ')).join('\n');
         }).join('\n\n'),
         'È un\'indicazione da verificare: il confronto guarda dove si fa l\'investimento e a che cosa serve, non i requisiti del bando.',
         'Area riservata, sezione Radar Bandi: ' + AREA].join('\n\n');
-    const oggetto = senzaTrattiniLunghi('Radar Bandi' + (riservate ? ' (riservate)' : '') + ': ' + quante + ' ' + aChi
+    const oggetto = senzaTrattiniLunghi('Radar Bandi' + (riservate ? ' (solo per te)' : '') + ': ' + quante + ' ' + aChi
         + (voci.length === 1 ? ' - ' + (voci[0].r.azienda || '') : '')).replace(/[\r\n]+/g, ' ').slice(0, 250);
     return { oggetto: oggetto, html: avvolgi(dentro), testo: senzaTrattiniLunghi(testo) };
 }
@@ -252,26 +264,42 @@ async function giro(db, opz) {
     const vivi = bandiVivi(letti, oggi);
 
     const snap = await db.collection(R.COLL).orderBy('quando', 'desc').limit(MAX_RICHIESTE).get();
-    const conti = { richieste: 0, conRiscontri: 0, nuovi: 0, mail: 0, mailFallite: 0, bandi: vivi.length };
+    const conti = { richieste: 0, conRiscontri: 0, nuovi: 0, mail: 0, mailFallite: 0, bandi: vivi.length, inoltri: 0 };
     const lavori = [];       // una voce per richiesta aperta
+    const daInoltrare = [];  // condivise, ma agli altri referenti la mail della richiesta non e' partita
+    const smista = R.smistatore();
     snap.forEach(d => {
         const v = d.data() || {};
+        if (v.daSmistare !== true && !v.riservata && v.altriAvvisati === false) daInoltrare.push({ rif: d.ref, v: v });
         if (v.stato === 'evasa') return;
         conti.richieste++;
         const trovati = riscontri(v, vivi);
         if (trovati.length) conti.conRiscontri++;
         const prima = {};
         (Array.isArray(v.riscontri) ? v.riscontri : []).forEach(x => { if (x && x.id) prima[x.id] = x; });
-        const avvisati = Array.isArray(v.riscontriAvvisati) ? v.riscontriAvvisati.map(String) : [];
+        // a chi va l'avviso: '' = ai referenti dei bandi; altrimenti a quell'indirizzo soltanto
+        // (chi l'ha riservata, oppure chi smista finche' non ha deciso)
+        const chiave = v.daSmistare === true ? smista : String(v.riservata || '').toLowerCase();
+        const dettiATutti = Array.isArray(v.riscontriAvvisati) ? v.riscontriAvvisati.map(String) : [];
+        const dettiASolo = Array.isArray(v.riscontriAvvisatiSolo) ? v.riscontriAvvisatiSolo.map(String) : [];
+        // quello che ha ricevuto con tutti, chi l'ha riservata l'ha gia' ricevuto; non il contrario
+        const avvisati = chiave ? dettiASolo : dettiATutti;
         const giaDetti = {};
-        avvisati.forEach(id => { giaDetti[id] = true; });
+        (chiave ? dettiATutti.concat(dettiASolo) : dettiATutti).forEach(id => { giaDetti[id] = true; });
         const lista = trovati.map(x => perScheda(x, (prima[x.b.id] && Number(prima[x.b.id].dal)) || ora, letti.finalita));
         const nuovi = trovati.filter(x => !giaDetti[x.b.id]);
         // si riscrive solo se l'elenco e' cambiato: mille richieste ferme non sono mille scritture al giorno
         const firma = l => l.map(x => x.id + ':' + x.stato + ':' + (x.chiusura || '')).join('|');
         const cambiato = firma(lista) !== firma(Array.isArray(v.riscontri) ? v.riscontri : []);
-        lavori.push({ rif: d.ref, r: v, lista: lista, nuovi: nuovi, avvisati: avvisati, cambiato: cambiato, chiave: String(v.riservata || '').toLowerCase() });
+        lavori.push({ rif: d.ref, r: v, lista: lista, nuovi: nuovi, avvisati: avvisati, cambiato: cambiato, chiave: chiave });
     });
+
+    // gli inoltri rimasti indietro: prima degli avvisi, cosi' chi riceve un avviso ha gia' la richiesta
+    for (const x of daInoltrare) {
+        const esito = await R.inoltra(x.rif, x.v);
+        if (esito === 'fatto') conti.inoltri++;
+        else if (esito === 'non-partito') conti.mailFallite++;
+    }
 
     // gli avvisi: uno per i referenti, uno per ciascuno che ha richieste riservate
     const gruppi = {};
@@ -302,7 +330,7 @@ async function giro(db, opz) {
         const patch = {};
         if (l.cambiato) { patch.riscontri = l.lista; patch.riscontriQuando = ora; }
         if (l.nuovi.length && spedite[l.chiave]) {
-            patch.riscontriAvvisati = l.avvisati.concat(l.nuovi.map(x => x.b.id)).slice(-MAX_AVVISATI);
+            patch[l.chiave ? 'riscontriAvvisatiSolo' : 'riscontriAvvisati'] = l.avvisati.concat(l.nuovi.map(x => x.b.id)).slice(-MAX_AVVISATI);
         }
         if (!Object.keys(patch).length) continue;
         try { await l.rif.update(patch); }
