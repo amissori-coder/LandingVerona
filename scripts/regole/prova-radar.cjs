@@ -592,6 +592,9 @@ async function compila(p) {
     await pa.waitForSelector(rigaMarco, { timeout: 10000 });
     verifica('l\'amministratore vede quando è entrato l\'ultima volta', await finche(async () => /Ultimo accesso: \d{2}\/\d{2}\/\d{4}/.test(await pa.textContent(rigaMarco)), 10000), await pa.textContent(rigaMarco));
     posta.length = 0;
+    // gli avvisi restano a video qualche secondo: si tolgono quelli di prima ("Aggiunto..."),
+    // cosi' quello che si legge qui e' di sicuro la risposta a QUESTO clic
+    await pa.evaluate(() => document.querySelectorAll('#toast-area .toast').forEach(t => t.remove()));
     await pa.click(rigaMarco + ' .rde-b-mail');
     const avvisoMail = await pa.waitForFunction(() => Array.from(document.querySelectorAll('#toast-area .toast')).map(t => t.textContent).find(t => /mail/i.test(t)), null, { timeout: 10000 }).then(h => h.jsonValue(), () => '');
     verifica('"Rimanda la mail di accesso" a pochi minuti dalla prima: il servizio non la rimanda, e l\'area lo dice chiaro', /NON inviata/.test(avvisoMail) && posta.length === 0, [avvisoMail, posta.length]);
