@@ -1,0 +1,422 @@
+/* ============================================================
+   PROVA NEL BROWSER: IL RADAR BANDI, DALL'INIZIO ALLA FINE
+   ------------------------------------------------------------
+   Mette insieme i pezzi veri: la newsletter di presentazione
+   preparata nell'area riservata, la pagina /bandi/radar/ aperta in
+   un browser, il servizio email (email-service/api) e un database di
+   prova con le regole di sicurezza (gli emulatori di Firebase:
+   niente tocca il database vero, i dati sono inventati, la posta
+   non parte e resta nell'elenco `posta`).
+
+       cd scripts/regole && npm install && npx playwright install chromium
+       npm run prova-radar
+
+   L'unica cosa finta, oltre alla posta, e' Cloudflare: la casella
+   "non sono un robot" nel browser e la sua verifica dal servizio
+   rispondono da qui. Il controllo del servizio pero' e' ACCESO
+   (TURNSTILE_SECRET), e un gettone sbagliato viene respinto.
+
+   COSA DIMOSTRA.
+   1. L'amministratore prepara la newsletter dalla scheda "Radar
+      Bandi" e se ne manda una prova: nella mail c'e' il pulsante
+      che porta al questionario.
+   2. Il cliente apre quel collegamento, compila il questionario e
+      lo invia: la richiesta e' in archivio.
+   3. Partono le mail: l'avviso a chi segue i bandi, la ricevuta al
+      cliente, la conferma dell'iscrizione alla newsletter dei
+      bandi (che il cliente conferma dal suo collegamento).
+   4. Nell'area l'amministratore vede la richiesta, la prende in
+      carico, scrive una nota, abilita una collega.
+   5. La collega abilitata lavora la richiesta ma non la elimina;
+      chi non e' abilitato non la vede; nessuno la legge dal
+      database scavalcando il servizio, e nessuno si abilita da se'.
+   6. L'amministratore elimina la richiesta.
+   7. I freni del servizio: robot, gettone sbagliato, consenso
+      mancante, troppe richieste dallo stesso indirizzo.
+   ============================================================ */
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+// la verifica "non sono un robot" e' accesa come sul servizio vero: a Cloudflare risponde la prova (qui sotto)
+process.env.TURNSTILE_SECRET = 'segreta-di-prova';
+const { avvia, posta, admin } = require('./servizio-di-prova.cjs');
+const REPO = path.join(__dirname, '../..');
+const FB = path.join(__dirname, 'node_modules/firebase-web');
+const PROGETTO = 'demo-regole', PW = 'Prova-123456!';
+const LOCALE = 'http://127.0.0.1:8765';
+const BASE = LOCALE + '/area-riservata/', SERVIZIO = 'http://127.0.0.1:8791/api/';
+const SITO_VERO = 'https://nextgenerationbusiness.it', SERVIZIO_VERO = 'https://revilaw-email.vercel.app/api/';
+const REGOLE = fs.readFileSync(path.join(REPO, 'area-riservata/firestore.rules'), 'utf8');
+const RICHIESTE = require(path.join(REPO, 'email-service/lib/richieste-bandi.js'));
+const GETTONE = 'gettone-di-prova';
+const CLIENTE = 'lucia.bianchi@officine-bianchi.example';
+
+let passate = 0, fallite = 0;
+function verifica(cosa, ok, dett) {
+    if (ok) { passate++; console.log('  ok  ' + cosa); return; }
+    fallite++; console.log('  NO  ' + cosa + (dett !== undefined ? '\n        ' + String(JSON.stringify(dett)).slice(0, 900) : ''));
+}
+
+// ---------- Cloudflare, finto: dice si' solo al gettone della prova ----------
+const chiesteACloudflare = [];
+const fetchVero = global.fetch;
+global.fetch = async function (u, o) {
+    if (String(u).startsWith('https://challenges.cloudflare.com/turnstile/v0/siteverify')) {
+        const c = new URLSearchParams(String((o && o.body) || ''));
+        chiesteACloudflare.push({ segreta: c.get('secret'), gettone: c.get('response') });
+        const buono = c.get('secret') === 'segreta-di-prova' && c.get('response') === GETTONE;
+        return new Response(JSON.stringify(buono ? { success: true, action: 'bandi-radar' } : { success: false, 'error-codes': ['invalid-input-response'] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return fetchVero(u, o);
+};
+const CASELLA_FINTA = 'window.turnstile = { render: function (el, o) { setTimeout(function () { o.callback(' + JSON.stringify(GETTONE) + '); }, 60); return "casella"; }, reset: function () {} };\n'
+    + 'if (typeof window.ngbCaptchaRadar === "function") window.ngbCaptchaRadar();';
+
+// ---------- file statici del sito ----------
+const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+function sito() {
+    return new Promise(ok => {
+        const s = http.createServer((req, res) => {
+            let p = decodeURIComponent(req.url.split('?')[0]);
+            if (p.endsWith('/')) p += 'index.html';
+            const file = path.join(REPO, p);
+            if (!file.startsWith(REPO) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.statusCode = 404; res.end('no'); return; }
+            res.setHeader('Content-Type', TIPI[path.extname(file)] || 'application/octet-stream');
+            res.setHeader('Cache-Control', 'no-store');
+            fs.createReadStream(file).pipe(res);
+        });
+        s.listen(8765, '127.0.0.1', () => ok(s));
+    });
+}
+async function regole(testo) {
+    const r = await fetchVero('http://127.0.0.1:8189/emulator/v1/projects/' + PROGETTO + ':securityRules', { method: 'PUT', body: JSON.stringify({ rules: { files: [{ content: testo }] } }) });
+    if (!r.ok) throw new Error('regole non caricate: ' + r.status + ' ' + (await r.text()).slice(0, 300));
+}
+
+// ---------- lo studio di prova ----------
+const UTENTI = {
+    'admin@studio.it': { ruolo: 'admin', nome: 'Admin Di Prova' },
+    'anna@studio.it': { ruolo: 'procuratore', nome: 'Anna Bianchi' },     // sara' abilitata al Radar dall'amministratore
+    'elena@studio.it': { ruolo: 'qualita', nome: 'Elena Verdi' }          // non abilitata
+};
+async function semina() {
+    const db = admin.firestore();
+    const metti = (nome, v) => db.collection('archivio').doc(nome).set({ json: JSON.stringify(v), da: 'semina' });
+    await metti('persone', [
+        { id: 'p1', nome: 'Bianchi', nomeProprio: 'Anna', email: 'anna@studio.it', attivo: true, team: true },
+        { id: 'p2', nome: 'Verdi', nomeProprio: 'Elena', email: 'elena@studio.it', attivo: true, qualita: true }
+    ]);
+    await metti('incarichi', []); await metti('fattureStato', {}); await metti('audit', []);
+    await metti('controlliQualita', []); await metti('richieste', []); await metti('firmeEmail', {});
+    await metti('comunicazioni', []); await metti('rating', []);
+    for (const [email, d] of Object.entries(UTENTI)) {
+        await db.collection('utenti').doc(email).set(Object.assign({ attivo: true, creato: 1 }, d));
+        await admin.auth().createUser({ email: email, password: PW, emailVerified: true });
+    }
+}
+async function finche(condizione, ms) {
+    const fine = Date.now() + (ms || 10000);
+    while (Date.now() < fine) { if (await condizione()) return true; await new Promise(ok => setTimeout(ok, 250)); }
+    return false;
+}
+async function gettone(email) {
+    const r = await fetchVero('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=finta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: PW, returnSecureToken: true }) });
+    return (await r.json()).idToken;
+}
+// una porta dell'area, con l'accesso di `email` ('' = senza accesso)
+async function chiama(porta, email, corpo) {
+    const r = await fetchVero(SERVIZIO + porta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign(email ? { idToken: await gettone(email) } : {}, corpo)) });
+    return Object.assign({ http: r.status }, await r.json().catch(() => ({})));
+}
+// il modulo aperto del sito, come lo manderebbe un programma (senza passare dalla pagina)
+async function daFuori(corpo, ip) {
+    const r = await fetchVero(SERVIZIO + 'iscrizione-nuova', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify(corpo) });
+    return Object.assign({ http: r.status }, await r.json().catch(() => ({})));
+}
+const richieste = async () => (await admin.firestore().collection('radarBandi').get()).docs.map(d => Object.assign({ id: d.id }, d.data()));
+const scheda = async email => (await admin.firestore().collection('utenti').doc(email).get()).data() || {};
+// i collegamenti delle mail portano al sito vero: qui si aprono sulla copia locale
+const inLocale = u => String(u).replace(/&amp;/g, '&').replace(SITO_VERO, LOCALE);
+const aChi = m => [].concat(m.to || []).join(', ').toLowerCase();
+
+// ---------- il browser ----------
+const involucro = (nome, corpo) => `export * from 'https://www.gstatic.com/firebasejs/11.6.1/${nome}?vero';\n${corpo}`;
+const versoIlServizio = [];   // le porte del servizio VERO chiamate dalle pagine pubbliche
+async function contesto(browser) {
+    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, locale: 'it-IT' });
+    await ctx.route('**/*', r => {
+        const u = r.request().url();
+        if (u.includes('firebase-config.js')) return r.fulfill({ contentType: 'application/javascript', body: `window.RV_FIREBASE_CONFIG = { apiKey: 'finta', authDomain: '${PROGETTO}.firebaseapp.com', projectId: '${PROGETTO}' }; window.RV_EMAIL_SERVICE_URL = '${SERVIZIO}invia-email';` });
+        const m = /gstatic\.com\/firebasejs\/11\.6\.1\/(firebase-[a-z]+\.js)(\?vero)?$/.exec(u);
+        if (m) {
+            const vero = () => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(path.join(FB, m[1]), 'utf8') });
+            if (m[2] || m[1] === 'firebase-app.js') return vero();
+            if (m[1] === 'firebase-auth.js') return r.fulfill({ contentType: 'application/javascript', body: involucro(m[1], `import { getAuth as g, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js?vero';\nconst fatti = new WeakSet();\nexport function getAuth(app) { const a = g(app); if (!fatti.has(a)) { fatti.add(a); connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true }); } return a; }`) });
+            if (m[1] === 'firebase-firestore.js') return r.fulfill({ contentType: 'application/javascript', body: involucro(m[1], `import { getFirestore as g, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js?vero';\nconst fatti = new WeakSet();\nexport function getFirestore(app) { const d = g(app); if (!fatti.has(d)) { fatti.add(d); connectFirestoreEmulator(d, '127.0.0.1', 8189); } return d; }`) });
+            return vero();
+        }
+        // le pagine pubbliche chiamano il servizio vero: la chiamata arriva a quello di prova, identica
+        if (u.startsWith(SERVIZIO_VERO)) {
+            const porta = u.slice(SERVIZIO_VERO.length).split('?')[0], q = r.request();
+            versoIlServizio.push({ porta: porta, tipo: q.headers()['content-type'] || '' });
+            return fetchVero(SERVIZIO + porta, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.10' }, body: q.postData() || '{}' })
+                .then(async risp => r.fulfill({ status: risp.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: await risp.text() }));
+        }
+        if (u.startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js')) return r.fulfill({ contentType: 'application/javascript', body: CASELLA_FINTA });
+        if (!/^http:\/\/127\.0\.0\.1:(8765|8791|9099|8189)\//.test(u)) return r.abort();
+        return r.continue();
+    });
+    return ctx;
+}
+async function entra(p, email) {
+    await p.goto(BASE);
+    await p.waitForSelector('#login-email', { state: 'visible', timeout: 20000 });
+    await p.fill('#login-email', email); await p.fill('#login-password', PW);
+    await p.click('#form-login button[type="submit"]');
+    await p.waitForSelector('#nav-principale .nav-voce', { timeout: 25000 });
+    await p.waitForTimeout(700);
+    if (await p.$('#m-ok')) { await p.click('#m-ok'); await p.waitForTimeout(200); }
+}
+const menu = p => p.$$eval('#nav-principale .nav-voce', bs => bs.map(b => b.dataset.vista));
+async function apriRadar(p) {
+    await p.click('#nav-principale button[data-vista="radar"]');
+    await p.waitForSelector('#rd-corpo', { timeout: 15000 });
+    await p.waitForFunction(() => !/Carico|Aggiorno/.test((document.querySelector('#rd-aggiorna') || {}).textContent || ''), null, { timeout: 15000 });
+    await p.waitForTimeout(400);
+}
+// quello che farebbe qualcuno dalla console del browser: leggere o scrivere il database da se'
+const diretto = (p, cosa, arg) => p.evaluate(async ([cosa, arg]) => {
+    const A = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+    const F = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+    const db = F.getFirestore(A.getApp());
+    try {
+        if (cosa === 'leggi-richieste') { const s = await F.getDocs(F.collection(db, 'radarBandi')); return 'letto: ' + s.size + ' richieste'; }
+        if (cosa === 'leggi-una') { const s = await F.getDocFromServer(F.doc(db, 'radarBandi', arg)); return 'letto' + (s.exists() ? '' : ' (vuoto)'); }
+        if (cosa === 'cambia-stato') { await F.updateDoc(F.doc(db, 'radarBandi', arg), { stato: 'evasa' }); return 'scritto'; }
+        if (cosa === 'abilita') { await F.updateDoc(F.doc(db, 'utenti', arg), { radar: true }); return 'scritto'; }
+        return '?';
+    } catch (e) { return String(e.code || e.message); }
+}, [cosa, arg]);
+
+// il questionario come lo compila una persona
+const RISPOSTE = {
+    azienda: 'Officine Bianchi Srl', nome: 'Lucia', cognome: 'Bianchi', telefono: '333 1234567',
+    note: 'Nuova linea di tornitura a controllo numerico, con fotovoltaico sul tetto del capannone.'
+};
+async function compila(p) {
+    await p.locator('label.radar-scelta', { hasText: 'Macchinari, impianti' }).click();
+    await p.locator('label.radar-scelta', { hasText: 'Energia, fotovoltaico' }).click();
+    await p.selectOption('#importo', '200-500');
+    await p.selectOption('#tempi', '3-6');
+    await p.selectOption('#regione', 'veneto');
+    await p.fill('#note', RISPOSTE.note);
+    await p.selectOption('#dimensione', 'piccola');
+    await p.fill('#settore', 'Meccanica di precisione');
+    await p.fill('#nome', RISPOSTE.nome); await p.fill('#cognome', RISPOSTE.cognome);
+    await p.fill('#azienda', RISPOSTE.azienda); await p.fill('#ruolo', 'Titolare');
+    await p.fill('#email', CLIENTE); await p.fill('#telefono', RISPOSTE.telefono);
+    await p.locator('label.radar-scelta', { hasText: 'Per telefono' }).click();
+    await p.check('#privacy'); await p.check('#newsletter');
+}
+
+(async () => {
+    const [srvSito, srvServizio] = [await sito(), await avvia(8791)];
+    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+    await regole(REGOLE);
+    await semina();
+    const db = admin.firestore();
+    // CHROMIUM=/percorso/di/chromium per usare un browser gia' installato invece di quello scaricato da Playwright
+    const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+    const errori = [];
+    const pagina = async ctx => { const p = await ctx.newPage(); p.on('pageerror', e => errori.push(e.message)); return p; };
+    const DESTINATARI = RICHIESTE.destinatari();
+
+    console.log('\n== 1. L\'amministratore prepara la newsletter e se ne manda una prova ==');
+    const ctxAdmin = await contesto(browser);
+    const pa = await pagina(ctxAdmin);
+    await entra(pa, 'admin@studio.it');
+    verifica('nel menu dell\'amministratore c\'è la voce Radar Bandi', (await menu(pa)).includes('radar'), await menu(pa));
+    await apriRadar(pa);
+    verifica('la sezione si apre e dice che non ci sono ancora richieste', /Nessuna richiesta, per ora/.test(await pa.textContent('#rd-corpo')), await pa.textContent('#rd-corpo'));
+    await pa.click('#rd-newsletter');
+    await pa.waitForSelector('#rd-nl-prepara', { timeout: 10000 });
+    verifica('da lì si arriva alla scheda "Radar Bandi" delle Newsletter', (await pa.textContent('.nl-schede .tab-btn.attivo')).trim() === 'Radar Bandi');
+    await pa.click('#rd-nl-prepara');
+    await pa.waitForSelector('#nl-prova', { timeout: 10000 });
+    await pa.waitForTimeout(500);
+    posta.length = 0;
+    await pa.click('#nl-prova');
+    const arrivata = await finche(() => posta.some(m => /^\[PROVA\]/.test(String(m.subject))), 20000);
+    const prova = posta.find(m => /^\[PROVA\]/.test(String(m.subject))) || {};
+    verifica('la prova della newsletter parte, verso l\'indirizzo di chi la manda', arrivata && aChi(prova) === 'admin@studio.it', arrivata ? [prova.subject, prova.to] : await pa.textContent('.modale').catch(() => ''));
+    verifica('...con l\'oggetto del Radar Bandi', /I bandi li monitoriamo noi/.test(String(prova.subject)), prova.subject);
+    const cercaLink = /href="([^"]*bandi\/radar\/\?origine=newsletter[^"]*)"/.exec(String(prova.html || ''));
+    const linkRadar = cercaLink ? inLocale(cercaLink[1]) : '';
+    verifica('...e dentro c\'è il pulsante che porta al questionario', linkRadar === LOCALE + '/bandi/radar/?origine=newsletter', cercaLink ? cercaLink[1] : String(prova.html || '').slice(0, 300));
+    verifica('...con le tre parti: perché, come funziona, che cosa serve', /monitor/i.test(String(prova.html)) && /Racconta il tuo investimento/.test(String(prova.html)), String(prova.text || '').slice(0, 400));
+    const inArchivio = await finche(async () => (await db.collection('archivio').get()).docs.some(d => /"modello":"radar-bandi"/.test(String(d.data().json || ''))), 15000);
+    verifica('la bozza della newsletter è salvata in archivio', inArchivio);
+
+    console.log('\n== 2. Il cliente apre il collegamento della mail e compila il questionario ==');
+    const ctxCliente = await contesto(browser);
+    const pc = await pagina(ctxCliente);
+    await pc.goto(linkRadar || LOCALE + '/bandi/radar/?origine=newsletter');
+    await pc.waitForSelector('#radarForm', { timeout: 15000 });
+    posta.length = 0;
+    await compila(pc);
+    await pc.waitForTimeout(3300);   // il servizio scarta i moduli spediti in meno di tre secondi
+    await pc.click('#radarInvia');
+    const grazie = await pc.waitForSelector('#radarAttivo:not([hidden])', { timeout: 20000 }).then(() => true, () => false);
+    verifica('il questionario parte e la pagina ringrazia', grazie, grazie ? '' : await pc.textContent('#radarErrore').catch(() => ''));
+    verifica('...chiamando la porta giusta del servizio, senza richiesta preliminare', versoIlServizio.length === 1 && versoIlServizio[0].porta === 'iscrizione-nuova' && /^text\/plain/.test(versoIlServizio[0].tipo), versoIlServizio);
+    verifica('...e il servizio ha controllato la casella "non sono un robot"', chiesteACloudflare.length === 1 && chiesteACloudflare[0].gettone === GETTONE, chiesteACloudflare);
+    let tutte = await richieste();
+    const r0 = tutte[0] || {};
+    verifica('la richiesta è in archivio, una sola, nello stato "nuova"', tutte.length === 1 && r0.stato === 'nuova' && Array.isArray(r0.storia) && r0.storia.length === 1, tutte.map(x => x.stato));
+    verifica('...con le risposte del questionario', JSON.stringify(r0.ambiti) === '["macchinari","energia"]' && r0.importo === '200-500' && r0.tempi === '3-6' && r0.regione === 'veneto' && r0.dimensione === 'piccola' && r0.note === RISPOSTE.note,
+        { ambiti: r0.ambiti, importo: r0.importo, tempi: r0.tempi, regione: r0.regione, dimensione: r0.dimensione, note: r0.note });
+    verifica('...con i recapiti e la preferenza di contatto', r0.email === CLIENTE && r0.telefono === RISPOSTE.telefono && r0.contatto === 'telefono' && r0.azienda === RISPOSTE.azienda && r0.nome === 'Lucia' && r0.cognome === 'Bianchi',
+        { email: r0.email, telefono: r0.telefono, contatto: r0.contatto, azienda: r0.azienda });
+    verifica('...con il consenso e la provenienza "newsletter"', r0.privacy === true && r0.consenso && r0.consenso.quando > 0 && r0.origine === 'newsletter', { privacy: r0.privacy, consenso: r0.consenso, origine: r0.origine });
+
+    console.log('\n== 3. Le mail ==');
+    const interna = posta.find(m => /^Radar Bandi - /.test(String(m.subject))) || {};
+    const ricevuta = posta.find(m => /^Radar Bandi: da ora/.test(String(m.subject))) || {};
+    const conferma = posta.find(m => /^Conferma l'iscrizione/.test(String(m.subject))) || {};
+    verifica('partono tre mail: avviso, ricevuta, conferma della newsletter', posta.length === 3 && !!interna.subject && !!ricevuta.subject && !!conferma.subject, posta.map(m => m.subject));
+    verifica('l\'avviso va ai due indirizzi che seguono i bandi', DESTINATARI.length === 2 && aChi(interna) === DESTINATARI.join(', '), { quanti: DESTINATARI.length, uguali: aChi(interna) === DESTINATARI.join(', ') });
+    verifica('...con "Rispondi" che scrive al cliente', String(interna.replyTo || '').toLowerCase() === CLIENTE, interna.replyTo);
+    verifica('...e dentro azienda, descrizione e recapiti', [RISPOSTE.azienda, 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono, 'Macchinari'].every(x => String(interna.html).includes(x)), String(interna.text || '').slice(0, 500));
+    verifica('la ricevuta va al cliente', aChi(ricevuta) === CLIENTE && /Lucia/.test(String(ricevuta.html)), [ricevuta.to]);
+    verifica('...e chi risponde scrive a chi segue i bandi', String(ricevuta.replyTo || '').toLowerCase() === DESTINATARI.join(', '));
+    verifica('in archivio risulta: avvisati in due, ricevuta partita, newsletter richiesta', (await richieste())[0].avvisati === 2 && (await richieste())[0].confermato === true && (await richieste())[0].newsletterEsito === 'richiesta', (await richieste())[0]);
+    const linkConferma = /href="([^"]*\/bandi\/newsletter\/\?[^"]+)"/.exec(String(conferma.html || ''));
+    verifica('la conferma della newsletter va al cliente, con il suo pulsante', aChi(conferma) === CLIENTE && !!linkConferma, [conferma.to, String(conferma.html || '').slice(0, 200)]);
+    if (linkConferma) {
+        await pc.goto(inLocale(linkConferma[1]));
+        const confermata = await pc.waitForFunction(() => /Iscrizione confermata/.test((document.getElementById('titolo') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false);
+        const iscritti = (await db.collection('bandiNewsletter').get()).docs.map(d => d.data());
+        verifica('il cliente conferma dal collegamento: iscrizione attiva', confermata && iscritti.length === 1 && iscritti[0].stato === 'attiva' && iscritti[0].email === CLIENTE, [await pc.textContent('#titolo').catch(() => ''), iscritti.map(x => x.stato)]);
+    }
+    await ctxCliente.close();
+
+    console.log('\n== 4. L\'amministratore lavora la richiesta ==');
+    await pa.goto(BASE);
+    await pa.waitForSelector('#nav-principale .nav-voce', { timeout: 25000 });
+    await pa.waitForTimeout(700);
+    await apriRadar(pa);
+    await pa.waitForSelector('#rd-tab tbody tr.rd-riga', { timeout: 15000 });
+    const righe = await pa.$$eval('#rd-tab tbody tr.rd-riga', n => n.map(x => x.innerText));
+    verifica('in elenco c\'è la richiesta, con l\'azienda e la provenienza', righe.length === 1 && righe[0].includes(RISPOSTE.azienda) && /dalla newsletter/.test(righe[0]), righe);
+    const conti = await pa.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()));
+    verifica('i conti: una nuova', conti.join(',') === '1,0,0,0', conti);
+    await pa.click('#rd-tab tbody tr.rd-riga');
+    await pa.waitForSelector('.rd-scheda', { timeout: 10000 });
+    const testoScheda = await pa.textContent('.rd-scheda');
+    verifica('la scheda mostra risposte, descrizione e recapiti', [RISPOSTE.azienda, 'Macchinari, impianti', 'Da 200.000 a 500.000', 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono, 'Per telefono'].every(x => testoScheda.includes(x)), testoScheda.slice(0, 700));
+    await pa.click('.rd-passo[data-stato="presa-in-carico"]');
+    await pa.waitForFunction(() => { const a = document.querySelector('.rd-passo.attivo'); return a && a.dataset.stato === 'presa-in-carico'; }, null, { timeout: 10000 });
+    tutte = await richieste();
+    verifica('"Presa in carico": lo stato cambia in archivio, con chi l\'ha fatto', tutte[0].stato === 'presa-in-carico' && tutte[0].storia.length === 2 && /admin@studio\.it/.test(JSON.stringify(tutte[0].storia[1])), tutte[0].storia);
+    await pa.fill('#rd-nota', 'Sentita al telefono: aspettiamo il bando regionale sull\'efficienza energetica.');
+    await pa.click('#rd-salva-nota');
+    verifica('la nota interna si salva in archivio', await finche(async () => /efficienza energetica/.test((await richieste())[0].notaInterna || ''), 10000), (await richieste())[0].notaInterna);
+    await pa.click('#rd-chiudi');
+    await pa.click('#rd-accessi');
+    await pa.waitForSelector('.rd-ab', { timeout: 10000 });
+    const elencabili = await pa.$$eval('.rd-ab', n => n.map(x => x.value));
+    verifica('in "Gestisci accessi" ci sono i colleghi da abilitare', elencabili.includes('anna@studio.it') && elencabili.includes('elena@studio.it') && !elencabili.includes('admin@studio.it'), elencabili);
+    await pa.check('.rd-ab[value="anna@studio.it"]');
+    await pa.click('#rda-si');
+    verifica('abilitata una collega: il contrassegno è sulla sua scheda, scritto dal browser con le regole vere', await finche(async () => (await scheda('anna@studio.it')).radar === true, 10000), await scheda('anna@studio.it'));
+    verifica('...e solo sulla sua', (await scheda('elena@studio.it')).radar !== true);
+    verifica('nemmeno l\'amministratore legge le richieste dal database: passano dal servizio', await diretto(pa, 'leggi-richieste') === 'permission-denied', await diretto(pa, 'leggi-richieste'));
+
+    console.log('\n== 5. La collega abilitata, e chi non lo è ==');
+    const ctxAnna = await contesto(browser);
+    const pn = await pagina(ctxAnna);
+    await entra(pn, 'anna@studio.it');
+    verifica('la collega abilitata vede Radar Bandi nel menu', (await menu(pn)).includes('radar'), await menu(pn));
+    await apriRadar(pn);
+    await pn.waitForSelector('#rd-tab tbody tr.rd-riga', { timeout: 15000 });
+    verifica('...vede la richiesta, già "presa in carico"', /Officine Bianchi/.test(await pn.textContent('#rd-tab')) && (await pn.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()))).join(',') === '0,1,0,0');
+    verifica('...senza "Gestisci accessi"', await pn.locator('#rd-accessi').count() === 0);
+    await pn.click('#rd-tab tbody tr.rd-riga');
+    await pn.waitForSelector('.rd-scheda', { timeout: 10000 });
+    verifica('...legge la nota interna lasciata dall\'amministratore', /efficienza energetica/.test(await pn.inputValue('#rd-nota')));
+    verifica('...e non ha il pulsante "Elimina"', await pn.locator('#rd-elimina').count() === 0);
+    await pn.click('.rd-passo[data-stato="in-monitoraggio"]');
+    await pn.waitForFunction(() => { const a = document.querySelector('.rd-passo.attivo'); return a && a.dataset.stato === 'in-monitoraggio'; }, null, { timeout: 10000 });
+    tutte = await richieste();
+    verifica('"In monitoraggio": lo stato cambia, con il suo nome nella storia', tutte[0].stato === 'in-monitoraggio' && tutte[0].storia.length === 3 && /anna@studio\.it/.test(JSON.stringify(tutte[0].storia[2])) && /efficienza energetica/.test(tutte[0].notaInterna), tutte[0].storia);
+    const idRichiesta = tutte[0].id;
+    let r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'elimina', id: idRichiesta });
+    verifica('...e anche chiamando il servizio da sé non elimina', r.http === 403 && (await richieste()).length === 1, r);
+    verifica('...non legge le richieste dal database', await diretto(pn, 'leggi-una', idRichiesta) === 'permission-denied');
+    verifica('...non le cambia dal database', await diretto(pn, 'cambia-stato', idRichiesta) === 'permission-denied' && (await richieste())[0].stato === 'in-monitoraggio');
+    verifica('...e non abilita altri colleghi', await diretto(pn, 'abilita', 'elena@studio.it') === 'permission-denied' && (await scheda('elena@studio.it')).radar !== true);
+    await ctxAnna.close();
+
+    const ctxElena = await contesto(browser);
+    const pe = await pagina(ctxElena);
+    await entra(pe, 'elena@studio.it');
+    verifica('chi non è abilitato non ha la voce nel menu', !(await menu(pe)).includes('radar'), await menu(pe));
+    r = await chiama('radar-bandi', 'elena@studio.it', { azione: 'elenco' });
+    verifica('...il servizio non gli dà l\'elenco', r.http === 403 && !r.richieste, r);
+    r = await chiama('radar-bandi', 'elena@studio.it', { azione: 'aggiorna', id: idRichiesta, stato: 'evasa' });
+    verifica('...né gli fa cambiare uno stato', r.http === 403 && (await richieste())[0].stato === 'in-monitoraggio', r);
+    verifica('...non legge le richieste dal database', await diretto(pe, 'leggi-richieste') === 'permission-denied');
+    verifica('...e non si abilita da sé', await diretto(pe, 'abilita', 'elena@studio.it') === 'permission-denied' && (await scheda('elena@studio.it')).radar !== true);
+    await ctxElena.close();
+    r = await chiama('radar-bandi', '', { azione: 'elenco' });
+    verifica('senza accesso il servizio non risponde', (r.http === 401 || r.http === 403) && !r.richieste, r);
+
+    console.log('\n== 6. L\'amministratore chiude e poi elimina ==');
+    await pa.keyboard.press('Escape');
+    await apriRadar(pa);
+    await pa.click('#rd-aggiorna');
+    await pa.waitForFunction(() => /monitoraggio/i.test((document.querySelector('#rd-tab') || {}).textContent || ''), null, { timeout: 15000 });
+    verifica('l\'amministratore vede il lavoro della collega', (await pa.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()))).join(',') === '0,0,1,0');
+    await pa.click('#rd-tab tbody tr.rd-riga');
+    await pa.waitForSelector('.rd-scheda', { timeout: 10000 });
+    await pa.click('.rd-passo[data-stato="evasa"]');
+    await pa.waitForFunction(() => { const a = document.querySelector('.rd-passo.attivo'); return a && a.dataset.stato === 'evasa'; }, null, { timeout: 10000 });
+    verifica('"Evasa": quattro passaggi nella storia, dal sito alla chiusura', (await richieste())[0].stato === 'evasa' && (await richieste())[0].storia.map(x => x.stato).join(' > ') === 'nuova > presa-in-carico > in-monitoraggio > evasa', (await richieste())[0].storia);
+    await pa.click('#rd-elimina');
+    await pa.waitForSelector('#nlc-si', { timeout: 10000 });
+    await pa.click('#nlc-si');
+    verifica('l\'amministratore elimina la richiesta, dopo la conferma: in archivio non c\'è più', await finche(async () => (await richieste()).length === 0, 10000), (await richieste()).length);
+    await ctxAdmin.close();
+
+    console.log('\n== 7. I freni del servizio ==');
+    const buona = (email, piu) => Object.assign({
+        azione: 'bandi-radar', ambiti: ['digitale'], importo: 'fino-50', tempi: 'oltre-12', regione: 'lazio', dimensione: 'micro', settore: 'Servizi', note: 'Gestionale nuovo.',
+        nome: 'Paolo', cognome: 'Neri', azienda: 'Neri Servizi Srl', ruolo: '', email: email, telefono: '', contatto: 'email', privacy: true, newsletter: false,
+        origine: 'radar', captcha: GETTONE, sito: '', ms: 9000
+    }, piu || {});
+    posta.length = 0;
+    r = await daFuori(buona('robot@esempio.example', { sito: 'http://spam.example' }), '198.51.100.1');
+    verifica('campo nascosto pieno (un robot): risposta gentile, niente in archivio e nessuna mail', r.http === 200 && r.ok === true && (await richieste()).length === 0 && posta.length === 0, r);
+    r = await daFuori(buona('fretta@esempio.example', { ms: 400 }), '198.51.100.2');
+    verifica('modulo spedito in meno di tre secondi: respinto', r.http === 400 && (await richieste()).length === 0, r);
+    r = await daFuori(buona('falso@esempio.example', { captcha: 'gettone-inventato' }), '198.51.100.3');
+    verifica('gettone "non sono un robot" sbagliato: respinto', r.http === 400 && r.captchaKo === true && (await richieste()).length === 0, r);
+    r = await daFuori(buona('senza@esempio.example', { captcha: '' }), '198.51.100.4');
+    verifica('gettone mancante: respinto', r.http === 400 && r.captchaKo === true && (await richieste()).length === 0, r);
+    r = await daFuori(buona('consenso@esempio.example', { privacy: false }), '198.51.100.5');
+    verifica('senza consenso: respinto, con l\'errore sul campo', r.http === 400 && r.campo === 'privacy' && (await richieste()).length === 0, r);
+    r = await daFuori(buona('scelte@esempio.example', { importo: 'un-miliardo' }), '198.51.100.6');
+    verifica('una risposta che non è fra quelle del questionario: respinta', r.http === 400 && r.campo === 'importo' && (await richieste()).length === 0, r);
+    const esiti = [];
+    for (let i = 0; i < 4; i++) esiti.push((await daFuori(buona('insistente@esempio.example', { note: 'Richiesta numero ' + (i + 1) }), '198.51.100.' + (20 + i))).http);
+    verifica('lo stesso indirizzo: tre richieste al giorno, la quarta è fermata', esiti.join(',') === '200,200,200,429' && (await richieste()).length === 3, esiti);
+    verifica('...e senza newsletter richiesta partono solo avviso e ricevuta', posta.length === 6 && !posta.some(m => /^Conferma l'iscrizione/.test(String(m.subject))), posta.map(m => m.subject));
+    const raffica = [];
+    for (let i = 0; i < 12; i++) raffica.push((await daFuori(buona('raffica' + i + '@esempio.example', { privacy: false }), '198.51.100.99')).http);
+    verifica('troppe richieste ravvicinate dalla stessa rete: il servizio frena', raffica.includes(429) && raffica[0] === 400, raffica);
+
+    verifica('nessun errore JavaScript nelle pagine', errori.length === 0, errori.slice(0, 5));
+    await browser.close(); srvSito.close(); srvServizio.close();
+    console.log('\nprova completa: ' + passate + ' verifiche passate' + (fallite ? ', ' + fallite + ' FALLITE' : ''));
+    process.exit(fallite ? 1 : 0);
+})().catch(e => { console.error('ERRORE', (e && e.stack) || e); process.exit(1); });
