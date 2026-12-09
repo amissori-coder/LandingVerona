@@ -23,24 +23,38 @@
    2. Il cliente apre quel collegamento, compila il questionario
       (l'investimento, i dati dell'impresa, i recapiti) e lo invia:
       la richiesta e' in archivio.
-   3. Partono le mail: l'avviso a chi segue i bandi, la ricevuta al
-      cliente, la conferma dell'iscrizione alla newsletter dei
-      bandi (che il cliente conferma dal suo collegamento).
-   4. Nell'area l'amministratore vede la richiesta, la prende in
-      carico, scrive una nota, abilita una collega.
+   3. Partono le mail: l'avviso SOLO a chi smista le richieste (qui
+      l'amministratore: RADAR_SMISTA), non agli altri referenti dei
+      bandi; la ricevuta al cliente; la conferma dell'iscrizione alla
+      newsletter dei bandi (che il cliente conferma dal suo
+      collegamento).
+   4. Nell'area l'amministratore vede la richiesta, segnata "Da
+      smistare": la prende in carico, scrive una nota, abilita una
+      collega. Finche' non decide, la collega non la vede. Poi la
+      CONDIVIDE (con una conferma): solo adesso la mail della
+      richiesta parte anche agli altri referenti.
    5. La collega abilitata lavora la richiesta ma non la elimina;
       chi non e' abilitato non la vede; nessuno la legge dal
       database scavalcando il servizio, e nessuno si abilita da se'.
-   6. I collaboratori esterni. L'amministratore ne aggiunge uno da
+   6. Le richieste riservate e il confronto con i bandi. L'amministratore
+      fa partire il confronto: il bando riconducibile alla richiesta
+      viene segnalato per email ai referenti. Poi riserva la richiesta
+      a se': la collega abilitata non la vede piu' e non la cambia; il
+      giorno dopo esce un bando nuovo e il lavoro programmato avvisa
+      solo lui. Condivisa di nuovo, la richiesta torna di tutti (senza
+      una seconda mail della richiesta) e il bando segnalato solo a
+      lui arriva, al giro dopo, anche agli altri referenti.
+   7. I collaboratori esterni. L'amministratore ne aggiunge uno da
       "Gestisci accessi": non diventa un utente dell'area, gli arriva
       la mail per impostare la password (un accesso creato prima da
       qualcun altro con il suo indirizzo smette di valere), entra e
       nel menu ha SOLO il Radar Bandi. Lavora la richiesta, ma dal database non legge e
       non scrive niente, le altre porte del servizio gli dicono di
-      no, e non gestisce gli accessi. Sospeso o tolto, e' fuori.
-   7. L'amministratore vede il lavoro di tutti ed elimina la
+      no, e non gestisce gli accessi. Una richiesta riservata non la
+      vede. Sospeso o tolto, e' fuori.
+   8. L'amministratore vede il lavoro di tutti ed elimina la
       richiesta.
-   8. I freni del servizio: robot, gettone sbagliato, consenso
+   9. I freni del servizio: robot, gettone sbagliato, consenso
       mancante, troppe richieste dallo stesso indirizzo.
    ============================================================ */
 'use strict';
@@ -48,6 +62,10 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 // la verifica "non sono un robot" e' accesa come sul servizio vero: a Cloudflare risponde la prova (qui sotto)
 process.env.TURNSTILE_SECRET = 'segreta-di-prova';
+// il lavoro programmato del confronto con i bandi si chiama solo con questo segreto, come su Vercel
+process.env.CRON_SECRET = 'segreto-del-lavoro-programmato';
+// chi smista le richieste nuove (le riceve solo lui, e decide se riservarle a se' o condividerle): qui l'amministratore dello studio di prova
+process.env.RADAR_SMISTA = 'admin@studio.it';
 const { avvia, posta, admin } = require('./servizio-di-prova.cjs');
 const REPO = path.join(__dirname, '../..');
 const FB = path.join(__dirname, 'node_modules/firebase-web');
@@ -71,8 +89,16 @@ function verifica(cosa, ok, dett) {
 
 // ---------- Cloudflare, finto: dice si' solo al gettone della prova ----------
 const chiesteACloudflare = [];
+// i bandi "pubblicati sul sito" che il servizio legge per il confronto: finche' e' null, il file vero
+let bandiDiProva = null;
+function fileBandi(bandi) {
+    return '(function () {\n    var TIPOLOGIE = { \'fondo-perduto\': \'Contributo a fondo perduto\' };\n'
+        + '    var FINALITA = { \'energia\': \'Energia e sostenibilità\', \'investimenti\': \'Investimenti produttivi\', \'export\': \'Internazionalizzazione\' };\n'
+        + '    var BANDI = ' + JSON.stringify(bandi, null, 4) + ';\n    window.BANDI = BANDI;\n})();\n';
+}
 const fetchVero = global.fetch;
 global.fetch = async function (u, o) {
+    if (bandiDiProva && /\/bandi\/dati\.js(\?|$)/.test(String(u))) return new Response(bandiDiProva, { status: 200, headers: { 'content-type': 'application/javascript; charset=utf-8' } });
     if (String(u).startsWith('https://challenges.cloudflare.com/turnstile/v0/siteverify')) {
         const c = new URLSearchParams(String((o && o.body) || ''));
         chiesteACloudflare.push({ segreta: c.get('secret'), gettone: c.get('response') });
@@ -263,6 +289,11 @@ async function compila(p) {
     const errori = [];
     const pagina = async ctx => { const p = await ctx.newPage(); p.on('pageerror', e => errori.push(e.message)); return p; };
     const DESTINATARI = RICHIESTE.destinatari();
+    const SMISTA = process.env.RADAR_SMISTA;
+    // i messaggi a scomparsa dell'area: aspettarne uno che contiene `pezzo`, e toglierli di mezzo
+    const messaggio = (p, pezzo) => p.waitForFunction(x => Array.from(document.querySelectorAll('#toast-area .toast')).map(t => t.textContent).find(t => t.includes(x)), pezzo, { timeout: 15000 }).then(h => h.jsonValue(), () => '');
+    const viaGliAvvisi = p => p.evaluate(() => document.querySelectorAll('#toast-area .toast').forEach(t => t.remove()));
+    const rigaRichiesta = '#rd-tab tbody tr.rd-riga';
 
     console.log('\n== 1. L\'amministratore prepara la newsletter e se ne manda una prova ==');
     const ctxAdmin = await contesto(browser);
@@ -357,13 +388,15 @@ async function compila(p) {
     const ricevuta = posta.find(m => /^Radar Bandi: da ora/.test(String(m.subject))) || {};
     const conferma = posta.find(m => /^Conferma l'iscrizione/.test(String(m.subject))) || {};
     verifica('partono tre mail: avviso, ricevuta, conferma della newsletter', posta.length === 3 && !!interna.subject && !!ricevuta.subject && !!conferma.subject, posta.map(m => m.subject));
-    verifica('l\'avviso va ai due indirizzi che seguono i bandi', DESTINATARI.length === 2 && aChi(interna) === DESTINATARI.join(', '), { quanti: DESTINATARI.length, uguali: aChi(interna) === DESTINATARI.join(', ') });
+    verifica('l\'avviso va SOLO a chi smista le richieste, non agli altri referenti dei bandi', DESTINATARI.length === 2 && aChi(interna) === SMISTA && !interna.cc && !interna.bcc && !DESTINATARI.some(d => aChi(interna).includes(d)), aChi(interna));
+    verifica('...e glielo dice: è arrivata solo a lui, e decide lui se riservarla o condividerla', /arrivata solo a te/.test(String(interna.html)) && /riservarla a te oppure condividerla/.test(String(interna.html)), String(interna.text || '').slice(0, 300));
     verifica('...con "Rispondi" che scrive al cliente', String(interna.replyTo || '').toLowerCase() === CLIENTE, interna.replyTo);
     verifica('...e dentro azienda, descrizione e recapiti', [RISPOSTE.azienda, 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono, 'Macchinari'].every(x => String(interna.html).includes(x)), String(interna.text || '').slice(0, 500));
     verifica('...e i dati dell\'impresa: ricavi, polizza, partita IVA, certificazioni', ['Da 2 a 10 milioni', 'Sì, già stipulata', '12345678903', 'ISO 9001 (qualità)', 'ISO 14001 (ambiente)', 'IATF 16949', 'Da 10 a 49 (piccola impresa)', 'Impresa artigiana', 'In regola'].every(x => String(interna.html).includes(x)), String(interna.text || '').slice(0, 900));
     verifica('la ricevuta va al cliente', aChi(ricevuta) === CLIENTE && /Lucia/.test(String(ricevuta.html)), [ricevuta.to]);
-    verifica('...e chi risponde scrive a chi segue i bandi', String(ricevuta.replyTo || '').toLowerCase() === DESTINATARI.join(', '));
-    verifica('in archivio risulta: avvisati in due, ricevuta partita, newsletter richiesta', (await richieste())[0].avvisati === 2 && (await richieste())[0].confermato === true && (await richieste())[0].newsletterEsito === 'richiesta', (await richieste())[0]);
+    verifica('...e chi risponde scrive a chi smista, non ancora agli altri', String(ricevuta.replyTo || '').toLowerCase() === SMISTA, ricevuta.replyTo);
+    verifica('in archivio risulta: da smistare, avvisato uno solo, ricevuta partita, newsletter richiesta', (await richieste())[0].daSmistare === true && (await richieste())[0].altriAvvisati === false && (await richieste())[0].avvisati === 1
+        && (await richieste())[0].confermato === true && (await richieste())[0].newsletterEsito === 'richiesta', (await richieste())[0]);
     const linkConferma = /href="([^"]*\/bandi\/newsletter\/\?[^"]+)"/.exec(String(conferma.html || ''));
     verifica('la conferma della newsletter va al cliente, con il suo pulsante', aChi(conferma) === CLIENTE && !!linkConferma, [conferma.to, String(conferma.html || '').slice(0, 200)]);
     if (linkConferma) {
@@ -376,7 +409,7 @@ async function compila(p) {
     }
     await ctxCliente.close();
 
-    console.log('\n== 4. L\'amministratore lavora la richiesta ==');
+    console.log('\n== 4. L\'amministratore lavora la richiesta e la smista ==');
     await pa.goto(BASE);
     await pa.waitForSelector('#nav-principale .nav-voce', { timeout: 25000 });
     await pa.waitForTimeout(700);
@@ -386,9 +419,18 @@ async function compila(p) {
     verifica('in elenco c\'è la richiesta, con l\'azienda e la provenienza', righe.length === 1 && righe[0].includes(RISPOSTE.azienda) && /dalla newsletter/.test(righe[0]), righe);
     const conti = await pa.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()));
     verifica('i conti: una nuova', conti.join(',') === '1,0,0,0', conti);
+    const avvisoSmista = ((await pa.textContent('#rd-smista-avviso').catch(() => '')) || '').replace(/\s+/g, ' ');
+    verifica('è segnata "Da smistare", con "Riserva a me" e "Condividi" sulla riga', await pa.locator(rigaRichiesta + ' .rd-da-smistare').count() === 1
+        && (await pa.$$eval(rigaRichiesta + ' [data-riserva-radar]', b => b.map(x => x.textContent.trim()).join('|'))) === 'Riserva a me|Condividi', await pa.textContent(rigaRichiesta));
+    verifica('...e in alto l\'avviso: una richiesta da smistare, che per ora vede solo lui, e a chi partirà la mail se la condivide', /1 richiesta da smistare/.test(avvisoSmista) && /la vedi solo tu/.test(avvisoSmista)
+        && DESTINATARI.every(d => avvisoSmista.includes(d)) && /Da smistare \(1\)/.test(await pa.textContent('.rd-schede')), avvisoSmista);
+    await scatto(pa, 'da-smistare-elenco');
     await pa.click('#rd-tab tbody tr.rd-riga');
     await pa.waitForSelector('.rd-scheda', { timeout: 10000 });
     const testoScheda = await pa.textContent('.rd-scheda');
+    verifica('nella scheda la scelta viene prima di tutto: "Chi la vede" è in cima, con i due pulsanti', await pa.evaluate(() => document.querySelector('.rd-scheda section').id === 'rd-chi-la-vede')
+        && (await pa.$$eval('#rd-chi-la-vede [data-riserva-radar]', b => b.map(x => x.textContent.trim()).join('|'))) === 'Riserva a me|Condividi' && await pa.locator('.rd-testa .rd-da-smistare').count() === 1, await pa.textContent('#rd-chi-la-vede').catch(() => ''));
+    await scatto(pa, 'da-smistare-scheda');
     verifica('la scheda dice che ha chiesto la newsletter, e quando ha dato il consenso', /Newsletter dei bandi\s*Sì, consenso del \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(testoScheda), (/Newsletter dei bandi.{0,80}/.exec(testoScheda) || [''])[0]);
     verifica('la scheda mostra i dati dell\'impresa', ['Da 10 a 49 (piccola impresa)', 'Da 2 a 10 milioni', 'Sì, già stipulata', '12345678903', 'ISO 9001 (qualità), ISO 14001 (ambiente), IATF 16949', 'Impresa artigiana', 'Società di capitali', '25.62.00', 'In regola'].every(x => testoScheda.includes(x)), testoScheda.slice(0, 1200));
     verifica('la scheda mostra risposte, descrizione e recapiti', [RISPOSTE.azienda, 'Macchinari, impianti', 'Da 200.000 a 500.000', 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono, 'Per telefono'].every(x => testoScheda.includes(x)), testoScheda.slice(0, 700));
@@ -410,6 +452,44 @@ async function compila(p) {
     verifica('...e solo sulla sua', (await scheda('elena@studio.it')).radar !== true);
     verifica('nemmeno l\'amministratore legge le richieste dal database: passano dal servizio', await diretto(pa, 'leggi-richieste') === 'permission-denied', await diretto(pa, 'leggi-richieste'));
 
+    // finche' l'amministratore non decide, la richiesta la vede solo lui: nemmeno la collega appena abilitata
+    const idRichiesta = (await richieste())[0].id;
+    let r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'elenco' });
+    verifica('finché non decide, alla collega abilitata il servizio non la dà: né la richiesta, né i conti', r.http === 200 && r.richieste.length === 0 && r.puoRiservare === false && Object.values(r.conti).every(n => n === 0)
+        && !JSON.stringify(r).includes('Bianchi'), { http: r.http, conti: r.conti, n: (r.richieste || []).length });
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'aggiorna', id: idRichiesta, stato: 'evasa' });
+    const condivideAnna = await chiama('radar-bandi', 'anna@studio.it', { azione: 'riserva', id: idRichiesta, riservata: false });
+    verifica('...e non gliela fa cambiare né condividere', r.http === 404 && condivideAnna.http === 403 && (await richieste())[0].stato === 'presa-in-carico' && (await richieste())[0].daSmistare === true, [r.http, condivideAnna.http]);
+    verifica('...e agli altri referenti non è arrivato ancora niente', !posta.some(m => DESTINATARI.some(d => aChi(m).includes(d))), posta.map(aChi));
+
+    // la condivide: prima la conferma, poi la mail della richiesta parte anche agli altri referenti
+    posta.length = 0;
+    await pa.keyboard.press('Escape');
+    await apriRadar(pa);
+    await viaGliAvvisi(pa);
+    await pa.waitForSelector(rigaRichiesta + ' .rd-b-condividi', { timeout: 15000 });
+    await pa.click(rigaRichiesta + ' .rd-b-condividi');
+    await pa.waitForSelector('#rd-cond-si', { timeout: 10000 });
+    const domanda = (await pa.textContent('.modale-corpo')).replace(/\s+/g, ' ');
+    verifica('"Condividi" chiede conferma: chi la vedrà, e a chi parte adesso la mail della richiesta', /Condividere la richiesta\?/.test(domanda) && domanda.includes(RISPOSTE.azienda) && /utenti abilitati e collaboratori esterni/.test(domanda)
+        && /parte adesso anche a/.test(domanda) && DESTINATARI.every(d => domanda.includes(d)), domanda);
+    verifica('...e finché non si conferma non cambia niente', (await richieste())[0].daSmistare === true && posta.length === 0);
+    await scatto(pa, 'condividi-conferma');
+    await pa.click('#rd-cond-si');
+    let detto = await messaggio(pa, 'condivisa');
+    verifica('confermato: lo dice un messaggio, con la mail partita agli altri referenti', /condivisa\. La mail della richiesta è partita anche agli altri referenti/.test(detto), detto);
+    tutte = await richieste();
+    verifica('in archivio non è più da smistare, non è riservata, e resta scritto chi ha deciso e quando', tutte[0].daSmistare === false && tutte[0].riservata === '' && tutte[0].smistataDa === 'admin@studio.it' && tutte[0].smistata > 0
+        && tutte[0].altriAvvisati === true && tutte[0].inoltrata > 0 && tutte[0].avvisati === 3 && tutte[0].stato === 'presa-in-carico', { daSmistare: tutte[0].daSmistare, riservata: tutte[0].riservata, smistataDa: tutte[0].smistataDa, altriAvvisati: tutte[0].altriAvvisati, avvisati: tutte[0].avvisati });
+    const inoltro = posta[0] || { html: '', subject: '' };
+    verifica('la mail della richiesta parte adesso agli altri referenti, con "Rispondi" verso il cliente', posta.length === 1 && aChi(inoltro) === DESTINATARI.join(', ') && String(inoltro.replyTo || '').toLowerCase() === CLIENTE
+        && /^Radar Bandi - /.test(String(inoltro.subject)), posta.map(m => [aChi(m), m.subject]));
+    verifica('...con tutta la richiesta, e la riga che dice che è stata condivisa', [RISPOSTE.azienda, 'tornitura a controllo numerico', CLIENTE, RISPOSTE.telefono].every(x => String(inoltro.html).includes(x))
+        && /condivisa con chi segue il Radar Bandi/.test(String(inoltro.html)) && !/arrivata solo a te/.test(String(inoltro.html)), String(inoltro.text || '').slice(0, 300));
+    await pa.waitForFunction(s => document.querySelector(s) && !document.querySelector(s + ' .rd-da-smistare') && !document.querySelector('#rd-cond-si'), rigaRichiesta, { timeout: 10000 }).catch(() => { });
+    verifica('nell\'elenco: via il cartellino e l\'avviso, resta "Riserva a me", e "Da smistare (0)"', await pa.locator(rigaRichiesta + ' .rd-da-smistare').count() === 0 && await pa.locator('#rd-smista-avviso').count() === 0
+        && (await pa.$$eval(rigaRichiesta + ' [data-riserva-radar]', b => b.map(x => x.textContent.trim()).join('|'))) === 'Riserva a me' && /Da smistare \(0\)/.test(await pa.textContent('.rd-schede')), await pa.textContent('.rd-schede'));
+
     console.log('\n== 5. La collega abilitata, e chi non lo è ==');
     const ctxAnna = await contesto(browser);
     const pn = await pagina(ctxAnna);
@@ -418,7 +498,10 @@ async function compila(p) {
     await apriRadar(pn);
     await pn.waitForSelector('#rd-tab tbody tr.rd-riga', { timeout: 15000 });
     verifica('...vede la richiesta, già "presa in carico"', /Officine Bianchi/.test(await pn.textContent('#rd-tab')) && (await pn.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()))).join(',') === '0,1,0,0');
-    verifica('...senza "Gestisci accessi"', await pn.locator('#rd-accessi').count() === 0);
+    verifica('...senza "Gestisci accessi"', await pn.locator('#rd-accessi').count() === 0 && await pn.locator('#rd-esterni').count() === 0);
+    const comeArrivanoAnna = (await pn.textContent('#rd-come-arrivano')).replace(/\s+/g, ' ');
+    verifica('...senza niente da smistare (né pulsanti, né filtro), e legge chi decide: le nuove arrivano prima a lui', await pn.locator('[data-riserva-radar]').count() === 0 && await pn.locator('.rd-tab-smistare').count() === 0
+        && await pn.locator('#rd-smista-avviso').count() === 0 && comeArrivanoAnna.includes('arriva prima a ' + SMISTA) && /qui compaiono quelle condivise/.test(comeArrivanoAnna), comeArrivanoAnna);
     await pn.click('#rd-tab tbody tr.rd-riga');
     await pn.waitForSelector('.rd-scheda', { timeout: 10000 });
     verifica('...legge la nota interna lasciata dall\'amministratore', /efficienza energetica/.test(await pn.inputValue('#rd-nota')));
@@ -427,8 +510,7 @@ async function compila(p) {
     await pn.waitForFunction(() => { const a = document.querySelector('.rd-passo.attivo'); return a && a.dataset.stato === 'in-monitoraggio'; }, null, { timeout: 10000 });
     tutte = await richieste();
     verifica('"In monitoraggio": lo stato cambia, con il suo nome nella storia', tutte[0].stato === 'in-monitoraggio' && tutte[0].storia.length === 3 && /anna@studio\.it/.test(JSON.stringify(tutte[0].storia[2])) && /efficienza energetica/.test(tutte[0].notaInterna), tutte[0].storia);
-    const idRichiesta = tutte[0].id;
-    let r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'elimina', id: idRichiesta });
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'elimina', id: idRichiesta });
     verifica('...e anche chiamando il servizio da sé non elimina', r.http === 403 && (await richieste()).length === 1, r);
     verifica('...non legge le richieste dal database', await diretto(pn, 'leggi-una', idRichiesta) === 'permission-denied');
     verifica('...non le cambia dal database', await diretto(pn, 'cambia-stato', idRichiesta) === 'permission-denied' && (await richieste())[0].stato === 'in-monitoraggio');
@@ -449,7 +531,141 @@ async function compila(p) {
     r = await chiama('radar-bandi', '', { azione: 'elenco' });
     verifica('senza accesso il servizio non risponde', (r.http === 401 || r.http === 403) && !r.richieste, r);
 
-    console.log('\n== 6. I collaboratori esterni: vedono solo il Radar Bandi ==');
+    console.log('\n== 6. Le richieste riservate e il confronto giornaliero con i bandi ==');
+    const unBando = (id, titolo, regione, finalita, altro) => Object.assign({ id: id, titolo: titolo, ente: 'Ente di prova', regione: regione, tipologie: ['fondo-perduto'], finalita: finalita, importo: 'Fino a 100.000 €', aggiornata: '2026-12-01' }, altro || {});
+    const BANDI_OGGI = [
+        unBando('veneto-macchinari', 'Fondo macchinari del Veneto', 'Veneto', ['investimenti']),
+        unBando('lazio-energia', 'Energia per le imprese del Lazio', 'Lazio', ['energia']),
+        unBando('nazionale-chiuso', 'Bando ormai chiuso', 'Nazionale', ['investimenti', 'energia'], { chiusura: '2020-01-31' })
+    ];
+    const metaConfronto = db.collection('meta').doc('radarRiscontri');
+    // il servizio fa il confronto una volta al giorno: per "il giorno dopo" la prova sposta indietro l'ultimo
+    const ilGiornoDopo = () => metaConfronto.set({ giorno: '2000-01-01', quando: Date.now() - 86400000 }, { merge: true });
+    const lavoroProgrammato = async intestazioni => { const x = await fetchVero(SERVIZIO + 'radar-riscontri', { headers: intestazioni || {} }); return Object.assign({ http: x.status }, await x.json().catch(() => ({}))); };
+    const avviso = p => p.waitForFunction(() => Array.from(document.querySelectorAll('#toast-area .toast')).map(t => t.textContent).find(t => /onfronto/.test(t)), null, { timeout: 15000 }).then(h => h.jsonValue(), () => '');
+    bandiDiProva = fileBandi(BANDI_OGGI);
+    await pa.keyboard.press('Escape');
+    await apriRadar(pa);
+    await pa.waitForSelector(rigaRichiesta, { timeout: 15000 });
+    verifica('l\'amministratore ha "Confronta adesso", "Riserva a me" sulla riga e i filtri "Da smistare (0)" e "Riservate a me (0)"',
+        await pa.locator('#rd-confronta').count() === 1 && (await pa.textContent(rigaRichiesta + ' .rd-b-riserva')).trim() === 'Riserva a me' && /Da smistare \(0\)/.test(await pa.textContent('.rd-schede')) && /Riservate a me \(0\)/.test(await pa.textContent('.rd-schede')), await pa.textContent('.rd-schede'));
+    posta.length = 0;
+    await viaGliAvvisi(pa);
+    await pa.click('#rd-confronta');
+    detto = await avviso(pa);
+    verifica('"Confronta adesso": un bando nuovo riconducibile, un avviso per email', /1 nuovo bando riconducibile, 1 avviso inviato/.test(detto), detto);
+    verifica('...l\'avviso va ai referenti dei bandi', posta.length === 1 && aChi(posta[0]) === DESTINATARI.join(', '), posta.map(aChi));
+    let mailBandi = posta[0] || { html: '', subject: '' };
+    verifica('...con l\'impresa, il bando della sua regione e il collegamento alla scheda', mailBandi.html.includes(RISPOSTE.azienda) && mailBandi.html.includes('Fondo macchinari del Veneto') && mailBandi.html.includes(SITO_VERO + '/bandi/#veneto-macchinari')
+        && /Perché: Investimenti produttivi/.test(mailBandi.html), mailBandi.subject);
+    verifica('...senza il bando di un\'altra regione e senza quello chiuso', !mailBandi.html.includes('Lazio') && !mailBandi.html.includes('ormai chiuso'));
+    tutte = await richieste();
+    verifica('sulla richiesta restano il bando trovato e il fatto che è già stato segnalato', (tutte[0].riscontri || []).map(x => x.id).join() === 'veneto-macchinari' && (tutte[0].riscontriAvvisati || []).join() === 'veneto-macchinari'
+        && tutte[0].stato === 'in-monitoraggio' && /efficienza energetica/.test(tutte[0].notaInterna), tutte[0].riscontri);
+    verifica('...e l\'elenco lo mostra sulla riga', await pa.waitForFunction(s => /1 bando riconducibile/.test((document.querySelector(s + ' .rd-con-bandi') || {}).textContent || ''), rigaRichiesta, { timeout: 15000 }).then(() => true, () => false), await pa.textContent(rigaRichiesta));
+    await viaGliAvvisi(pa);
+    await pa.waitForFunction(() => { const b = document.getElementById('rd-confronta'); return b && !b.disabled; }, null, { timeout: 15000 });
+    await pa.click('#rd-confronta');
+    detto = await avviso(pa);
+    verifica('subito dopo non si rifà: il servizio chiede di aspettare, e non parte un secondo avviso', /appena stato fatto/.test(detto) && posta.length === 1, detto);
+
+    // l'amministratore la riserva a se'
+    await pa.waitForFunction(() => { const b = document.getElementById('rd-confronta'); return b && !b.disabled; }, null, { timeout: 15000 });
+    await pa.click(rigaRichiesta + ' .rd-b-riserva');
+    await pa.waitForSelector(rigaRichiesta + ' .rd-riservata', { timeout: 10000 });
+    tutte = await richieste();
+    verifica('"Riserva a me": sulla richiesta resta scritto a chi è riservata', tutte[0].riservata === 'admin@studio.it' && tutte[0].riservataDal > 0, [tutte[0].riservata, tutte[0].riservataDal]);
+    verifica('...l\'amministratore continua a vederla, segnata "Riservata", con il solo "Condividi", e il filtro la conta', (await pa.$$eval(rigaRichiesta + ' [data-riserva-radar]', b => b.map(x => x.textContent.trim()).join('|'))) === 'Condividi'
+        && /Riservate a me \(1\)/.test(await pa.textContent('.rd-schede')), await pa.textContent('.rd-schede'));
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'elenco' });
+    verifica('...alla collega abilitata il servizio non la dà più: né la richiesta, né i conti', r.http === 200 && r.richieste.length === 0 && r.puoRiservare === false && Object.values(r.conti).every(n => n === 0) && !JSON.stringify(r).includes('Bianchi'), { http: r.http, conti: r.conti });
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'aggiorna', id: idRichiesta, stato: 'evasa', notaInterna: 'la cambio lo stesso' });
+    verifica('...e non gliela fa cambiare: per lei non esiste', r.http === 404 && (await richieste())[0].stato === 'in-monitoraggio' && /efficienza energetica/.test((await richieste())[0].notaInterna), r);
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'riserva', id: idRichiesta, riservata: false });
+    const confrontoAnna = await chiama('radar-bandi', 'anna@studio.it', { azione: 'confronta' });
+    verifica('...non la condivide e non fa partire il confronto: sono cose dell\'amministratore', r.http === 403 && confrontoAnna.http === 403 && (await richieste())[0].riservata === 'admin@studio.it', [r.http, confrontoAnna.http]);
+    const ctxAnna2 = await contesto(browser);
+    const pn2 = await pagina(ctxAnna2);
+    await entra(pn2, 'anna@studio.it');
+    await apriRadar(pn2);
+    const vistaAnna = (await pn2.textContent('#vista')).replace(/\s+/g, ' ');
+    verifica('nell\'area la collega trova l\'elenco vuoto, senza traccia dell\'impresa', /Nessuna richiesta, per ora/.test(vistaAnna) && !/Bianchi/.test(vistaAnna) && await pn2.locator(rigaRichiesta).count() === 0
+        && (await pn2.$$eval('.rd-kpi .kpi .valore', n => n.map(x => x.textContent.trim()))).join(',') === '0,0,0,0', vistaAnna.slice(0, 400));
+    verifica('...senza "Riserva a me", senza i filtri di chi smista e senza "Confronta adesso"', await pn2.locator('[data-riserva-radar]').count() === 0 && await pn2.locator('.rd-tab-riservate').count() === 0 && await pn2.locator('.rd-tab-smistare').count() === 0 && await pn2.locator('#rd-confronta').count() === 0
+        && /Confronto con i bandi/.test(vistaAnna));
+    verifica('...e dal database continua a non leggerla', await diretto(pn2, 'leggi-una', idRichiesta) === 'permission-denied');
+    await ctxAnna2.close();
+
+    // il giorno dopo esce un bando nuovo: il lavoro programmato avvisa solo chi ha riservato
+    bandiDiProva = fileBandi(BANDI_OGGI.concat([unBando('nazionale-energia', 'Transizione energetica nazionale', 'Nazionale', ['energia', 'export'], { apertura: '2020-01-01', chiusura: '2099-12-31' })]));
+    await ilGiornoDopo();
+    posta.length = 0;
+    r = await lavoroProgrammato({});
+    const senzaSegreto = r.http;
+    r = await lavoroProgrammato({ Authorization: 'Bearer indovino' });
+    verifica('il lavoro programmato non parte senza il suo segreto', senzaSegreto === 401 && r.http === 401 && posta.length === 0, [senzaSegreto, r.http]);
+    r = await lavoroProgrammato({ Authorization: 'Bearer ' + process.env.CRON_SECRET });
+    verifica('con il segreto fa il confronto: un bando nuovo, un avviso', r.http === 200 && r.ok === true && r.nuovi === 1 && r.mail === 1 && r.mailFallite === 0, r);
+    mailBandi = posta[0] || { html: '', subject: '', text: '' };
+    verifica('...che arriva SOLO a chi ha riservato la richiesta, non ai referenti', posta.length === 1 && aChi(mailBandi) === 'admin@studio.it' && !mailBandi.cc && !mailBandi.bcc && !DESTINATARI.some(d => aChi(mailBandi).includes(d)), posta.map(aChi));
+    verifica('...lo dice, e dentro c\'è il bando nuovo (non quello già segnalato)', /\(solo per te\)/.test(mailBandi.subject) && /questa mail arriva solo a te/.test(mailBandi.html) && /\(riservata a te\)/.test(mailBandi.html) && mailBandi.html.includes(RISPOSTE.azienda)
+        && mailBandi.html.includes('Transizione energetica nazionale') && !mailBandi.html.includes('Fondo macchinari del Veneto'), mailBandi.subject);
+    r = await lavoroProgrammato({ Authorization: 'Bearer ' + process.env.CRON_SECRET });
+    verifica('un secondo giro nello stesso giorno trova il lavoro già fatto', r.http === 200 && r.giaFatto === true && posta.length === 1, r);
+
+    // nell'area: i due bandi sulla scheda, poi la richiesta si condivide di nuovo
+    await pa.click('#rd-aggiorna');
+    verifica('l\'amministratore, aggiornando, vede due bandi riconducibili', await pa.waitForFunction(s => /2 bandi riconducibili/.test((document.querySelector(s + ' .rd-con-bandi') || {}).textContent || ''), rigaRichiesta, { timeout: 15000 }).then(() => true, () => false), await pa.textContent(rigaRichiesta));
+    await pa.click(rigaRichiesta + ' [data-apri-radar]');
+    await pa.waitForSelector('.rd-scheda .rd-bandi-lista', { timeout: 10000 });
+    const bandiScheda = await pa.$$eval('.rd-bandi-lista li', l => l.map(x => ({ id: x.dataset.bando, href: x.querySelector('a').getAttribute('href'), stato: x.querySelector('.rd-bando-stato').textContent, riga: x.querySelector('.hint').textContent })));
+    verifica('nella scheda: i due bandi, prima il nazionale, ciascuno con il collegamento alla sua scheda sul sito', bandiScheda.map(b => b.id).join() === 'nazionale-energia,veneto-macchinari'
+        && bandiScheda.every(b => b.href === SITO_VERO + '/bandi/#' + b.id), bandiScheda);
+    verifica('...con lo stato, il perché e l\'avvertenza che è un\'indicazione da verificare', bandiScheda[0].stato === 'Aperto fino al 31/12/2099' && /perché: Energia e sostenibilità/.test(bandiScheda[0].riga) && /trovato il \d{2}\/\d{2}\/\d{4}/.test(bandiScheda[0].riga)
+        && /indicazione da verificare/.test(await pa.textContent('.rd-bandi')), bandiScheda[0]);
+    await scatto(pa, 'riservata-scheda');
+    verifica('"Chi la vede": riservata a te, e in testa c\'è il cartellino', /Riservata a te dal \d{2}\/\d{2}\/\d{4}/.test(await pa.textContent('.rd-riserva')) && await pa.locator('.rd-testa .rd-riservata').count() === 1, await pa.textContent('.rd-riserva'));
+    const postaPrima = posta.length;
+    await pa.click('#rd-chi-la-vede .rd-b-condividi');
+    await pa.waitForSelector('#rd-cond-si', { timeout: 10000 });
+    verifica('"Condividi" dalla scheda: la conferma dice che la mail della richiesta è già partita, e non ne parte un\'altra', /è già partita: non ne parte un'altra/.test(await pa.textContent('#rd-cond-mail')), await pa.textContent('#rd-cond-mail'));
+    await pa.click('#rd-cond-no');
+    await pa.waitForSelector('.rd-scheda #rd-chi-la-vede', { timeout: 10000 });
+    verifica('"Annulla" riporta alla scheda, e la richiesta resta riservata', await pa.locator('.rd-testa .rd-riservata').count() === 1 && (await richieste())[0].riservata === 'admin@studio.it');
+    await pa.click('#rd-chi-la-vede .rd-b-condividi');
+    await pa.waitForSelector('#rd-cond-si', { timeout: 10000 });
+    await pa.click('#rd-cond-si');
+    await pa.waitForFunction(() => { const b = document.querySelector('#rd-chi-la-vede [data-riserva-radar]'); return b && !b.disabled && b.textContent.trim() === 'Riserva a me' && !document.querySelector('#rd-cond-si'); }, null, { timeout: 10000 });
+    tutte = await richieste();
+    verifica('confermato: la richiesta non è più riservata, i suoi bandi restano, e non parte una seconda mail della richiesta', tutte[0].riservata === '' && tutte[0].riscontri.length === 2 && await pa.locator('.rd-testa .rd-riservata').count() === 0
+        && posta.length === postaPrima && /Condivisa: la vede chi ha accesso/.test(await pa.textContent('#rd-chi-la-vede')), [tutte[0].riservata, tutte[0].riscontri.length, posta.length]);
+    await pa.click('#rd-chiudi');
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'elenco' });
+    verifica('...e la collega la rivede, con i bandi riconducibili', r.http === 200 && r.richieste.length === 1 && r.richieste[0].riservata === false && r.richieste[0].riscontri.length === 2, { http: r.http, n: (r.richieste || []).length });
+    // il bando uscito mentre era riservata l'ha saputo solo lui: ora che e' di tutti, al giro dopo arriva anche agli altri
+    await ilGiornoDopo();
+    posta.length = 0;
+    r = await lavoroProgrammato({ Authorization: 'Bearer ' + process.env.CRON_SECRET });
+    mailBandi = posta[0] || { html: '', subject: '' };
+    verifica('il giorno dopo, il bando segnalato solo a lui arriva anche agli altri referenti (e quello che avevano già, no)', r.http === 200 && r.mail === 1 && posta.length === 1 && aChi(mailBandi) === DESTINATARI.join(', ')
+        && mailBandi.html.includes('Transizione energetica nazionale') && !mailBandi.html.includes('Fondo macchinari del Veneto') && !/solo per te/.test(mailBandi.subject), [r, posta.map(aChi), mailBandi.subject]);
+    await ilGiornoDopo();
+    posta.length = 0;
+    r = await lavoroProgrammato({ Authorization: 'Bearer ' + process.env.CRON_SECRET });
+    verifica('...una volta sola: il giorno dopo ancora non c\'è più niente da dire', r.http === 200 && r.mail === 0 && posta.length === 0, [r, posta.map(aChi)]);
+    /* Nel registro delle attivita', che leggono anche gli altri amministratori: il nome
+       dell'impresa non c'e' finche' la richiesta e' da smistare o riservata; compare
+       solo quando viene condivisa. */
+    const registro = async () => JSON.parse(((await db.collection('archivio').doc('audit').get()).data() || {}).json || '[]');
+    await finche(async () => (await registro()).filter(v => v.azione === 'Radar Bandi: richiesta condivisa').length === 2, 10000);
+    const vociSmista = (await registro()).filter(v => /^Radar Bandi: richiesta (riservata|condivisa)$/.test(String(v.azione))).sort((a, b) => a.ts - b.ts);
+    verifica('nel registro delle attività: condivisa, riservata, condivisa; la riserva senza il nome dell\'impresa', vociSmista.map(v => v.azione.split(' ').pop()).join() === 'condivisa,riservata,condivisa'
+        && !JSON.stringify(vociSmista[1] || {}).includes('Bianchi'), vociSmista);
+    const primaDiDecidere = (await registro()).filter(v => /^Radar Bandi: /.test(String(v.azione)) && vociSmista[0] && v.ts < vociSmista[0].ts && v.rif === idRichiesta);
+    verifica('...e quello che l\'amministratore ha fatto prima di smistarla è annotato senza il nome', primaDiDecidere.length >= 1 && !JSON.stringify(primaDiDecidere).includes('Bianchi'), primaDiDecidere);
+    bandiDiProva = null;
+
+    console.log('\n== 7. I collaboratori esterni: vedono solo il Radar Bandi ==');
     const MARCO = 'marco@consulenti.example';
     const esterni = async () => (await db.collection('radarEsterni').get()).docs.map(d => Object.assign({ email: d.id }, d.data()));
     const esisteUtente = async email => (await db.collection('utenti').doc(email).get()).exists;
@@ -470,7 +686,13 @@ async function compila(p) {
     await pa.keyboard.press('Escape');
     await apriRadar(pa);
     await pa.click('#rd-accessi');
+    await pa.waitForSelector('#rda-tab-esterni', { timeout: 10000 });
+    verifica('"Gestisci accessi" si apre sugli utenti, e in alto c\'è la scheda "Collaboratori esterni"',
+        await pa.locator('#rda-tab-esterni').isVisible() && await pa.locator('.rd-ab').first().isVisible() && !(await pa.locator('#rde-aggiungi').isVisible()));
+    await pa.click('#rda-tab-esterni');
     await pa.waitForSelector('#rde-aggiungi', { timeout: 10000 });
+    verifica('...nella scheda degli esterni restano il modulo e "Chiudi": "Salva" riguarda le spunte degli utenti',
+        !(await pa.locator('.rd-ab').first().isVisible()) && !(await pa.locator('#rda-si').isVisible()) && await pa.locator('#rda-no').isVisible());
     let bloccoEst = await pa.textContent('#rde-blocco');
     verifica('in "Gestisci accessi" c\'è il blocco dei collaboratori esterni, ancora vuoto, e dice che vedono solo il Radar Bandi',
         /Nessun collaboratore esterno/.test(bloccoEst) && /solo il Radar Bandi/.test(bloccoEst) && await pa.locator('.rde-riga').count() === 0, bloccoEst.slice(0, 300));
@@ -502,6 +724,7 @@ async function compila(p) {
     const testoRiga = await pa.textContent(rigaMarco);
     verifica('la riga in elenco: nome, società, indirizzo e "non è ancora entrato"', ['Marco Esterno', 'Consulenti Associati', MARCO, 'Non è ancora entrato'].every(x => testoRiga.includes(x)), testoRiga);
     verifica('il modulo torna vuoto, pronto per il prossimo', await pa.inputValue('#rde-nome') === '' && await pa.inputValue('#rde-email') === '' && await pa.inputValue('#rde-societa') === '');
+    verifica('la scheda conta gli esterni', /Collaboratori esterni \(1\)/.test(await pa.textContent('#rda-tab-esterni')), await pa.textContent('#rda-tab-esterni'));
     verifica('il riquadro "Accesso alla sezione" conta anche lui', /1 altro utente e 1 collaboratore esterno/.test((await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ')), (await pa.textContent('.rd-servizio')).replace(/\s+/g, ' ').slice(-260));
     await pa.fill('#rde-nome', 'Marco Bis'); await pa.fill('#rde-email', MARCO);
     await pa.click('#rde-aggiungi');
@@ -534,7 +757,8 @@ async function compila(p) {
     await scatto(pm, 'esterno-radar');
     const servizioMarco = (await pm.textContent('.rd-servizio')).replace(/\s+/g, ' ');
     verifica('...senza "Gestisci accessi", senza la newsletter di presentazione e senza gli indirizzi interni degli avvisi',
-        await pm.locator('#rd-accessi').count() === 0 && await pm.locator('#rd-newsletter').count() === 0 && !DESTINATARI.some(d => servizioMarco.toLowerCase().includes(d)), servizioMarco);
+        await pm.locator('#rd-accessi').count() === 0 && await pm.locator('#rd-esterni').count() === 0 && await pm.locator('#rd-newsletter').count() === 0 && !DESTINATARI.some(d => servizioMarco.toLowerCase().includes(d))
+        && !servizioMarco.toLowerCase().includes(SMISTA) && /le richieste che lo studio ha condiviso/.test(servizioMarco) && await pm.locator('[data-riserva-radar]').count() === 0, servizioMarco);
     for (const vista of ['dashboard', 'incarichi', 'persone', 'newsletter', 'eventi', 'utenti', 'registro', 'dati']) {
         await pm.evaluate(v => { location.hash = '#' + v; }, vista);
     }
@@ -571,7 +795,18 @@ async function compila(p) {
     verifica('le altre porte del servizio gli rispondono tutte di no', esitiPorte.every(x => / 403$/.test(x)), esitiPorte);
     r = await chiama('radar-bandi', MARCO, { azione: 'elenco' });
     verifica('dal Radar Bandi riceve le richieste, ma non gli indirizzi interni né l\'elenco degli altri esterni', r.http === 200 && r.esterno === true && r.admin === false && r.richieste.length === 1
-        && Array.isArray(r.destinatari) && r.destinatari.length === 0 && r.esterni === undefined, { http: r.http, esterno: r.esterno, destinatari: r.destinatari, esterni: r.esterni });
+        && Array.isArray(r.destinatari) && r.destinatari.length === 0 && r.esterni === undefined && r.smista === '' && Array.isArray(r.altri) && r.altri.length === 0 && !JSON.stringify([r.destinatari, r.altri, r.smista]).includes('@'),
+        { http: r.http, esterno: r.esterno, destinatari: r.destinatari, esterni: r.esterni, smista: r.smista, altri: r.altri });
+    // una richiesta che l'amministratore riserva a se': l'esterno non la vede piu', finche' resta riservata
+    await chiama('radar-bandi', 'admin@studio.it', { azione: 'riserva', id: idRichiesta, riservata: true });
+    r = await chiama('radar-bandi', MARCO, { azione: 'elenco' });
+    const cambioEsterno = await chiama('radar-bandi', MARCO, { azione: 'aggiorna', id: idRichiesta, stato: 'nuova' });
+    const riservaEsterno = await chiama('radar-bandi', MARCO, { azione: 'riserva', id: idRichiesta, riservata: false });
+    verifica('una richiesta che l\'amministratore riserva a sé l\'esterno non la vede più, non la cambia e non la condivide', r.http === 200 && r.richieste.length === 0 && r.puoRiservare === false
+        && cambioEsterno.http === 404 && riservaEsterno.http === 403 && (await richieste())[0].stato === 'evasa' && (await richieste())[0].riservata === 'admin@studio.it', [r.http, (r.richieste || []).length, cambioEsterno.http, riservaEsterno.http]);
+    await chiama('radar-bandi', 'admin@studio.it', { azione: 'riserva', id: idRichiesta, riservata: false });
+    r = await chiama('radar-bandi', MARCO, { azione: 'elenco' });
+    verifica('...condivisa di nuovo, la rivede', r.http === 200 && r.richieste.length === 1 && r.richieste[0].riservata === false, { http: r.http, n: (r.richieste || []).length });
     const vietate = [];
     for (const corpo of [{ azione: 'elimina', id: idRichiesta }, { azione: 'esterni' }, { azione: 'esterno-salva', email: 'amico@consulenti.example', nome: 'Un Amico' }, { azione: 'esterno-salva', email: MARCO, nome: 'Marco Capo' }, { azione: 'esterno-elimina', email: MARCO }])
         vietate.push(corpo.azione + ' ' + (await chiama('radar-bandi', MARCO, corpo)).http);
@@ -587,9 +822,12 @@ async function compila(p) {
     verifica('l\'amministratore legge nella storia chi ha chiuso la richiesta: l\'esterno, per nome', /Marco Esterno \(esterno\)/.test(await pa.textContent('.rd-scheda')), (await pa.textContent('.rd-scheda')).slice(-300));
     await pa.click('#rd-chiudi');
 
-    // poi lo sospende: da quel momento e' fuori
-    await pa.click('#rd-accessi');
+    // poi lo sospende: da quel momento e' fuori. Ci arriva dal pulsante della pagina,
+    // che apre la finestra direttamente sulla scheda degli esterni
+    await pa.click('#rd-esterni');
     await pa.waitForSelector(rigaMarco, { timeout: 10000 });
+    verifica('il pulsante "Collaboratori esterni" della pagina apre la finestra già su quella scheda, con il modulo in vista',
+        await pa.locator('#rde-nome').isVisible() && await pa.getAttribute('#rda-tab-esterni', 'aria-selected') === 'true' && !(await pa.locator('.rd-ab').first().isVisible()));
     verifica('l\'amministratore vede quando è entrato l\'ultima volta', await finche(async () => /Ultimo accesso: \d{2}\/\d{2}\/\d{4}/.test(await pa.textContent(rigaMarco)), 10000), await pa.textContent(rigaMarco));
     posta.length = 0;
     // gli avvisi restano a video qualche secondo: si tolgono quelli di prima ("Aggiunto..."),
@@ -629,7 +867,7 @@ async function compila(p) {
     verifica('...e il servizio non lo riconosce più, anche se l\'accesso (email e password) esiste ancora', r.http === 403 && !!(await admin.auth().getUserByEmail(MARCO).catch(() => null)), r);
     await ctxMarco.close();
 
-    console.log('\n== 7. L\'amministratore vede il lavoro di tutti e poi elimina ==');
+    console.log('\n== 8. L\'amministratore vede il lavoro di tutti e poi elimina ==');
     await pa.keyboard.press('Escape');
     await apriRadar(pa);
     await pa.click('#rd-aggiorna');
@@ -647,7 +885,7 @@ async function compila(p) {
     verifica('l\'amministratore elimina la richiesta, dopo la conferma: in archivio non c\'è più', await finche(async () => (await richieste()).length === 0, 10000), (await richieste()).length);
     await ctxAdmin.close();
 
-    console.log('\n== 8. I freni del servizio ==');
+    console.log('\n== 9. I freni del servizio ==');
     const buona = (email, piu) => Object.assign({
         azione: 'bandi-radar', ambiti: ['digitale'], importo: 'fino-50', tempi: 'oltre-12', regione: 'lazio', dimensione: 'micro', settore: 'Servizi', note: 'Gestionale nuovo.',
         ricavi: 'fino-100', polizza: 'non-so',
@@ -677,6 +915,8 @@ async function compila(p) {
     for (let i = 0; i < 4; i++) esiti.push((await daFuori(buona('insistente@esempio.example', { note: 'Richiesta numero ' + (i + 1) }), '198.51.100.' + (20 + i))).http);
     verifica('lo stesso indirizzo: tre richieste al giorno, la quarta è fermata', esiti.join(',') === '200,200,200,429' && (await richieste()).length === 3, esiti);
     verifica('...e senza newsletter richiesta partono solo avviso e ricevuta', posta.length === 6 && !posta.some(m => /^Conferma l'iscrizione/.test(String(m.subject))), posta.map(m => m.subject));
+    verifica('...con gli avvisi che vanno tutti e solo a chi smista: le richieste restano da smistare', posta.filter(m => /^Radar Bandi - /.test(String(m.subject))).every(m => aChi(m) === SMISTA) && !posta.some(m => DESTINATARI.some(d => aChi(m).includes(d)))
+        && (await richieste()).every(x => x.daSmistare === true && x.altriAvvisati === false), posta.map(m => [aChi(m), m.subject]));
     verifica('...e non resta nessun consenso alla newsletter, né un iscritto in più', (await richieste()).every(x => x.newsletter === false && !x.consensoNewsletter)
         && (await db.collection('bandiNewsletter').get()).size === 1, (await richieste()).map(x => [x.newsletter, x.consensoNewsletter]));
     const raffica = [];

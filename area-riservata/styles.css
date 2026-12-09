@@ -2402,7 +2402,13 @@ label.ib-az-spunta input:checked + .ib-az-nome { font-weight: 600; color: var(--
 .mi-cerca { width: 100%; padding: 8px 10px; border: 1px solid var(--grigio-200); border-radius: 6px; font-size: 0.88rem; }
 
 /* --- Radar Bandi: i collaboratori esterni, nella finestra degli accessi --- */
-.rde { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--grigio-200); }
+/* Le due schede della finestra: gli utenti dell'area e i collaboratori esterni.
+   Stanno in alto, sempre in vista, qualunque sia la lunghezza degli elenchi. */
+.rda-schede { margin: 2px 0 14px; }
+.rda-schede .tab-btn { font-size: 0.9rem; padding: 8px 14px; }
+.modale-azioni .btn.nascosto { display: none; }
+.rde { margin: 0; }
+.rde-elenco-titolo { font-weight: 600; font-size: 0.88rem; color: var(--grigio-900); margin: 0 0 6px; }
 .rde-nota { margin: 0 0 8px; }
 .rde-lista { border: 1px solid var(--grigio-200); border-radius: 6px; padding: 6px; }
 .rde-vuoto { margin: 6px 8px; }
@@ -2416,7 +2422,7 @@ label.ib-az-spunta input:checked + .ib-az-nome { font-weight: 600; color: var(--
 .rde-sospeso .mi-nome, .rde-sospeso .rde-soc, .rde-sospeso .rde-mail { color: var(--grigio-500); }
 .rde-sospeso .rde-stato { color: var(--rosso); font-weight: 600; }
 .rde-azioni { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
-.rde-nuovo { margin-top: 12px; padding: 12px 14px; border-radius: 6px; background: var(--blu-050); }
+.rde-nuovo { margin: 4px 0 16px; padding: 12px 14px; border-radius: 6px; background: var(--blu-050); }
 .rde-nuovo-titolo { font-weight: 600; font-size: 0.88rem; color: var(--grigio-900); margin-bottom: 8px; }
 .rde-campi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
 .rde-campo label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--grigio-600); margin: 0 0 3px; }
@@ -2426,6 +2432,9 @@ label.ib-az-spunta input:checked + .ib-az-nome { font-weight: 600; color: var(--
 .rde-nuovo-azioni { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 10px; }
 .rde-nuovo-azioni .hint { margin: 0; }
 @media (max-width: 720px) {
+    /* sul telefono le due schede restano affiancate, col nome su due righe se serve */
+    .rda-schede { flex-wrap: nowrap; }
+    .rda-schede .tab-btn { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: 0.85rem; line-height: 1.3; text-align: center; }
     .rde-campi { grid-template-columns: 1fr; }
     .rde-azioni { flex: 1 1 100%; }
     .rde-azioni .btn { flex: 1 1 auto; justify-content: center; }
@@ -5103,6 +5112,49 @@ body.pc-stampa-report { overflow: hidden; }
     .rd-tabella tr.rd-riga-nuova td:first-child { box-shadow: inset 3px 0 0 var(--oro); }
 }
 .rd-con-nota { font-size: 0.72rem; margin-top: 3px; }
+/* le richieste riservate (le vede solo chi le ha riservate) e i bandi
+   riconducibili trovati dal confronto giornaliero */
+.rd-riservata {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; background: #EEEAF7; color: #5B4B8A;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+}
+.rd-con-bandi { font-size: 0.72rem; font-weight: 600; margin-top: 3px; color: var(--verde); }
+.rd-tabella .rd-b-riserva { color: #5B4B8A; }
+.rd-testa .rd-riservata { font-size: 0.78rem; padding: 5px 12px; margin-right: 4px; }
+/* lo smistamento: una richiesta nuova arriva solo a chi smista, che decide se
+   riservarla a se' o condividerla. Finche' non decide porta questo cartellino */
+.rd-da-smistare {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--ambra-bg); color: var(--ambra);
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+}
+.rd-testa .rd-da-smistare { font-size: 0.78rem; padding: 5px 12px; margin-right: 4px; }
+.rd-tabella .rd-b-condividi { color: var(--blu-700); }
+.rd-smista-avviso {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap;
+    padding: 14px 18px; margin-bottom: 16px; border-left: 3px solid var(--ambra); background: var(--ambra-bg);
+}
+.rd-smista-avviso > div { flex: 1 1 340px; }
+.rd-smista-avviso .hint { margin-top: 3px; text-align: left; }
+.rd-smista-avviso .btn { flex: 0 0 auto; }
+.rd-schede .rd-tab-attn { color: var(--ambra); font-weight: 700; }
+.rd-riserva-azioni { display: flex; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+/* la conferma prima di condividere: poche righe, da leggere d'un fiato */
+.rd-conferma p { text-align: left; margin: 0 0 12px; }
+.rd-conferma p:last-child { margin-bottom: 0; }
+.rd-scheda section.rd-riserva-attn { padding: 12px 14px; border-radius: 8px; border-left: 3px solid var(--ambra); background: var(--ambra-bg); }
+.rd-scheda section.rd-riserva-attn h3 { border-bottom-color: transparent; padding-bottom: 0; color: var(--ambra); }
+.rd-bandi-lista { list-style: none; margin: 0; padding: 0; }
+.rd-bandi-lista li { padding: 8px 0; border-bottom: 1px dashed var(--grigio-200); }
+.rd-bandi-lista li:last-child { border-bottom: none; }
+.rd-bando-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
+.rd-bando-testa a { font-weight: 600; font-size: 0.92rem; overflow-wrap: anywhere; }
+.rd-bando-stato { flex: 0 0 auto; font-size: 0.76rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--verde-bg); color: var(--verde); white-space: nowrap; }
+.rd-bando-in-apertura { background: var(--blu-100); color: var(--blu-700); }
+.rd-bando-atteso { background: var(--ambra-bg); color: var(--ambra); }
+.rd-bandi-lista .hint { margin-top: 2px; text-align: left; }
+.rd-riserva-riga { display: flex; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; }
+.rd-riserva-riga .hint { flex: 1 1 320px; margin: 0; }
+.rd-riserva-riga .btn { flex: 0 0 auto; }
 
 /* la scheda di una richiesta */
 .rd-scheda section { margin-top: 20px; }

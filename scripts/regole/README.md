@@ -76,13 +76,27 @@ respinto. Segue una richiesta per tutta la sua strada:
   la newsletter dei bandi e' un consenso a parte, non spuntato. Compila e invia:
   la richiesta e' in archivio con risposte, recapiti, consenso e provenienza, e
   con il consenso alla newsletter scritto a parte (quando, e su quale testo);
-- partono l'avviso a chi segue i bandi, la ricevuta al cliente e la conferma
-  dell'iscrizione alla newsletter dei bandi, che il cliente conferma dal suo
-  collegamento;
-- nell'area l'amministratore vede la richiesta, la prende in carico, scrive una
-  nota e abilita una collega; la collega la lavora ma non la elimina; chi non
+- partono l'avviso **solo a chi smista le richieste** (qui l'amministratore
+  dello studio di prova, con `RADAR_SMISTA`; agli altri referenti dei bandi non
+  arriva niente), la ricevuta al cliente e la conferma dell'iscrizione alla
+  newsletter dei bandi, che il cliente conferma dal suo collegamento;
+- nell'area l'amministratore vede la richiesta segnata **"Da smistare"**, la
+  prende in carico, scrive una nota e abilita una collega: finche' lui non
+  decide, la collega non la vede e non la cambia. Poi la **condivide** (con una
+  conferma che dice a chi parte la mail): solo adesso la mail della richiesta
+  arriva agli altri referenti. La collega la lavora ma non la elimina; chi non
   e' abilitato non la vede; nessuno legge o cambia le richieste dal database
   scavalcando il servizio, e nessuno si abilita da se';
+- le **richieste riservate** e il **confronto con i bandi**: l'amministratore fa
+  partire il confronto ("Confronta adesso") e il bando riconducibile alla
+  richiesta viene segnalato per email ai referenti; poi riserva la richiesta a
+  se' e la collega abilitata non la vede piu' (ne' dal servizio, ne' nell'area)
+  e non la cambia; il giorno dopo esce un bando nuovo e il lavoro programmato
+  (che parte solo con il suo segreto) avvisa **solo lui**; nella scheda ci sono
+  i bandi con il collegamento al sito; condivisa di nuovo, la richiesta torna di
+  tutti (senza una seconda mail della richiesta) e il bando che aveva saputo
+  solo lui arriva, al giro dopo, anche agli altri referenti, una volta sola.
+  I bandi "pubblicati" sono un file di prova, non quelli veri del sito;
 - i **collaboratori esterni**: l'amministratore ne aggiunge uno da "Gestisci
   accessi" (un indirizzo che e' gia' un utente dell'area viene rifiutato). Non
   diventa un utente: gli arriva la mail per impostare la password, e un accesso
@@ -92,7 +106,8 @@ respinto. Segue una richiesta per tutta la sua strada:
   ricaricando la pagina con un'altra sezione nell'indirizzo. Lavora la
   richiesta (il suo nome resta nella storia), ma dal database non legge e non
   scrive niente, le altre dodici porte del servizio gli rispondono 403, non
-  elimina e non gestisce gli accessi. Sospeso, alla prima lettura torna alla
+  elimina e non gestisce gli accessi; una richiesta che l'amministratore
+  riserva a se' non la vede. Sospeso, alla prima lettura torna alla
   schermata di accesso e non rientra; riattivato rientra; tolto, e' fuori;
 - i freni del servizio: campo nascosto, modulo troppo veloce, gettone sbagliato
   o mancante, consenso mancante, tre richieste al giorno per indirizzo, troppe
