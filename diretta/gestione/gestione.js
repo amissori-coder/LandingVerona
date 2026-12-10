@@ -5908,6 +5908,7 @@
     function compilaDopo(c) {
         $('#dopo-attivo').checked = !!c.attivo;
         $('#dopo-minuti').value = String(c.minuti != null ? c.minuti : 15);
+        $('#dopo-differita').checked = c.differita !== false;
         $('#dopo-destinatari').value = (c.destinatari || []).join('\n');
     }
     // "4,3" come lo scrive una persona
@@ -6043,7 +6044,7 @@
                 return;
             }
             try {
-                const r = await chiama('dopo-evento-salva', { idEvento: id, attivo: attivo, minuti: minuti, destinatari: destinatari });
+                const r = await chiama('dopo-evento-salva', { idEvento: id, attivo: attivo, minuti: minuti, differita: $('#dopo-differita').checked, destinatari: destinatari });
                 if (id !== stato.idEvento) return;
                 stato.dopo.dati = r;
                 stato.dopo.di = id;
@@ -6060,7 +6061,7 @@
         const id = stato.idEvento;
         if (!id) return;
         try {
-            await chiama('dopo-evento-prova', { idEvento: id });
+            await chiama('dopo-evento-prova', { idEvento: id, differita: $('#dopo-differita').checked });
             mostraMsg('#msg-dopo', 'Email di prova inviata a ' + (stato.utente && stato.utente.email ? stato.utente.email : 'te')
                 + ': i pulsanti funzionano, e la richiesta di B2B di prova arriva solo a te.', 'ok');
         } catch (e) { erroreGenerico(e, '#msg-dopo'); }

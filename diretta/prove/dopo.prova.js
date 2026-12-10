@@ -276,6 +276,8 @@ async function prova() {
     const salva = b => S.salva(ctx, Object.assign({ idEvento: EV, attivo: true, minuti: 15, destinatari: DEST.join('\n') }, b), G);
     let e = await errore(salva({ attivo: 'si' }));
     vero(e && e.stato === 400 && e.codice === 'attivo', 'attivo non booleano: 400 attivo', e && e.message);
+    e = await errore(salva({ differita: 'si' }));
+    vero(e && e.stato === 400 && e.codice === 'differita', 'differita non booleana: 400 differita', e && e.message);
     e = await errore(salva({ minuti: 2000 }));
     vero(e && e.codice === 'minuti', 'minuti 2000: 400 minuti');
     e = await errore(salva({ minuti: 7.5 }));
@@ -297,6 +299,8 @@ async function prova() {
         'accesa: parte alle 17.15 (fine + 15 minuti) a 3 persone (credenziali «inviata», account attivo, nell\'evento)', JSON.stringify(s.invio));
     const cfgDoc = (await ctx.db.collection('dopoEvento').doc(EV).get()).data();
     vero(cfgDoc.aggiornatoDa === G && cfgDoc.destinatari.length === 3, 'salvata in dopoEvento/{evento}, con chi l\'ha salvata');
+    vero(cfgDoc.differita === true && s.config.differita === true && S.configDi({ attivo: true }).differita === true && S.configDi({ differita: false }).differita === false,
+        'la differita si annuncia se non la togli (anche da una pagina di gestione di prima, che non la manda)', JSON.stringify(cfgDoc));
     const evDoc = (await ctx.db.collection('eventi').doc(EV).get()).data();
     vero(JSON.stringify(evDoc).indexOf('studio.prova') < 0, 'gli indirizzi NON finiscono nel documento dell\'evento (lo leggono i partecipanti)');
 
@@ -322,8 +326,16 @@ async function prova() {
     const mB = dopo.find(m => m.a === p.Bruno.email);
     vero(mA && mA.oggetto === 'Grazie per aver partecipato - Webinar NGB di dicembre' && /Gentile Anna Prova, grazie per aver seguito/.test(mA.testo),
         'Anna era collegata: «Grazie per aver partecipato»', mA && mA.oggetto);
-    vero(mB && mB.oggetto === 'Grazie per esserti iscritto - Webinar NGB di dicembre' && /Se non sei riuscito a collegarti/.test(mB.testo),
+    vero(mB && mB.oggetto === 'Grazie per esserti iscritto - Webinar NGB di dicembre' && /Intanto puoi dirci che cosa ti interessa/.test(mB.testo),
         'Bruno aveva solo provato l\'accesso il giorno prima: «Grazie per esserti iscritto»', mB && mB.oggetto);
+    const tA = (mA && mA.testo) || '', tB = (mB && mB.testo) || '', hA = (mA && mA.html) || '', hB = (mB && mB.html) || '';
+    vero(/LA DIFFERITA\n\nSe non hai potuto seguire la diretta, nei prossimi giorni metteremo a disposizione la differita\./.test(tB)
+        && tB.indexOf('LA DIFFERITA') < tB.indexOf('Rispondi al sondaggio') && hB.indexOf('Se non hai potuto seguire la diretta') > 0
+        && hB.indexOf('Se non hai potuto seguire la diretta') < hB.indexOf('Rispondi al sondaggio'),
+        'la differita a chi non era collegato: per prima, prima del sondaggio (testo e HTML)', tB);
+    vero(/LA DIFFERITA\n\nPer chi non ha potuto seguire la diretta, nei prossimi giorni metteremo a disposizione la differita\./.test(tA)
+        && tA.indexOf('LA DIFFERITA') > tA.indexOf('Chiedi un incontro B2B') && hA.indexOf('Per chi non ha potuto seguire la diretta') > hA.indexOf('Chiedi un incontro B2B'),
+        'la differita a chi c\'era: in fondo, dopo il B2B (testo e HTML)', tA);
     const lA = collegamento(mA.testo, 'Rispondi al sondaggio');
     const lA2 = collegamento(mA.testo, 'Chiedi un incontro B2B');
     vero(lA && lA.url.indexOf('https://nextgenerationbusiness.it/diretta/sondaggio/?e=' + EV + '&t=' + p.Anna.uid + '.') === 0 && /^[A-Za-z0-9_-]{32}$/.test(lA.t.split('.')[1]),
@@ -485,8 +497,8 @@ async function prova() {
     r = await chiamaGestione(tokG, { azione: 'dopo-evento-prova', idEvento: EV });
     let mp = leggiPosta().slice(primaProva);
     vero(r.codice === 200 && mp.length === 1 && mp[0].a === GESTORE.email && mp[0].tipo === 'prova-dopo' && /^\[PROVA\] Grazie per aver partecipato - /.test(mp[0].oggetto)
-        && /^EMAIL DI PROVA/.test(mp[0].testo) && /Gentile Mario Rossi/.test(mp[0].testo),
-        'la prova: solo al gestore, [PROVA], con Mario Rossi', JSON.stringify(mp.map(m => [m.a, m.oggetto, m.tipo])));
+        && /^EMAIL DI PROVA/.test(mp[0].testo) && /Gentile Mario Rossi/.test(mp[0].testo) && /Per chi non ha potuto seguire la diretta/.test(mp[0].testo),
+        'la prova: solo al gestore, [PROVA], con Mario Rossi e la differita', JSON.stringify(mp.map(m => [m.a, m.oggetto, m.tipo])));
     const lP = collegamento(mp[0] && mp[0].testo, 'Chiedi un incontro B2B');
     vero(lP && /^prova~[0-9a-f]{20}\./.test(lP.t), 'il collegamento di prova ha un soggetto di prova', lP && lP.t);
     r = await S.leggi(ctx, req, { e: lP.e, t: lP.t });
@@ -499,6 +511,11 @@ async function prova() {
     vero((await ctx.db.collection('sondaggi').get()).size === sondaggiPrima, 'le risposte di prova non finiscono fra quelle vere');
     r = await S.leggi(ctx, req, { e: lP.e, t: lP.t });
     vero(r.risposta && r.risposta.voti.complessivo === 5 && r.richieste.length === 1, 'la prova ricorda le sue risposte');
+    const primaSenza = leggiPosta().length;
+    r = await chiamaGestione(tokG, { azione: 'dopo-evento-prova', idEvento: EV, differita: false });
+    mp = leggiPosta().slice(primaSenza);
+    vero(r.codice === 200 && mp.length === 1 && !/differita/i.test(mp[0].testo) && !/differita/i.test(mp[0].html),
+        'la prova con «Annuncia la differita» tolta nel modulo (non ancora salvato): niente differita', mp[0] && mp[0].testo);
 
     /* ============================================================
        E. LA PORTA PUBBLICA (api/diretta-sondaggio.js)
@@ -523,9 +540,12 @@ async function prova() {
     portaOra(roma('2026-12-11', '17:05'));
     await I.giroCron(ctx, { budgetMs: 60000 });
     vero(leggiPosta().filter(m => m.a === zeta.email).length === 0, 'spenta: non parte');
-    await S.salva(ctx, { idEvento: 'webinar-due', attivo: true, minuti: 0, destinatari: 'uno@studio.prova' }, G);
+    await S.salva(ctx, { idEvento: 'webinar-due', attivo: true, minuti: 0, differita: false, destinatari: 'uno@studio.prova' }, G);
     await I.giroCron(ctx, { budgetMs: 60000 });
-    vero(leggiPosta().filter(m => m.a === zeta.email && m.tipo === 'promemoria-dopo').length === 1, 'accesa dopo la fine (0 minuti): parte al giro dopo');
+    const perZeta = leggiPosta().filter(m => m.a === zeta.email && m.tipo === 'promemoria-dopo');
+    vero(perZeta.length === 1, 'accesa dopo la fine (0 minuti): parte al giro dopo');
+    vero(perZeta[0] && !/differita/i.test(perZeta[0].testo) && !/differita/i.test(perZeta[0].html) && /Se non sei riuscito a collegarti/.test(perZeta[0].testo),
+        'con «Annuncia la differita» tolta: l\'email non la nomina', perZeta[0] && perZeta[0].testo);
     portaOra(roma('2026-12-14', '09:00'));
     await creaEvento('webinar-tre', 'Terzo webinar', null, { giornoPrima: false, oraPrima: false }, roma('2026-12-11', '09:00'), roma('2026-12-11', '10:00'));
     const ugo = await persona('webinar-tre', 'Ugo', 'inviata');
