@@ -8,18 +8,23 @@
    la persona, con la firma del servizio) dice di chi e' la risposta.
    POST JSON, un'azione per chiamata:
      { azione: 'leggi', e, t }
-         -> { ok, evento: { titolo, giorno }, nome, prova, risposta:
+         -> { ok, evento: { titolo, giorno }, nome, contatti: { nome,
+              cognome, email, telefono, azienda, ruolo } (i dati della
+              persona stessa, da proporre nel modulo), prova, risposta:
               { voti, commento, temi, aggiornato } | null,
               richieste: [{ quando, argomento }], maxRichieste }
      { azione: 'invia', e, t, voti: { complessivo, utilita, relatori,
        collegamento } (1-5 o null), commento, temi, b2b: { vuole,
-       argomento 'webinar'|'altri'|'entrambi', richiesta, telefono,
-       disponibilita } }
+       argomento 'webinar'|'altri'|'entrambi', richiesta,
+       disponibilita }, contatti: { nome, cognome, email, telefono,
+       azienda, ruolo } (tutti obbligatori) }
          -> come 'leggi', con b2b: true se c'era una richiesta
      errori: 400 'collegamento' (rovinato), 403 'collegamento' (firma
              sbagliata) / 'non-iscritto', 404 'evento', 410 'chiuso'
              (60 giorni dopo la fine) / 'scaduto' (una prova), 400 sui
-             campi, 429 'attendi' (troppe chiamate dallo stesso IP) /
+             campi (il codice e' il nome del campo: 'nome', 'email',
+             'telefono'...; 'contatti': la pagina di prima, da
+             ricaricare), 429 'attendi' (troppe chiamate dallo stesso IP) /
              'troppe' (piu' di 3 richieste di B2B)
    Nessuna risposta si salva nelle cache.
    ============================================================ */

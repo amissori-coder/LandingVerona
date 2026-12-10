@@ -8,8 +8,16 @@
        per un prossimo incontro. Niente e' obbligatorio;
      - «Chiedi un incontro B2B»: la stessa pagina, aperta sulla
        richiesta di un incontro B2B in videocall (sui temi del webinar o
-       su altri), con il testo della richiesta, un telefono e quando si
-       preferisce essere contattati (facoltativi).
+       su altri), con il testo della richiesta e quando si preferisce
+       essere contattati (facoltativo).
+   A ogni invio (sondaggio o B2B) servono I DATI DI CHI RISPONDE, tutti
+   obbligatori: nome, cognome, email, telefono, azienda, ruolo
+   (leggiContatti). La pagina li propone gia' scritti: dall'ultima
+   risposta, se no dall'iscrizione (telefono e ruolo l'iscrizione non li
+   ha). Per questo 'leggi' restituisce i dati della persona stessa (il
+   collegamento e' personale e firmato). Le risposte tengono quelli
+   scritti nel modulo (l'email dell'iscrizione resta in emailIscrizione)
+   e «Rispondi» della richiesta di B2B va all'email scritta nel modulo.
    Ogni richiesta di B2B arriva SUBITO per email agli indirizzi scritti
    nella gestione (inviaInterna di lib/diretta-invio.js: tutti nello
    stesso messaggio, «Rispondi» va a chi l'ha mandata). Le risposte e le
@@ -54,7 +62,8 @@
    7 giorni).
 
    LE RISPOSTE: sondaggi/{idEvento}_{uid} = { idEvento, uid, nome,
-   cognome, email, azienda, partecipato, voti: { complessivo, utilita,
+   cognome, email, telefono, azienda, ruolo (come scritti nel modulo),
+   emailIscrizione, partecipato, voti: { complessivo, utilita,
    relatori, collegamento } (1-5 o null), commento, temi, creato,
    aggiornato, invii, richieste: [{ quando, argomento, testo, telefono,
    disponibilita, notifica: 'inviata'|'da-rifare', tentativi }],
@@ -102,6 +111,16 @@ const ARGOMENTI = ['webinar', 'altri', 'entrambi'];
 const RE_ID_EVENTO = /^[a-z0-9][a-z0-9-]{2,40}$/;
 const RE_GETTONE = /^([A-Za-z0-9_-]{1,128}|prova~[0-9a-f]{20})\.([A-Za-z0-9_-]{32})$/;
 const RE_TELEFONO = /^[\d +().\/-]{6,40}$/;
+const MIN_CIFRE_TELEFONO = 6;
+// i dati di chi risponde, tutti obbligatori: [campo, massimo, se manca, se e' troppo lungo]
+const CAMPI_CONTATTI = [
+    ['nome', 80, 'Scrivi il tuo nome.', 'Il nome è troppo lungo'],
+    ['cognome', 80, 'Scrivi il tuo cognome.', 'Il cognome è troppo lungo'],
+    ['email', 254, 'Scrivi la tua email.', 'L\'email è troppo lunga'],
+    ['telefono', 40, 'Scrivi il tuo numero di telefono.', 'Il numero di telefono è troppo lungo'],
+    ['azienda', 120, 'Scrivi il nome della tua azienda.', 'Il nome dell\'azienda è troppo lungo'],
+    ['ruolo', 100, 'Scrivi il tuo ruolo in azienda.', 'Il ruolo è troppo lungo']
+];
 // prima del collegamento, per chi era in onda: chi e' entrato da mezz'ora prima dell'inizio
 const PRIMA_DELL_INIZIO_MS = 30 * MINUTO;
 
@@ -240,6 +259,7 @@ function medie(righe) {
 function rispostaJSON(d) {
     return {
         nome: d.nome || '', cognome: d.cognome || '', email: d.email || '', azienda: d.azienda || '',
+        telefono: d.telefono || '', ruolo: d.ruolo || '', emailIscrizione: d.emailIscrizione || '',
         partecipato: d.partecipato === true, voti: votiDi(d.voti), commento: d.commento || '', temi: d.temi || '',
         aggiornato: millis(d.aggiornato) || null, creato: millis(d.creato) || null,
         richieste: (Array.isArray(d.richieste) ? d.richieste : []).map(r => ({
@@ -441,6 +461,17 @@ async function limitePersona(ctx, a) {
     const ok = await C.consumaGettone(ctx, 'limitiSondaggio', 'persona_' + C.impronta(a.idEvento + '|' + a.soggetto), { maxFinestra: 20, finestraMs: 60 * MINUTO });
     if (!ok) throw C.errore(429, TROPPE, 'attendi');
 }
+/* I dati da proporre nel modulo: quelli scritti l'ultima volta, se no
+   quelli dell'iscrizione (telefono e ruolo restano da scrivere). Solo i
+   dati della persona stessa: il collegamento e' suo e firmato. */
+function contattiPerPagina(a, r) {
+    const c = (a.prova ? (r && r.contatti) : r) || {};
+    const p = a.persona || {};
+    const valore = (k, max) => String(c[k] || p[k] || '').slice(0, max);
+    const out = {};
+    CAMPI_CONTATTI.forEach(([k, max]) => { out[k] = valore(k, max); });
+    return out;
+}
 function perPagina(a, dati) {
     const d = dati || {};
     const r = a.prova ? (d.risposta || null) : (d.idEvento ? d : null);
@@ -448,6 +479,7 @@ function perPagina(a, dati) {
     return {
         evento: { titolo: String(a.ev.titolo || ''), giorno: Number.isFinite(millis(a.ev.inizio)) ? C.dataEstesa(millis(a.ev.inizio)) : '' },
         nome: String(a.persona.nome || '').slice(0, 80),
+        contatti: contattiPerPagina(a, r),
         prova: a.prova,
         risposta: r && (r.creato || r.aggiornato) ? {
             voti: votiDi(r.voti), commento: r.commento || '', temi: r.temi || '', aggiornato: millis(r.aggiornato) || Number(r.aggiornato) || null
@@ -470,6 +502,29 @@ function testoLungo(v, max, campo, nome) {
     if (t.length > max) throw C.errore(400, nome + ' è troppo lungo (al massimo ' + max + ' caratteri).', campo);
     return t;
 }
+/* I dati di chi risponde (CAMPI_CONTATTI): tutti obbligatori, su una
+   riga. Senza `contatti` la pagina e' quella di prima (aperta prima
+   dell'aggiornamento): si chiede di ricaricarla. */
+const ERRORE_PAGINA_VECCHIA = 'Il modulo è stato aggiornato: ricarica la pagina e invia di nuovo.';
+function leggiContatti(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) throw C.errore(400, ERRORE_PAGINA_VECCHIA, 'contatti');
+    const out = {};
+    // nell'ordine della pagina: il primo campo che non va
+    CAMPI_CONTATTI.forEach(([k, max, manca, lungo]) => {
+        let t = String(x[k] == null ? '' : x[k]).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!t) throw C.errore(400, manca, k);
+        if (t.length > max) throw C.errore(400, lungo + ' (al massimo ' + max + ' caratteri).', k);
+        if (k === 'email') {
+            t = E.normalizzaEmail(t);
+            if (!E.emailValida(t)) throw C.errore(400, 'L\'email non sembra valida: controllala.', 'email');
+        }
+        if (k === 'telefono' && (!RE_TELEFONO.test(t) || t.replace(/\D/g, '').length < MIN_CIFRE_TELEFONO)) {
+            throw C.errore(400, 'Il numero di telefono non sembra valido: solo cifre, spazi e +.', 'telefono');
+        }
+        out[k] = t;
+    });
+    return out;
+}
 function leggiRisposte(b) {
     const o = b || {};
     const voti = {};
@@ -488,25 +543,28 @@ function leggiRisposte(b) {
         const argomento = ARGOMENTI.indexOf(x.argomento) >= 0 ? x.argomento : 'webinar';
         const testo = testoLungo(x.richiesta, MAX_RICHIESTA, 'richiesta', 'La richiesta');
         if (testo.length < MIN_RICHIESTA) throw C.errore(400, 'Scrivi in qualche parola che cosa vorresti approfondire nell\'incontro.', 'richiesta');
-        const telefono = String(x.telefono == null ? '' : x.telefono).trim();
-        if (telefono && !RE_TELEFONO.test(telefono)) throw C.errore(400, 'Il numero di telefono non sembra valido: solo cifre, spazi e +.', 'telefono');
         const disponibilita = C.testo(x.disponibilita, MAX_DISPONIBILITA + 1);
         if (disponibilita.length > MAX_DISPONIBILITA) throw C.errore(400, 'Il testo su quando contattarti è troppo lungo (al massimo ' + MAX_DISPONIBILITA + ' caratteri).', 'disponibilita');
-        b2b = { argomento: argomento, testo: testo, telefono: telefono, disponibilita: disponibilita };
+        // il telefono e' quello dei dati di chi risponde (qui sotto)
+        b2b = { argomento: argomento, testo: testo, telefono: '', disponibilita: disponibilita };
     }
     const qualcosa = VOTI.some(k => voti[k] != null) || commento || temi || b2b;
     if (!qualcosa) throw C.errore(400, 'Rispondi almeno a una domanda, o chiedi un incontro B2B.', 'vuoto');
-    return { voti: voti, commento: commento, temi: temi, b2b: b2b };
+    const contatti = leggiContatti(o.contatti);
+    if (b2b) b2b.telefono = contatti.telefono;
+    return { voti: voti, commento: commento, temi: temi, b2b: b2b, contatti: contatti };
 }
 
 function destinatariDi(cfgSnap) {
     const cfg = configDi(cfgSnap && cfgSnap.exists ? cfgSnap.data() : {});
     return cfg.destinatari.length ? cfg.destinatari : [C.assistenza().email];
 }
+// persona: i dati scritti nel modulo { nome, cognome, email, telefono, azienda, ruolo, emailIscrizione }
 function mailRichiesta(ev, persona, r, risposta, partecipato, prova) {
     return M.richiestaB2b({
         evento: ev, nome: persona.nome, cognome: persona.cognome, email: persona.email, azienda: persona.azienda,
-        telefono: r.telefono, argomento: r.argomento, disponibilita: r.disponibilita, richiesta: r.testo,
+        ruolo: persona.ruolo, emailIscrizione: persona.emailIscrizione,
+        telefono: r.telefono || persona.telefono, argomento: r.argomento, disponibilita: r.disponibilita, richiesta: r.testo,
         voti: risposta.voti, commento: risposta.commento, temi: risposta.temi, partecipato: partecipato, prova: prova, adesso: Date.now()
     });
 }
@@ -529,12 +587,15 @@ async function invia(ctx, req, b) {
         const soloB2b = !!dati.b2b && !VOTI.some(k => dati.voti[k] != null) && !dati.commento && !dati.temi && !!prima.creato;
         const risposta = {
             voti: soloB2b ? votiDi(prima.voti) : dati.voti, commento: soloB2b ? (prima.commento || '') : dati.commento,
-            temi: soloB2b ? (prima.temi || '') : dati.temi, aggiornato: ora, creato: prima.creato || ora, richieste: richieste
+            temi: soloB2b ? (prima.temi || '') : dati.temi, contatti: dati.contatti,
+            aggiornato: ora, creato: prima.creato || ora, richieste: richieste
         };
         await a.rif.set({ risposta: risposta }, { merge: true });
         if (dati.b2b) {
+            // solo a chi ha chiesto la prova, qualunque email sia scritta nel modulo
             await I.inviaInterna(ctx, {
-                a: [a.persona.email], mail: mailRichiesta(a.ev, a.persona, dati.b2b, risposta, true, true),
+                a: [a.persona.email],
+                mail: mailRichiesta(a.ev, Object.assign({}, dati.contatti, { emailIscrizione: a.persona.email }), dati.b2b, risposta, true, true),
                 custom: 'diretta|' + a.idEvento + '|prova', tipo: 'prova-b2b'
             });
         }
@@ -558,9 +619,10 @@ async function invia(ctx, req, b) {
         }
         // solo una richiesta di B2B, senza sondaggio: le risposte date prima restano come sono
         const soloB2b = !!dati.b2b && !VOTI.some(k => dati.voti[k] != null) && !dati.commento && !dati.temi && !!prima.creato;
+        const c = dati.contatti;
         const nuovo = {
-            idEvento: a.idEvento, uid: a.soggetto, nome: a.persona.nome, cognome: a.persona.cognome, email: a.persona.email,
-            azienda: a.persona.azienda, partecipato: partecipato,
+            idEvento: a.idEvento, uid: a.soggetto, nome: c.nome, cognome: c.cognome, email: c.email, telefono: c.telefono,
+            azienda: c.azienda, ruolo: c.ruolo, emailIscrizione: a.persona.email, partecipato: partecipato,
             voti: soloB2b ? votiDi(prima.voti) : dati.voti, commento: soloB2b ? (prima.commento || '') : dati.commento,
             temi: soloB2b ? (prima.temi || '') : dati.temi,
             creato: prima.creato || ctx.Timestamp.fromMillis(ora), aggiornato: ctx.Timestamp.fromMillis(ora),
@@ -576,8 +638,8 @@ async function invia(ctx, req, b) {
         const cfgSnap = await ctx.db.collection(RACCOLTA).doc(a.idEvento).get();
         try {
             await I.inviaInterna(ctx, {
-                a: destinatariDi(cfgSnap), mail: mailRichiesta(a.ev, a.persona, dati.b2b, dopo, partecipato, false),
-                rispondiA: a.persona.email, custom: 'diretta|' + a.idEvento + '|' + a.soggetto, tipo: 'richiesta-b2b'
+                a: destinatariDi(cfgSnap), mail: mailRichiesta(a.ev, dopo, dati.b2b, dopo, partecipato, false),
+                rispondiA: dopo.email, custom: 'diretta|' + a.idEvento + '|' + a.soggetto, tipo: 'richiesta-b2b'
             });
             b2bInviata = true;
             await segnaNotifica(ctx, a.rif, indice, 'inviata');
@@ -629,7 +691,7 @@ async function rifaiNotifiche(ctx, scadenza) {
             try {
                 await invio().inviaInterna(ctx, {
                     a: destinatariDi(cfgSnap),
-                    mail: mailRichiesta(ev, { nome: d.nome, cognome: d.cognome, email: d.email, azienda: d.azienda }, r, d, d.partecipato, false),
+                    mail: mailRichiesta(ev, d, r, d, d.partecipato, false),
                     rispondiA: d.email, custom: 'diretta|' + d.idEvento + '|' + d.uid, tipo: 'richiesta-b2b'
                 });
                 await segnaNotifica(ctx, doc.ref, i, 'inviata');
@@ -645,6 +707,6 @@ async function rifaiNotifiche(ctx, scadenza) {
 module.exports = {
     situazione, salva, prova, giroDopo, leggi, invia,
     // per le prove
-    configDi, leggiDestinatari, finestra, presenti, leggiRisposte, linkSondaggio, segreto, soggettoDi,
+    configDi, leggiDestinatari, finestra, presenti, leggiRisposte, leggiContatti, linkSondaggio, segreto, soggettoDi,
     RACCOLTA, RISPOSTE, PROVE, TIPO, MAX_RICHIESTE, MINUTI_PREDEFINITI
 };

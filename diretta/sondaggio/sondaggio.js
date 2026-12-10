@@ -10,9 +10,12 @@
    (api/diretta-sondaggio.js) risponde a due azioni: 'leggi' (l'evento,
    il nome, le risposte gia' date) e 'invia'.
    Quattro voti da 1 a 5, un commento, i temi per un prossimo incontro,
-   e la richiesta di B2B (di che cosa, il testo, telefono e quando,
-   facoltativi). Niente e' obbligatorio, ma qualcosa si' (lo dice anche
-   il servizio). Si puo' tornare e cambiare le risposte (vale l'ultima);
+   e la richiesta di B2B (di che cosa, il testo e quando, facoltativo).
+   Le domande sono facoltative, ma almeno una risposta o la richiesta
+   ci vuole; I DATI DI CHI RISPONDE (nome, cognome, email, telefono,
+   azienda, ruolo) sono obbligatori a ogni invio: 'leggi' li propone
+   gia' scritti (dall'ultima risposta o dall'iscrizione). Lo stesso
+   controllo lo fa il servizio. Si puo' tornare e cambiare le risposte (vale l'ultima);
    ogni richiesta di B2B parte subito per email ai professionisti, al
    massimo tre per persona.
    Tutto quello che arriva dal servizio entra come testo (textContent).
@@ -22,6 +25,17 @@
 
     var cfg = window.NGB_DIRETTA_CONFIG || {};
     var VOTI = ['complessivo', 'utilita', 'relatori', 'collegamento'];
+    // i dati di chi risponde, tutti obbligatori: [campo, se manca] (come CAMPI_CONTATTI del servizio)
+    var CONTATTI = [
+        ['nome', 'Scrivi il tuo nome.'],
+        ['cognome', 'Scrivi il tuo cognome.'],
+        ['email', 'Scrivi la tua email.'],
+        ['telefono', 'Scrivi il tuo numero di telefono.'],
+        ['azienda', 'Scrivi il nome della tua azienda.'],
+        ['ruolo', 'Scrivi il tuo ruolo in azienda.']
+    ];
+    var RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    var RE_TELEFONO = /^[\d +().\/-]{6,40}$/;
     var $ = function (s) { return document.querySelector(s); };
     var stato = { e: '', t: '', dati: null, inviando: false };
 
@@ -110,6 +124,41 @@
         });
     }
 
+    /* ---------- i dati di chi risponde ---------- */
+    function campoContatto(k) { return document.getElementById('contatto-' + k); }
+    function mettiContatti(c) {
+        if (!c) return;
+        CONTATTI.forEach(function (x) {
+            var inp = campoContatto(x[0]);
+            if (inp && c[x[0]] != null) inp.value = String(c[x[0]]);
+            if (inp) inp.removeAttribute('aria-invalid');
+        });
+    }
+    function contattiScritti() {
+        var out = {};
+        CONTATTI.forEach(function (x) { out[x[0]] = String(campoContatto(x[0]).value || '').replace(/\s+/g, ' ').trim(); });
+        return out;
+    }
+    // il primo campo che non va, nell'ordine della pagina -> { campo, testo }, o null se va tutto bene
+    function erroreContatti(c) {
+        for (var i = 0; i < CONTATTI.length; i++) {
+            var k = CONTATTI[i][0];
+            if (!c[k]) return { campo: k, testo: CONTATTI[i][1] };
+            if (k === 'email' && !RE_EMAIL.test(c.email)) return { campo: 'email', testo: 'L\'email non sembra valida: controllala.' };
+            if (k === 'telefono' && (!RE_TELEFONO.test(c.telefono) || c.telefono.replace(/\D/g, '').length < 6)) {
+                return { campo: 'telefono', testo: 'Il numero di telefono non sembra valido: solo cifre, spazi e +.' };
+            }
+        }
+        return null;
+    }
+    function segnaCampo(campo) {
+        var inp = campoContatto(campo);
+        if (!inp) return false;
+        inp.setAttribute('aria-invalid', 'true');
+        try { inp.focus(); } catch (_) { /* vecchi browser */ }
+        return true;
+    }
+
     /* ---------- il B2B ---------- */
     function apriB2b(aperto) {
         $('#b2b-vuole').checked = !!aperto;
@@ -118,7 +167,6 @@
     }
     function svuotaB2b() {
         $('#b2b-richiesta').value = '';
-        $('#b2b-telefono').value = '';
         $('#b2b-quando').value = '';
         var primo = document.querySelector('input[name="argomento"][value="webinar"]');
         if (primo) primo.checked = true;
@@ -138,7 +186,7 @@
         var ultima = richieste[richieste.length - 1];
         var quando = ultima && ultima.quando ? ' il ' + dataLeggibile(ultima.quando) : '';
         if (richieste.length >= max) {
-            gia.textContent = 'Hai già chiesto un incontro' + quando + ': ti contatteremo presto all\'email con cui ti sei iscritto.';
+            gia.textContent = 'Hai già chiesto un incontro' + quando + ': ti contatteremo presto ai recapiti che ci hai lasciato.';
             riga.hidden = true;
             apriB2b(false);
         } else {
@@ -162,6 +210,7 @@
             messaggio('#msg-sondaggio', 'Hai già risposto' + (d.risposta.aggiornato ? ' il ' + dataLeggibile(d.risposta.aggiornato) : '')
                 + ': se vuoi, cambia le risposte e premi di nuovo «Invia».', 'info');
         } else messaggio('#msg-sondaggio', '');
+        mettiContatti(d.contatti);
         disegnaRichieste(d);
         $('#grazie').hidden = true;
         $('#form-sondaggio').hidden = false;
@@ -169,7 +218,7 @@
 
     function mostraGrazie(d) {
         var testo = d.b2b
-            ? 'Abbiamo ricevuto le tue risposte. La tua richiesta di incontro B2B è arrivata ai nostri professionisti: ti scriveranno all\'email con cui ti sei iscritto per fissare la videocall.'
+            ? 'Abbiamo ricevuto le tue risposte. La tua richiesta di incontro B2B è arrivata ai nostri professionisti: ti contatteranno ai recapiti che ci hai lasciato per fissare la videocall.'
             : 'Abbiamo ricevuto le tue risposte: ci aiutano a preparare i prossimi incontri.';
         if (d.prova) testo = 'PROVA: ' + testo + ' (La richiesta di prova è arrivata solo a te.)';
         $('#grazie-testo').textContent = testo;
@@ -193,7 +242,6 @@
             vuole: vuole,
             argomento: argomento ? argomento.value : 'webinar',
             richiesta: $('#b2b-richiesta').value,
-            telefono: $('#b2b-telefono').value,
             disponibilita: $('#b2b-quando').value
         };
         var qualcosa = VOTI.some(function (k) { return voti[k] != null; }) || commento.trim() || temi.trim() || vuole;
@@ -203,18 +251,27 @@
             $('#b2b-richiesta').focus();
             return;
         }
+        var contatti = contattiScritti();
+        var sbagliato = erroreContatti(contatti);
+        if (sbagliato) {
+            messaggio('#msg-invio', sbagliato.testo, 'errore');
+            segnaCampo(sbagliato.campo);
+            return;
+        }
         var btn = $('#btn-invia');
         stato.inviando = true;
         btn.disabled = true;
         btn.setAttribute('aria-busy', 'true');
         $('#btn-invia .btn-testo').textContent = 'Invio in corso…';
-        chiama('invia', { voti: voti, commento: commento, temi: temi, b2b: b2b }).then(function (d) {
+        chiama('invia', { voti: voti, commento: commento, temi: temi, b2b: b2b, contatti: contatti }).then(function (d) {
             stato.dati = d;
             svuotaB2b();
             disegnaRichieste(d);
             mostraGrazie(d);
         }, function (e) {
             messaggio('#msg-invio', e.message, 'errore');
+            // il servizio dice quale campo non va (il suo codice e' il nome del campo)
+            if (e.codice) segnaCampo(e.codice);
         }).then(function () {
             stato.inviando = false;
             btn.disabled = false;
@@ -231,6 +288,9 @@
             if (this.checked) $('#b2b-richiesta').focus();
         });
         $('#form-sondaggio').addEventListener('submit', invia);
+        CONTATTI.forEach(function (x) {
+            campoContatto(x[0]).addEventListener('input', function () { this.removeAttribute('aria-invalid'); });
+        });
         $('#btn-modifica').addEventListener('click', function () {
             if (stato.dati) mostraModulo(stato.dati);
             try { $('#sondaggio-titolo').scrollIntoView({ block: 'start' }); } catch (_) { /* vecchi browser */ }

@@ -220,6 +220,10 @@ async function persona(idEvento, nome, statoInvio, opz) {
     await ctx.db.collection('indirizzi').doc(email).set({ uid: uid, creato: ora });
     return { uid, email, nome };
 }
+// i dati di chi risponde (obbligatori a ogni invio): quelli dell'iscrizione, con telefono e ruolo
+function datiDi(x, altro) {
+    return Object.assign({ nome: x.nome, cognome: 'Prova', email: x.email, telefono: '+39 333 1234567', azienda: 'Azienda', ruolo: 'Titolare' }, altro || {});
+}
 async function errore(promessa) {
     try { await promessa; return null; } catch (e) { return e; }
 }
@@ -363,7 +367,10 @@ async function prova() {
     let r = await S.leggi(ctx, req, { e: lA.e, t: lA.t });
     vero(r.evento.titolo === 'Webinar NGB di dicembre' && r.nome === 'Anna' && r.risposta === null && r.richieste.length === 0 && r.maxRichieste === 3 && r.prova === false,
         'leggi: l\'evento, il nome, nessuna risposta ancora', JSON.stringify(r));
-    vero(JSON.stringify(r).indexOf('@') < 0, 'leggi non restituisce indirizzi email');
+    vero(r.contatti && r.contatti.nome === 'Anna' && r.contatti.cognome === 'Prova' && r.contatti.email === p.Anna.email && r.contatti.azienda === 'Azienda'
+        && r.contatti.telefono === '' && r.contatti.ruolo === '' && Object.keys(r.contatti).sort().join() === 'azienda,cognome,email,nome,ruolo,telefono',
+        'leggi propone i dati dell\'iscrizione della persona stessa; telefono e ruolo restano da scrivere', JSON.stringify(r.contatti));
+    vero(JSON.stringify(r).split('@').length === 2, 'leggi non restituisce altri indirizzi email (solo il suo)');
     const sbagliato = lA.t.slice(0, -1) + (lA.t.slice(-1) === 'A' ? 'B' : 'A');
     e = await errore(S.leggi(ctx, req, { e: lA.e, t: sbagliato }));
     vero(e && e.stato === 403 && e.codice === 'collegamento', 'firma cambiata: 403', e && e.message);
@@ -384,44 +391,72 @@ async function prova() {
     vero(e && e.codice === 'voti', 'voto 6: 400 voti');
     e = await errore(S.invia(ctx, req, { e: lA.e, t: lA.t, commento: 'x'.repeat(2001) }));
     vero(e && e.codice === 'commento', 'commento di 2001 caratteri: 400');
+    e = await errore(S.invia(ctx, req, { e: lA.e, t: lA.t, voti: { complessivo: 5 } }));
+    vero(e && e.stato === 400 && e.codice === 'contatti' && /ricarica la pagina/.test(e.message), 'senza i dati (la pagina di prima): 400 contatti, «ricarica la pagina»', e && e.message);
+    ['nome', 'cognome', 'email', 'telefono', 'azienda', 'ruolo'].forEach(k => {
+        let x = null;
+        try { S.leggiContatti(datiDi(p.Anna, { [k]: '   ' })); } catch (err) { x = err; }
+        vero(x && x.stato === 400 && x.codice === k && /^Scrivi /.test(x.message), 'obbligatorio: ' + k + ' (vuoto o solo spazi: 400 ' + k + ')', x && x.message);
+    });
+    const contattoErr = altro => { try { S.leggiContatti(datiDi(p.Anna, altro)); return null; } catch (err) { return err; } };
+    e = contattoErr({ email: 'anna@' });
+    vero(e && e.codice === 'email' && /non sembra valida/.test(e.message), 'email non valida: 400 email', e && e.message);
+    e = contattoErr({ telefono: 'chiamami' });
+    vero(e && e.codice === 'telefono', 'telefono con lettere: 400 telefono');
+    e = contattoErr({ telefono: '+39 (12) 3' });
+    vero(e && e.codice === 'telefono', 'telefono con meno di 6 cifre: 400 telefono');
+    e = contattoErr({ ruolo: 'r'.repeat(101) });
+    vero(e && e.codice === 'ruolo' && /al massimo 100/.test(e.message), 'ruolo di 101 caratteri: 400 ruolo', e && e.message);
+    const pulito = S.leggiContatti(datiDi(p.Anna, { nome: '  Anna \n\t Maria ', email: ' Anna.Prova@Esempio.IT ', telefono: '+39 (02) 123-4567' }));
+    vero(pulito.nome === 'Anna Maria' && pulito.email === 'anna.prova@esempio.it' && pulito.telefono === '+39 (02) 123-4567',
+        'i dati su una riga, l\'email in minuscolo', JSON.stringify(pulito));
     const postaPrima = leggiPosta().length;
-    r = await S.invia(ctx, req, { e: lA.e, t: lA.t, voti: { complessivo: 5, utilita: 4, relatori: 5, collegamento: 3 }, commento: 'Molto utile.\nGrazie!', temi: 'Il passaggio generazionale' });
+    r = await S.invia(ctx, req, { e: lA.e, t: lA.t, voti: { complessivo: 5, utilita: 4, relatori: 5, collegamento: 3 }, commento: 'Molto utile.\nGrazie!', temi: 'Il passaggio generazionale',
+        contatti: datiDi(p.Anna) });
     vero(r.b2b === false && r.risposta && r.risposta.voti.complessivo === 5 && r.risposta.commento === 'Molto utile.\nGrazie!', 'il sondaggio di Anna: salvato', JSON.stringify(r));
     vero(leggiPosta().length === postaPrima, 'il solo sondaggio non manda email');
     let doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Anna.uid).get()).data();
-    vero(doc && doc.email === p.Anna.email && doc.nome === 'Anna' && doc.partecipato === true && doc.voti.collegamento === 3 && doc.invii === 1,
-        'in sondaggi/{evento}_{uid}: nome, email (dal profilo), collegata, i voti', JSON.stringify(doc));
+    vero(doc && doc.email === p.Anna.email && doc.nome === 'Anna' && doc.cognome === 'Prova' && doc.telefono === '+39 333 1234567' && doc.azienda === 'Azienda'
+        && doc.ruolo === 'Titolare' && doc.emailIscrizione === p.Anna.email && doc.partecipato === true && doc.voti.collegamento === 3 && doc.invii === 1,
+        'in sondaggi/{evento}_{uid}: i dati scritti (nome, cognome, email, telefono, azienda, ruolo), l\'email dell\'iscrizione, collegata, i voti', JSON.stringify(doc));
     r = await S.leggi(ctx, req, { e: lA.e, t: lA.t });
     vero(r.risposta && r.risposta.voti.utilita === 4 && r.risposta.temi === 'Il passaggio generazionale', 'leggi di nuovo: le risposte date');
-    r = await S.invia(ctx, req, { e: lA.e, t: lA.t, voti: { complessivo: 4, utilita: 4, relatori: 5, collegamento: 3 }, commento: 'Molto utile.' });
+    vero(r.contatti.telefono === '+39 333 1234567' && r.contatti.ruolo === 'Titolare', 'leggi di nuovo: il modulo propone i dati scritti l\'ultima volta', JSON.stringify(r.contatti));
+    r = await S.invia(ctx, req, { e: lA.e, t: lA.t, voti: { complessivo: 4, utilita: 4, relatori: 5, collegamento: 3 }, commento: 'Molto utile.', contatti: datiDi(p.Anna) });
     doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Anna.uid).get()).data();
     vero(doc.voti.complessivo === 4 && doc.commento === 'Molto utile.' && doc.temi === '' && doc.invii === 2, 'si possono cambiare le risposte: vale l\'ultima');
 
     e = await errore(S.invia(ctx, req, { e: lA.e, t: lA.t, b2b: { vuole: true, richiesta: 'corta' } }));
     vero(e && e.codice === 'richiesta', 'richiesta di B2B troppo corta: 400 richiesta');
-    e = await errore(S.invia(ctx, req, { e: lA.e, t: lA.t, b2b: { vuole: true, richiesta: 'Vorrei parlare del bilancio', telefono: 'chiamami' } }));
-    vero(e && e.codice === 'telefono', 'telefono non valido: 400 telefono');
+    e = await errore(S.invia(ctx, req, { e: lA.e, t: lA.t, b2b: { vuole: true, richiesta: 'Vorrei parlare del bilancio' }, contatti: datiDi(p.Anna, { telefono: 'chiamami' }) }));
+    vero(e && e.codice === 'telefono', 'telefono non valido nei dati: 400 telefono');
     const TESTO_B2B = 'Vorrei approfondire <script>alert(1)</script> i controlli & la governance.\nSeconda riga della richiesta.';
     r = await S.invia(ctx, req, { e: lA.e, t: lA.t, voti: { complessivo: 4, utilita: 4, relatori: 5, collegamento: 3 }, commento: 'Molto utile.',
-        b2b: { vuole: true, argomento: 'altri', richiesta: TESTO_B2B, telefono: '+39 333 1234567', disponibilita: 'martedì pomeriggio' } });
+        b2b: { vuole: true, argomento: 'altri', richiesta: TESTO_B2B, disponibilita: 'martedì pomeriggio' },
+        contatti: datiDi(p.Anna, { email: 'Anna.Lavoro@Esempio.it', telefono: '+39 333 7654321', ruolo: 'Direttrice amministrativa' }) });
     vero(r.b2b === true && r.richieste.length === 1 && r.richieste[0].argomento === 'altri', 'la richiesta di B2B di Anna: salvata', JSON.stringify(r.richieste));
     let b2b = leggiPosta().filter(m => m.tipo === 'richiesta-b2b');
     const mb = b2b[0];
     vero(b2b.length === 1 && mb.a === DEST.join(', '), 'UNA email, a tutti e tre gli indirizzi della gestione insieme', b2b.map(x => x.a).join(' | '));
-    vero(mb && mb.intestazioni['reply-to'] === p.Anna.email, '«Rispondi» va a chi ha scritto la richiesta', mb && mb.intestazioni['reply-to']);
+    vero(mb && mb.intestazioni['reply-to'] === 'anna.lavoro@esempio.it', '«Rispondi» va all\'email scritta nel modulo', mb && mb.intestazioni['reply-to']);
     vero(mb && mb.oggetto === 'Richiesta di B2B in videocall: Anna Prova - Webinar NGB di dicembre', 'l\'oggetto: chi e quale evento', mb && mb.oggetto);
     vero(mb && mb.html.indexOf('&lt;script&gt;') >= 0 && mb.html.indexOf('<script>') < 0 && mb.html.indexOf('controlli &amp; la governance') >= 0,
         'il testo della richiesta entra nell\'HTML come testo (< e & escapati)');
-    vero(mb && /\+39 333 1234567/.test(mb.testo) && /martedì pomeriggio/.test(mb.testo) && /Altri temi/.test(mb.testo) && /Seconda riga della richiesta/.test(mb.testo)
-        && /Azienda: Azienda/.test(mb.testo) && /Collegato: sì/.test(mb.testo) && /Nel complesso 4\/5/.test(mb.testo),
-        'nell\'email: telefono, quando, argomento, la richiesta riga per riga, l\'azienda, collegato, i voti', mb && mb.testo);
+    vero(mb && /Telefono: \+39 333 7654321/.test(mb.testo) && /martedì pomeriggio/.test(mb.testo) && /Altri temi/.test(mb.testo) && /Seconda riga della richiesta/.test(mb.testo)
+        && /Azienda: Azienda/.test(mb.testo) && /Ruolo: Direttrice amministrativa/.test(mb.testo) && /Email: anna\.lavoro@esempio\.it/.test(mb.testo)
+        && mb.testo.indexOf('Email dell\'iscrizione: ' + p.Anna.email) >= 0 && /Collegato: sì/.test(mb.testo) && /Nel complesso 4\/5/.test(mb.testo),
+        'nell\'email: i dati scritti (telefono, azienda, ruolo, email), l\'email dell\'iscrizione, quando, argomento, la richiesta riga per riga, collegato, i voti', mb && mb.testo);
+    vero(mb && mb.html.indexOf('Direttrice amministrativa') > 0 && mb.html.indexOf('Email iscrizione') > 0 && mb.html.indexOf('+39 333 7654321') > 0,
+        'nell\'HTML: ruolo, telefono e l\'email dell\'iscrizione');
     doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Anna.uid).get()).data();
-    vero(doc.richieste.length === 1 && doc.richieste[0].notifica === 'inviata' && doc.daNotificare === false && doc.richieste[0].telefono === '+39 333 1234567',
-        'la richiesta e\' segnata «inviata»', JSON.stringify(doc.richieste));
-    for (let i = 0; i < 2; i++) await S.invia(ctx, req, { e: lA.e, t: lA.t, b2b: { vuole: true, richiesta: 'Un\'altra richiesta numero ' + (i + 2) } });
+    vero(doc.richieste.length === 1 && doc.richieste[0].notifica === 'inviata' && doc.daNotificare === false && doc.richieste[0].telefono === '+39 333 7654321'
+        && doc.email === 'anna.lavoro@esempio.it' && doc.emailIscrizione === p.Anna.email && doc.ruolo === 'Direttrice amministrativa',
+        'la richiesta e\' segnata «inviata», con il telefono dei dati; il documento tiene l\'email scritta e quella dell\'iscrizione', JSON.stringify(doc));
+    const datiAnna = datiDi(p.Anna, { email: 'anna.lavoro@esempio.it', telefono: '+39 333 7654321', ruolo: 'Direttrice amministrativa' });
+    for (let i = 0; i < 2; i++) await S.invia(ctx, req, { e: lA.e, t: lA.t, b2b: { vuole: true, richiesta: 'Un\'altra richiesta numero ' + (i + 2) }, contatti: datiAnna });
     doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Anna.uid).get()).data();
     vero(doc.voti.complessivo === 4 && doc.commento === 'Molto utile.' && doc.richieste.length === 3, 'una richiesta di B2B senza sondaggio non cancella le risposte date prima');
-    e = await errore(S.invia(ctx, req, { e: lA.e, t: lA.t, b2b: { vuole: true, richiesta: 'La quarta richiesta di fila' } }));
+    e = await errore(S.invia(ctx, req, { e: lA.e, t: lA.t, b2b: { vuole: true, richiesta: 'La quarta richiesta di fila' }, contatti: datiAnna }));
     vero(e && e.stato === 429 && e.codice === 'troppe', 'la quarta richiesta di B2B: 429 troppe (al massimo 3)', e && e.message);
     const tre = leggiPosta().filter(m => m.tipo === 'richiesta-b2b');
     vero(tre.length === 3, 'tre richieste, tre email');
@@ -431,7 +466,7 @@ async function prova() {
     // Bruno chiede un B2B mentre Brevo rifiuta il login: la richiesta resta, la notifica la rifa' il cron
     const lB = collegamento(mB.testo, 'Chiedi un incontro B2B');
     process.env.DIRETTA_POSTA_ERRORE_ACCOUNT = '1';
-    r = await S.invia(ctx, req, { e: lB.e, t: lB.t, b2b: { vuole: true, argomento: 'webinar', richiesta: 'Vorrei un incontro sui temi del webinar.' } });
+    r = await S.invia(ctx, req, { e: lB.e, t: lB.t, b2b: { vuole: true, argomento: 'webinar', richiesta: 'Vorrei un incontro sui temi del webinar.' }, contatti: datiDi(p.Bruno, { ruolo: 'Socio' }) });
     delete process.env.DIRETTA_POSTA_ERRORE_ACCOUNT;
     doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Bruno.uid).get()).data();
     vero(r.b2b === true && doc.richieste[0].notifica === 'da-rifare' && doc.richieste[0].tentativi === 1 && doc.daNotificare === true && doc.partecipato === false,
@@ -441,8 +476,8 @@ async function prova() {
     doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Bruno.uid).get()).data();
     b2b = leggiPosta().filter(m => m.tipo === 'richiesta-b2b');
     vero(doc.richieste[0].notifica === 'inviata' && doc.daNotificare === false && b2b.length === 4 && b2b[3].intestazioni['reply-to'] === p.Bruno.email
-        && /Collegato: no/.test(b2b[3].testo),
-        'il cron dopo la rifa\': inviata, «Rispondi» a Bruno', JSON.stringify(doc.richieste));
+        && /Collegato: no/.test(b2b[3].testo) && /Ruolo: Socio/.test(b2b[3].testo) && /Telefono: \+39 333 1234567/.test(b2b[3].testo) && !/Email dell'iscrizione/.test(b2b[3].testo),
+        'il cron dopo la rifa\': inviata, «Rispondi» a Bruno, con i suoi dati (ruolo, telefono)', JSON.stringify(doc.richieste));
     await I.giroCron(ctx, { budgetMs: 60000 });
     vero(leggiPosta().filter(m => m.tipo === 'richiesta-b2b').length === 4, 'e non la rifa\' una seconda volta');
 
@@ -450,7 +485,7 @@ async function prova() {
     const lC = collegamento(dopo.find(m => m.a === p.Carla.email).testo, 'Chiedi un incontro B2B');
     process.env.DIRETTA_MAX_GIORNO = '1';
     await ctx.db.collection('contatori').doc('giorno-' + C.dataRoma(ctx.adesso()).replace(/-/g, '')).set({ inviate: 1 }, { merge: true });
-    r = await S.invia(ctx, req, { e: lC.e, t: lC.t, b2b: { vuole: true, argomento: 'altri', richiesta: 'Vorrei parlare di altri temi.' } });
+    r = await S.invia(ctx, req, { e: lC.e, t: lC.t, b2b: { vuole: true, argomento: 'altri', richiesta: 'Vorrei parlare di altri temi.' }, contatti: datiDi(p.Carla) });
     await I.giroCron(ctx, { budgetMs: 60000 });
     doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Carla.uid).get()).data();
     vero(r.b2b === true && doc.richieste[0].notifica === 'da-rifare' && doc.richieste[0].tentativi === 0 && doc.daNotificare === true,
@@ -485,9 +520,11 @@ async function prova() {
     vero(r.codice === 200 && ris && ris.totale === 3 && ris.richieste === 5 && ris.conVoti === 1 && ris.medie.complessivo === 4 && ris.medie.complessivoQuanti === 1
         && ris.medie.collegamento === 3 && r.intestazioni['cache-control'] === 'no-store',
         'il gestore: 3 risposte (una sola con i voti), 5 richieste di B2B, le medie dei voti', JSON.stringify(ris && Object.assign({}, ris, { elenco: ris.elenco.length })));
-    const rigaAnna = ris && ris.elenco.find(x => x.email === p.Anna.email);
+    const rigaAnna = ris && ris.elenco.find(x => x.emailIscrizione === p.Anna.email);
     vero(rigaAnna && rigaAnna.richieste.length === 3 && rigaAnna.richieste[0].testo === TESTO_B2B.replace(/\s{2,}/g, ' ') && rigaAnna.partecipato === true,
         'nell\'elenco: le richieste di Anna, con il testo', JSON.stringify(rigaAnna && rigaAnna.richieste[0]));
+    vero(rigaAnna && rigaAnna.email === 'anna.lavoro@esempio.it' && rigaAnna.telefono === '+39 333 7654321' && rigaAnna.ruolo === 'Direttrice amministrativa' && rigaAnna.azienda === 'Azienda',
+        'nell\'elenco: i dati scritti nel modulo (email, telefono, ruolo, azienda)', JSON.stringify(rigaAnna && Object.assign({}, rigaAnna, { richieste: rigaAnna.richieste.length })));
     r = await chiamaGestione(tokG, { azione: 'dopo-evento-salva', idEvento: EV, attivo: true, minuti: 15, destinatari: 'non-valida' });
     vero(r.codice === 400 && r.corpo.codice === 'destinatari', 'salvare con un indirizzo sbagliato: 400', JSON.stringify(r.corpo));
     r = await chiamaGestione(tokP, { azione: 'dopo-evento-salva', idEvento: EV, attivo: true, minuti: 15, destinatari: 'curioso@prova.it' });
@@ -502,15 +539,20 @@ async function prova() {
     const lP = collegamento(mp[0] && mp[0].testo, 'Chiedi un incontro B2B');
     vero(lP && /^prova~[0-9a-f]{20}\./.test(lP.t), 'il collegamento di prova ha un soggetto di prova', lP && lP.t);
     r = await S.leggi(ctx, req, { e: lP.e, t: lP.t });
-    vero(r.prova === true && r.nome === 'Mario' && r.risposta === null, 'la pagina di prova si apre (prova, Mario)');
+    vero(r.prova === true && r.nome === 'Mario' && r.risposta === null && r.contatti.nome === 'Mario' && r.contatti.cognome === 'Rossi' && r.contatti.email === GESTORE.email,
+        'la pagina di prova si apre (prova, Mario Rossi, l\'email del gestore)', JSON.stringify(r.contatti));
     const sondaggiPrima = (await ctx.db.collection('sondaggi').get()).size;
-    r = await S.invia(ctx, req, { e: lP.e, t: lP.t, voti: { complessivo: 5 }, b2b: { vuole: true, argomento: 'entrambi', richiesta: 'Richiesta di prova del gestore.' } });
+    r = await S.invia(ctx, req, { e: lP.e, t: lP.t, voti: { complessivo: 5 }, b2b: { vuole: true, argomento: 'entrambi', richiesta: 'Richiesta di prova del gestore.' },
+        contatti: { nome: 'Mario', cognome: 'Rossi', email: 'qualcun.altro@esempio.it', telefono: '02 1234567', azienda: 'Prova Srl', ruolo: 'Amministratore' } });
     mp = leggiPosta().slice(primaProva + 1);
     vero(r.prova === true && r.b2b === true && mp.length === 1 && mp[0].a === GESTORE.email && mp[0].tipo === 'prova-b2b' && /^\[PROVA\] Richiesta di B2B/.test(mp[0].oggetto),
-        'la richiesta di B2B di prova arriva SOLO al gestore, con [PROVA]', JSON.stringify(mp.map(m => [m.a, m.oggetto])));
+        'la richiesta di B2B di prova arriva SOLO al gestore, con [PROVA], anche con un\'altra email scritta nel modulo', JSON.stringify(mp.map(m => [m.a, m.oggetto])));
+    vero(mp[0] && /Ruolo: Amministratore/.test(mp[0].testo) && /Azienda: Prova Srl/.test(mp[0].testo) && /Telefono: 02 1234567/.test(mp[0].testo),
+        'nella richiesta di prova: i dati scritti nel modulo', mp[0] && mp[0].testo);
     vero((await ctx.db.collection('sondaggi').get()).size === sondaggiPrima, 'le risposte di prova non finiscono fra quelle vere');
     r = await S.leggi(ctx, req, { e: lP.e, t: lP.t });
-    vero(r.risposta && r.risposta.voti.complessivo === 5 && r.richieste.length === 1, 'la prova ricorda le sue risposte');
+    vero(r.risposta && r.risposta.voti.complessivo === 5 && r.richieste.length === 1 && r.contatti.ruolo === 'Amministratore' && r.contatti.email === 'qualcun.altro@esempio.it',
+        'la prova ricorda le sue risposte e i dati scritti');
     const primaSenza = leggiPosta().length;
     r = await chiamaGestione(tokG, { azione: 'dopo-evento-prova', idEvento: EV, differita: false });
     mp = leggiPosta().slice(primaSenza);
