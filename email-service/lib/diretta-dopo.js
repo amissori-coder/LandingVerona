@@ -574,7 +574,8 @@ async function invia(ctx, req, b) {
         } catch (e) {
             // la richiesta e' salvata: la notifica la riprova il cron
             console.error('[diretta-dopo] notifica di B2B non partita (la riprova il cron): ' + D.perLog(e));
-            await segnaNotifica(ctx, a.rif, indice, 'da-rifare', true).catch(() => { /* resta da rifare */ });
+            // il tetto del giorno pieno non e' un tentativo: si riprova finche' c'e' posto (domani)
+            await segnaNotifica(ctx, a.rif, indice, 'da-rifare', !(e && e.codice === 'limite')).catch(() => { /* resta da rifare */ });
         }
     }
     console.log('[diretta-dopo] ' + JSON.stringify({ idEvento: a.idEvento, azione: 'risposta', b2b: !!dati.b2b, notificata: b2bInviata }));
@@ -624,7 +625,7 @@ async function rifaiNotifiche(ctx, scadenza) {
                 await segnaNotifica(ctx, doc.ref, i, 'inviata');
                 console.log('[diretta-dopo] notifica di B2B rifatta');
             } catch (e) {
-                await segnaNotifica(ctx, doc.ref, i, 'da-rifare', true).catch(() => { /* al giro dopo */ });
+                await segnaNotifica(ctx, doc.ref, i, 'da-rifare', !(e && e.codice === 'limite')).catch(() => { /* al giro dopo */ });
                 console.error('[diretta-dopo] notifica di B2B ancora non partita: ' + D.perLog(e));
             }
         }

@@ -434,6 +434,21 @@ async function prova() {
     await I.giroCron(ctx, { budgetMs: 60000 });
     vero(leggiPosta().filter(m => m.tipo === 'richiesta-b2b').length === 4, 'e non la rifa\' una seconda volta');
 
+    // il tetto del giorno pieno: la richiesta resta, e non conta come tentativo (si riprova quando c'e' posto)
+    const lC = collegamento(dopo.find(m => m.a === p.Carla.email).testo, 'Chiedi un incontro B2B');
+    process.env.DIRETTA_MAX_GIORNO = '1';
+    await ctx.db.collection('contatori').doc('giorno-' + C.dataRoma(ctx.adesso()).replace(/-/g, '')).set({ inviate: 1 }, { merge: true });
+    r = await S.invia(ctx, req, { e: lC.e, t: lC.t, b2b: { vuole: true, argomento: 'altri', richiesta: 'Vorrei parlare di altri temi.' } });
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Carla.uid).get()).data();
+    vero(r.b2b === true && doc.richieste[0].notifica === 'da-rifare' && doc.richieste[0].tentativi === 0 && doc.daNotificare === true,
+        'tetto del giorno pieno: la richiesta di Carla resta «da rifare» e non conta tentativi, anche dopo un giro del cron', JSON.stringify(doc.richieste));
+    process.env.DIRETTA_MAX_GIORNO = '0';
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    doc = (await ctx.db.collection('sondaggi').doc(EV + '_' + p.Carla.uid).get()).data();
+    vero(doc.richieste[0].notifica === 'inviata' && doc.daNotificare === false && leggiPosta().filter(m => m.tipo === 'richiesta-b2b').length === 5,
+        '...e parte appena c\'e\' posto', JSON.stringify(doc.richieste));
+
     portaOra(FINE + 61 * 24 * 3600e3);
     // da un altro IP: i limiti anti-abuso contano sull'orologio, e qui l'orologio poi torna indietro
     e = await errore(S.leggi(ctx, { headers: { 'x-forwarded-for': '198.51.100.9' } }, { e: lA.e, t: lA.t }));
@@ -455,9 +470,9 @@ async function prova() {
     vero(r.codice === 403, 'un account che non e\' gestore: 403 (non vede risposte e indirizzi)', r.codice);
     r = await chiamaGestione(tokG, { azione: 'dopo-evento', idEvento: EV });
     const ris = r.corpo && r.corpo.risposte;
-    vero(r.codice === 200 && ris && ris.totale === 2 && ris.richieste === 4 && ris.conVoti === 1 && ris.medie.complessivo === 4 && ris.medie.complessivoQuanti === 1
+    vero(r.codice === 200 && ris && ris.totale === 3 && ris.richieste === 5 && ris.conVoti === 1 && ris.medie.complessivo === 4 && ris.medie.complessivoQuanti === 1
         && ris.medie.collegamento === 3 && r.intestazioni['cache-control'] === 'no-store',
-        'il gestore: 2 risposte, 4 richieste di B2B, le medie dei voti', JSON.stringify(ris && Object.assign({}, ris, { elenco: ris.elenco.length })));
+        'il gestore: 3 risposte (una sola con i voti), 5 richieste di B2B, le medie dei voti', JSON.stringify(ris && Object.assign({}, ris, { elenco: ris.elenco.length })));
     const rigaAnna = ris && ris.elenco.find(x => x.email === p.Anna.email);
     vero(rigaAnna && rigaAnna.richieste.length === 3 && rigaAnna.richieste[0].testo === TESTO_B2B.replace(/\s{2,}/g, ' ') && rigaAnna.partecipato === true,
         'nell\'elenco: le richieste di Anna, con il testo', JSON.stringify(rigaAnna && rigaAnna.richieste[0]));
