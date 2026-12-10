@@ -1,0 +1,130 @@
+/* ============================================================
+   La pagina del sondaggio dopo l'evento (/diretta/sondaggio/):
+   la grafica di diretta.css (testata, carta, campi, pulsanti), qui
+   solo quello che c'e' in piu': la carta larga, i voti da 1 a 5, le
+   caselle di testo, il blocco del B2B e il grazie.
+   ============================================================ */
+.carta-sondaggio {
+    width: 100%;
+    max-width: 680px;
+    padding: 34px 34px 30px;
+    border: 0;
+    box-shadow: var(--ombra-forte);
+}
+.carta-sondaggio .carta-intestazione { text-align: left; margin-bottom: 18px; }
+.carta-sondaggio .titolo-carta { font-size: 28px; font-weight: 800; margin-bottom: 8px; color: var(--scuro); }
+.modulo-sondaggio { gap: 22px; }
+.sondaggio-intro { margin: 0; }
+
+/* ---------- i voti ---------- */
+.voto { border: 0; margin: 0; padding: 0; min-width: 0; }
+.voto legend, .argomento legend {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--scuro);
+    margin-bottom: 10px;
+    padding: 0;
+}
+.voto-scelte { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.voto-scelte label { position: relative; display: block; cursor: pointer; }
+.voto-scelte input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+.voto-scelte span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    border: 1.5px solid #CBD5E1;
+    border-radius: var(--raggio-piccolo);
+    background: #fff;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--blu);
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.voto-scelte label:hover span { border-color: var(--accento); }
+.voto-scelte input:checked + span { background: var(--blu); border-color: var(--blu); color: #fff; }
+.voto-scelte input:focus-visible + span { outline: 3px solid var(--chiaro-blu); outline-offset: 2px; }
+.voto-estremi {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--tenue);
+}
+
+/* ---------- le caselle di testo ---------- */
+.carta-sondaggio textarea, .carta-sondaggio input[type="text"], .carta-sondaggio input[type="tel"] {
+    width: 100%;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 17px;
+    line-height: 1.5;
+    border: 1.5px solid #CBD5E1;
+    border-radius: var(--raggio-piccolo);
+    background: #fff;
+    color: var(--scuro);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.carta-sondaggio textarea { resize: vertical; min-height: 96px; }
+.carta-sondaggio input[type="text"], .carta-sondaggio input[type="tel"] { min-height: 52px; }
+.carta-sondaggio textarea:focus, .carta-sondaggio input:focus {
+    border-color: var(--accento);
+    box-shadow: 0 0 0 4px rgba(42, 90, 133, .18);
+    outline: none;
+}
+.facoltativo { font-weight: 500; color: var(--tenue); }
+
+/* ---------- il B2B ---------- */
+.blocco-b2b {
+    display: grid;
+    gap: 14px;
+    padding: 22px 22px 24px;
+    border-radius: var(--raggio);
+    background: var(--chiaro);
+    border: 1px solid var(--bordo);
+    border-left: 4px solid var(--accento);
+    scroll-margin-top: 16px;
+}
+.blocco-b2b h2 { font-size: 21px; font-weight: 800; color: var(--scuro); }
+.blocco-b2b > p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--testo, #1E293B); }
+.b2b-gia { margin: 0; }
+.scelta-b2b {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--raggio-piccolo);
+    background: #fff;
+    border: 1.5px solid var(--su-scuro);
+    font-weight: 700;
+    font-size: 16.5px;
+    color: var(--scuro);
+    cursor: pointer;
+}
+.scelta-b2b input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--blu); }
+.b2b-campi { display: grid; gap: 16px; }
+.argomento { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.argomento label { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--scuro); cursor: pointer; }
+.argomento input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--blu); }
+
+/* ---------- il grazie ---------- */
+.grazie { text-align: center; padding: 8px 0 4px; }
+.grazie:focus { outline: none; }
+.grazie h2 { font-size: 26px; font-weight: 800; color: var(--scuro); margin-bottom: 10px; }
+.grazie p { font-size: 17px; line-height: 1.55; color: var(--tenue); margin: 0 auto 18px; max-width: 520px; }
+.grazie-azioni { margin-bottom: 0; }
+
+@media (max-width: 560px) {
+    .carta-sondaggio { padding: 24px 18px 22px; }
+    .carta-sondaggio .titolo-carta { font-size: 24px; }
+    .voto-scelte { gap: 6px; }
+    .voto-scelte span { min-height: 46px; font-size: 17px; }
+    .blocco-b2b { padding: 18px 14px 20px; }
+}

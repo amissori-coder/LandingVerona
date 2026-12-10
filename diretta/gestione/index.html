@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- La "v=" cambia a ogni modifica: GitHub Pages tiene i file in cache e
          senza un indirizzo nuovo il browser userebbe la copia vecchia. -->
-    <link rel="stylesheet" href="gestione.css?v=20261126b">
+    <link rel="stylesheet" href="gestione.css?v=20261210a">
 </head>
 <body data-vista="caricamento">
     <a class="salta" href="#principale">Vai al contenuto</a>
@@ -1319,6 +1319,48 @@
                     </form>
                 </div>
 
+                <!-- DOPO L'EVENTO: l'email con il sondaggio e la richiesta di un incontro B2B
+                     (gestione.js, caricaDopo; il servizio in email-service/lib/diretta-dopo.js).
+                     Le risposte dei partecipanti entrano nella pagina come testo (textContent). -->
+                <div class="riquadro" id="riquadro-dopo">
+                    <div class="riquadro-testa riquadro-testa-riga">
+                        <h2>Dopo l'evento: sondaggio e richieste di B2B</h2>
+                        <button type="button" id="btn-aggiorna-dopo" class="btn btn-secondario btn-piccolo">Aggiorna</button>
+                    </div>
+                    <p class="regia-dettaglio">Finito l'evento, a tutti quelli che hanno ricevuto le credenziali parte da sola un'email con due pulsanti:
+                        «Rispondi al sondaggio» (quattro voti da 1 a 5 e un commento) e «Chiedi un incontro B2B» (una videocall con i vostri professionisti,
+                        sui temi dell'evento o su altri). Ogni richiesta di B2B arriva subito per email agli indirizzi scritti qui sotto; risposte e richieste restano anche qui.</p>
+                    <form id="form-dopo" class="form-dopo" novalidate>
+                        <label class="opzione opzione-dopo">
+                            <input type="checkbox" id="dopo-attivo">
+                            <span><strong>Invia l'email dopo l'evento</strong>
+                                <span id="dopo-quando" class="prom-destinatari"></span></span>
+                        </label>
+                        <div class="griglia-promemoria">
+                            <div class="campo">
+                                <label for="dopo-minuti">Minuti dopo la fine dell'evento</label>
+                                <input type="number" id="dopo-minuti" min="0" max="1440" step="1" value="15" required inputmode="numeric" aria-describedby="dopo-minuti-aiuto">
+                            </div>
+                        </div>
+                        <p id="dopo-minuti-aiuto" class="aiuto">La fine è quando la regia preme «Termina»: se la diretta va oltre l'orario, l'email aspetta
+                            (al massimo due ore); se finisce prima, parte prima. Senza diretta, conta l'orario di fine dell'evento.</p>
+                        <div class="campo">
+                            <label for="dopo-destinatari">Chi riceve le richieste di B2B</label>
+                            <textarea id="dopo-destinatari" rows="3" spellcheck="false" autocapitalize="none" aria-describedby="dopo-destinatari-aiuto"></textarea>
+                            <p id="dopo-destinatari-aiuto" class="aiuto">Uno o più indirizzi email (al massimo 8), uno per riga o separati da una virgola.
+                                Ricevono tutti la stessa email, con nome, email, telefono e richiesta; «Rispondi» va direttamente a chi l'ha scritta.</p>
+                        </div>
+                        <p id="msg-form-dopo" class="msg" role="alert" hidden></p>
+                        <div class="azioni azioni-promemoria">
+                            <button type="submit" id="btn-salva-dopo" class="btn btn-primario">Salva</button>
+                            <button type="button" id="btn-prova-dopo" class="btn btn-secondario">Invia email di prova a me</button>
+                        </div>
+                        <p id="msg-dopo" class="msg" role="status" hidden></p>
+                    </form>
+                    <ol id="stato-dopo" class="elenco-programmate stato-dopo" aria-label="Email dopo l'evento"></ol>
+                    <div id="risposte-dopo" class="risposte-dopo"></div>
+                </div>
+
                 <div class="riquadro">
                     <h2>Che cosa vuol dire ogni stato</h2>
                     <dl class="legenda">
@@ -1461,6 +1503,6 @@
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261129a"></script>
+    <script src="gestione.js?v=20261210b"></script>
 </body>
 </html>

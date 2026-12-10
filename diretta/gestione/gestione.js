@@ -112,6 +112,8 @@
         // le email programmate (scheda Email): l'ultimo elenco del servizio, di che
         // evento, e quale promemoria si sta modificando (null = uno nuovo)
         programmate: { dati: null, di: '', modifica: null },
+        // l'email dopo l'evento (scheda Email): l'ultima risposta del servizio e di che evento
+        dopo: { dati: null, di: '' },
         anteprimaVideo: null,
         annullaProvaVideo: null,   // chiude la prova del video in corso, se c'e'
         // la prova di ogni campo dei link (ev-video, ev-riserva, regia-video,
@@ -834,6 +836,9 @@
             // le email programmate erano dell'evento di prima: via subito, il modulo si chiude
             azzeraProgrammate();
             if (stato.scheda === 'email') caricaProgrammate().catch(e => erroreGenerico(e, '#msg-programmate'));
+            // anche l'email dopo l'evento era di quello di prima
+            azzeraDopo();
+            if (stato.scheda === 'email') caricaDopo().catch(e => erroreGenerico(e, '#msg-dopo'));
             stato.fase = null;
             aggiornaFase();
             if (stato.scheda === 'regia') { avviaConnessi(); caricaFase(); }
@@ -1003,6 +1008,7 @@
         if (nome === 'email') {
             aggiornaStatoEmail().catch(e => erroreGenerico(e, '#msg-email'));
             caricaProgrammate().catch(e => erroreGenerico(e, '#msg-programmate'));
+            caricaDopo().catch(e => erroreGenerico(e, '#msg-dopo'));
         }
         if (nome === 'partecipanti' && stato.partecipantiDi !== stato.idEvento) caricaPartecipanti();
     }
@@ -5861,6 +5867,204 @@
             }
         });
     }
+
+    /* ============================================================
+       DOPO L'EVENTO (nella scheda Email): l'email con il sondaggio e la
+       richiesta di un incontro B2B
+       ------------------------------------------------------------
+       Azioni 'dopo-evento', 'dopo-evento-salva', 'dopo-evento-prova' di
+       api/diretta-gestione (lib/diretta-dopo.js nel servizio). Il gestore
+       la accende, sceglie dopo quanti minuti dalla fine parte (15 di
+       base) e scrive chi riceve le richieste di B2B; sotto, a che punto
+       e' l'invio, le medie dei voti, le richieste di B2B (per prime) e i
+       commenti, e lo scaricamento di tutto in un file CSV per Excel.
+       Quello che scrivono i partecipanti entra SEMPRE come testo (el,
+       textContent): mai come HTML.
+       ============================================================ */
+    const VOCI_VOTO = [['complessivo', 'Nel complesso'], ['utilita', 'Utilità dei temi'], ['relatori', 'Relatori'], ['collegamento', 'Audio e video']];
+    const ARGOMENTI_B2B = { webinar: 'I temi del webinar', altri: 'Altri temi', entrambi: 'I temi del webinar e altri temi' };
+    const NOTIFICHE_B2B = { inviata: 'email partita', invio: 'email in partenza', 'da-rifare': 'email non ancora partita: si riprova da sola' };
+
+    async function caricaDopo() {
+        const id = stato.idEvento;
+        if (!id || !stato.utente || stato.nuovo) return null;
+        const r = await chiama('dopo-evento', { idEvento: id });
+        if (id !== stato.idEvento) return r;
+        const primaVolta = stato.dopo.di !== id;
+        stato.dopo.dati = r;
+        stato.dopo.di = id;
+        disegnaDopo(r, primaVolta);
+        return r;
+    }
+    function azzeraDopo() {
+        stato.dopo.dati = null;
+        stato.dopo.di = '';
+        svuota($('#stato-dopo'));
+        svuota($('#risposte-dopo'));
+        $('#dopo-quando').textContent = '';
+        nascondiMsg('#msg-dopo');
+        nascondiMsg('#msg-form-dopo');
+    }
+    function compilaDopo(c) {
+        $('#dopo-attivo').checked = !!c.attivo;
+        $('#dopo-minuti').value = String(c.minuti != null ? c.minuti : 15);
+        $('#dopo-destinatari').value = (c.destinatari || []).join('\n');
+    }
+    // "4,3" come lo scrive una persona
+    function media(n) { return n == null ? '–' : String(n).replace('.', ','); }
+
+    // «15 minuti dopo «Termina»», dai minuti salvati
+    function minutiDopoTermina() {
+        const m = Number(stato.dopo.dati && stato.dopo.dati.config && stato.dopo.dati.config.minuti) || 0;
+        return m ? conNumero(m, 'minuto', 'minuti') + ' dopo «Termina» della regia' : 'appena la regia preme «Termina»';
+    }
+
+    function disegnaDopo(r, compila) {
+        if (compila) compilaDopo(r.config || {});
+        const v = r.invio || {};
+        // la diretta sfora: si aspetta «Termina» (v.da e' l'ora piu' tarda, se la regia se ne dimentica)
+        const quando = v.attesa ? minutiDopoTermina() : Number.isFinite(v.da) ? quandoProgrammata(v.da) : '';
+        $('#dopo-quando').textContent = quando ? '· parte ' + quando : '';
+
+        const zona = $('#stato-dopo');
+        svuota(zona);
+        let dettaglio = '';
+        if (v.stato === 'spento') dettaglio = 'Non attiva: non parte.' + (Number.isFinite(v.da) ? ' Accesa e salvata, partirebbe ' + quandoProgrammata(v.da) + '.' : '');
+        else if (v.stato === 'programmata' && v.attesa) dettaglio = 'La diretta è ancora in onda: parte ' + minutiDopoTermina() + ' (al più tardi '
+            + quandoProgrammata(v.da) + '). Oggi la riceverebbero ' + conNumero(v.persone, 'persona', 'persone') + '.';
+        else if (v.stato === 'programmata') dettaglio = 'Parte ' + quandoProgrammata(v.da) + ': oggi la riceverebbero ' + conNumero(v.persone, 'persona', 'persone') + '.';
+        else if (v.stato === 'in-corso') dettaglio = v.inviate ? 'In corso: ' + conNumero(v.inviate, 'email inviata', 'email inviate') + ', ne mancano ' + v.persone + '.' : 'Parte al prossimo giro (entro 5 minuti): ' + conNumero(v.persone, 'persona', 'persone') + '.';
+        else if (v.stato === 'partito') dettaglio = 'Partita: ' + conNumero(v.inviate, 'email inviata', 'email inviate') + (v.ultimoGiro ? ' (ultimo giro ' + dataOra(v.ultimoGiro) + ')' : '') + '.';
+        else if (v.stato === 'non-partira') dettaglio = 'Non partirà: ' + (v.motivo || '') + '.';
+        zona.appendChild(voceProgrammata(v.stato || 'spento', 'Email dopo l\'evento (sondaggio e B2B)', [
+            el('p', { classe: 'voce-riga voce-dettaglio', testo: dettaglio })
+        ], [], { genere: 'dopo' }));
+
+        const ris = r.risposte || { totale: 0, richieste: 0, medie: {}, elenco: [] };
+        const z = $('#risposte-dopo');
+        svuota(z);
+        z.appendChild(el('h3', { testo: 'Le risposte' }));
+        if (!ris.totale) {
+            z.appendChild(el('p', { classe: 'aiuto', testo: 'Ancora nessuna risposta.' }));
+            return;
+        }
+        const m = ris.medie || {};
+        z.appendChild(el('p', { classe: 'dopo-riepilogo', testo: conNumero(ris.totale, 'persona ha risposto', 'persone hanno risposto')
+            + ' · ' + conNumero(ris.richieste, 'richiesta di B2B', 'richieste di B2B') }));
+        z.appendChild(el('ul', { classe: 'dopo-medie' }, VOCI_VOTO.map(x => el('li', {}, [
+            el('span', { classe: 'dopo-media-voce', testo: x[1] }),
+            el('strong', { testo: media(m[x[0]]) }),
+            el('span', { classe: 'dopo-media-quanti', testo: m[x[0] + 'Quanti'] ? ' su 5 (' + conNumero(m[x[0] + 'Quanti'], 'voto', 'voti') + ')' : '' })
+        ]))));
+        const scarica = el('button', { type: 'button', classe: 'btn btn-secondario btn-piccolo', testo: 'Scarica le risposte (CSV per Excel)' });
+        scarica.addEventListener('click', () => scaricaRisposteDopo(ris.elenco));
+        z.appendChild(el('div', { classe: 'azioni' }, [scarica]));
+
+        const conRichieste = ris.elenco.filter(x => x.richieste && x.richieste.length);
+        if (conRichieste.length) {
+            z.appendChild(el('h3', { testo: 'Richieste di incontro B2B' }));
+            const ol = el('ol', { classe: 'dopo-elenco' });
+            conRichieste.forEach(x => x.richieste.forEach(q => {
+                ol.appendChild(el('li', { classe: 'dopo-voce' }, [
+                    el('p', { classe: 'dopo-chi' }, [el('strong', { testo: ((x.nome || '') + ' ' + (x.cognome || '')).trim() || 'Partecipante' }),
+                        x.azienda ? ' · ' + x.azienda : '', ' · ', el('a', { href: 'mailto:' + x.email, testo: x.email })]),
+                    el('p', { classe: 'dopo-dettaglio', testo: [ARGOMENTI_B2B[q.argomento] || '', q.telefono ? 'tel. ' + q.telefono : '',
+                        q.disponibilita ? 'quando: ' + q.disponibilita : '', q.quando ? dataOra(q.quando) : '', NOTIFICHE_B2B[q.notifica] || ''].filter(Boolean).join(' · ') }),
+                    el('p', { classe: 'dopo-testo', testo: q.testo || '' })
+                ]));
+            }));
+            z.appendChild(ol);
+        }
+        const conTesti = ris.elenco.filter(x => x.commento || x.temi);
+        if (conTesti.length) {
+            z.appendChild(el('h3', { testo: 'Commenti e temi proposti' }));
+            const ol = el('ol', { classe: 'dopo-elenco' });
+            conTesti.forEach(x => {
+                const voti = VOCI_VOTO.filter(k => x.voti && x.voti[k[0]] != null).map(k => k[1] + ' ' + x.voti[k[0]]).join(' · ');
+                ol.appendChild(el('li', { classe: 'dopo-voce' }, [
+                    el('p', { classe: 'dopo-chi' }, [el('strong', { testo: ((x.nome || '') + ' ' + (x.cognome || '')).trim() || 'Partecipante' }),
+                        voti ? ' · ' + voti : '']),
+                    x.commento ? el('p', { classe: 'dopo-testo', testo: x.commento }) : null,
+                    x.temi ? el('p', { classe: 'dopo-testo' }, [el('span', { classe: 'etichetta-voce', testo: 'Temi: ' }), x.temi]) : null
+                ]));
+            });
+            z.appendChild(ol);
+        }
+    }
+
+    // un valore per il CSV di Excel (separatore ';'): fra virgolette, con le virgolette raddoppiate;
+    // niente formule (=, +, -, @ in testa diventano testo)
+    function cellaCsv(v) {
+        let t = String(v == null ? '' : v).replace(/\r\n?/g, '\n');
+        if (/^[=+\-@\t]/.test(t)) t = '\'' + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+    }
+    function scaricaRisposteDopo(elenco) {
+        const testa = ['Nome', 'Cognome', 'Email', 'Azienda', 'Collegato alla diretta'].concat(VOCI_VOTO.map(x => x[1]))
+            .concat(['Commento', 'Temi per un prossimo incontro', 'Richieste di B2B', 'Risposta del']);
+        const righe = [testa];
+        (elenco || []).forEach(x => {
+            const richieste = (x.richieste || []).map(q => (q.quando ? dataOra(q.quando) + ' - ' : '') + (ARGOMENTI_B2B[q.argomento] || '')
+                + (q.telefono ? ' - tel. ' + q.telefono : '') + (q.disponibilita ? ' - quando: ' + q.disponibilita : '') + ': ' + (q.testo || '')).join('\n\n');
+            righe.push([x.nome, x.cognome, x.email, x.azienda, x.partecipato ? 'sì' : 'no']
+                .concat(VOCI_VOTO.map(k => (x.voti && x.voti[k[0]] != null ? x.voti[k[0]] : '')))
+                .concat([x.commento, x.temi, richieste, x.aggiornato ? dataOra(x.aggiornato) : '']));
+        });
+        const testo = '﻿' + righe.map(r => r.map(cellaCsv).join(';')).join('\r\n') + '\r\n';
+        const url = URL.createObjectURL(new Blob([testo], { type: 'text/csv;charset=utf-8' }));
+        const a = el('a', { href: url, download: 'sondaggio-' + (stato.idEvento || 'evento') + '.csv' });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    $('#btn-aggiorna-dopo').addEventListener('click', () => conAttesa($('#btn-aggiorna-dopo'), async () => {
+        nascondiMsg('#msg-dopo');
+        try { await caricaDopo(); } catch (e) { erroreGenerico(e, '#msg-dopo'); }
+    }));
+    $('#form-dopo').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = stato.idEvento;
+        if (!id) return;
+        conAttesa($('#btn-salva-dopo'), async () => {
+            nascondiMsg('#msg-form-dopo');
+            nascondiMsg('#msg-dopo');
+            const minuti = Number($('#dopo-minuti').value);
+            if (!Number.isInteger(minuti) || minuti < 0 || minuti > 1440) {
+                mostraMsg('#msg-form-dopo', 'I minuti dopo la fine vanno da 0 a 1440.', 'errore');
+                return;
+            }
+            const destinatari = $('#dopo-destinatari').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+            const attivo = $('#dopo-attivo').checked;
+            if (attivo && !destinatari.length) {
+                mostraMsg('#msg-form-dopo', 'Scrivi almeno un indirizzo a cui mandare le richieste di B2B.', 'errore');
+                $('#dopo-destinatari').focus();
+                return;
+            }
+            try {
+                const r = await chiama('dopo-evento-salva', { idEvento: id, attivo: attivo, minuti: minuti, destinatari: destinatari });
+                if (id !== stato.idEvento) return;
+                stato.dopo.dati = r;
+                stato.dopo.di = id;
+                disegnaDopo(r, true);
+                const v = r.invio || {};
+                mostraMsg('#msg-dopo', attivo
+                    ? 'Salvato: l\'email parte ' + (v.attesa ? minutiDopoTermina() : Number.isFinite(v.da) ? quandoProgrammata(v.da) : 'dopo la fine') + ', e le richieste di B2B arrivano a ' + conNumero(r.config.destinatari.length, 'indirizzo', 'indirizzi') + '.'
+                    : 'Salvato: l\'email dopo l\'evento non parte.', 'ok');
+            } catch (err) { erroreGenerico(err, '#msg-form-dopo'); }
+        });
+    });
+    $('#btn-prova-dopo').addEventListener('click', () => conAttesa($('#btn-prova-dopo'), async () => {
+        nascondiMsg('#msg-dopo');
+        const id = stato.idEvento;
+        if (!id) return;
+        try {
+            await chiama('dopo-evento-prova', { idEvento: id });
+            mostraMsg('#msg-dopo', 'Email di prova inviata a ' + (stato.utente && stato.utente.email ? stato.utente.email : 'te')
+                + ': i pulsanti funzionano, e la richiesta di B2B di prova arriva solo a te.', 'ok');
+        } catch (e) { erroreGenerico(e, '#msg-dopo'); }
+    }));
 
     /* ============================================================
        SCHEDA ASCOLTI

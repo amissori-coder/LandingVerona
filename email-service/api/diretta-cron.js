@@ -15,6 +15,10 @@
        il gestore ha chiuso la pagina dopo "Invia a tutti";
      - i promemoria del giorno prima e dell'ora prima partono, se
        attivati sull'evento;
+     - i promemoria in piu' programmati dal gestore (lib/diretta-programmate.js);
+     - l'email dopo l'evento, con il sondaggio e la richiesta di un
+       incontro B2B, se accesa nella gestione (lib/diretta-dopo.js); e le
+       richieste di B2B non ancora arrivate ai destinatari si rimandano;
      - i rimbalzi di Brevo si leggono, al massimo ogni mezz'ora.
    Se non c'e' niente da fare esce subito, con poche letture.
 

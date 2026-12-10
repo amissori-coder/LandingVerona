@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <!-- la stessa Content-Security-Policy delle altre pagine della diretta: qui niente iframe e niente Firebase -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <!-- il collegamento e' personale: non deve finire nei registri di altri siti -->
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Il tuo parere | Next Generation Business</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0A2844">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../diretta.css?v=20261128c">
+    <link rel="stylesheet" href="sondaggio.css?v=20261210a">
+    <script src="../config.js?v=20261127d" defer></script>
+    <!-- la logica e' in sondaggio.js: nessuno script scritto nella pagina, per la CSP -->
+    <script src="sondaggio.js?v=20261210a" defer></script>
+</head>
+<body data-pagina="sondaggio">
+
+    <header class="testata">
+        <div class="testata-riga">
+            <div class="testata-marchio">
+                <img src="/assets/logo-revilaw-bianco.png" alt="Revilaw S.p.A." width="371" height="115">
+            </div>
+            <div class="testata-evento">
+                <div class="testata-sopra">
+                    <span class="testata-sopratitolo">Next Generation Business · Il tuo parere</span>
+                </div>
+                <p class="titolo-evento" id="titolo-evento">Sondaggio e incontri B2B</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="contenuto">
+        <section class="vista vista-centrata">
+            <div class="carta carta-sondaggio">
+                <div class="carta-intestazione">
+                    <h1 class="titolo-carta" id="sondaggio-titolo">Il tuo parere</h1>
+                    <p class="sottotitolo" id="sondaggio-sottotitolo" role="status" aria-live="polite">Un momento…</p>
+                </div>
+
+                <p id="msg-sondaggio" class="messaggio" role="status" aria-live="polite"></p>
+
+                <form id="form-sondaggio" class="modulo modulo-sondaggio" novalidate hidden>
+                    <p class="aiuto-campo sondaggio-intro">Nessuna domanda è obbligatoria: rispondi solo a quelle che vuoi.</p>
+
+                    <fieldset class="voto" data-voto="complessivo">
+                        <legend>Nel complesso, quanto ti è piaciuto il webinar?</legend>
+                        <div class="voto-scelte"></div>
+                        <p class="voto-estremi" aria-hidden="true"><span>1 = per niente</span><span>5 = moltissimo</span></p>
+                    </fieldset>
+                    <fieldset class="voto" data-voto="utilita">
+                        <legend>Quanto sono stati utili i temi per il tuo lavoro?</legend>
+                        <div class="voto-scelte"></div>
+                        <p class="voto-estremi" aria-hidden="true"><span>1 = per niente</span><span>5 = moltissimo</span></p>
+                    </fieldset>
+                    <fieldset class="voto" data-voto="relatori">
+                        <legend>Come valuti i relatori?</legend>
+                        <div class="voto-scelte"></div>
+                        <p class="voto-estremi" aria-hidden="true"><span>1 = per niente bene</span><span>5 = benissimo</span></p>
+                    </fieldset>
+                    <fieldset class="voto" data-voto="collegamento">
+                        <legend>Come hai visto e sentito la diretta (audio e video)?</legend>
+                        <div class="voto-scelte"></div>
+                        <p class="voto-estremi" aria-hidden="true"><span>1 = malissimo</span><span>5 = benissimo</span></p>
+                    </fieldset>
+
+                    <div class="campo">
+                        <label for="campo-commento">Che cosa ti è piaciuto di più? Che cosa miglioreresti?</label>
+                        <textarea id="campo-commento" rows="4" maxlength="2000"></textarea>
+                    </div>
+                    <div class="campo">
+                        <label for="campo-temi">Su quali temi vorresti un prossimo incontro?</label>
+                        <textarea id="campo-temi" rows="3" maxlength="1000"></textarea>
+                    </div>
+
+                    <section id="b2b" class="blocco-b2b" aria-labelledby="titolo-b2b">
+                        <h2 id="titolo-b2b">Un incontro B2B in videocall</h2>
+                        <p>Vuoi approfondire i temi del webinar, o parlare di altro, con i nostri professionisti?
+                            Scrivi la tua richiesta: ti contattiamo per fissare la videocall.</p>
+                        <p id="b2b-gia" class="aiuto-campo b2b-gia" hidden></p>
+                        <label class="scelta-b2b" id="riga-b2b-vuole">
+                            <input type="checkbox" id="b2b-vuole" aria-controls="b2b-campi" aria-expanded="false">
+                            <span>Sì, vorrei un incontro B2B in videocall</span>
+                        </label>
+                        <div id="b2b-campi" class="b2b-campi" hidden>
+                            <fieldset class="argomento">
+                                <legend>Di che cosa vorresti parlare?</legend>
+                                <label><input type="radio" name="argomento" value="webinar" checked> <span>Dei temi del webinar</span></label>
+                                <label><input type="radio" name="argomento" value="altri"> <span>Di altri temi</span></label>
+                                <label><input type="radio" name="argomento" value="entrambi"> <span>Di tutti e due</span></label>
+                            </fieldset>
+                            <div class="campo">
+                                <label for="b2b-richiesta">La tua richiesta</label>
+                                <textarea id="b2b-richiesta" rows="5" maxlength="2000" aria-describedby="aiuto-b2b-richiesta"
+                                    placeholder="Per esempio: vorrei capire come applicare questi temi nella mia azienda."></textarea>
+                                <p class="aiuto-campo" id="aiuto-b2b-richiesta">Arriva ai nostri professionisti con il tuo nome e la tua email.</p>
+                            </div>
+                            <div class="campo">
+                                <label for="b2b-telefono">Telefono <span class="facoltativo">(facoltativo)</span></label>
+                                <input type="tel" id="b2b-telefono" maxlength="40" autocomplete="tel" inputmode="tel">
+                            </div>
+                            <div class="campo">
+                                <label for="b2b-quando">Quando preferisci essere contattato? <span class="facoltativo">(facoltativo)</span></label>
+                                <input type="text" id="b2b-quando" maxlength="200" placeholder="Per esempio: martedì o giovedì pomeriggio">
+                            </div>
+                        </div>
+                    </section>
+
+                    <p id="msg-invio" class="messaggio" role="alert"></p>
+                    <button type="submit" id="btn-invia" class="btn btn-primario btn-pieno"><span class="btn-testo">Invia</span></button>
+                </form>
+
+                <div id="grazie" class="grazie" tabindex="-1" hidden>
+                    <h2>Grazie!</h2>
+                    <p id="grazie-testo"></p>
+                    <p class="grazie-azioni"><button type="button" id="btn-modifica" class="btn btn-secondario">Modifica le risposte</button></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="piede">
+        <p>
+            <span>Revilaw S.p.A.</span>
+            <span aria-hidden="true">·</span>
+            <a data-assistenza-link href="mailto:info@nextgenerationbusiness.it">Assistenza</a>
+        </p>
+    </footer>
+</body>
+</html>
