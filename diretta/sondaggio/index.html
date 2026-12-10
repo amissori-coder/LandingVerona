@@ -16,10 +16,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../diretta.css?v=20261128c">
-    <link rel="stylesheet" href="sondaggio.css?v=20261210a">
+    <link rel="stylesheet" href="sondaggio.css?v=20261210b">
     <script src="../config.js?v=20261127d" defer></script>
     <!-- la logica e' in sondaggio.js: nessuno script scritto nella pagina, per la CSP -->
-    <script src="sondaggio.js?v=20261210a" defer></script>
+    <script src="sondaggio.js?v=20261210b" defer></script>
 </head>
 <body data-pagina="sondaggio">
 
@@ -48,7 +48,7 @@
                 <p id="msg-sondaggio" class="messaggio" role="status" aria-live="polite"></p>
 
                 <form id="form-sondaggio" class="modulo modulo-sondaggio" novalidate hidden>
-                    <p class="aiuto-campo sondaggio-intro">Nessuna domanda è obbligatoria: rispondi solo a quelle che vuoi.</p>
+                    <p class="aiuto-campo sondaggio-intro">Le domande sono facoltative: rispondi solo a quelle che vuoi. In fondo ti chiediamo i tuoi dati, obbligatori.</p>
 
                     <fieldset class="voto" data-voto="complessivo">
                         <legend>Nel complesso, quanto ti è piaciuto il webinar?</legend>
@@ -100,15 +100,46 @@
                                 <label for="b2b-richiesta">La tua richiesta</label>
                                 <textarea id="b2b-richiesta" rows="5" maxlength="2000" aria-describedby="aiuto-b2b-richiesta"
                                     placeholder="Per esempio: vorrei capire come applicare questi temi nella mia azienda."></textarea>
-                                <p class="aiuto-campo" id="aiuto-b2b-richiesta">Arriva ai nostri professionisti con il tuo nome e la tua email.</p>
-                            </div>
-                            <div class="campo">
-                                <label for="b2b-telefono">Telefono <span class="facoltativo">(facoltativo)</span></label>
-                                <input type="tel" id="b2b-telefono" maxlength="40" autocomplete="tel" inputmode="tel">
+                                <p class="aiuto-campo" id="aiuto-b2b-richiesta">Arriva ai nostri professionisti con i tuoi dati (qui sotto).</p>
                             </div>
                             <div class="campo">
                                 <label for="b2b-quando">Quando preferisci essere contattato? <span class="facoltativo">(facoltativo)</span></label>
                                 <input type="text" id="b2b-quando" maxlength="200" placeholder="Per esempio: martedì o giovedì pomeriggio">
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- obbligatori a ogni invio: gia' scritti dall'ultima risposta o dall'iscrizione (sondaggio.js, mettiContatti) -->
+                    <section id="contatti" class="blocco-contatti" aria-labelledby="titolo-contatti">
+                        <h2 id="titolo-contatti">I tuoi dati</h2>
+                        <p class="aiuto-campo">Sono tutti obbligatori. Quelli che conosciamo dalla tua iscrizione sono già scritti:
+                            controllali e completa gli altri.</p>
+                        <div class="griglia-contatti">
+                            <div class="campo">
+                                <label for="contatto-nome">Nome <span class="obbligatorio" aria-hidden="true">*</span></label>
+                                <input type="text" id="contatto-nome" data-contatto="nome" maxlength="80" autocomplete="given-name" required>
+                            </div>
+                            <div class="campo">
+                                <label for="contatto-cognome">Cognome <span class="obbligatorio" aria-hidden="true">*</span></label>
+                                <input type="text" id="contatto-cognome" data-contatto="cognome" maxlength="80" autocomplete="family-name" required>
+                            </div>
+                            <div class="campo">
+                                <label for="contatto-email">Email <span class="obbligatorio" aria-hidden="true">*</span></label>
+                                <input type="email" id="contatto-email" data-contatto="email" maxlength="254" autocomplete="email" inputmode="email"
+                                    autocapitalize="none" spellcheck="false" required>
+                            </div>
+                            <div class="campo">
+                                <label for="contatto-telefono">Telefono <span class="obbligatorio" aria-hidden="true">*</span></label>
+                                <input type="tel" id="contatto-telefono" data-contatto="telefono" maxlength="40" autocomplete="tel" inputmode="tel" required>
+                            </div>
+                            <div class="campo">
+                                <label for="contatto-azienda">Azienda <span class="obbligatorio" aria-hidden="true">*</span></label>
+                                <input type="text" id="contatto-azienda" data-contatto="azienda" maxlength="120" autocomplete="organization" required>
+                            </div>
+                            <div class="campo">
+                                <label for="contatto-ruolo">Ruolo in azienda <span class="obbligatorio" aria-hidden="true">*</span></label>
+                                <input type="text" id="contatto-ruolo" data-contatto="ruolo" maxlength="100" autocomplete="organization-title" required
+                                    placeholder="Per esempio: titolare">
                             </div>
                         </div>
                     </section>

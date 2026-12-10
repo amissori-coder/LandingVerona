@@ -866,7 +866,8 @@ function dopoEvento(opz) {
 /* ============================================================
    LA RICHIESTA DI B2B, a chi la riceve (gli indirizzi scritti nella
    gestione, lib/diretta-dopo.js): chi la manda (nome, email, telefono,
-   azienda), di che cosa vuole parlare, quando preferisce, la richiesta
+   azienda, ruolo, come scritti nel modulo, e l'email dell'iscrizione se
+   e' un'altra), di che cosa vuole parlare, quando preferisce, la richiesta
    (solo testo, riga per riga), e il sondaggio se l'ha compilato. Le
    risposte vanno a chi l'ha mandata (lo dice chi spedisce: rispondiA).
    ============================================================ */
@@ -887,6 +888,10 @@ function richiestaB2b(opz) {
     const email = emailDi(o);
     const telefono = unaRiga(o.telefono).replace(/[^\d +().\/-]/g, '').slice(0, 40);
     const azienda = unaRiga(o.azienda).slice(0, 120);
+    const ruolo = unaRiga(o.ruolo).slice(0, 100);
+    // l'email dell'iscrizione, se nel modulo ne ha scritta un'altra
+    const emailIscrizione = emailDi({ email: o.emailIscrizione });
+    const altraEmail = emailIscrizione && emailIscrizione !== email ? emailIscrizione : '';
     const argomento = ARGOMENTI_B2B[o.argomento] || '';
     const disponibilita = unaRiga(o.disponibilita).slice(0, 200);
     const richiesta = righeTesto(o.richiesta, 40);
@@ -909,6 +914,8 @@ function richiestaB2b(opz) {
                     + '<td class="bxv" valign="top" style="' + FONTE + 'font-size:16px;line-height:27px;color:' + COLORE.testo + ';padding:5px 0;word-break:break-all;">' + link('mailto:' + email, email) + '</td></tr>' : '')
                 + rigaBox('Telefono', telefono)
                 + rigaBox('Azienda', azienda)
+                + rigaBox('Ruolo', ruolo)
+                + rigaBox('Email iscrizione', altraEmail)
                 + rigaBox('Di che cosa', argomento)
                 + rigaBox('Quando', disponibilita)
                 + rigaBox('Collegato', collegato)
@@ -932,6 +939,7 @@ function richiestaB2b(opz) {
         titolo.toUpperCase(),
         sommario,
         ['Chi: ' + chi, email ? 'Email: ' + email : '', telefono ? 'Telefono: ' + telefono : '', azienda ? 'Azienda: ' + azienda : '',
+            ruolo ? 'Ruolo: ' + ruolo : '', altraEmail ? 'Email dell\'iscrizione: ' + altraEmail : '',
             argomento ? 'Di che cosa: ' + argomento : '', disponibilita ? 'Quando: ' + disponibilita : '', collegato ? 'Collegato: ' + collegato : ''].filter(Boolean).join('\n'),
         'LA RICHIESTA\n' + (richiesta.length ? richiesta.join('\n') : '(nessun testo)'),
         voti || commento.length || temi.length

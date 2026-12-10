@@ -5968,8 +5968,8 @@
             conRichieste.forEach(x => x.richieste.forEach(q => {
                 ol.appendChild(el('li', { classe: 'dopo-voce' }, [
                     el('p', { classe: 'dopo-chi' }, [el('strong', { testo: ((x.nome || '') + ' ' + (x.cognome || '')).trim() || 'Partecipante' }),
-                        x.azienda ? ' · ' + x.azienda : '', ' · ', el('a', { href: 'mailto:' + x.email, testo: x.email })]),
-                    el('p', { classe: 'dopo-dettaglio', testo: [ARGOMENTI_B2B[q.argomento] || '', q.telefono ? 'tel. ' + q.telefono : '',
+                        x.ruolo ? ' · ' + x.ruolo : '', x.azienda ? ' · ' + x.azienda : '', ' · ', el('a', { href: 'mailto:' + x.email, testo: x.email })]),
+                    el('p', { classe: 'dopo-dettaglio', testo: [ARGOMENTI_B2B[q.argomento] || '', (q.telefono || x.telefono) ? 'tel. ' + (q.telefono || x.telefono) : '',
                         q.disponibilita ? 'quando: ' + q.disponibilita : '', q.quando ? dataOra(q.quando) : '', NOTIFICHE_B2B[q.notifica] || ''].filter(Boolean).join(' · ') }),
                     el('p', { classe: 'dopo-testo', testo: q.testo || '' })
                 ]));
@@ -6001,13 +6001,13 @@
         return '"' + t.replace(/"/g, '""') + '"';
     }
     function scaricaRisposteDopo(elenco) {
-        const testa = ['Nome', 'Cognome', 'Email', 'Azienda', 'Collegato alla diretta'].concat(VOCI_VOTO.map(x => x[1]))
+        const testa = ['Nome', 'Cognome', 'Email', 'Telefono', 'Azienda', 'Ruolo', 'Email dell\'iscrizione', 'Collegato alla diretta'].concat(VOCI_VOTO.map(x => x[1]))
             .concat(['Commento', 'Temi per un prossimo incontro', 'Richieste di B2B', 'Risposta del']);
         const righe = [testa];
         (elenco || []).forEach(x => {
             const richieste = (x.richieste || []).map(q => (q.quando ? dataOra(q.quando) + ' - ' : '') + (ARGOMENTI_B2B[q.argomento] || '')
                 + (q.telefono ? ' - tel. ' + q.telefono : '') + (q.disponibilita ? ' - quando: ' + q.disponibilita : '') + ': ' + (q.testo || '')).join('\n\n');
-            righe.push([x.nome, x.cognome, x.email, x.azienda, x.partecipato ? 'sì' : 'no']
+            righe.push([x.nome, x.cognome, x.email, x.telefono, x.azienda, x.ruolo, x.emailIscrizione, x.partecipato ? 'sì' : 'no']
                 .concat(VOCI_VOTO.map(k => (x.voti && x.voti[k[0]] != null ? x.voti[k[0]] : '')))
                 .concat([x.commento, x.temi, richieste, x.aggiornato ? dataOra(x.aggiornato) : '']));
         });
