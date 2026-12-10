@@ -981,6 +981,24 @@ tr.riga-nota { background: var(--blu-velo); }
     .voce-azioni .btn { flex: 1 1 140px; }
     .azioni-promemoria .btn { flex: 1 1 100%; }
 }
+/* «Dopo l'evento: sondaggio e richieste di B2B» (scheda Email) */
+.form-dopo { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+.form-dopo .opzione-dopo { border-bottom: 0; padding-bottom: 0; }
+.form-dopo textarea { min-height: 84px; }
+.stato-dopo { margin-bottom: 18px; }
+.risposte-dopo { border-top: 1px solid var(--bordo); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.risposte-dopo h3 { font-family: var(--carattere-titoli); font-size: 1.05rem; color: var(--scuro); margin-top: 6px; }
+.dopo-riepilogo { font-weight: 700; color: var(--scuro); }
+.dopo-medie { list-style: none; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.dopo-medie li { border: 1px solid var(--bordo); border-radius: 8px; padding: 10px 12px; background: var(--chiaro); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.dopo-media-voce { flex: 1 1 100%; font-size: 0.82rem; color: var(--tenue); font-weight: 600; }
+.dopo-medie strong { font-size: 1.4rem; color: var(--scuro); }
+.dopo-media-quanti { font-size: 0.8rem; color: var(--tenue); }
+.dopo-elenco { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.dopo-voce { border: 1px solid var(--bordo); border-left: 4px solid var(--accento); border-radius: 8px; padding: 10px 14px; background: #fff; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dopo-chi { font-size: 0.92rem; overflow-wrap: anywhere; }
+.dopo-dettaglio { font-size: 0.82rem; color: var(--tenue); overflow-wrap: anywhere; }
+.dopo-testo { font-size: 0.9rem; white-space: pre-line; overflow-wrap: anywhere; }
 .legenda { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .legenda > div { display: flex; gap: 12px; align-items: baseline; }
 .legenda dt { flex: 0 0 96px; }

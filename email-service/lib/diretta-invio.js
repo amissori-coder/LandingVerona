@@ -538,7 +538,8 @@ function mittente() {
 async function spedisci(trasporto, opz) {
     const info = await trasporto.sendMail({
         from: mittente(),
-        replyTo: C.assistenza().email,
+        // le risposte all'assistenza; la richiesta di B2B (inviaInterna) a chi l'ha mandata
+        replyTo: opz.rispondiA || C.assistenza().email,
         to: opz.a,
         subject: opz.mail.oggetto,
         text: opz.mail.testo,
@@ -1131,6 +1132,39 @@ async function inviaProva(ctx, opz) {
     }
 }
 
+/* Un'email di servizio per chi organizza (la richiesta di B2B dal
+   sondaggio, lib/diretta-dopo.js): tutti i destinatari nello stesso
+   messaggio (si vedono fra loro e si mettono d'accordo), le risposte a
+   chi ha scritto (rispondiA). Dentro il tetto giornaliero, che qui si
+   conta per destinatario. Lancia se non parte: chi chiama tiene la
+   richiesta e la riprova al giro dopo del cron.
+   { a: [indirizzi], mail, rispondiA?, custom, tipo } -> { ok } */
+async function inviaInterna(ctx, opz) {
+    const o = opz || {};
+    const a = Array.from(new Set((o.a || []).map(x => E.normalizzaEmail(x)).filter(x => E.emailValida(x))));
+    if (!a.length) throw C.errore(500, 'Nessun destinatario valido', 'destinatari');
+    const rispondiA = E.emailValida(o.rispondiA) ? E.normalizzaEmail(o.rispondiA) : '';
+    let trasporto;
+    try { trasporto = creaTrasporto(ctx); } catch (e) { throw C.errore(503, motivoBreve(e), 'posta'); }
+    let prenotazione = null;
+    try {
+        prenotazione = await riserva(ctx, a.length);
+        if (prenotazione.preso < a.length) {
+            await restituisci(ctx, prenotazione, prenotazione.preso);
+            throw C.errore(429, 'Raggiunto il tetto giornaliero di email della diretta', 'limite');
+        }
+        await spedisci(trasporto, { a: a.join(', '), mail: o.mail, custom: String(o.custom || 'diretta|interna'), tipo: String(o.tipo || 'interna'), rispondiA: rispondiA });
+        return { ok: true };
+    } catch (e) {
+        if (e && e.stato) throw e;
+        if (primaDelData(e) || Number(e && e.responseCode) >= 400) await restituisci(ctx, prenotazione, a.length);
+        log('email di servizio non inviata', e);
+        throw C.errore(502, 'Email non inviata: ' + mascheraEmail(motivoBreve(e)), 'invio');
+    } finally {
+        chiudi(trasporto);
+    }
+}
+
 /* Il collegamento per una password nuova (partecipanti) o per il primo
    accesso (gestori). Non lancia mai: chi chiama risponde comunque sempre
    allo stesso modo ("se l'account esiste, ti abbiamo scritto"), e il
@@ -1445,7 +1479,9 @@ async function promemoriaUna(ctx, trasporto, ref, idEvento, evento, tipo, extra)
     if (!dati) return null;
     const base = {
         tipo: tipo, evento: evento, idEvento: idEvento, nome: dati.nome, cognome: dati.cognome, email: indirizzoDi(dati),
-        paginaEvento: evento.paginaEvento, assistenza: C.assistenza(), adesso: ctx.adesso()
+        paginaEvento: evento.paginaEvento, assistenza: C.assistenza(), adesso: ctx.adesso(),
+        // di chi e': l'email dopo l'evento (lib/diretta-dopo.js) ci firma il collegamento personale
+        uid: ref.id
     };
     const mail = extra && extra.mail ? extra.mail(base) : M.promemoria(base);
     try {
@@ -1640,6 +1676,13 @@ async function giroCron(ctx, opz) {
             riepilogo.promemoria = riepilogo.promemoria.concat(await P.giroProgrammate(ctx, eventi.docs, statoCode, scadenza));
         } catch (e) { log('promemoria programmati', e); }
     }
+    // l'email dopo l'evento, con il sondaggio e la richiesta di B2B (lib/diretta-dopo.js): anche a evento finito
+    if (Date.now() < scadenza) {
+        try {
+            const Dopo = require('./diretta-dopo');
+            riepilogo.promemoria = riepilogo.promemoria.concat(await Dopo.giroDopo(ctx, statoCode, scadenza));
+        } catch (e) { log('email dopo l\'evento', e); }
+    }
 
     if (chiaveBrevo() && Date.now() < scadenza) {
         const recenti = code.docs.filter(d => RE_ID_EVENTO.test(d.id) && ctx.adesso() - (Number(d.data().ultimoInvio) || 0) < 3 * GIORNO);
@@ -1662,7 +1705,7 @@ async function giroCron(ctx, opz) {
 }
 
 module.exports = {
-    inviaCredenziali, inviaSubito, inviaProva, inviaReimpostazione, accoda, avanzaCoda, statoCoda, aggiornaEsiti, giroCron,
+    inviaCredenziali, inviaSubito, inviaProva, inviaInterna, inviaReimpostazione, accoda, avanzaCoda, statoCoda, aggiornaEsiti, giroCron,
     STATI,
     // per i promemoria programmati (lib/diretta-programmate.js)
     giroPromemoria, vuolePromemoria, finestraPromemoria, destinatariPromemoria, conStato, leggiEvento, maxGiorno, chiaveGiorno, voce, STATI_PROMEMORIA,

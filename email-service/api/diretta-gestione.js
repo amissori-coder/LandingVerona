@@ -165,6 +165,18 @@
                       partecipante (nome di esempio), in testo semplice
      programmata-prova { come l'anteprima } -> la prova al gestore, con
                       la scritta EMAIL DI PROVA
+     dopo-evento      { idEvento } -> { config: { attivo, minuti,
+                      destinatari }, invio: { stato, motivo, da, a,
+                      persone, inviate, ultimoGiro }, risposte: { totale,
+                      conVoti, richieste, medie, elenco } }: l'email dopo
+                      l'evento, con il sondaggio e la richiesta di B2B
+                      (lib/diretta-dopo.js)
+     dopo-evento-salva { idEvento, attivo, minuti (0-1440), destinatari
+                      (gli indirizzi che ricevono le richieste di B2B) }
+                      -> come dopo-evento; 400 'destinatari', 'minuti'
+     dopo-evento-prova { idEvento } -> l'email al gestore, con un nome di
+                      esempio e i pulsanti che funzionano (le risposte di
+                      prova restano a parte)
 
    Il modulo delle email si carica solo quando serve (e' un file a parte:
    se mancasse, il resto della gestione funziona lo stesso).
@@ -185,6 +197,8 @@ const TIPI_PROVA = ['credenziali', 'iscritto-anche', 'promemoria-giorno', 'prome
 const CHI_ACCODA = ['da-inviare', 'non-ricevuta', 'da-confermare', 'solo-avviso'];
 const PROVE_LINK_MINUTO = 30;
 
+// l'email dopo l'evento (sondaggio e B2B): si carica quando serve
+function dopo() { return require('../lib/diretta-dopo'); }
 function invio() {
     try {
         return require('../lib/diretta-invio');
@@ -298,7 +312,12 @@ const AZIONI = {
     'programmata-salva': async (ctx, b, g) => P.salva(ctx, b, g.email),
     'programmata-annulla': async (ctx, b, g) => P.annulla(ctx, b, g.email),
     'programmata-anteprima': async (ctx, b) => P.anteprima(ctx, b),
-    'programmata-prova': async (ctx, b, g) => P.prova(ctx, b, g.email)
+    'programmata-prova': async (ctx, b, g) => P.prova(ctx, b, g.email),
+
+    // l'email dopo l'evento: sondaggio e richiesta di B2B (lib/diretta-dopo.js)
+    'dopo-evento': async (ctx, b) => dopo().situazione(ctx, b.idEvento),
+    'dopo-evento-salva': async (ctx, b, g) => dopo().salva(ctx, b, g.email),
+    'dopo-evento-prova': async (ctx, b, g) => dopo().prova(ctx, b, g.email)
 };
 
 module.exports = async (req, res) => {
