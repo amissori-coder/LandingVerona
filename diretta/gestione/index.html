@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- La "v=" cambia a ogni modifica: GitHub Pages tiene i file in cache e
          senza un indirizzo nuovo il browser userebbe la copia vecchia. -->
-    <link rel="stylesheet" href="gestione.css?v=20261210c">
+    <link rel="stylesheet" href="gestione.css?v=20261210e">
 </head>
 <body data-vista="caricamento">
     <a class="salta" href="#principale">Vai al contenuto</a>
@@ -180,7 +180,8 @@
                                         <span id="ev-tipo-flusso-nota" class="opzione-riga tipo-nota">Si può scegliere quando c'è il link .m3u8 del flusso, nel riquadro «Flusso diretto (.m3u8)» qui sotto.</span></span>
                                 </label>
                                 <p id="ev-tipo-player-aiuto" class="aiuto">Vale per tutti i partecipanti. Durante la diretta puoi passare dall'uno all'altro
-                                    dalla scheda Regia: chi è collegato cambia da solo, senza ricaricare la pagina.</p>
+                                    dalla scheda Regia: chi è collegato cambia da solo, senza ricaricare la pagina. Finito il webinar, la registrazione su
+                                    YouTube si mostra in modalità differita: scheda Regia, riquadro «Webinar o differita».</p>
                             </fieldset>
 
                             <section id="blocco-azoto" class="campo-intero blocco-player" aria-labelledby="blocco-azoto-titolo">
@@ -476,6 +477,56 @@
                                 </div>
                             </form>
                             <p id="msg-avviso" class="msg" role="status" hidden></p>
+                        </div>
+
+                        <!-- modalità webinar o differita: la registrazione su YouTube, a diretta terminata
+                             (gestione.js, "WEBINAR O DIFFERITA"; il servizio: azione evento-differita). Il link
+                             resta nel documento riservato eventiDifferita: ai partecipanti arriva solo a evento
+                             terminato, in modalità differita. -->
+                        <div class="riquadro regia-differita">
+                            <h2>Webinar o differita</h2>
+                            <p class="regia-dettaglio">Che cosa vedono i partecipanti quando la diretta è terminata: in modalità webinar la pagina
+                                dice che la diretta è terminata; in modalità differita, al suo posto, la registrazione su YouTube. La vede solo chi ha
+                                le credenziali, con i nostri comandi (pausa, barra del tempo, avanti e indietro di 10 secondi), senza titolo né link di YouTube.</p>
+                            <p class="regia-dettaglio">Adesso: <strong id="regia-differita-stato" data-tono="">modalità webinar</strong></p>
+                            <form id="form-differita" novalidate>
+                                <fieldset id="regia-modalita" class="gruppo-opzioni modalita-pagina" data-iniziale="webinar">
+                                    <legend>Modalità della pagina</legend>
+                                    <label class="opzione">
+                                        <input type="radio" name="regia-modalita" id="regia-modalita-webinar" value="webinar" checked>
+                                        <span><strong>Modalità webinar</strong>
+                                            <span class="opzione-riga">L'attesa, la diretta e, alla fine, «La diretta è terminata».</span></span>
+                                    </label>
+                                    <label class="opzione">
+                                        <input type="radio" name="regia-modalita" id="regia-modalita-differita" value="differita">
+                                        <span><strong>Modalità differita</strong>
+                                            <span class="opzione-riga">Finita la diretta, al suo posto il video su YouTube del link qui sotto: ognuno lo guarda quando vuole.</span></span>
+                                    </label>
+                                </fieldset>
+                                <div class="campo link-video">
+                                    <label for="regia-differita">Link del video su YouTube <span class="facoltativo">(per la modalità differita)</span></label>
+                                    <div class="link-riga">
+                                        <input type="text" id="regia-differita" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="regia-differita-indirizzo regia-differita-aiuto" placeholder="https://youtu.be/…">
+                                        <button type="button" id="btn-prova-regia-differita" class="btn btn-secondario btn-prova-link" aria-label="Prova il video della differita">Prova il video</button>
+                                    </div>
+                                    <p id="regia-differita-indirizzo" class="link-tipo indirizzo-azoto" role="status" hidden></p>
+                                    <div id="regia-differita-esito" class="esito-prova" role="group" aria-label="Risultato della prova del video della differita" hidden></div>
+                                    <div id="regia-differita-anteprima" class="video-anteprima" hidden>
+                                        <div class="video-anteprima-cornice"></div>
+                                        <button type="button" class="btn btn-secondario btn-piccolo btn-chiudi-anteprima-video">Chiudi l'anteprima del video</button>
+                                    </div>
+                                </div>
+                                <div class="azioni">
+                                    <button type="submit" id="btn-salva-differita" class="btn btn-primario">Salva</button>
+                                </div>
+                            </form>
+                            <p id="regia-differita-aiuto" class="aiuto">Vale per l'evento scelto in alto: ogni webinar ha la sua modalità e il suo video.
+                                Su YouTube copia il link con «Condividi» e incollalo qui. Il video può essere «Non in elenco»,
+                                ma deve permettere l'incorporamento. La qualità la sceglie YouTube in base allo schermo e alla connessione, fino all'alta
+                                definizione caricata. In modalità differita il video compare dopo «Termina la diretta» (se è già terminata, subito):
+                                chi è già nella pagina lo vede comparire da solo, e ognuno riprende dal punto in cui si era fermato. Il link si può
+                                salvare anche in modalità webinar, per passare alla differita più tardi.</p>
+                            <p id="msg-differita" class="msg" role="status" hidden></p>
                         </div>
                     </div>
                     <div class="regia-colonna">
@@ -1532,11 +1583,11 @@
     <!-- le regole dei link della web TV (le stesse del player e del servizio)
          e gli stessi player della pagina dei partecipanti, per l'anteprima:
          player-webtv.js per il flusso diretto, player-azoto.js per il player Azoto -->
-    <script src="../sorgente-video.js?v=20261127c"></script>
+    <script src="../sorgente-video.js?v=20261210a"></script>
     <!-- la sigla d'apertura (la sua durata, per il punto della registrazione in Regia) -->
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261210f"></script>
+    <script src="gestione.js?v=20261210i"></script>
 </body>
 </html>

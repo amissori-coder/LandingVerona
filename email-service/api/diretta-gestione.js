@@ -47,6 +47,12 @@
      evento-video     { idEvento, azotoUrl?, videoUrl?, videoId?,
                       riservaUrl? } il cambio degli indirizzi durante
                       la diretta (solo quelli che arrivano)
+     evento-differita { idEvento, url?, attiva? } -> { evento }: il link
+                      del video della differita (solo YouTube; '' lo
+                      toglie) e la modalita' (attiva: differita, se no
+                      webinar); ai partecipanti il video arriva solo a
+                      evento terminato (lib/diretta-dati.js, LA
+                      DIFFERITA); 400 campo 'differita'
      evento-player    { idEvento, tipoPlayer: 'azoto'|'flusso' }
                       -> { evento }: la regia passa tutti a quella
                       modalita', anche in onda; serve il suo indirizzo
@@ -284,6 +290,7 @@ const AZIONI = {
     'domanda-segna': async (ctx, b, g) => Q.segna(ctx, { idEvento: b.idEvento, idDomanda: b.idDomanda, risposta: b.risposta }, { email: g.email, ruolo: 'gestore' }),
     'evento-stato': async (ctx, b) => ({ evento: await D.cambiaStato(ctx, { idEvento: b.idEvento, stato: b.stato, ripresa: b.ripresa }) }),
     'evento-video': async (ctx, b) => ({ evento: await D.cambiaVideo(ctx, { idEvento: b.idEvento, azotoUrl: b.azotoUrl, videoUrl: b.videoUrl, videoId: b.videoId, riservaUrl: b.riservaUrl }) }),
+    'evento-differita': async (ctx, b) => ({ evento: await D.cambiaDifferita(ctx, { idEvento: b.idEvento, url: b.url, attiva: b.attiva }) }),
     'evento-player': async (ctx, b) => ({ evento: await D.cambiaPlayer(ctx, { idEvento: b.idEvento, tipoPlayer: b.tipoPlayer }) }),
     'evento-sorgente': async (ctx, b) => ({ evento: await D.cambiaSorgente(ctx, { idEvento: b.idEvento, sorgente: b.sorgente }) }),
     'link-firmato': async (ctx, b) => D.linkVideo(ctx, { idEvento: b.idEvento, sorgente: b.sorgente, soloInOnda: false }),

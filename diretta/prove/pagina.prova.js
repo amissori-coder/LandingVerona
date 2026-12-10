@@ -2137,6 +2137,109 @@ function eventoIniziale(T) {
             vero(py.__erroriPagina.length === 0, 'errori: ' + py.__erroriPagina.join(' | '));
             vero(yt.richieste.length > 0 && yt.richieste.every(r => /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngbProva002\?/.test(r)), 'richieste a YouTube: ' + yt.richieste.join(', '));
         });
+
+        /* =================== LA DIFFERITA ===================
+           A diretta terminata la regia mostra la registrazione: eventi.differita e
+           differitaId, come li scrive il servizio (email-service/lib/diretta-dati.js,
+           campiDifferita). La vista 'differita': il player di YouTube in modalita'
+           differita (qui il finto YouTube) con i nostri comandi; ognuno per conto suo. */
+        console.log('\nLa differita');
+        const DIF_PROVA = 'https://www.youtube-nocookie.com/embed/ngbDiffer01?autoplay=1&playsinline=1&rel=0';
+        const statoDif = pg => pg.evaluate(() => {
+            const f = document.querySelector('#differita-player .yt-palco iframe');
+            const sp = document.querySelector('#differita-player .yt-sipario');
+            const play = document.getElementById('btn-differita-play');
+            const r = document.getElementById('differita-posizione');
+            return {
+                vista: document.body.getAttribute('data-vista'), src: f ? f.getAttribute('src') : '',
+                sipario: sp && !sp.hidden ? sp.innerText : '', scena: sp && !sp.hidden ? sp.getAttribute('data-scena') : '',
+                play: play.getAttribute('aria-label'), playStato: play.getAttribute('data-stato'), playSpento: play.disabled,
+                tempo: document.getElementById('differita-tempo').textContent, durata: document.getElementById('differita-durata').textContent,
+                barra: { valore: Number(r.value), max: Number(r.max), spenta: r.disabled, voce: r.getAttribute('aria-valuetext') },
+                badge: document.getElementById('stato-evento-testo').textContent, iframeDiretta: !!document.querySelector('#video-player iframe')
+            };
+        });
+        const comandiDif = async pg => {
+            const f = pg.frames().find(x => /\/embed\/ngbDiffer01/.test(x.url()));
+            if (!f) return [];
+            try { return await f.evaluate(() => window.__comandi.slice()); } catch (e) { return []; }
+        };
+        const puntiSalvati = pg => pg.evaluate(() => Object.keys(localStorage).filter(k => /^ngbDirettaDifferita:/.test(k)).map(k => [k, localStorage.getItem(k)]));
+
+        await prova('la differita: a diretta terminata la regia la mostra e la pagina passa da sola al video, fermo, con «Guarda la differita»', async () => {
+            await evYt.update({ stato: 'terminato', statoAggiornato: T.now(), videoId: '', onda: { secondi: 900, da: null }, differita: true, differitaId: DIF_PROVA });
+            await vistaE(py, 'differita', 15000);
+            await aspetta(async () => /La differita è pronta/.test((await statoDif(py)).sipario) && (await statoDif(py)).durata !== '--:--', 15000, 'la differita pronta');
+            const s = await statoDif(py);
+            const u = new URL(s.src);
+            vero(u.origin === 'https://www.youtube-nocookie.com' && u.pathname === '/embed/ngbDiffer01' && u.searchParams.get('controls') === '0'
+                && u.searchParams.get('enablejsapi') === '1' && !u.searchParams.get('start'), 'il player di YouTube senza i suoi comandi, dall\'inizio: ' + s.src);
+            vero(!s.iframeDiretta && s.badge === 'Differita' && s.play === 'Guarda la differita' && !s.playSpento && s.durata === '1:00:00' && s.barra.max === 3600 && !s.barra.spenta,
+                'niente player della diretta; nella testata «Differita»; il play dice «Guarda la differita»; la barra del tempo conosce la durata ' + JSON.stringify(s));
+            const fuori = await py.evaluate(() => document.documentElement.outerHTML.replace(/<iframe[^>]*>/g, '') + document.body.innerText);
+            vero(!/ngbDiffer01|youtube\.com\/(watch|live)|youtu\.be/.test(fuori), 'fuori dall\'iframe la pagina non contiene il video né un link a YouTube');
+            await foto(py, 'differita-pronta-computer');
+        });
+
+        await prova('«Guarda la differita» parte con l\'audio; la barra salta; Spazio la ferma («In pausa»); la freccia a destra va avanti di 10 secondi; il punto si ricorda (solo i secondi)', async () => {
+            await py.click('#btn-differita-play');
+            // il sipario si toglie quando il video va (nella scena 'ripresa' ha solo la rotella, senza testo)
+            await aspetta(async () => { const s = await statoDif(py); return s.playStato === 'riproduzione' && !s.scena; }, 8000, 'la differita che va');
+            const c = await comandiDif(py);
+            vero(c.some(x => x[0] === 'unMute') && c.some(x => x[0] === 'setVolume' && x[1] === 100) && c.some(x => x[0] === 'playVideo'), 'unMute, volume 100 e playVideo al player ' + JSON.stringify(c.slice(-6)));
+            await pausa(2200);
+            const s1 = await statoDif(py);
+            // la barra va a passi di 5 secondi (come quella della diretta): il valore e la voce per i lettori di schermo arrotondano
+            vero(s1.play === 'Metti in pausa' && /^0:0[2-9]$/.test(s1.tempo) && /^\d+ secondi su un'ora$/.test(s1.barra.voce),
+                'il play diventa «Metti in pausa», il tempo va avanti: ' + s1.tempo + ' (' + s1.barra.voce + ')');
+            await foto(py, 'differita-computer');
+            await py.evaluate(() => { const r = document.getElementById('differita-posizione'); r.value = '125'; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+            await aspetta(async () => (await comandiDif(py)).some(x => x[0] === 'seekTo' && x[1] === 125), 3000, 'il salto con la barra');
+            vero(true, 'la barra del tempo a 2:05: seekTo 125');
+            await py.focus('#riquadro-differita');
+            await py.keyboard.press('Space');
+            await aspetta(async () => (await statoDif(py)).scena === 'pausa', 4000, 'la pausa con lo spazio');
+            const s2 = await statoDif(py);
+            vero(/In pausa/.test(s2.sipario) && s2.play === 'Riprendi' && s2.playStato === 'pausa', 'Spazio sul lettore: «In pausa», e il play dice «Riprendi» ' + JSON.stringify(s2));
+            await foto(py, 'differita-pausa-computer');
+            const n = (await comandiDif(py)).length;
+            await py.keyboard.press('ArrowRight');
+            await aspetta(async () => (await comandiDif(py)).slice(n).some(x => x[0] === 'seekTo'), 3000, 'avanti di 10 secondi');
+            const avanti = (await comandiDif(py)).slice(n).filter(x => x[0] === 'seekTo').pop()[1];
+            vero(avanti >= 135 && avanti <= 140 && (await statoDif(py)).scena === 'pausa', 'freccia a destra: avanti di 10 secondi (seekTo ' + avanti.toFixed(1) + '), e resta in pausa');
+            await aspetta(async () => { const v = await puntiSalvati(py); return v.length === 1 && JSON.parse(v[0][1]).s >= 135; }, 8000, 'il punto ricordato');
+            const salvato = await puntiSalvati(py);
+            vero(/^ngbDirettaDifferita:ev-youtube:/.test(salvato[0][0]) && !/ngbDiffer01|youtube/.test(salvato[0][1]) && Object.keys(JSON.parse(salvato[0][1])).join() === 'u,s',
+                'sul dispositivo il punto, per evento e persona: solo i secondi e un\'impronta del video, mai il link ' + JSON.stringify(salvato));
+        });
+
+        await prova('ricaricando la pagina la differita riparte da dove si era fermata; lo schermo intero è quello della differita', async () => {
+            await py.reload();
+            await vistaE(py, 'differita', 30000);
+            await aspetta(async () => /Riparte da 2:1\d/.test((await statoDif(py)).sipario), 15000, 'la ripresa');
+            const s = await statoDif(py);
+            const start = Number(new URL(s.src).searchParams.get('start'));
+            vero(start >= 135 && start <= 140 && /Guarda dall'inizio/.test(s.sipario), 'dopo la ricarica l\'iframe parte da ' + start + ', e il sipario dice da dove riparte (con «Guarda dall\'inizio»): ' + JSON.stringify(s.sipario));
+            await py.click('#btn-differita-intero');
+            await py.waitForSelector('#riquadro-differita[data-intero="1"]');
+            const intero = await py.evaluate(() => ({ el: document.fullscreenElement && document.fullscreenElement.id, etichetta: document.getElementById('btn-differita-intero').getAttribute('aria-label') }));
+            vero(intero.el === 'riquadro-differita' && intero.etichetta === 'Esci dallo schermo intero', 'a schermo intero va il riquadro della differita ' + JSON.stringify(intero));
+            await foto(py, 'differita-schermo-intero');
+            await py.keyboard.press('f');
+            await py.waitForSelector('#riquadro-differita[data-intero="0"]');
+            vero(true, 'F: esce dallo schermo intero');
+        });
+
+        await prova('la regia toglie la differita: torna la fine, senza video; nessuna violazione della CSP e nessun errore', async () => {
+            await evYt.update({ differita: false, differitaId: '' });
+            await vistaE(py, 'fine', 10000);
+            const f = await py.evaluate(() => ({ iframe: !!document.querySelector('#differita-player iframe'), badge: document.getElementById('stato-evento-testo').textContent }));
+            vero(!f.iframe && f.badge === 'Terminata', 'nessun iframe, e nella testata «Terminata» ' + JSON.stringify(f));
+            vero((await py.evaluate(() => window.__violazioniCsp)).length === 0, 'violazioni: ' + (await py.evaluate(() => window.__violazioniCsp)).join(' | '));
+            vero(py.__erroriPagina.length === 0, 'errori: ' + py.__erroriPagina.join(' | '));
+            // di nuovo in onda per le prove che seguono
+            await evYt.update({ stato: 'in_onda', statoAggiornato: T.now(), videoId: YT_PROVA, onda: { secondi: 600, da: T.fromMillis(Date.now() - 60e3) } });
+        });
         await Y.context.close();
 
         await prova('un dispositivo con l\'orologio avanti di 10 minuti vede lo stesso punto degli altri (l\'ora la dice il sito, intestazione Date)', async () => {

@@ -188,6 +188,9 @@
                                 riserva in uso per tutti e «Guarda»
      05-regia-azoto-cambiato    di nuovo il player Azoto per tutti, con
                                 l'indirizzo cambiato durante la diretta
+     06-regia-differita         il riquadro «Webinar o differita»: il
+                                video di prova provato («Si può usare») e
+                                la sua anteprima
    Esce con 1 se qualcosa e' rosso.
    ============================================================ */
 'use strict';
@@ -526,6 +529,8 @@ async function sheetJSNode() {
         // la web TV di prova e il player di Azoto finto visti dal browser (registrati dopo preparaContesto: le loro regole vincono)
         const webtv = await WT.instradaWebTv(context, CARTELLA_WEBTV);
         const azoto = await WT.instradaAzoto(context);
+        // il player di YouTube finto (youtube-nocookie): l'anteprima del video della differita non va in rete
+        const youtube = await WT.instradaYouTube(context);
         /* Le richieste verso il player di Azoto che passano DAVVERO da
            context.route (registrata per ultima: la vede per prima, conta e
            passa a instradaAzoto). Una richiesta del browser che non passasse
@@ -687,7 +692,7 @@ async function sheetJSNode() {
            I campi del player Azoto (ev-azoto, regia-azoto) dicono che cosa
            hanno riconosciuto in <id>-indirizzo (l'indirizzo che si salva);
            quelli del flusso diretto in <id>-tipo. */
-        const rigaDi = id => '#' + id + (/-azoto$/.test(id) ? '-indirizzo' : '-tipo');
+        const rigaDi = id => '#' + id + (/-azoto$|^regia-differita$/.test(id) ? '-indirizzo' : '-tipo');
         // scrive un link (o il codice di Azoto) nel campo e lo fa riconoscere subito (come uscendo dal campo)
         async function scriviLink(id, valore) {
             await $('#' + id).fill(valore);
@@ -2102,6 +2107,153 @@ async function sheetJSNode() {
         await aspetta(async () => await $('#sel-evento').inputValue() === ID, 10000, 'evento dopo la seconda ricarica');
         await page.click('[role="tab"][data-scheda="regia"]');
         vero(await $('#regia-registrazione').isHidden() && await testo('#regia-tipo-player') === 'Flusso diretto', 'con il flusso diretto in Regia non c\'è il punto della registrazione');
+
+        /* ---------- 6a-bis. la differita ----------
+           A diretta terminata, la registrazione su YouTube nella pagina dei
+           partecipanti (azione evento-differita). Il link resta nel documento
+           riservato eventiDifferita; nel documento pubblico differita (sì o no)
+           e differitaId (il player youtube-nocookie) SOLO a evento terminato.
+           I video sono finti (ngbDiffer01; ngbPrivato1 per un video che YouTube
+           non lascia vedere fuori da YouTube): nessun video vero nel codice.
+           La risposta di YouTube al servizio (oEmbed) è quella finta di
+           flusso-prova.js; l'anteprima nel browser il player finto. Prima il
+           servizio, sull'evento già terminato di Roma; poi la Regia, sull'evento
+           in onda (che resta in onda). */
+        console.log('\n-- la differita');
+        const DIF_LINK = 'https://youtu.be/ngbDiffer01?si=prova';
+        const DIF_PLAYER = /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngbDiffer01\?/;
+        const docDifferita = async id => { const d = await db.doc('eventiDifferita/' + id).get(); return d.exists ? d.data() : null; };
+        const pubDi = async id => (await db.doc('eventi/' + id).get()).data();
+        const MSG_DIF_LINK = /^Per la differita serve il link di un video di YouTube \(per esempio https:\/\/youtu\.be\/…\): copialo da YouTube con «Condividi»\.$/;
+        const difRifiutate = [];
+        for (const [dati, codice, re] of [
+            [{ url: AZOTO_29 }, 'differita', MSG_DIF_LINK],
+            [{ url: 'https://www.youtube.com/@canale' }, 'differita', MSG_DIF_LINK],
+            [{ url: 'https://cattivo.example/video.mp4' }, 'differita', MSG_DIF_LINK],
+            [{ url: '<iframe src="https://cattivo.example/x"></iframe>' }, 'differita', MSG_DIF_LINK],
+            [{ attiva: true }, 'differita', /^Per la modalità differita serve il link del video su YouTube\.$/],
+            [{ url: DIF_LINK, attiva: 'sì' }, 'differita', /^Scegli la modalità: webinar o differita\.$/]
+        ]) {
+            const r = await api('diretta-gestione', Object.assign({ azione: 'evento-differita', idEvento: 'roma-2026' }, dati), tokGestore);
+            if (!(r.stato === 400 && r.dati.codice === codice && re.test(r.dati.msg))) difRifiutate.push(JSON.stringify(dati) + ' -> ' + r.stato + ' ' + JSON.stringify(r.dati));
+        }
+        vero(difRifiutate.length === 0 && await docDifferita('roma-2026') === null && (await pubDi('roma-2026')).differita === undefined,
+            'evento-differita rifiuta (400, niente salvato) un link che non è un video di YouTube (Azoto, un canale, un file, il codice HTML), la modalità differita senza link e una modalità che non è sì o no',
+            difRifiutate.join('\n'));
+        // l'evento di Roma e' terminato: mostrata, la differita arriva subito ai partecipanti
+        const difRoma = await api('diretta-gestione', { azione: 'evento-differita', idEvento: 'roma-2026', url: DIF_LINK, attiva: true }, tokGestore);
+        let pubRoma = await pubDi('roma-2026');
+        const risRoma = await docDifferita('roma-2026');
+        vero(difRoma.stato === 200 && DIF_PLAYER.test(difRoma.dati.evento.differitaUrl) && difRoma.dati.evento.differitaAttiva === true && difRoma.dati.evento.differitaInOnda === true
+            && pubRoma.stato === 'terminato' && pubRoma.differita === true && DIF_PLAYER.test(pubRoma.differitaId)
+            && risRoma && DIF_PLAYER.test(risRoma.url) && risRoma.attiva === true && Object.keys(risRoma).sort().join() === 'aggiornato,attiva,url',
+            'a evento terminato: eventiDifferita {url: il player youtube-nocookie, attiva} e, per i partecipanti, differita sì e differitaId (mai il link incollato)',
+            JSON.stringify({ s: difRoma.stato, ev: difRoma.dati.evento && [difRoma.dati.evento.differitaUrl, difRoma.dati.evento.differitaAttiva, difRoma.dati.evento.differitaInOnda], pub: [pubRoma.differita, pubRoma.differitaId], ris: risRoma }));
+        // rimandata in onda: il video della differita sparisce dal documento pubblico; terminata di nuovo, torna
+        const romaInOnda = await api('diretta-gestione', { azione: 'evento-stato', idEvento: 'roma-2026', stato: 'in_onda' }, tokGestore);
+        const pubRomaOnda = await pubDi('roma-2026');
+        const romaFine = await api('diretta-gestione', { azione: 'evento-stato', idEvento: 'roma-2026', stato: 'terminato' }, tokGestore);
+        pubRoma = await pubDi('roma-2026');
+        vero(romaInOnda.stato === 200 && pubRomaOnda.stato === 'in_onda' && pubRomaOnda.differita === true && pubRomaOnda.differitaId === '' && romaInOnda.dati.evento.differitaInOnda === false
+            && romaFine.stato === 200 && pubRoma.differita === true && DIF_PLAYER.test(pubRoma.differitaId) && romaFine.dati.evento.differitaInOnda === true,
+            'evento-stato: di nuovo in onda il video della differita sparisce per i partecipanti (differitaId vuoto); terminata di nuovo, torna',
+            JSON.stringify({ onda: [pubRomaOnda.stato, pubRomaOnda.differitaId], fine: [pubRoma.stato, pubRoma.differitaId] }));
+        // nascosta e poi tolta: niente piu' video per i partecipanti; tolta, il link si cancella
+        const romaNascosta = await api('diretta-gestione', { azione: 'evento-differita', idEvento: 'roma-2026', attiva: false }, tokGestore);
+        const pubRomaNascosta = await pubDi('roma-2026');
+        const romaTolta = await api('diretta-gestione', { azione: 'evento-differita', idEvento: 'roma-2026', url: '' }, tokGestore);
+        const risRomaTolta = await docDifferita('roma-2026');
+        vero(romaNascosta.stato === 200 && pubRomaNascosta.differita === false && pubRomaNascosta.differitaId === '' && DIF_PLAYER.test(romaNascosta.dati.evento.differitaUrl)
+            && romaTolta.stato === 200 && romaTolta.dati.evento.differitaUrl === '' && risRomaTolta.url === '' && risRomaTolta.attiva === false,
+            '«attiva: false»: i partecipanti non la vedono più (il link resta salvato); «url: ""»: il link si cancella', JSON.stringify({ nascosta: [pubRomaNascosta.differita, pubRomaNascosta.differitaId], tolta: risRomaTolta }));
+
+        // la Regia: il riquadro «Webinar o differita», con l'evento di Napoli in onda
+        const difChiamatePrima = chiamate('evento-differita').length;
+        vero(await testo('.regia-differita h2') === 'Webinar o differita' && await testo('#regia-differita-stato') === 'modalità webinar'
+            && await $('#regia-differita').inputValue() === '' && await $('#regia-modalita-webinar').isChecked() && !(await $('#regia-modalita-differita').isChecked()),
+            'Regia: il riquadro «Webinar o differita», in modalità webinar e senza video — «Adesso: ' + await testo('#regia-differita-stato') + '»');
+        const difAzoto = await scriviLink('regia-differita', AZOTO_29);
+        vero(MSG_DIF_LINK.test(difAzoto.tipo) && difAzoto.tono === 'errore', 'un link che non è di YouTube: lo si dice subito sotto il campo — «' + difAzoto.tipo + '»');
+        await scriviLink('regia-differita', '');
+        await $('#regia-modalita-differita').check();
+        await $('#btn-salva-differita').click();
+        await aspetta(async () => /serve il link/.test(await testo('#msg-differita')), 5000, 'modalità differita senza link');
+        vero(await testo('#msg-differita') === 'Per la modalità differita serve il link del video su YouTube.' && await $('#regia-differita').getAttribute('aria-invalid') === 'true'
+            && chiamate('evento-differita').length === difChiamatePrima,
+            '«Modalità differita» senza link: l\'errore sul campo, senza chiamare il servizio — «' + await testo('#msg-differita') + '»');
+        // un video che YouTube non lascia vedere fuori da YouTube: la prova lo dice, e salvare chiede conferma (qui si annulla)
+        const difPrivato = await scriviLink('regia-differita', 'https://youtu.be/ngbPrivato1');
+        vero(difPrivato.tipo === 'Video di YouTube riconosciuto. Premi «Prova il video» per controllarlo.' && difPrivato.tono === 'ok',
+            'un link di YouTube: «' + difPrivato.tipo + '»');
+        await $('#btn-salva-differita').click();
+        await annullaDialogo(/^Impostare la modalità differita\? La prova ha trovato dei problemi: finché non sono risolti, i partecipanti potrebbero non vedere il video\..*La diretta non è terminata: i partecipanti vedranno la differita dopo «Termina la diretta»\..*YouTube non lascia vedere questo video fuori da YouTube \(risposta 401\).*Per la differita su YouTube: visibilità «Non in elenco»/s);
+        vero(chiamate('evento-differita').length === difChiamatePrima && await docDifferita(ID) === null, 'annullato: niente salvato');
+        // il video giusto: «Prova il video» (il servizio chiede a YouTube; l'anteprima con il player finto)
+        const pDif = await provaLink('regia-differita', DIF_LINK);
+        const iframeDif = await page.evaluate(() => Array.from(document.querySelectorAll('#regia-differita-anteprima iframe')).map(f => f.getAttribute('src')));
+        vero(pDif.esito === 'ok' && pDif.bollo === 'Si può usare' && pDif.titolo === 'Video YouTube: si può incorporare nella nostra pagina'
+            && /Su YouTube: «Video di prova ngbDiffer01», canale Canale di prova\./.test(pDif.testo) && /Video YouTube per la differita: i partecipanti lo vedono con i nostri comandi/.test(pDif.testo)
+            && /Per la differita su YouTube:/.test(pDif.testo) && !/Per la diretta su YouTube|si vede come una diretta/.test(pDif.testo)
+            && pDif.tipo === 'Prova finita: il video si può usare.' && pDif.richiesta && DIF_PLAYER.test(pDif.richiesta.dati.link)
+            && iframeDif.length === 1 && DIF_PLAYER.test(iframeDif[0]),
+            '«Prova il video»: «Si può usare», il titolo del video su YouTube; al servizio solo il player youtube-nocookie; l\'anteprima sotto il campo — «' + pDif.tipo + '»',
+            JSON.stringify({ esito: pDif.esito, titolo: pDif.titolo, testo: pDif.testo.slice(0, 300), richiesta: pDif.richiesta && pDif.richiesta.dati, iframe: iframeDif }));
+        // l'anteprima e' un iframe di un altro sito: nella foto si vede solo dentro lo schermo (fotoVideo scorre fin li')
+        await fotoVideo('06-regia-differita', '.regia-differita', '#regia-differita-anteprima');
+        // modalita' differita, a diretta in onda: il video si vedrà a «Termina la diretta»
+        const provePrimaDif = chiamate('prova-link').length;
+        await $('#btn-salva-differita').click();
+        await confermaDialogo(/^Impostare la modalità differita\? La diretta non è terminata: i partecipanti vedranno la differita dopo «Termina la diretta»\./s, 'Imposta la modalità differita');
+        await aspetta(async () => /^Modalità differita impostata/.test(await testo('#msg-differita')), 10000, 'modalità differita impostata');
+        const salvaDif = chiamate('evento-differita').pop().dati;
+        const risDif = await docDifferita(ID);
+        pub = await docPubblico();
+        vero(await testo('#msg-differita') === 'Modalità differita impostata: il video compare ai partecipanti quando termini la diretta.'
+            && await testo('#regia-differita-stato') === 'modalità differita: il video compare ai partecipanti quando termini la diretta'
+            && chiamate('prova-link').length === provePrimaDif && salvaDif.idEvento === ID && DIF_PLAYER.test(salvaDif.url) && salvaDif.attiva === true
+            && risDif && DIF_PLAYER.test(risDif.url) && risDif.attiva === true && pub.stato === 'in_onda' && pub.differita === true && !/ngbDiffer01/.test(JSON.stringify(pub)),
+            'modalità differita in onda: la prova appena fatta vale (nessuna nuova), al servizio il player youtube-nocookie; per i partecipanti differita sì ma nessun video finché la diretta è in onda — «' + await testo('#msg-differita') + '»',
+            JSON.stringify({ salva: salvaDif, ris: risDif, pub: { differita: pub.differita, differitaId: pub.differitaId } }));
+        vero(DIF_PLAYER.test(await $('#regia-differita').inputValue()) && await testo('#regia-differita-indirizzo') === 'Video salvato.' && await $('#regia-modalita-differita').isChecked(),
+            'nel campo il player salvato («Video salvato.»), scelta la modalità differita');
+        // un altro video, restando in modalita' differita: si prova e si cambia
+        const DIF_ALTRO = /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngbDiffer02\?/;
+        await scriviLink('regia-differita', 'https://youtu.be/ngbDiffer02');
+        await $('#btn-salva-differita').click();
+        await confermaDialogo(/^Cambiare il video della differita\? La diretta non è terminata: i partecipanti vedranno il nuovo video dopo «Termina la diretta»\./s, 'Cambia il video');
+        await aspetta(async () => /^Modalità differita impostata/.test(await testo('#msg-differita')) && DIF_ALTRO.test((await docDifferita(ID)).url), 10000, 'video della differita cambiato');
+        const provaAltro = chiamate('prova-link').pop();
+        vero(chiamate('prova-link').length === provePrimaDif + 1 && provaAltro && DIF_ALTRO.test(provaAltro.dati.link) && chiamate('evento-differita').pop().dati.attiva === true
+            && (await docDifferita(ID)).attiva === true && !/ngbDiffer0/.test(JSON.stringify(await docPubblico())),
+            'cambiato il video in modalità differita: prima la prova del nuovo video, poi il servizio; per i partecipanti ancora nessun video finché la diretta è in onda');
+        // «Termina la diretta» lo dice (qui si annulla)
+        await $('#btn-termina').click();
+        await annullaDialogo(/^Terminare la diretta per tutti.*Il video sparisce e al suo posto compare la differita/s);
+        // di nuovo in modalita' webinar: il video resta salvato
+        await $('#regia-modalita-webinar').check();
+        await $('#btn-salva-differita').click();
+        await confermaDialogo(/^Tornare alla modalità webinar\? Il video resta salvato qui; i partecipanti lo vedono solo in modalità differita\./s, 'Torna al webinar');
+        await aspetta(async () => /^Modalità webinar/.test(await testo('#msg-differita')), 10000, 'di nuovo in modalità webinar');
+        vero(await testo('#msg-differita') === 'Modalità webinar: i partecipanti non vedono la differita. Il video resta salvato qui.'
+            && await testo('#regia-differita-stato') === 'modalità webinar (il video della differita è salvato)'
+            && chiamate('evento-differita').pop().dati.attiva === false && (await docPubblico()).differita === false && (await docDifferita(ID)).attiva === false,
+            'modalità webinar: per i partecipanti differita no, il video resta salvato — «' + await testo('#regia-differita-stato') + '»');
+        // il video tolto: il campo vuoto
+        await scriviLink('regia-differita', '');
+        await $('#btn-salva-differita').click();
+        await confermaDialogo(/^Togliere il video della differita\? Il link del video si cancella da qui\./s, 'Togli il video');
+        await aspetta(async () => await testo('#msg-differita') === 'Video della differita tolto: la pagina è in modalità webinar.', 10000, 'video della differita tolto');
+        vero(await testo('#regia-differita-stato') === 'modalità webinar' && (await docDifferita(ID)).url === '' && chiamate('evento-differita').pop().dati.url === '',
+            'tolto: il link si cancella dal servizio, e in Regia «Adesso: modalità webinar»');
+        const difChiamateFine = chiamate('evento-differita').length;
+        await $('#btn-salva-differita').click();
+        await aspetta(async () => /^Niente da salvare/.test(await testo('#msg-differita')), 5000, 'niente da salvare');
+        vero(await testo('#msg-differita') === 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video su YouTube.'
+            && chiamate('evento-differita').length === difChiamateFine,
+            'già in modalità webinar e senza video: niente da salvare, nessuna chiamata — «' + await testo('#msg-differita') + '»');
+        vero(youtube.richieste.some(u => /\/embed\/ngbPrivato1\?/.test(u)) && youtube.richieste.some(u => /\/embed\/ngbDiffer01\?/.test(u))
+            && youtube.richieste.every(u => /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngb[A-Za-z0-9_-]{8}\?/.test(u)),
+            'le anteprime dal browser: solo il player finto dei video di prova (' + youtube.richieste.length + ' richieste), mai YouTube vero', youtube.richieste.join(' | '));
 
         /* ---------- 6b. i link firmati ----------
            Valgono per il flusso diretto (modalita' B, qui in uso dalla scheda
