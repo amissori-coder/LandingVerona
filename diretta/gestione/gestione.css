@@ -499,8 +499,9 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-
 .regia-domande-vuoto { padding: 14px; text-align: center; color: var(--tenue); background: var(--chiaro); border-radius: var(--raggio); }
 .regia-avviso textarea { min-height: 64px; }
 .regia-avviso .azioni { margin-top: 10px; }
-/* la differita (gestione.js, LA DIFFERITA) */
-.regia-differita .opzione { padding: 12px 0 0; border-bottom: 0; }
+/* webinar o differita (gestione.js, WEBINAR O DIFFERITA) */
+.modalita-pagina { margin: 6px 0 16px; min-width: 0; }
+.modalita-pagina .opzione { padding: 10px 4px 12px; }
 .regia-differita .azioni { margin-top: 12px; }
 #regia-differita-stato[data-tono="ok"] { color: var(--verde); }
 #regia-differita-stato[data-tono="attesa"] { color: var(--ambra); }

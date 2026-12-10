@@ -49,8 +49,9 @@
                       la diretta (solo quelli che arrivano)
      evento-differita { idEvento, url?, attiva? } -> { evento }: il link
                       del video della differita (solo YouTube; '' lo
-                      toglie) e se mostrarla; ai partecipanti arriva solo
-                      a evento terminato (lib/diretta-dati.js, LA
+                      toglie) e la modalita' (attiva: differita, se no
+                      webinar); ai partecipanti il video arriva solo a
+                      evento terminato (lib/diretta-dati.js, LA
                       DIFFERITA); 400 campo 'differita'
      evento-player    { idEvento, tipoPlayer: 'azoto'|'flusso' }
                       -> { evento }: la regia passa tutti a quella

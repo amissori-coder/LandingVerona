@@ -1998,7 +1998,7 @@
             domanda = {
                 titolo: 'Terminare la diretta per tutti' + (n != null ? ' (' + conNumero(n, 'collegato', 'collegati') + ')' : '') + '?',
                 testo: (ev.differitaAttiva
-                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione su YouTube, scheda Regia, «La differita»).'
+                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione su YouTube: modalità differita, riquadro «Webinar o differita»).'
                     : 'Il video sparisce e compare il messaggio di fine.') + ' Se serve, puoi rimandarla in onda.',
                 ok: 'Termina la diretta', pericolo: true
             };
@@ -3510,38 +3510,43 @@
         pubblicaAvviso('', $('#btn-togli-avviso'));
     });
 
-    /* ---------- LA DIFFERITA ----------
-       La registrazione su YouTube, a diretta terminata, nella pagina dei
-       partecipanti (diretta.js, LA DIFFERITA). Il link e la scelta di
-       mostrarla li salva l'azione evento-differita, nel documento
-       riservato eventiDifferita; ai partecipanti il video arriva solo a
-       evento terminato e mostrato (diretta-dati.js, campiDifferita).
-       Il campo e la casella seguono il servizio (anche i cambi fatti da
-       un'altra scheda), a meno che il gestore li stia cambiando. */
+    /* ---------- WEBINAR O DIFFERITA ----------
+       Che cosa vedono i partecipanti a diretta terminata: in modalita'
+       webinar «La diretta è terminata», in modalita' differita la
+       registrazione su YouTube (diretta.js, LA DIFFERITA). Ogni evento ha
+       la sua modalita' e il suo video. Il link e la modalita' li salva
+       l'azione evento-differita (attiva = modalita' differita), nel
+       documento riservato eventiDifferita; ai partecipanti il video
+       arriva solo a evento terminato e in modalita' differita
+       (diretta-dati.js, campiDifferita). Il campo e la modalita' seguono
+       il servizio (anche i cambi fatti da un'altra scheda), a meno che il
+       gestore li stia cambiando. */
+    const modalitaScelta = () => ($('#regia-modalita-differita').checked ? 'differita' : 'webinar');
+    function scegliModalita(m) { $('#regia-modalita-' + (m === 'differita' ? 'differita' : 'webinar')).checked = true; }
     function riempiDifferita(ev) {
         riempiCampoLink(CAMPO_DIFFERITA, ev && ev.differitaUrl);
-        const c = $('#regia-differita-mostra');
-        c.checked = !!(ev && ev.differitaAttiva);
-        c.dataset.iniziale = c.checked ? '1' : '';
+        const m = ev && ev.differitaAttiva ? 'differita' : 'webinar';
+        scegliModalita(m);
+        $('#regia-modalita').dataset.iniziale = m;
     }
     function seguiDifferita(ev) {
         seguiCampoLink(CAMPO_DIFFERITA, ev.differitaUrl);
-        const c = $('#regia-differita-mostra');
-        const nuova = ev.differitaAttiva ? '1' : '';
-        if ((c.checked ? '1' : '') === (c.dataset.iniziale || '')) c.checked = !!nuova;
-        c.dataset.iniziale = nuova;
+        const g = $('#regia-modalita');
+        const nuova = ev.differitaAttiva ? 'differita' : 'webinar';
+        if (modalitaScelta() === (g.dataset.iniziale || 'webinar')) scegliModalita(nuova);
+        g.dataset.iniziale = nuova;
     }
     function aggiornaStatoDifferita() {
         const ev = stato.evento;
         const n = $('#regia-differita-stato');
-        let t = 'non c\'è', tono = '';
-        if (ev && ev.differitaInOnda) { t = 'la vedono i partecipanti'; tono = 'ok'; }
-        else if (ev && ev.differitaAttiva) { t = 'pronta: compare ai partecipanti quando termini la diretta'; tono = 'attesa'; }
-        else if (ev && ev.differitaUrl) t = 'video salvato, non mostrato ai partecipanti';
+        let t = 'modalità webinar', tono = '';
+        if (ev && ev.differitaInOnda) { t = 'modalità differita: i partecipanti vedono il video'; tono = 'ok'; }
+        else if (ev && ev.differitaAttiva) { t = 'modalità differita: il video compare ai partecipanti quando termini la diretta'; tono = 'attesa'; }
+        else if (ev && ev.differitaUrl) t = 'modalità webinar (il video della differita è salvato)';
         n.textContent = t;
         n.dataset.tono = tono;
     }
-    $('#regia-differita-mostra').addEventListener('change', () => {
+    $('#regia-modalita').addEventListener('change', () => {
         if ($('#msg-differita').classList.contains('msg-errore')) nascondiMsg('#msg-differita');
     });
     $('#form-differita').addEventListener('submit', async e => {
@@ -3556,15 +3561,15 @@
             mostraMsg('#msg-differita', testo, 'errore');
             campo.focus();
         };
-        const mostra = $('#regia-differita-mostra').checked;
+        const mostra = modalitaScelta() === 'differita';
         const l = leggiLinkDifferita(campo.value);
         if (l && l.errore) { errore(l.messaggio); return; }
-        if (!l && mostra) { errore('Per mostrare la differita serve prima il link del video su YouTube.'); return; }
+        if (!l && mostra) { errore('Per la modalità differita serve il link del video su YouTube.'); return; }
         const url = l ? l.valore : '';
         const primaUrl = ev.differitaUrl || '';
         const primaMostra = !!ev.differitaAttiva;
         if (url === primaUrl && mostra === primaMostra) {
-            mostraMsg('#msg-differita', !url ? 'Non c\'è nessuna differita da salvare: incolla il link del video su YouTube.'
+            mostraMsg('#msg-differita', !url ? 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video su YouTube.'
                 : 'È già così: niente da salvare.', 'info');
             return;
         }
@@ -3587,30 +3592,40 @@
                 nascondiMsg('#msg-differita');
             }
             const terminata = ev.stato === 'terminato';
+            const problemi = avvisi.length ? 'La prova ha trovato dei problemi: finché non sono risolti, i partecipanti potrebbero non vedere il video.\n' : '';
             let domanda;
             if (!url) {
                 domanda = {
-                    titolo: 'Togliere la differita?',
-                    testo: (ev.differitaInOnda ? 'Chi la sta guardando torna alla pagina di fine diretta. ' : '') + 'Il link del video si cancella da qui.',
-                    ok: 'Togli la differita', pericolo: true
+                    titolo: 'Togliere il video della differita?',
+                    testo: (ev.differitaInOnda ? 'Chi lo sta guardando torna alla pagina di fine diretta. ' : '') + 'Il link del video si cancella da qui'
+                        + (primaMostra ? ' e la pagina torna in modalità webinar.' : '.'),
+                    ok: 'Togli il video', pericolo: true
+                };
+            } else if (mostra && primaMostra) {
+                // gia' in modalita' differita: cambia solo il video
+                domanda = {
+                    titolo: 'Cambiare il video della differita?',
+                    testo: problemi + (terminata ? 'Chi la sta guardando passa al nuovo video, e chi entra vede quello.'
+                        : 'La diretta non è terminata: i partecipanti vedranno il nuovo video dopo «Termina la diretta».'),
+                    dettagli: avvisi,
+                    ok: avvisi.length ? 'Cambia lo stesso' : 'Cambia il video'
                 };
             } else if (mostra) {
                 domanda = {
-                    titolo: terminata ? 'Mostrare la differita ai partecipanti?' : 'Salvare la differita?',
-                    testo: (avvisi.length ? 'La prova ha trovato dei problemi: finché non sono risolti, i partecipanti potrebbero non vedere il video.\n' : '')
-                        + (terminata
-                            ? 'La diretta è terminata: chi entra nella pagina della diretta vede il video, e chi è già collegato lo vede comparire da solo.'
-                            : 'La diretta non è terminata: i partecipanti vedranno la differita dopo «Termina la diretta».'),
+                    titolo: terminata ? 'Passare alla modalità differita?' : 'Impostare la modalità differita?',
+                    testo: problemi + (terminata
+                        ? 'La diretta è terminata: chi entra nella pagina della diretta vede il video, e chi è già collegato lo vede comparire da solo.'
+                        : 'La diretta non è terminata: i partecipanti vedranno la differita dopo «Termina la diretta».'),
                     dettagli: avvisi,
-                    ok: avvisi.length ? 'Salva lo stesso' : (terminata ? 'Mostra la differita' : 'Salva la differita')
+                    ok: avvisi.length ? 'Salva lo stesso' : (terminata ? 'Passa alla differita' : 'Imposta la modalità differita')
                 };
             } else {
                 domanda = {
-                    titolo: ev.differitaInOnda ? 'Nascondere la differita ai partecipanti?' : 'Salvare il video della differita?',
+                    titolo: primaMostra ? 'Tornare alla modalità webinar?' : 'Salvare il video della differita?',
                     testo: (ev.differitaInOnda ? 'Chi la sta guardando torna alla pagina di fine diretta. ' : '')
-                        + 'Il video resta salvato qui; i partecipanti lo vedono solo con «Mostra la differita ai partecipanti».',
+                        + 'Il video resta salvato qui; i partecipanti lo vedono solo in modalità differita.',
                     dettagli: avvisi,
-                    ok: ev.differitaInOnda ? 'Nascondi la differita' : 'Salva'
+                    ok: primaMostra ? 'Torna al webinar' : 'Salva'
                 };
             }
             if (!(await conferma(domanda))) return;
@@ -3619,10 +3634,10 @@
                 aggiornaEvento(r.evento);
                 riempiDifferita(r.evento);
                 const d = r.evento;
-                mostraMsg('#msg-differita', !d.differitaUrl ? 'Differita tolta.'
-                    : d.differitaInOnda ? 'Differita salvata: i partecipanti la vedono adesso nella pagina della diretta.'
-                    : d.differitaAttiva ? 'Differita salvata: compare ai partecipanti quando termini la diretta.'
-                    : 'Video salvato: per ora i partecipanti non vedono la differita.', 'ok');
+                mostraMsg('#msg-differita', !d.differitaUrl ? 'Video della differita tolto: la pagina è in modalità webinar.'
+                    : d.differitaInOnda ? 'Modalità differita: i partecipanti vedono il video adesso, nella pagina della diretta.'
+                    : d.differitaAttiva ? 'Modalità differita impostata: il video compare ai partecipanti quando termini la diretta.'
+                    : 'Modalità webinar: i partecipanti non vedono la differita. Il video resta salvato qui.', 'ok');
             } catch (err) {
                 if (err.stato === 400 && err.codice === 'differita') campo.setAttribute('aria-invalid', 'true');
                 erroreGenerico(err, '#msg-differita');

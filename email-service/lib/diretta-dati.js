@@ -75,7 +75,9 @@
    rivedere il video (un video di YouTube, di solito «Non in elenco»)
    nella pagina della diretta, nel player YouTube in modalita' differita
    (diretta/player-youtube.js: niente di YouTube, pausa, avanti e
-   indietro). Il link lo sceglie la gestione (azione 'evento-differita',
+   indietro). Ogni evento ha la sua modalita': webinar (a evento
+   terminato «La diretta è terminata») o differita (attiva: il video).
+   Il link lo sceglie la gestione (azione 'evento-differita',
    cambiaDifferita) e sta in eventiDifferita/{id}, che solo il server
    legge: { url (il player di YouTube, normalizzato come azotoUrl),
    attiva, aggiornato }. Nel documento pubblico: `differita` (true se
@@ -107,7 +109,7 @@ const TIPI_PLAYER = ['azoto', 'flusso'];
 const MSG_SERVE_FLUSSO = 'Per il flusso diretto serve prima il link .m3u8: inseriscilo nel campo «Flusso diretto (.m3u8)».';
 // la frase e' in sorgente-video.js (gli indirizzi di YouTube si scrivono solo li'), la stessa della gestione
 const MSG_DIFFERITA_LINK = V.messaggio({ errore: 'differita' });
-const MSG_DIFFERITA_SENZA_LINK = 'Per mostrare la differita serve prima il link del video su YouTube.';
+const MSG_DIFFERITA_SENZA_LINK = 'Per la modalità differita serve il link del video su YouTube.';
 const MSG_SERVE_AZOTO = 'Per il player Azoto serve prima il suo indirizzo: incolla il codice (o l\'indirizzo) del player nel campo «Player Azoto».';
 const MSG_FLUSSO_IN_USO = 'Il flusso diretto è in uso per tutti: per togliere il link .m3u8 torna prima al player Azoto.';
 const STATI_EVENTO = ['programmato', 'in_onda', 'pausa', 'terminato'];
@@ -893,14 +895,15 @@ async function cambiaVideo(ctx, { idEvento, azotoUrl, videoUrl, videoId, riserva
 }
 
 /* evento-differita: { idEvento, url, attiva }. url e' il link del video
-   su YouTube ('' lo toglie, e con lui la differita; assente resta
-   com'e'); attiva (true/false; assente resta com'e') la mostra ai
-   partecipanti, ma solo a evento terminato (campiDifferita). Attiva senza
-   link: 400. -> l'evento come lo vede la gestione. */
+   su YouTube ('' lo toglie, e la pagina torna in modalita' webinar;
+   assente resta com'e'); attiva (true = modalita' differita, false =
+   modalita' webinar; assente resta com'e') mostra il video ai
+   partecipanti, ma solo a evento terminato (campiDifferita). Modalita'
+   differita senza link: 400. -> l'evento come lo vede la gestione. */
 async function cambiaDifferita(ctx, { idEvento, url, attiva }) {
     const id = controllaIdEvento(idEvento);
     const nuovoUrl = url !== undefined ? leggiDifferita(url) : null;
-    if (attiva !== undefined && typeof attiva !== 'boolean') throw C.errore(400, 'Scegli se mostrare la differita.', 'differita');
+    if (attiva !== undefined && typeof attiva !== 'boolean') throw C.errore(400, 'Scegli la modalità: webinar o differita.', 'differita');
     const rif = ctx.db.collection('eventi').doc(id);
     const rifDif = ctx.db.collection('eventiDifferita').doc(id);
     await transazione(ctx, async tx => {

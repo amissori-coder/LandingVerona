@@ -1345,8 +1345,8 @@
        LA DIFFERITA
        ---------------------------------------------------------------
        Finita la diretta, la regia puo' mettere la registrazione: un video
-       di YouTube (gestione, Regia, «La differita»). L'evento la porta solo
-       a diretta terminata e solo se la regia la mostra: differitaId (il
+       di YouTube (gestione, Regia, «Webinar o differita»). L'evento la porta
+       solo a diretta terminata e in modalita' differita: differitaId (il
        player di YouTube, gia' normalizzato dal servizio con
        sorgente-video.js; il link non e' mai altrove) e differita (si'/no).
        Con differitaId la fine diventa la vista 'differita': il player di
