@@ -18,15 +18,16 @@
 
    LA GESTIONE (azioni di api/diretta-gestione.js):
      'dopo-evento'        { idEvento } -> situazione()
-     'dopo-evento-salva'  { idEvento, attivo, minuti, destinatari }
-     'dopo-evento-prova'  { idEvento }: l'email a chi la chiede, con un
+     'dopo-evento-salva'  { idEvento, attivo, minuti, differita, destinatari }
+     'dopo-evento-prova'  { idEvento, differita? }: l'email a chi la chiede, con un
                           nome di esempio e i pulsanti che funzionano (le
                           risposte di prova restano a parte, e la richiesta
                           di B2B di prova arriva solo a lui).
    La configurazione sta in dopoEvento/{idEvento} (chiusa ai browser come
    tutto quello che le regole non aprono): { attivo, minuti (0-1440,
-   15 di base), destinatari: [email] (al massimo 8), aggiornato,
-   aggiornatoDa }. Gli indirizzi non stanno nel codice (il repository e'
+   15 di base), differita (la frase «nei prossimi giorni metteremo a
+   disposizione la differita»: si' se manca), destinatari: [email] (al
+   massimo 8), aggiornato, aggiornatoDa }. Gli indirizzi non stanno nel codice (il repository e'
    pubblico) e non nel documento dell'evento (lo leggono i partecipanti).
 
    QUANDO PARTE. Dal lavoro programmato ogni 5 minuti (giroCron ->
@@ -159,6 +160,8 @@ function configDi(d) {
     return {
         attivo: x.attivo === true,
         minuti: Number.isInteger(m) && m >= 0 && m <= MAX_MINUTI ? m : MINUTI_PREDEFINITI,
+        // la frase «nei prossimi giorni metteremo a disposizione la differita»: si', se il gestore non l'ha tolta
+        differita: x.differita !== false,
         destinatari: Array.isArray(x.destinatari) ? x.destinatari.filter(e => E.emailValida(e)).slice(0, MAX_DESTINATARI) : []
     };
 }
@@ -302,15 +305,18 @@ async function salva(ctx, b, chi) {
     if (!Number.isInteger(minuti) || minuti < 0 || minuti > MAX_MINUTI) {
         throw C.errore(400, 'I minuti dopo la fine vanno da 0 a ' + MAX_MINUTI + '.', 'minuti');
     }
+    // assente (una pagina di gestione di prima): la differita si annuncia
+    if (o.differita != null && typeof o.differita !== 'boolean') throw C.errore(400, 'Valore non valido per «Annuncia la differita».', 'differita');
+    const differita = o.differita !== false;
     const destinatari = leggiDestinatari(o.destinatari);
     if (o.attivo && !destinatari.length) {
         throw C.errore(400, 'Scrivi almeno un indirizzo a cui mandare le richieste di B2B.', 'destinatari');
     }
     await ctx.db.collection(RACCOLTA).doc(id).set({
-        attivo: o.attivo, minuti: minuti, destinatari: destinatari,
+        attivo: o.attivo, minuti: minuti, differita: differita, destinatari: destinatari,
         aggiornato: ctx.Timestamp.fromMillis(ctx.adesso()), aggiornatoDa: String(chi || '').slice(0, 254)
     });
-    console.log('[diretta-dopo] ' + JSON.stringify({ idEvento: id, azione: 'salvata', attivo: o.attivo, minuti: minuti, destinatari: destinatari.length }));
+    console.log('[diretta-dopo] ' + JSON.stringify({ idEvento: id, azione: 'salvata', attivo: o.attivo, minuti: minuti, differita: differita, destinatari: destinatari.length }));
     return situazione(ctx, id);
 }
 
@@ -323,11 +329,14 @@ async function prova(ctx, b, emailGestore) {
     const a = E.normalizzaEmail(emailGestore);
     if (!E.emailValida(a)) throw C.errore(400, 'Indirizzo per la prova non valido', 'a');
     const ev = await invio().leggiEvento(ctx, id);
+    // la differita come nel modulo (anche non ancora salvato), se no come e' salvata
+    const cfgSnap = await ctx.db.collection(RACCOLTA).doc(id).get();
+    const differita = typeof b.differita === 'boolean' ? b.differita : configDi(cfgSnap.exists ? cfgSnap.data() : {}).differita;
     const soggetto = 'prova~' + crypto.randomBytes(10).toString('hex');
     await ctx.db.collection(PROVE).doc(id + '_' + soggetto).set({ idEvento: id, email: a, creato: ctx.adesso() });
     const chiave = await segreto(ctx);
     const mail = M.dopoEvento({
-        evento: ev, idEvento: id, nome: 'Mario', cognome: 'Rossi', partecipato: true, prova: true,
+        evento: ev, idEvento: id, nome: 'Mario', cognome: 'Rossi', partecipato: true, prova: true, differita: differita,
         linkSondaggio: linkSondaggio(chiave, id, soggetto, false), linkB2b: linkSondaggio(chiave, id, soggetto, true),
         assistenza: C.assistenza(), adesso: ctx.adesso()
     });
@@ -362,6 +371,7 @@ async function giroDopo(ctx, statoCode, scadenza) {
                 frazione: FRAZIONE_TETTO,
                 mail: base => M.dopoEvento(Object.assign({}, base, {
                     partecipato: chiCera.has(String(base.uid)),
+                    differita: cfg.differita,
                     linkSondaggio: linkSondaggio(chiave, idEvento, base.uid, false),
                     linkB2b: linkSondaggio(chiave, idEvento, base.uid, true)
                 })),

@@ -171,10 +171,12 @@
                       conVoti, richieste, medie, elenco } }: l'email dopo
                       l'evento, con il sondaggio e la richiesta di B2B
                       (lib/diretta-dopo.js)
-     dopo-evento-salva { idEvento, attivo, minuti (0-1440), destinatari
+     dopo-evento-salva { idEvento, attivo, minuti (0-1440), differita
+                      (annuncia la differita: si' se manca), destinatari
                       (gli indirizzi che ricevono le richieste di B2B) }
-                      -> come dopo-evento; 400 'destinatari', 'minuti'
-     dopo-evento-prova { idEvento } -> l'email al gestore, con un nome di
+                      -> come dopo-evento; 400 'destinatari', 'minuti',
+                      'differita'
+     dopo-evento-prova { idEvento, differita? } -> l'email al gestore, con un nome di
                       esempio e i pulsanti che funzionano (le risposte di
                       prova restano a parte)
 

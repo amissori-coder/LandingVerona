@@ -806,9 +806,17 @@ function dopoEvento(opz) {
         ? 'grazie per aver seguito «' + ev.titolo + '». Ci aiuti a migliorare? Bastano due minuti.'
         : 'grazie per esserti iscritto a «' + ev.titolo + '». Il tuo parere ci aiuta a preparare i prossimi incontri.');
     const oggetto = (o.prova ? '[PROVA] ' : '') + titolo + ' - ' + ev.titolo;
+    // la differita (se il gestore la annuncia): a chi non c'era in cima, a chi c'era in fondo
+    const differita = o.differita === true;
+    const fraseDifferita = presente
+        ? 'Per chi non ha potuto seguire la diretta, nei prossimi giorni metteremo a disposizione la differita.'
+        : 'Se non hai potuto seguire la diretta, nei prossimi giorni metteremo a disposizione la differita.';
+    const bloccoDifferita = differita ? occhiello('La differita') + spazio(14) + paragrafo(fraseDifferita) : '';
     const fraseSondaggio = presente
         ? 'Quattro domande, con un clic per risposta, e se vuoi un commento: ci servono per preparare i prossimi incontri.'
-        : 'Se non sei riuscito a collegarti, puoi comunque dirci che cosa ti interessa: rispondi solo alle domande che vuoi.';
+        : differita
+            ? 'Intanto puoi dirci che cosa ti interessa: rispondi solo alle domande che vuoi.'
+            : 'Se non sei riuscito a collegarti, puoi comunque dirci che cosa ti interessa: rispondi solo alle domande che vuoi.';
     const fraseB2b = 'Vuoi approfondire i temi del webinar, o parlare di altro, con i nostri professionisti? '
         + 'Chiedi un incontro B2B in videocall: scrivi la tua richiesta e ti contattiamo per fissarlo.';
 
@@ -816,7 +824,8 @@ function dopoEvento(opz) {
         (o.prova ? fasciaProva('Così la riceveranno i partecipanti. Il nome qui sotto è di esempio; i pulsanti funzionano, e le risposte di prova non si mescolano a quelle vere.') : '')
         + testata(titolo, sommario)
         + corpo(
-            occhiello('Il sondaggio')
+            (differita && !presente ? bloccoDifferita + spazio(34) : '')
+            + occhiello('Il sondaggio')
             + spazio(14)
             + paragrafo(fraseSondaggio)
             + spazio(24)
@@ -828,6 +837,7 @@ function dopoEvento(opz) {
             + spazio(24)
             + bottone('Chiedi un incontro B2B', b2b, false)
             + spazio(30)
+            + (differita && presente ? bloccoDifferita + spazio(30) : '')
             + notaPiccola(FRASE_PERSONALE)
             + spazio(16)
             + assistenzaHtml(a)
@@ -838,11 +848,15 @@ function dopoEvento(opz) {
         o.prova ? 'EMAIL DI PROVA: così la riceveranno i partecipanti (il nome è di esempio).' : '',
         titolo.toUpperCase(),
         sommario,
+        differita && !presente ? 'LA DIFFERITA' : '',
+        differita && !presente ? fraseDifferita : '',
         fraseSondaggio,
         'Rispondi al sondaggio: ' + sondaggio,
         'UN INCONTRO B2B IN VIDEOCALL',
         fraseB2b,
         'Chiedi un incontro B2B: ' + b2b,
+        differita && presente ? 'LA DIFFERITA' : '',
+        differita && presente ? fraseDifferita : '',
         FRASE_PERSONALE,
         fraseAssistenza(a)
     ].concat(piedeTesto(MOTIVO)).filter(Boolean).join('\n\n');
