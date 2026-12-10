@@ -520,6 +520,54 @@ async function prova() {
     vero(leggiPosta().filter(m => m.a === ugo.email).length === 0 && s.invio.stato === 'non-partira', 'accesa troppo tardi (piu\' di due giorni dopo): non parte, e la gestione lo dice', JSON.stringify(s.invio));
 
     /* ============================================================
+       F bis. LA FINE VERA: «TERMINA» DELLA REGIA
+       ============================================================ */
+    titolo('F bis. La fine vera: «Termina» della regia');
+    const statoEvento = (id, nuovo, quando) => ctx.db.collection('eventi').doc(id).update({ stato: nuovo, statoAggiornato: ctx.Timestamp.fromMillis(quando) });
+    const chiQui = { 'webinar-sfora': 'Sara', 'webinar-prima': 'Piero', 'webinar-mattina': 'Mara', 'webinar-dimenticato': 'Dino' };
+    const gente = {};
+    portaOra(roma('2026-12-15', '09:00'));
+    for (const id of Object.keys(chiQui)) {
+        await creaEvento(id, 'Webinar ' + chiQui[id], null, { giornoPrima: false, oraPrima: false }, roma('2026-12-15', '15:00'), roma('2026-12-15', '17:00'));
+        gente[id] = await persona(id, chiQui[id], 'inviata');
+        await S.salva(ctx, { idEvento: id, attivo: true, minuti: 15, destinatari: 'uno@studio.prova' }, G);
+    }
+    const ricevuta = id => leggiPosta().filter(m => m.a === gente[id].email && m.tipo === 'promemoria-dopo').length;
+    // la mattina una prova della regia: in onda e «Termina» prima dell'inizio, e poi niente diretta
+    await statoEvento('webinar-mattina', 'terminato', roma('2026-12-15', '10:00'));
+    for (const id of ['webinar-sfora', 'webinar-prima', 'webinar-dimenticato']) await statoEvento(id, 'in_onda', roma('2026-12-15', '15:00'));
+    await statoEvento('webinar-prima', 'terminato', roma('2026-12-15', '16:40'));
+    portaOra(roma('2026-12-15', '16:56'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(ricevuta('webinar-prima') === 1 && ricevuta('webinar-mattina') === 0 && ricevuta('webinar-sfora') === 0,
+        'finisce prima («Termina» alle 16:40): parte alle 16:55, prima dell\'orario; gli altri no');
+    portaOra(roma('2026-12-15', '17:16'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(ricevuta('webinar-mattina') === 1, 'un «Termina» di prima dell\'inizio (la prova della mattina) non conta: parte 15 minuti dopo l\'orario di fine');
+    s = await S.situazione(ctx, 'webinar-sfora');
+    vero(ricevuta('webinar-sfora') === 0 && s.invio.stato === 'programmata' && s.invio.attesa === true && s.invio.da === roma('2026-12-15', '19:15'),
+        'la diretta sfora (alle 17:16 ancora in onda): non parte, e la gestione dice che aspetta «Termina» (al piu\' tardi alle 19:15)', JSON.stringify(s.invio));
+    await statoEvento('webinar-sfora', 'pausa', roma('2026-12-15', '17:18'));
+    portaOra(roma('2026-12-15', '17:25'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(ricevuta('webinar-sfora') === 0, 'in pausa: aspetta ancora');
+    await statoEvento('webinar-sfora', 'terminato', roma('2026-12-15', '17:28'));
+    portaOra(roma('2026-12-15', '17:40'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    s = await S.situazione(ctx, 'webinar-sfora');
+    vero(ricevuta('webinar-sfora') === 0 && s.invio.attesa === false && s.invio.da === roma('2026-12-15', '17:43'), '«Termina» alle 17:28: alle 17:40 non ancora, parte alle 17:43', JSON.stringify(s.invio));
+    portaOra(roma('2026-12-15', '17:44'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(ricevuta('webinar-sfora') === 1, '...e alle 17:44 e\' partita');
+    portaOra(roma('2026-12-15', '19:10'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(ricevuta('webinar-dimenticato') === 0, 'la regia non preme «Termina»: alle 19:10 ancora no');
+    portaOra(roma('2026-12-15', '19:16'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(ricevuta('webinar-dimenticato') === 1, '...alle 19:15 parte comunque (al massimo due ore di attesa)');
+    vero(Object.keys(chiQui).every(id => ricevuta(id) === 1), 'una email sola per persona in tutto', JSON.stringify(Object.keys(chiQui).map(ricevuta)));
+
+    /* ============================================================
        G. I LOG
        ============================================================ */
     titolo('G. I log');

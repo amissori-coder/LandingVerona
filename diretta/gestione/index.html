@@ -1339,9 +1339,11 @@
                         <div class="griglia-promemoria">
                             <div class="campo">
                                 <label for="dopo-minuti">Minuti dopo la fine dell'evento</label>
-                                <input type="number" id="dopo-minuti" min="0" max="1440" step="1" value="15" required inputmode="numeric">
+                                <input type="number" id="dopo-minuti" min="0" max="1440" step="1" value="15" required inputmode="numeric" aria-describedby="dopo-minuti-aiuto">
                             </div>
                         </div>
+                        <p id="dopo-minuti-aiuto" class="aiuto">La fine è quando la regia preme «Termina»: se la diretta va oltre l'orario, l'email aspetta
+                            (al massimo due ore); se finisce prima, parte prima. Senza diretta, conta l'orario di fine dell'evento.</p>
                         <div class="campo">
                             <label for="dopo-destinatari">Chi riceve le richieste di B2B</label>
                             <textarea id="dopo-destinatari" rows="3" spellcheck="false" autocapitalize="none" aria-describedby="dopo-destinatari-aiuto"></textarea>
@@ -1501,6 +1503,6 @@
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261210a"></script>
+    <script src="gestione.js?v=20261210b"></script>
 </body>
 </html>

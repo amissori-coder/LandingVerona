@@ -30,9 +30,12 @@
    pubblico) e non nel documento dell'evento (lo leggono i partecipanti).
 
    QUANDO PARTE. Dal lavoro programmato ogni 5 minuti (giroCron ->
-   giroDopo), da `minuti` dopo la fine dell'evento e per due giorni
+   giroDopo), da `minuti` dopo la fine VERA della diretta e per due giorni
    (FINESTRA_INVIO_MS: se il tetto del giorno o un guasto la fermano a
-   meta', il resto parte dopo); anche a evento «terminato». Con la
+   meta', il resto parte dopo); anche a evento «terminato». La fine vera
+   (finestra()): il «Termina» della regia; se all'orario di fine la
+   diretta e' ancora in onda (sfora) si aspetta «Termina», al massimo due
+   ore; senza diretta, l'orario di fine dell'evento. Con la
    presa in carico dei promemoria (giroPromemoria): una volta sola per
    persona (promemoria.<idEvento>.dopo sul profilo), a chi ha le
    credenziali «inviata», l'account attivo ed e' ancora nell'evento. Se il
@@ -173,11 +176,26 @@ function leggiDestinatari(v) {
     return out;
 }
 // [da, a): da quando a quando l'email puo' partire. null se l'evento non ha l'orario di fine
+/* Quando parte: N minuti dopo la FINE VERA della diretta.
+   - La regia ha premuto «Termina» (dopo l'inizio): da li'. Se la diretta
+     sfora, l'email aspetta; se finisce prima, parte prima.
+   - Ancora in onda o in pausa: si aspetta «Termina», ma al massimo fino a
+     ATTESA_MAX_MS dopo l'orario di fine (la regia puo' dimenticarsene).
+   - Altrimenti (mai andata in onda, riportata alla fase iniziale):
+     l'orario di fine dell'evento.
+   Un «Termina» di prima dell'inizio (una prova la mattina) non conta.
+   -> { da, a, fine (la fine usata), attesa (si aspetta «Termina») } o null */
+const ATTESA_MAX_MS = 2 * 60 * MINUTO;
 function finestra(ev, cfg) {
     const fine = millis(ev && ev.fine);
     if (!Number.isFinite(fine)) return null;
-    const da = fine + cfg.minuti * MINUTO;
-    return { da: da, a: da + FINESTRA_INVIO_MS };
+    const inizio = millis(ev.inizio);
+    const cambio = millis(ev.statoAggiornato);
+    let base = fine, attesa = false;
+    if (ev.stato === 'terminato' && Number.isFinite(cambio) && !(cambio < inizio)) base = cambio;
+    else if (ev.stato === 'in_onda' || ev.stato === 'pausa') { base = fine + ATTESA_MAX_MS; attesa = true; }
+    const da = base + cfg.minuti * MINUTO;
+    return { da: da, a: da + FINESTRA_INVIO_MS, fine: base, attesa: attesa };
 }
 
 /* ---------- chi c'era ----------
@@ -262,7 +280,7 @@ async function situazione(ctx, idEvento) {
     return {
         config: cfg,
         invio: {
-            stato: stato, motivo: motivo, da: f ? f.da : null, a: f ? f.a : null, persone: persone,
+            stato: stato, motivo: motivo, da: f ? f.da : null, a: f ? f.a : null, attesa: !!(f && f.attesa), persone: persone,
             inviate: Number(segno.inviate) || 0, ultimoGiro: Number(segno.quando) || null
         },
         risposte: {

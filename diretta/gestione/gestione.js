@@ -5913,15 +5913,25 @@
     // "4,3" come lo scrive una persona
     function media(n) { return n == null ? '–' : String(n).replace('.', ','); }
 
+    // «15 minuti dopo «Termina»», dai minuti salvati
+    function minutiDopoTermina() {
+        const m = Number(stato.dopo.dati && stato.dopo.dati.config && stato.dopo.dati.config.minuti) || 0;
+        return m ? conNumero(m, 'minuto', 'minuti') + ' dopo «Termina» della regia' : 'appena la regia preme «Termina»';
+    }
+
     function disegnaDopo(r, compila) {
         if (compila) compilaDopo(r.config || {});
         const v = r.invio || {};
-        $('#dopo-quando').textContent = Number.isFinite(v.da) ? '· parte ' + quandoProgrammata(v.da) : '';
+        // la diretta sfora: si aspetta «Termina» (v.da e' l'ora piu' tarda, se la regia se ne dimentica)
+        const quando = v.attesa ? minutiDopoTermina() : Number.isFinite(v.da) ? quandoProgrammata(v.da) : '';
+        $('#dopo-quando').textContent = quando ? '· parte ' + quando : '';
 
         const zona = $('#stato-dopo');
         svuota(zona);
         let dettaglio = '';
         if (v.stato === 'spento') dettaglio = 'Non attiva: non parte.' + (Number.isFinite(v.da) ? ' Accesa e salvata, partirebbe ' + quandoProgrammata(v.da) + '.' : '');
+        else if (v.stato === 'programmata' && v.attesa) dettaglio = 'La diretta è ancora in onda: parte ' + minutiDopoTermina() + ' (al più tardi '
+            + quandoProgrammata(v.da) + '). Oggi la riceverebbero ' + conNumero(v.persone, 'persona', 'persone') + '.';
         else if (v.stato === 'programmata') dettaglio = 'Parte ' + quandoProgrammata(v.da) + ': oggi la riceverebbero ' + conNumero(v.persone, 'persona', 'persone') + '.';
         else if (v.stato === 'in-corso') dettaglio = v.inviate ? 'In corso: ' + conNumero(v.inviate, 'email inviata', 'email inviate') + ', ne mancano ' + v.persone + '.' : 'Parte al prossimo giro (entro 5 minuti): ' + conNumero(v.persone, 'persona', 'persone') + '.';
         else if (v.stato === 'partito') dettaglio = 'Partita: ' + conNumero(v.inviate, 'email inviata', 'email inviate') + (v.ultimoGiro ? ' (ultimo giro ' + dataOra(v.ultimoGiro) + ')' : '') + '.';
@@ -6040,7 +6050,7 @@
                 disegnaDopo(r, true);
                 const v = r.invio || {};
                 mostraMsg('#msg-dopo', attivo
-                    ? 'Salvato: l\'email parte ' + (Number.isFinite(v.da) ? quandoProgrammata(v.da) : 'dopo la fine') + ', e le richieste di B2B arrivano a ' + conNumero(r.config.destinatari.length, 'indirizzo', 'indirizzi') + '.'
+                    ? 'Salvato: l\'email parte ' + (v.attesa ? minutiDopoTermina() : Number.isFinite(v.da) ? quandoProgrammata(v.da) : 'dopo la fine') + ', e le richieste di B2B arrivano a ' + conNumero(r.config.destinatari.length, 'indirizzo', 'indirizzi') + '.'
                     : 'Salvato: l\'email dopo l\'evento non parte.', 'ok');
             } catch (err) { erroreGenerico(err, '#msg-form-dopo'); }
         });
