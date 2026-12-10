@@ -133,6 +133,14 @@
                       in `risultato` di lib/diretta-ascolti.js); tenuto
                       in cache 60 s a evento in corso o appena finito,
                       10 minuti altrimenti; 404 se l'evento non c'e'
+     ascolti-iscrizioni { idEvento } -> { sito, collegati, persone: [{ uid,
+                      azienda, ruolo, telefono, profilo, settore,
+                      dimensione, interessi, iscritto, data, altraPagina }] }:
+                      per «Stampa il riepilogo», i dati dell'iscrizione dal
+                      modulo del sito di chi si e' collegato (letti in sola
+                      lettura dal progetto dello studio, al momento:
+                      iscrizioniCollegati di lib/diretta-ascolti.js);
+                      sito: false senza la chiave dello studio
      evento-azzera    { idEvento, anteprima: true } -> { idEvento, stato,
                       inizio, possibile, conteggi: { presenze, accessi,
                       ascolti }, parola }: che cosa toglierebbe;
@@ -295,6 +303,7 @@ const AZIONI = {
     'da-verificare': async (ctx, b) => I.elencoDaVerificare(ctx, b.idEvento),
     'da-verificare-archivia': async (ctx, b, g) => I.archiviaDaVerificare(ctx, { idEvento: b.idEvento, id: b.id }, g.email),
     'ascolti': async (ctx, b) => A.ascolti(ctx, b.idEvento),
+    'ascolti-iscrizioni': async (ctx, b) => A.iscrizioniCollegati(ctx, b.idEvento),
 
     'email-prova': async (ctx, b, g) => {
         const idEvento = D.controllaIdEvento(b.idEvento);

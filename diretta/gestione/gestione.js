@@ -105,7 +105,7 @@
            automatico (timer) e come il gestore guarda l'elenco delle persone
            (ordine, verso, quante righe, le linee del tempo aperte): restano
            uguali quando i dati si aggiornano da soli */
-        ascolti: { timer: null, inCorso: false, dati: null, ultimo: 0, ordine: 'nome', verso: 1, mostrate: 100, aperte: new Set(), nonCollegati: [] },
+        ascolti: { timer: null, inCorso: false, dati: null, ultimo: 0, ordine: 'nome', verso: 1, mostrate: 100, aperte: new Set(), nonCollegati: [], iscrizioni: null },
         // la scheda Email: l'ultima risposta di email-stato, il giro di invio
         // seguito da questa pagina e da che pulsante e' partita la coda
         posta: { conteggi: {}, coda: {}, ciclo: null, risposta: null, ultimoChi: '' },
@@ -6296,6 +6296,7 @@
         a.aperte = new Set();
         a.mostrate = PERSONE_PER_VOLTA;
         a.nonCollegati = [];
+        a.iscrizioni = null;
         navGrafico.conf = null;
         navIngressi.conf = null;
         document.querySelectorAll('#scheda-ascolti .grafico-cornice svg').forEach(n => n.remove());
@@ -6307,8 +6308,9 @@
             li.querySelector('.tessera-sotto').textContent = '';
         });
         ['#tabella-curva tbody', '#tabella-ingressi tbody', '#tabella-programma tbody', '#tabella-persone tbody',
-            '#tabella-non-collegati tbody', '#ascolti-dispositivi'].forEach(s => svuota($(s)));
-        ['#ascolti-evento', '#ascolti-aggiornato', '#ascolti-cali', '#ascolti-buchi', '#ingressi-buchi', '#conta-persone', '#conta-non-collegati', '#persone-mostrate'].forEach(s => { $(s).textContent = ''; });
+            '#tabella-non-collegati tbody', '#tabella-collegati-stampa tbody', '#ascolti-dispositivi'].forEach(s => svuota($(s)));
+        ['#ascolti-evento', '#ascolti-aggiornato', '#ascolti-cali', '#ascolti-buchi', '#ingressi-buchi', '#conta-persone', '#conta-non-collegati', '#persone-mostrate',
+            '#conta-collegati-stampa', '#collegati-stampa-nota'].forEach(s => { $(s).textContent = ''; });
         $('#btn-copia-indirizzi').disabled = true;
         nascondiMsg('#msg-ascolti');
         nascondiMsg('#msg-non-collegati');
@@ -6333,6 +6335,7 @@
         disegnaDispositivi(d);
         disegnaPersone();
         disegnaNonCollegati(d);
+        disegnaCollegatiStampa(d);
         const nota = $('#ascolti-nota');
         nota.textContent = d.nota ? String(d.nota) : '';
         nota.hidden = !d.nota;
@@ -7234,6 +7237,73 @@
     });
 
     /* ---------- chi ha le credenziali ma non e' mai entrato ---------- */
+    /* ---------- in stampa: chi si e' collegato, con i dati della sua iscrizione ----------
+       Collegato come per l'email dopo l'evento (lib/diretta-dopo.js, presenti, e
+       iscrizioniCollegati di lib/diretta-ascolti.js): ha visto la diretta in onda, o
+       aveva la pagina aperta da mezz'ora prima dell'inizio in poi. Ruolo, telefono,
+       profilo, settore, fatturato e interessi stanno nella scheda del modulo del sito:
+       li chiede «Stampa il riepilogo» (azione 'ascolti-iscrizioni'), al momento. */
+    const PRIMA_DELL_INIZIO_MS = 30 * 60000;
+    function collegatiPerStampa(d) {
+        const inizio = d.evento && d.evento.inizio;
+        return (d.persone || []).filter(p => p.stato === 'ha-visto'
+            || (p.ultimaPresenza != null && inizio != null && p.ultimaPresenza >= inizio - PRIMA_DELL_INIZIO_MS)).sort(ordinePersone);
+    }
+    function disegnaCollegatiStampa(d) {
+        const lista = collegatiPerStampa(d);
+        const isc = stato.ascolti.iscrizioni;
+        const letti = !!isc && isc.idEvento === (d.evento.id || stato.idEvento);
+        const perUid = letti ? isc.perUid : new Map();
+        $('#conta-collegati-stampa').textContent = '(' + numeroIt(lista.length) + ')';
+        const tb = $('#tabella-collegati-stampa tbody');
+        svuota(tb);
+        let altre = 0;
+        lista.forEach((p, i) => {
+            const x = perUid.get(p.uid) || null;
+            if (x && x.altraPagina) altre++;
+            const iscritto = x ? (x.iscritto ? dataOra(x.iscritto) : (x.data || '')) + (x.altraPagina ? ' *' : '') : '';
+            tb.appendChild(el('tr', { dati: { uid: p.uid } }, [
+                el('td', { classe: 'num', testo: String(i + 1) }),
+                el('th', { scope: 'row', testo: [p.nome, p.cognome].filter(Boolean).join(' ') || '–' }),
+                el('td', { testo: p.azienda || (x && x.azienda) || '' }),
+                el('td', { testo: (x && x.ruolo) || '' }),
+                el('td', { classe: 'col-email' }, p.email ? emailSpezzabile(p.email) : []),
+                el('td', { classe: 'col-tel', testo: (x && x.telefono) || '' }),
+                el('td', { testo: (x && x.profilo) || '' }),
+                el('td', { testo: (x && x.settore) || '' }),
+                el('td', { testo: (x && x.dimensione) || '' }),
+                el('td', { testo: (x && x.interessi) || '' }),
+                el('td', { testo: iscritto }),
+                el('td', { classe: 'num', testo: numeroIt(Math.round(Number(p.minutiInOnda) || 0)) })
+            ]));
+        });
+        const nota = ['Chi ha visto la diretta in onda, o aveva la pagina aperta da mezz\'ora prima dell\'inizio in poi (come per «Grazie per aver partecipato» dell\'email dopo l\'evento).'];
+        if (!letti) nota.push('Ruolo, telefono e gli altri dati dell\'iscrizione arrivano con il pulsante «Stampa il riepilogo».');
+        else if (!isc.sito) nota.push('Ruolo, telefono e gli altri dati dell\'iscrizione non sono disponibili: il servizio non legge le iscrizioni del sito.');
+        else {
+            const senza = lista.filter(p => !perUid.has(p.uid)).length;
+            if (senza) nota.push(conNumero(senza, 'persona non ha', 'persone non hanno') + ' una scheda d\'iscrizione dal modulo del sito: per loro solo i dati della diretta.');
+            if (altre) nota.push('* Dati dell\'iscrizione a un altro evento.');
+        }
+        $('#collegati-stampa-nota').textContent = nota.join(' ');
+    }
+    // i dati dell'iscrizione dal modulo del sito, per la stampa; se non arrivano, si stampa lo stesso
+    async function caricaIscrizioniStampa(d) {
+        const id = d.evento.id || stato.idEvento;
+        try {
+            const r = await chiama('ascolti-iscrizioni', { idEvento: id });
+            const perUid = new Map();
+            (Array.isArray(r.persone) ? r.persone : []).forEach(x => { if (x && x.uid) perUid.set(String(x.uid), x); });
+            stato.ascolti.iscrizioni = { idEvento: id, sito: r.sito !== false, perUid: perUid };
+            return true;
+        } catch (e) {
+            if (e && (e.stato === 401 || e.stato === 403)) { erroreGenerico(e); return false; }
+            stato.ascolti.iscrizioni = null;
+            mostraMsg('#msg-ascolti', 'Non sono riuscito a leggere ruolo, telefono e gli altri dati dell\'iscrizione: la stampa ha solo i dati della diretta.', 'errore');
+            return true;
+        }
+    }
+
     function disegnaNonCollegati(d) {
         const lista = d.persone.filter(p => p.stato === 'mai-entrato' && p.credenziali === 'inviata').sort(ordinePersone);
         stato.ascolti.nonCollegati = lista;
@@ -7381,11 +7451,15 @@
             mostraMsg('#msg-ascolti', 'Non sono riuscito a preparare il file: riprova.', 'errore');
         }
     }));
-    $('#btn-ascolti-stampa').addEventListener('click', () => {
-        if (!stato.ascolti.dati) { mostraMsg('#msg-ascolti', 'Aspetta che arrivino i dati, poi riprova.', 'errore'); return; }
+    $('#btn-ascolti-stampa').addEventListener('click', () => conAttesa($('#btn-ascolti-stampa'), async () => {
+        const d = stato.ascolti.dati;
+        if (!d) { mostraMsg('#msg-ascolti', 'Aspetta che arrivino i dati, poi riprova.', 'errore'); return; }
         nascondiMsg('#msg-ascolti');
+        // chi si e' collegato, con i dati dell'iscrizione (letti adesso dal servizio)
+        if (!(await caricaIscrizioniStampa(d))) return;
+        disegnaCollegatiStampa(stato.ascolti.dati || d);
         window.print();
-    });
+    }));
 
     /* ============================================================
        SCHEDA ESPORTA

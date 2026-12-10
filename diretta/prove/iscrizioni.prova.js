@@ -134,6 +134,17 @@
       scheda non confermata si rientra «da confermare» (la password al
       clic); le righe viste restano nel database e la riconciliazione non
       le riapre.
+   21. La stampa degli Ascolti (lib/diretta-ascolti.js,
+      iscrizioniCollegati, azione 'ascolti-iscrizioni'): per chi si e'
+      collegato (minuti in onda, o la pagina aperta da mezz'ora prima
+      dell'inizio) i dati della sua scheda del sito, letti al momento
+      (lib/sito-iscrizioni.js, schedePerEmail, a lotti di 30): vale la
+      scheda della pagina dell'evento non annullata, poi la piu' recente;
+      se c'e' solo quella di un altro evento, quella (altraPagina);
+      profilo, settore e fatturato con le etichette leggibili; fuori chi
+      non si e' collegato, chi era a un altro evento, chi non ha una
+      scheda; niente si scrive, nel log solo numeri; senza la chiave
+      dello studio { sito: false }; evento che non c'e': 404.
    11. I due progetti restano separati (nessuna scheda nella diretta,
       nessun account nello studio); nessuna password in chiaro nei log
       ne' in Firestore; nessun indirizzo email nei log della diretta;
@@ -1232,6 +1243,92 @@ const passwordDi = m => ((/\nPassword: (\S+)\n/.exec(m.testo || '')) || [])[1] |
         const docCarlo = (await ctx.db.collection('daVerificare').doc(rCarlo.id).get()).data();
         vero(rCarlo.motivo === 'email-condivisa' && docCarlo.archiviato === true && docCarlo.volte === 1,
             'una riga «email di un\'altra persona» gia\' vista: il giro della riconciliazione che rilegge quella scheda non la riapre');
+
+        /* ---------- 21 ---------- */
+        titolo('21. La stampa degli Ascolti: chi si è collegato, con i dati della sua iscrizione');
+        const ASC = require(path.join(SERVIZIO, 'lib/diretta-ascolti'));
+        const STAMPA = 'stampa-2026';
+        await D.salvaEvento(ctx, Object.assign({ nuovo: true, id: STAMPA }, EV, { titolo: 'Webinar della stampa', data: giornoFra(60), paginaEvento: '/stampa_prova_2026/' }));
+        const inizioStampa = (await ctx.db.collection('eventi').doc(STAMPA).get()).data().inizio.toMillis();
+        const TS = admin.firestore.Timestamp;
+        const QUI = 'Stampa Prova 2026 - Iscrizione', ALTROVE = ETICHETTA_NAPOLI;
+        const giorni = n => inizioStampa - n * 86400000;
+        /* le persone: presenza (secondi, ultimo; idEvento se non e' questo) e schede del sito */
+        const gente = [
+            { uid: 'st-anna', secondi: 1200, schede: [{ pagina: QUI, ruolo: 'Titolare', telefono: '+39 333 000 0001', azienda: 'Anna Srl', profilo: 'impresa', settore: 'industria', dimensione: '2-10', interessi: 'Merito creditizio, Finanza agevolata', ricevuto: giorni(20), data: '20/11/2026' }] },
+            { uid: 'st-bruno', secondi: 0, ultimo: inizioStampa - 10 * 60000, schede: [
+                { pagina: QUI, ruolo: 'CFO', telefono: '+39 333 000 0002', ricevuto: giorni(30) },
+                { pagina: ALTROVE, ruolo: 'Ruolo di Napoli', telefono: '+39 333 000 0092', ricevuto: giorni(2) }] },
+            { uid: 'st-carla', secondi: 30, schede: [{ pagina: ALTROVE, ruolo: 'Consulente', telefono: '+39 333 000 0003', profilo: 'nuovo-valore', ricevuto: giorni(40) }] },
+            { uid: 'st-dario', secondi: 600, schede: [
+                { pagina: QUI, ruolo: 'Annullata', ricevuto: giorni(1), annullato: true },
+                { pagina: QUI, ruolo: 'Valida', telefono: '+39 333 000 0004', ricevuto: giorni(15) }] },
+            { uid: 'st-elena', secondi: 900, schede: [] },
+            { uid: 'st-fabio', secondi: 0, ultimo: inizioStampa - 2 * 3600000, schede: [{ pagina: QUI, ruolo: 'Prima del tempo', ricevuto: giorni(10) }] },
+            { uid: 'st-gina', secondi: 600, idEvento: 'napoli-2026', schede: [{ pagina: QUI, ruolo: 'Altro evento', ricevuto: giorni(10) }] },
+            { uid: 'st-ugo', presenza: false, schede: [{ pagina: QUI, ruolo: 'Mai entrato', ricevuto: giorni(10) }] }
+        ];
+        for (let k = 0; k < 35; k++) {
+            const n = String(k).padStart(2, '0');
+            gente.push({ uid: 'st-x' + n, secondi: 60 + k, schede: [{ pagina: QUI, ruolo: 'Ruolo x' + n, telefono: '+39 333 100 00' + n, ricevuto: giorni(5) }] });
+        }
+        const emailStampa = uid => uid.replace(/^st-/, 'stampa.') + '@esempio.it';
+        let lotto = ctx.db.batch(), nelLotto = 0;
+        const scrivi = async (rif, dati) => { lotto.set(rif, dati); if (++nelLotto >= 400) { await lotto.commit(); lotto = ctx.db.batch(); nelLotto = 0; } };
+        for (const g of gente) {
+            await scrivi(ctx.db.collection('partecipanti').doc(g.uid), { email: emailStampa(g.uid), emailNorm: emailStampa(g.uid), nome: g.uid, cognome: 'Prova', eventi: [STAMPA], stato: 'attivo' });
+            if (g.presenza !== false) {
+                const ev = g.idEvento || STAMPA;
+                await scrivi(ctx.db.collection('presenze').doc(ev + '_' + g.uid), {
+                    idEvento: ev, uid: g.uid, secondi: g.secondi, ultimo: TS.fromMillis(g.ultimo != null ? g.ultimo : inizioStampa + 40 * 60000)
+                });
+            }
+        }
+        await lotto.commit();
+        const lottoSito = studio().batch();
+        gente.forEach(g => g.schede.forEach(x => lottoSito.set(studio().collection('iscrizioni').doc(), Object.assign({
+            email: emailStampa(g.uid), nome: g.uid, cognome: 'Prova', azienda: 'Azienda ' + g.uid, modalita: 'online', privacy: true
+        }, x, { ricevuto: TS.fromMillis(x.ricevuto) }))));
+        await lottoSito.commit();
+        const prima = (await studio().collection('iscrizioni').get()).size;
+        const primaDiretta = (await ctx.db.collection('partecipanti').get()).size;
+
+        const rS = await ASC.iscrizioniCollegati(ctx, STAMPA);
+        const perUid = new Map(rS.persone.map(x => [x.uid, x]));
+        vero(rS.sito === true && rS.collegati === 40 && rS.persone.length === 39,
+            'collegati 40 (minuti in onda, o la pagina aperta da mezz\'ora prima), 39 con una scheda del sito (40 indirizzi letti in due lotti, 30 + 10)',
+            JSON.stringify({ sito: rS.sito, collegati: rS.collegati, persone: rS.persone.length }));
+        const sAnna = perUid.get('st-anna') || {};
+        vero(sAnna.ruolo === 'Titolare' && sAnna.telefono === '+39 333 000 0001' && sAnna.azienda === 'Anna Srl' && sAnna.profilo === 'Impresa'
+            && sAnna.settore === 'Industria e manifattura' && sAnna.dimensione === 'Da 2 a 10 mln' && sAnna.interessi === 'Merito creditizio, Finanza agevolata'
+            && sAnna.iscritto === giorni(20) && sAnna.data === '20/11/2026' && sAnna.altraPagina === false && !('email' in anna) && !('pagina' in anna),
+        'Anna: ruolo, telefono, azienda, interessi, quando si è iscritta; profilo, settore e fatturato con le etichette leggibili (niente email né pagina: la pagina ha gia\' l\'email)', JSON.stringify(sAnna));
+        vero((perUid.get('st-bruno') || {}).ruolo === 'CFO' && perUid.get('st-bruno').altraPagina === false,
+            'Bruno (collegato 10 minuti prima dell\'inizio, iscritto anche a un altro evento, piu\' di recente): vale la scheda di questo evento');
+        vero((perUid.get('st-carla') || {}).ruolo === 'Consulente' && perUid.get('st-carla').altraPagina === true && perUid.get('st-carla').profilo === 'nuovo-valore',
+            'Carla (solo la scheda di un altro evento): quella, segnata altraPagina; un valore senza etichetta resta com\'e\'');
+        vero((perUid.get('st-dario') || {}).ruolo === 'Valida' && perUid.get('st-dario').telefono === '+39 333 000 0004',
+            'Dario: la scheda annullata (piu\' recente) perde contro quella valida');
+        vero(['st-elena', 'st-fabio', 'st-gina', 'st-ugo'].every(u => !perUid.has(u)),
+            'fuori: Elena (collegata, senza scheda), Fabio (uscito due ore prima dell\'inizio), Gina (collegata a un altro evento), Ugo (mai entrato)');
+        vero(Array.from({ length: 35 }, (_, k) => String(k).padStart(2, '0')).every(n => (perUid.get('st-x' + n) || {}).ruolo === 'Ruolo x' + n),
+            'i 35 dei lotti: ognuno con la sua scheda');
+        vero((await studio().collection('iscrizioni').get()).size === prima && (await ctx.db.collection('partecipanti').get()).size === primaDiretta
+            && (await ctx.db.collection('iscrizioni').limit(1).get()).empty,
+        'niente si scrive: le schede del sito sono quelle di prima, nella diretta nessuna scheda');
+        vero(righeLog.some(r => r === '[diretta-ascolti] stampa {"idEvento":"' + STAMPA + '","collegati":40,"conScheda":39}')
+            && !righeLog.some(r => /^\[diretta-ascolti\] stampa/.test(r) && /@|Titolare|\+39/.test(r)),
+        'il log dice solo l\'evento e i numeri');
+        const chiaveStudio = process.env.FIREBASE_SERVICE_ACCOUNT;
+        delete process.env.FIREBASE_SERVICE_ACCOUNT;
+        let senzaChiave;
+        try { senzaChiave = await ASC.iscrizioniCollegati(ctx, STAMPA); } finally { process.env.FIREBASE_SERVICE_ACCOUNT = chiaveStudio; }
+        vero(senzaChiave && senzaChiave.sito === false && senzaChiave.persone.length === 0, 'senza la chiave dello studio: { sito: false }, nessuna persona');
+        let nonCe = null;
+        try { await ASC.iscrizioniCollegati(ctx, 'evento-che-non-c-e'); } catch (e) { nonCe = e; }
+        vero(nonCe && nonCe.stato === 404, 'un evento che non c\'e\': 404');
+        vero(S.LOTTO_EMAIL === 30 && (await S.schedePerEmail([' STAMPA.ANNA@esempio.it ', 'stampa.anna@esempio.it', '', null])).length === 1,
+            'schedePerEmail: indirizzi in minuscolo e senza spazi, doppioni e vuoti tolti');
 
         /* ---------- 11 ---------- */
         titolo('11. Separazione, password, log, testi');

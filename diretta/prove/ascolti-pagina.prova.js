@@ -40,7 +40,10 @@
    ordine, «Mostra altre 100», linea del tempo); i non collegati con
    «Copia gli indirizzi»; l'esportazione (i sei fogli, riletti con
    SheetJS in Node); la stampa (media print: solo la scheda Ascolti,
-   senza pulsanti); l'aggiornamento ogni 60 secondi solo con la scheda
+   senza pulsanti, con l'elenco di chi si e' collegato e i dati della sua
+   iscrizione, chiesti al clic con 'ascolti-iscrizioni': anche questa
+   risposta e' finta, tranne una volta che va al servizio vero, senza la
+   chiave dello studio; senza «Non si sono collegati»); l'aggiornamento ogni 60 secondi solo con la scheda
    aperta e la finestra visibile (orologio finto di Playwright); il
    caso registrazione.attiva=false; il telefono 390x844 senza
    scorrimento orizzontale della pagina; nessun errore in console.
@@ -431,6 +434,38 @@ function costruisciFixture() {
     return F;
 }
 
+/* Chi si e' collegato, come lo conta la pagina per la stampa
+   (gestione.js, collegatiPerStampa) e il servizio (lib/diretta-dopo.js,
+   presenti): ha visto la diretta in onda, o aveva la pagina aperta da
+   mezz'ora prima dell'inizio in poi. */
+function collegatiDi(f) {
+    return f.persone.filter(p => p.stato === 'ha-visto' || (p.ultimaPresenza != null && p.ultimaPresenza >= f.evento.inizio - 30 * MIN));
+}
+/* La risposta finta di 'ascolti-iscrizioni' (lib/diretta-ascolti.js,
+   iscrizioniCollegati, provato in iscrizioni.prova.js): la scheda del
+   sito di chi si e' collegato, con le etichette leggibili. Una persona
+   su nove non ha una scheda (caricata dal file del gestore), una su
+   sette ha solo quella di un altro evento (altraPagina). */
+function iscrizioniFinte(f) {
+    const RUOLI = ['Titolare', 'Direttore generale', 'Responsabile amministrativo', 'CFO', 'Consulente'];
+    const PROFILI = ['Impresa', 'Studio professionale', 'Banca o investitore'];
+    const SETTORI = ['Industria e manifattura', 'Servizi e professioni', 'Commercio e distribuzione', 'Edilizia e impiantistica'];
+    const FATTURATI = ['Fino a 2 mln', 'Da 2 a 10 mln', 'Da 10 a 50 mln', 'Oltre 50 mln'];
+    const INTERESSI = ['Merito creditizio', 'Finanza agevolata', 'Adeguati assetti', 'Revisione legale'];
+    const collegati = collegatiDi(f);
+    const persone = [];
+    collegati.forEach((p, k) => {
+        if (k % 9 === 8) return;
+        persone.push({
+            uid: p.uid, azienda: p.azienda, ruolo: RUOLI[k % RUOLI.length], telefono: '+39 333 ' + String(1000000 + k).slice(1),
+            profilo: PROFILI[k % PROFILI.length], settore: SETTORI[k % SETTORI.length], dimensione: FATTURATI[k % FATTURATI.length],
+            interessi: INTERESSI.slice(0, 1 + k % 3).join(', '),
+            iscritto: f.evento.inizio - (3 + k % 25) * 86400000, data: '', altraPagina: k % 7 === 6
+        });
+    });
+    return { ok: true, sito: true, collegati: collegati.length, persone };
+}
+
 /* La stessa giornata vista prima che la registrazione cominci: niente
    fotografie (niente curva, pause, cali, ingressi, segmenti), il resto si'. */
 function senzaRegistrazione(f) {
@@ -553,7 +588,8 @@ async function sheetJSNode() {
         emulatori = await avvia([path.join(__dirname, 'avvia-emulatori.js'), '--firestore', String(PORTE.firestore), '--auth', String(PORTE.auth)], /EMULATORI PRONTI/, 'emulatori');
         server = await avvia([path.join(__dirname, 'server-locale.js'), '--api', String(PORTE.api), '--statico', String(PORTE.statico),
             '--firestore', String(PORTE.firestore), '--auth', String(PORTE.auth)], /SERVER LOCALE PRONTO/, 'server locale',
-        { DIRETTA_ADMIN_EMAILS: EMAIL_GESTORE, DIRETTA_POSTA_FINTA: path.join(RISULTATI, 'posta-ascolti-pagina.jsonl') });
+        // senza la chiave dello studio: 'ascolti-iscrizioni' del servizio vero risponde { sito: false }
+        { DIRETTA_ADMIN_EMAILS: EMAIL_GESTORE, DIRETTA_POSTA_FINTA: path.join(RISULTATI, 'posta-ascolti-pagina.jsonl'), FIREBASE_SERVICE_ACCOUNT: '' });
 
         // il gestore, gia' attivato (il claim lo mette di solito «Primo accesso»)
         const app = admin.initializeApp({ projectId: 'demo-ngb-eventi' }, 'prova-ascolti-pagina');
@@ -587,15 +623,28 @@ async function sheetJSNode() {
         page.on('console', m => { if (m.type() === 'error') erroriConsole.push(m.text() + ' (' + ((m.location() && m.location().url) || '') + ')'); });
         page.on('pageerror', e => erroriPagina.push(e.stack || e.message));
 
-        /* L'unica risposta finta: 'ascolti'. Tutto il resto va al servizio vero. */
+        /* Le risposte finte: 'ascolti' e 'ascolti-iscrizioni' (la stampa). Tutto il resto va al servizio vero. */
         let risposta = F;
         // false: la chiamata va al servizio vero (lib/diretta-ascolti.js), per vedere la sua risposta nella pagina
         let finta = true;
         const chiamateAscolti = [];
+        // 'ascolti-iscrizioni': 'dati' (la risposta finta), 'errore' (500), 'vera' (il servizio vero, senza la chiave dello studio)
+        const ISC = iscrizioniFinte(F);
+        let iscrizioni = 'dati';
+        const chiamateIscrizioni = [];
         await page.route(API + '/diretta-gestione', async route => {
             const req = route.request();
             let dati = {};
             try { dati = JSON.parse(req.postData() || '{}'); } catch (_) { dati = {}; }
+            if (req.method() === 'POST' && dati.azione === 'ascolti-iscrizioni') {
+                chiamateIscrizioni.push({ idEvento: dati.idEvento, autorizzata: /^Bearer \S+/.test(req.headers().authorization || '') });
+                if (iscrizioni === 'vera') return route.continue();
+                return route.fulfill({
+                    status: iscrizioni === 'errore' ? 500 : 200, contentType: 'application/json; charset=utf-8',
+                    headers: { 'access-control-allow-origin': SITO, vary: 'Origin', 'cache-control': 'no-store' },
+                    body: JSON.stringify(iscrizioni === 'errore' ? { ok: false, msg: 'Errore simulato' } : ISC)
+                });
+            }
             if (req.method() !== 'POST' || dati.azione !== 'ascolti' || !finta) return route.continue();
             chiamateAscolti.push({ quando: Date.now(), idEvento: dati.idEvento, autorizzata: /^Bearer \S+/.test(req.headers().authorization || '') });
             return route.fulfill({
@@ -1048,31 +1097,89 @@ async function sheetJSNode() {
 
         /* ---------- 12. stampa ---------- */
         console.log('\n-- stampa');
+        const collegati = collegatiDi(F).sort(ordinePagina);
+        const righeStampa = () => page.evaluate(() => Array.from(document.querySelectorAll('#tabella-collegati-stampa tbody tr'))
+            .map(tr => Array.from(tr.cells).map(c => c.textContent)));
+        const notaStampa = () => page.evaluate(() => document.querySelector('#collegati-stampa-nota').textContent);
+        // prima del pulsante l'elenco c'e' gia', con i dati della diretta
+        let righe = await righeStampa();
+        vero(righe.length === collegati.length && righe.every(r => r.length === 12 && r[3] === '' && r[5] === '')
+            && /arrivano con il pulsante «Stampa il riepilogo»/.test(await notaStampa()),
+        'per la stampa, prima del pulsante: l\'elenco dei ' + collegati.length + ' collegati con i dati della diretta; ruolo e telefono «arrivano con il pulsante»',
+        JSON.stringify(righe[0]) + ' ' + await notaStampa());
         await page.evaluate(() => { window.__stampe = 0; window.print = () => { window.__stampe++; }; });
         await $('#btn-ascolti-stampa').click();
-        vero(await page.evaluate(() => window.__stampe) === 1, '«Stampa il riepilogo» chiama window.print()');
+        await aspetta(async () => (await page.evaluate(() => window.__stampe)) === 1, 10000, 'window.print()');
+        vero(chiamateIscrizioni.length === 1 && chiamateIscrizioni[0].idEvento === ID && chiamateIscrizioni[0].autorizzata,
+            '«Stampa il riepilogo» chiede i dati dell\'iscrizione (\'ascolti-iscrizioni\', con il token) e poi chiama window.print()', JSON.stringify(chiamateIscrizioni));
+        righe = await righeStampa();
+        const iscDi = new Map(ISC.persone.map(x => [x.uid, x]));
+        const atteseStampa = collegati.map((p, i) => {
+            const x = iscDi.get(p.uid);
+            return [String(i + 1), [p.nome, p.cognome].filter(Boolean).join(' ') || '–', p.azienda || (x ? x.azienda : ''), x ? x.ruolo : '', p.email,
+                x ? x.telefono : '', x ? x.profilo : '', x ? x.settore : '', x ? x.dimensione : '', x ? x.interessi : '', null, String(Math.round(p.minutiInOnda))];
+        });
+        const sbagliate = atteseStampa.map((a, i) => {
+            const r = righe[i] || [];
+            const x = iscDi.get(collegati[i].uid);
+            const iscrittoOk = x ? (/^\d/.test(r[10] || '') && /\s\*$/.test(r[10]) === !!x.altraPagina) : r[10] === '';
+            return a.every((v, j) => v === null || r[j] === v) && iscrittoOk ? null : JSON.stringify(r) + ' invece di ' + JSON.stringify(a);
+        }).filter(Boolean);
+        const senzaScheda = collegati.length - ISC.persone.length;
+        const altre = ISC.persone.filter(x => x.altraPagina).length;
+        const esclusi = F.persone.filter(p => p.stato !== 'ha-visto' && p.stato !== 'mai-entrato' && !collegati.includes(p)).length;
+        vero(righe.length === collegati.length && sbagliate.length === 0,
+            'in stampa ' + collegati.length + ' collegati (in ordine di cognome): nome, azienda, ruolo, email, telefono, profilo, settore, fatturato, interessi, quando si è iscritto (* se a un altro evento), minuti visti; fuori chi non è mai entrato e ' + esclusi + ' entrati prima di mezz\'ora dall\'inizio',
+            sbagliate.slice(0, 3).join('\n'));
+        const nota = await notaStampa();
+        vero(nota.indexOf(senzaScheda + ' persone non hanno una scheda d\'iscrizione dal modulo del sito') >= 0 && nota.indexOf('* Dati dell\'iscrizione a un altro evento.') >= 0
+            && /mezz'ora prima dell'inizio/.test(nota),
+        'la nota sopra l\'elenco: chi conta come collegato, ' + senzaScheda + ' senza scheda del sito, l\'asterisco (' + altre + ' righe)', nota);
         await page.emulateMedia({ media: 'print' });
         const stampa = await page.evaluate(() => {
             const vis = s => { const n = document.querySelector(s); if (!n) return false; const r = n.getBoundingClientRect(); return getComputedStyle(n).display !== 'none' && r.width > 0 && r.height > 0; };
             return {
                 testata: vis('.testata'), scheda: vis('#scheda-ascolti'), grafico: vis('#ascolti-cornice svg'), ingressi: vis('#ingressi-cornice svg'),
-                tessere: vis('#ascolti-tessere'), programma: vis('#tabella-programma'), nonCollegati: vis('#tabella-non-collegati'),
+                tessere: vis('#ascolti-tessere'), programma: vis('#tabella-programma'), nonCollegati: vis('#riquadro-non-collegati'),
                 pulsanti: Array.from(document.querySelectorAll('#scheda-ascolti button')).filter(b => b.getBoundingClientRect().width > 0).length,
-                campi: vis('#cerca-persone'), persone: vis('#riquadro-persone'), notaStampa: vis('#scheda-ascolti .solo-stampa'),
+                campi: vis('#cerca-persone'), persone: vis('#riquadro-persone'), collegati: vis('#tabella-collegati-stampa'),
                 altre: ['#scheda-evento', '#scheda-regia', '#scheda-partecipanti'].some(vis)
             };
         });
-        vero(!stampa.testata && stampa.scheda && stampa.grafico && stampa.ingressi && stampa.tessere && stampa.programma && stampa.nonCollegati
-            && stampa.pulsanti === 0 && !stampa.campi && !stampa.persone && stampa.notaStampa && !stampa.altre,
-        'in stampa (media print): solo la scheda Ascolti, senza testata, pulsanti e campi; tessere, grafico (anche quello degli ingressi), programma e non collegati ci sono; l\'elenco delle persone rimanda al file Excel',
+        vero(!stampa.testata && stampa.scheda && stampa.grafico && stampa.ingressi && stampa.tessere && stampa.programma && !stampa.nonCollegati
+            && stampa.pulsanti === 0 && !stampa.campi && !stampa.persone && stampa.collegati && !stampa.altre,
+        'in stampa (media print): solo la scheda Ascolti, senza testata, pulsanti e campi; tessere, grafico (anche quello degli ingressi), programma e l\'elenco dei collegati ci sono; né la tabella delle persone né «Non si sono collegati»',
         JSON.stringify(stampa));
         await page.setViewportSize({ width: 1123, height: 794 });
         await pausa(300);
+        const larghezze = await page.evaluate(() => {
+            const t = document.querySelector('#tabella-collegati-stampa');
+            return { tabella: Math.round(t.getBoundingClientRect().right), riquadro: Math.round(t.parentElement.getBoundingClientRect().right), pagina: document.documentElement.clientWidth };
+        });
+        vero(larghezze.tabella <= larghezze.riquadro && larghezze.riquadro <= larghezze.pagina,
+            'in stampa A4 orizzontale le dodici colonne dei collegati stanno nella pagina', JSON.stringify(larghezze));
         await page.screenshot({ path: path.join(FOTO, 'ascolti-stampa.png'), fullPage: true });
         await page.pdf({ path: path.join(RISULTATI, 'ascolti-stampa.pdf'), landscape: true, format: 'A4', printBackground: true }).catch(() => {});
         await page.emulateMedia({ media: 'screen' });
         await page.setViewportSize({ width: 1440, height: 900 });
         await pausa(300);
+        // i dati dell'iscrizione che non arrivano: si stampa lo stesso, con quelli della diretta, e la pagina lo dice
+        iscrizioni = 'errore';
+        await page.evaluate(() => { window.__stampe = 0; });
+        await $('#btn-ascolti-stampa').click();
+        await aspetta(async () => (await page.evaluate(() => window.__stampe)) === 1, 10000, 'window.print() con l\'errore');
+        righe = await righeStampa();
+        vero(righe.length === collegati.length && righe.every(r => r[3] === '' && r[5] === '') && /arrivano con il pulsante/.test(await notaStampa())
+            && /^Non sono riuscito a leggere ruolo, telefono e gli altri dati dell'iscrizione: la stampa ha solo i dati della diretta\.$/.test(await testo('#msg-ascolti')),
+        'il servizio che non risponde: si stampa lo stesso, solo con i dati della diretta, e la pagina lo dice («' + await testo('#msg-ascolti') + '»)');
+        // il servizio vero, senza la chiave dello studio
+        iscrizioni = 'vera';
+        await page.evaluate(() => { window.__stampe = 0; });
+        await $('#btn-ascolti-stampa').click();
+        await aspetta(async () => (await page.evaluate(() => window.__stampe)) === 1, 15000, 'window.print() con il servizio vero');
+        vero(chiamateIscrizioni.length === 3 && (await righeStampa()).length === collegati.length && /non sono disponibili/.test(await notaStampa()) && await testo('#msg-ascolti') === '',
+            'con il servizio vero senza la chiave dello studio (\'ascolti-iscrizioni\' risponde { sito: false }): si stampa, e la nota dice che i dati dell\'iscrizione non sono disponibili', await notaStampa());
+        iscrizioni = 'dati';
 
         /* ---------- 13. aggiornamento automatico ---------- */
         console.log('\n-- aggiornamento automatico');
@@ -1231,7 +1338,10 @@ async function sheetJSNode() {
         const csp = await page.evaluate(() => window.__violazioniCSP);
         vero(csp.length === 0, 'nessuna violazione della Content-Security-Policy', csp.join('\n'));
         vero(erroriPagina.length === 0, 'nessun errore JavaScript nella pagina', erroriPagina.join('\n'));
-        vero(erroriConsole.length === 0, 'nessun errore in console', erroriConsole.join('\n'));
+        // l'unico errore atteso: il 500 simulato di 'ascolti-iscrizioni' (12. stampa), che il browser scrive da se'
+        const del500 = erroriConsole.filter(t => /status of 500/.test(t) && /\/api\/diretta-gestione\)$/.test(t));
+        vero(erroriConsole.length === del500.length && del500.length === 1,
+            'nessun errore in console (a parte il 500 simulato della stampa)', erroriConsole.join('\n'));
     } catch (e) {
         rossi++;
         console.log('ROSSO la prova si è interrotta: ' + (e && e.stack || e));

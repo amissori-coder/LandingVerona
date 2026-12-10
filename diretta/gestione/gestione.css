@@ -1497,6 +1497,24 @@ tr.riga-nota { background: var(--blu-velo); }
     #scheda-ascolti .tessera { padding: 8px 9px; }
     #scheda-ascolti .tessera-num { font-size: 1.25rem; }
     #scheda-ascolti .tabella th { position: static; }
+    /* chi si e' collegato, con i dati dell'iscrizione: la tabella va su piu'
+       pagine (l'intestazione si ripete), le righe non si spezzano; chi non si
+       e' collegato resta a schermo e nel file Excel, non in stampa */
+    #scheda-ascolti #riquadro-collegati-stampa { break-inside: auto; page-break-inside: auto; }
+    #riquadro-non-collegati { display: none !important; }
+    .tabella-collegati-stampa { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 7.5pt; line-height: 1.3; }
+    .tabella-collegati-stampa thead { display: table-header-group; }
+    .tabella-collegati-stampa th, .tabella-collegati-stampa td {
+        border: 1px solid #CBD5E1; padding: 3px 4px; text-align: left; vertical-align: top; overflow-wrap: break-word;
+    }
+    /* le parole restano intere; un indirizzo lungo va a capo dove serve */
+    .tabella-collegati-stampa .col-email { overflow-wrap: anywhere; }
+    .tabella-collegati-stampa thead th:nth-child(5) { width: 17%; }
+    .tabella-collegati-stampa thead th { background: #F1F5F9; font-weight: 700; }
+    .tabella-collegati-stampa tbody th { font-weight: 600; }
+    .tabella-collegati-stampa tr { break-inside: avoid; page-break-inside: avoid; }
+    .tabella-collegati-stampa .num { text-align: right; white-space: nowrap; }
+    .tabella-collegati-stampa .col-tel { white-space: nowrap; }
     #scheda-ascolti, #scheda-ascolti * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 /* sul telefono le intestazioni della tabella delle persone spariscono (le

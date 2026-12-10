@@ -10,11 +10,14 @@
       le funzioni della diretta aprono un'app firebase-admin con un
       NOME proprio e la loro chiave (DIRETTA_FIREBASE_SERVICE_ACCOUNT).
       E, al contrario, l'area riservata non nomina la diretta. L'unico
-      ponte, la riconciliazione delle iscrizioni dal modulo del sito,
-      legge le schede con lib/sito-iscrizioni.js: un'app con un nome
-      suo, la sola raccolta `iscrizioni`, nessuna scrittura, nessun
-      account, e fra i file della diretta la carica solo
-      lib/diretta-riconcilia.js.
+      ponte, lib/sito-iscrizioni.js, legge le schede del modulo del
+      sito: un'app con un nome suo, la sola raccolta `iscrizioni`,
+      nessuna scrittura, nessun account. Fra i file della diretta lo
+      caricano solo la riconciliazione delle iscrizioni dal modulo
+      (lib/diretta-riconcilia.js) e, dal 10 dicembre 2026, la stampa
+      degli ascolti (lib/diretta-ascolti.js, iscrizioniCollegati: i dati
+      dell'iscrizione di chi si e' collegato, letti al momento della
+      stampa per un gestore, niente scritto nella diretta).
    2. Sui token (con l'emulatore di Auth): un partecipante che ha fatto
       l'accesso alla diretta riceve un token del progetto della
       diretta; presentato a un server che verifica i token del
@@ -84,12 +87,13 @@ if (fs.existsSync(configDiretta)) {
 const codiceArea = fileDi(path.join(RADICE, 'area-riservata'), p => /\.(js|html)$/.test(p));
 vero(codiceArea.every(f => !/ngb-eventi|\/diretta\/|NGB_DIRETTA/.test(fs.readFileSync(f, 'utf8'))), 'l\'area riservata non nomina la diretta');
 
-/* L'unico ponte: la riconciliazione (lib/diretta-riconcilia.js) rilegge le
-   schede del modulo del sito con lib/sito-iscrizioni.js, che usa la chiave
-   dello studio SOLO per leggere. Si controlla sul testo (senza commenti):
+/* L'unico ponte: lib/sito-iscrizioni.js, che usa la chiave dello studio
+   SOLO per leggere le schede del modulo del sito, per la riconciliazione
+   (lib/diretta-riconcilia.js) e per la stampa degli ascolti
+   (lib/diretta-ascolti.js). Si controlla sul testo (senza commenti):
    un'app con un nome suo, una sola raccolta, nessuna scrittura, nessun
    account; nessun file della diretta dentro; e fra i file della diretta
-   lo carica solo la riconciliazione. */
+   lo caricano solo quei due. */
 const ponte = path.join(RADICE, 'email-service/lib/sito-iscrizioni.js');
 const testoPonte = fs.readFileSync(ponte, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 vero(/NOME_APP\s*=\s*'sito-lettura'/.test(testoPonte) && /initializeApp\(\{[^;]*\},\s*NOME_APP\)/.test(testoPonte),
@@ -101,10 +105,11 @@ const scritture = ['.set(', '.update(', '.delete(', '.add(', '.create(', 'batch(
 vero(!scritture.length, 'il ponte non scrive niente e non tocca gli account del sito' + (scritture.length ? ': ' + scritture.join(' ') : ''));
 vero(!/require\(\s*'\.\/diretta-/.test(testoPonte), 'il ponte non carica nessun file della diretta');
 const filtri = (testoPonte.match(/\.where\(\s*'([^']+)'/g) || []).map(x => x.replace(/^\.where\(\s*'/, '').replace(/'$/, ''));
-vero(filtri.length === 3 && filtri.every(f => f === 'ricevuto' || f === 'emailConfermata.quando'),
-    'il ponte filtra solo per quando la scheda e\' arrivata (ricevuto) o confermata (emailConfermata.quando): ' + filtri.join(', '));
+vero(filtri.length === 4 && filtri.every(f => f === 'ricevuto' || f === 'emailConfermata.quando' || f === 'email'),
+    'il ponte filtra solo per quando la scheda e\' arrivata (ricevuto) o confermata (emailConfermata.quando), o per indirizzo (email, la stampa degli ascolti): ' + filtri.join(', '));
 const chiLoCarica = codiceDiretta.filter(f => /require\(\s*'\.\/sito-iscrizioni'\s*\)/.test(fs.readFileSync(f, 'utf8'))).map(f => path.basename(f));
-vero(chiLoCarica.join() === 'diretta-riconcilia.js', 'fra i file della diretta lo carica solo la riconciliazione (' + (chiLoCarica.join(', ') || 'nessuno') + ')');
+vero(chiLoCarica.sort().join() === 'diretta-ascolti.js,diretta-riconcilia.js',
+    'fra i file della diretta lo caricano solo la riconciliazione e la stampa degli ascolti (' + (chiLoCarica.join(', ') || 'nessuno') + ')');
 
 /* ---------- 2. i token ---------- */
 (async () => {

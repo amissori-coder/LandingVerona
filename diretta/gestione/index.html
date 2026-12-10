@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- La "v=" cambia a ogni modifica: GitHub Pages tiene i file in cache e
          senza un indirizzo nuovo il browser userebbe la copia vecchia. -->
-    <link rel="stylesheet" href="gestione.css?v=20261210b">
+    <link rel="stylesheet" href="gestione.css?v=20261210c">
 </head>
 <body data-vista="caricamento">
     <a class="salta" href="#principale">Vai al contenuto</a>
@@ -864,10 +864,35 @@
                         <span id="persone-mostrate" class="aiuto" aria-live="polite"></span>
                     </div>
                 </section>
-                <p class="solo-stampa aiuto"><strong>Persone</strong>: l'elenco completo, con i minuti di ognuno, è nel file Excel («Esporta in Excel» nella scheda Ascolti).</p>
+                <!-- f bis) SOLO IN STAMPA: chi si e' collegato alla diretta, con i dati della sua iscrizione dal modulo
+                     del sito (gestione.js, disegnaCollegatiStampa; i dati dell'iscrizione li chiede «Stampa il riepilogo»:
+                     azione 'ascolti-iscrizioni'). L'elenco completo, con i minuti di ognuno, resta nel file Excel. -->
+                <section id="riquadro-collegati-stampa" class="riquadro solo-stampa riquadro-collegati-stampa" aria-labelledby="collegati-stampa-titolo">
+                    <h2 id="collegati-stampa-titolo">Collegati alla diretta <span id="conta-collegati-stampa" class="conta"></span></h2>
+                    <p id="collegati-stampa-nota" class="riquadro-sotto"></p>
+                    <table id="tabella-collegati-stampa" class="tabella-collegati-stampa">
+                        <thead>
+                            <tr>
+                                <th scope="col">N.</th>
+                                <th scope="col">Nome e cognome</th>
+                                <th scope="col">Azienda</th>
+                                <th scope="col">Ruolo</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Telefono</th>
+                                <th scope="col">Profilo</th>
+                                <th scope="col">Settore</th>
+                                <th scope="col">Fatturato</th>
+                                <th scope="col">Interessi</th>
+                                <th scope="col">Iscritto il</th>
+                                <th scope="col">Minuti visti</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </section>
 
                 <!-- g) chi ha le credenziali ma non e' mai entrato -->
-                <section class="riquadro" aria-labelledby="ascolti-non-collegati-titolo">
+                <section id="riquadro-non-collegati" class="riquadro" aria-labelledby="ascolti-non-collegati-titolo">
                     <div class="riquadro-testa riquadro-testa-riga">
                         <div>
                             <h2 id="ascolti-non-collegati-titolo">Non si sono collegati <span id="conta-non-collegati" class="conta"></span></h2>
@@ -1512,6 +1537,6 @@
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261210e"></script>
+    <script src="gestione.js?v=20261210f"></script>
 </body>
 </html>

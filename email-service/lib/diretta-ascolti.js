@@ -593,10 +593,103 @@ async function ascolti(ctx, idEvento) {
     return dati;
 }
 
+/* ============================================================
+   LA STAMPA DEL RIEPILOGO: chi si e' collegato, con i dati della sua
+   iscrizione dal modulo del sito (azione 'ascolti-iscrizioni')
+   ------------------------------------------------------------
+   «Stampa il riepilogo» della scheda Ascolti elenca chi si e' collegato
+   alla diretta con ruolo, telefono, profilo, settore, fatturato,
+   interessi e quando si e' iscritto: dati che la diretta non ha, perche'
+   stanno nella scheda del modulo del sito, nel progetto dello studio. Si
+   leggono qui, al momento della stampa e per un gestore, con
+   lib/sito-iscrizioni.js (sola lettura) e SOLO per gli indirizzi di chi
+   si e' collegato; vanno alla pagina e basta: niente si scrive, nei log
+   solo numeri.
+   Collegato: come per l'email dopo l'evento (lib/diretta-dopo.js,
+   presenti): minuti in onda, o la pagina della diretta aperta da
+   mezz'ora prima dell'inizio in poi. La pagina usa la stessa regola sui
+   dati degli ascolti (gestione.js, collegatiPerStampa).
+   Fra le schede di una persona (una per evento a cui si e' iscritta)
+   vale quella della pagina dell'evento (paginaCorrisponde di
+   lib/diretta-iscrizione.js), non annullata, la piu' recente; se non ce
+   n'e', la piu' recente di un'altra pagina (altraPagina: la stampa lo
+   dice).
+   -> { sito: false, persone: [] } senza la chiave dello studio;
+      { sito: true, collegati, persone: [{ uid, azienda, ruolo, telefono,
+        profilo, settore, dimensione, interessi, iscritto (ms o null),
+        data, altraPagina }] } (solo chi ha una scheda)
+   ============================================================ */
+const PUNTI_PAGINA = 2;
+/* Il modulo del sito manda valori brevi ("fino-2", "impresa"): in stampa
+   diventano leggibili, con le stesse etichette dell'elenco degli iscritti
+   dell'area riservata (CAMPI_MATCHING di api/iscrizioni.js). Un valore che
+   qui non c'e' si stampa com'e'. */
+const ETICHETTE_SCHEDA = {
+    profilo: { impresa: 'Impresa', studio: 'Studio professionale', banca: 'Banca o investitore', ente: 'Ente o associazione' },
+    settore: {
+        industria: 'Industria e manifattura', edilizia: 'Edilizia e impiantistica', commercio: 'Commercio e distribuzione',
+        servizi: 'Servizi e professioni', turismo: 'Turismo e ristorazione', trasporti: 'Trasporti e logistica',
+        agroalimentare: 'Agroalimentare', ict: 'ICT e innovazione', sanita: 'Servizi alla persona', altro: 'Altro'
+    },
+    dimensione: {
+        'fino-2': 'Fino a 2 mln', '2-10': 'Da 2 a 10 mln', '10-50': 'Da 10 a 50 mln', 'oltre-50': 'Oltre 50 mln',
+        'non-applicabile': 'Non applicabile', riservato: 'Non indicato'
+    }
+};
+function etichettaScheda(campo, valore) {
+    const v = String(valore || '');
+    return Object.prototype.hasOwnProperty.call(ETICHETTE_SCHEDA[campo], v) ? ETICHETTE_SCHEDA[campo][v] : v;
+}
+async function iscrizioniCollegati(ctx, idEvento) {
+    const id = D.controllaIdEvento(idEvento);
+    const evSnap = await ctx.db.collection('eventi').doc(id).get();
+    if (!evSnap.exists) throw C.errore(404, 'Evento non trovato', 'evento');
+    const ev = evSnap.data();
+    const S = require('./sito-iscrizioni');
+    if (!S.configurato()) return { sito: false, persone: [] };
+    const uids = Array.from(await require('./diretta-dopo').presenti(ctx, id, ev));
+    const emailDi = new Map();
+    for (let i = 0; i < uids.length; i += 300) {
+        const snaps = await ctx.db.getAll(...uids.slice(i, i + 300).map(u => ctx.db.collection('partecipanti').doc(u)));
+        snaps.forEach(sn => {
+            if (!sn.exists) return;
+            const d = sn.data() || {};
+            const e = String(d.emailNorm || d.email || '').trim().toLowerCase();
+            if (e) emailDi.set(sn.id, e);
+        });
+    }
+    const I = require('./diretta-iscrizione');
+    const schede = emailDi.size ? await S.schedePerEmail(Array.from(emailDi.values())) : [];
+    const miglioreDi = new Map();
+    schede.forEach(x => {
+        const punti = (I.paginaCorrisponde(x.pagina, ev.paginaEvento) ? PUNTI_PAGINA : 0) + (x.annullata ? 0 : 1);
+        const prima = miglioreDi.get(x.email);
+        if (!prima || punti > prima.punti || (punti === prima.punti && (x.ricevuto || 0) > (prima.x.ricevuto || 0))) {
+            miglioreDi.set(x.email, { punti: punti, x: x });
+        }
+    });
+    const persone = [];
+    emailDi.forEach((e, uid) => {
+        const m = miglioreDi.get(e);
+        if (!m) return;
+        const x = m.x;
+        persone.push({
+            uid: uid, azienda: x.azienda, ruolo: x.ruolo, telefono: x.telefono,
+            profilo: etichettaScheda('profilo', x.profilo), settore: etichettaScheda('settore', x.settore),
+            dimensione: etichettaScheda('dimensione', x.dimensione), interessi: x.interessi,
+            iscritto: x.ricevuto, data: x.data, altraPagina: m.punti < PUNTI_PAGINA
+        });
+    });
+    console.log('[diretta-ascolti] stampa ' + JSON.stringify({ idEvento: id, collegati: uids.length, conScheda: persone.length }));
+    return { sito: true, collegati: uids.length, persone: persone };
+}
+
 module.exports = {
     // la fotografia
     inFinestra, eventiInFinestra, aggiungiMinuto, leggiRegistrazione, fotografa,
     // il calcolo
     risultato, calcola, ascolti, durataCache, parti, leggiCache, uniscoBuchi,
+    // la stampa del riepilogo
+    iscrizioniCollegati, etichettaScheda,
     MINUTO, FINESTRA_CONNESSI_MS, BUCO_MAX_MINUTI, CODICI, LIMITE_PERSONE, MAX_CACHE
 };
