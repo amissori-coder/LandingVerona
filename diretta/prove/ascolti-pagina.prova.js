@@ -653,7 +653,9 @@ async function sheetJSNode() {
         // i numeri all'italiana, come li scrive il browser (1.612,0: il punto anche sulle migliaia)
         const it = (n, d) => { const [intera, dec] = Number(n).toFixed(d || 0).split('.'); return intera.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec ? ',' + dec : ''); };
         const durata = m => { const x = Math.round(m); return x < 60 ? x + ' min' : Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + (x % 60) + ' min' : ''); };
+        const ultimoF = F.curva[F.curva.length - 1];
         const attese = {
+            adesso: { num: it(ultimoF.n), sotto: 'alle ' + oraIt(ultimoF.t) + ' · chi sono: in «Persone»' },
             iscritti: { num: '380', sotto: 'persone dell\'evento' },
             credenziali: { num: String(k.credenzialiInviate), sotto: (380 - k.credenzialiInviate) + ' ancora da inviare' },
             entrati: { num: String(k.entrati), sotto: k.entratiPercento + '% degli iscritti' },
@@ -909,7 +911,9 @@ async function sheetJSNode() {
         // il filtro
         const perStato = s => F.persone.filter(p => p.stato === s);
         const opzioni = await page.evaluate(() => Array.from(document.querySelectorAll('#filtro-persone option')).map(o => o.textContent));
-        vero(opzioni.join('|') === 'Tutte (380)|Hanno visto (' + perStato('ha-visto').length + ')|Entrate senza vedere (' + perStato('entrato').length + ')|Mai entrate (' + perStato('mai-entrato').length + ')',
+        const fineUltimo = F.curva[F.curva.length - 1].t + MIN;
+        const oraF = F.persone.filter(p => (p.segmenti || []).some(x => x[1] === fineUltimo)).map(p => p.uid);
+        vero(opzioni.join('|') === 'Tutte (380)|Collegate adesso (' + oraF.length + ')|Hanno visto (' + perStato('ha-visto').length + ')|Entrate senza vedere (' + perStato('entrato').length + ')|Mai entrate (' + perStato('mai-entrato').length + ')',
             'il filtro per stato, con quante per ognuno: ' + opzioni.join(', '));
         await $('#filtro-persone').selectOption('mai-entrato');
         uids = await righeVisibili();
@@ -1083,6 +1087,34 @@ async function sheetJSNode() {
         vero(true, 'con la scheda aperta, dopo 60 secondi arriva da solo il risultato nuovo: «' + await testo('#ascolti-aggiornato') + '»');
         vero(await page.evaluate(() => !!document.getElementById('linea-tempo-u006')) && await $('#filtro-persone').inputValue() === '',
             'dopo l\'aggiornamento la linea del tempo aperta resta aperta');
+        /* «Collegati adesso»: tre persone in piu' all'ultima fotografia (un tratto che finisce con l'ultimo minuto della curva) */
+        {
+            const ult = F.curva[F.curva.length - 1];
+            const giaOra = new Set(F.persone.filter(p => (p.segmenti || []).some(x => x[1] === ult.t + MIN)).map(p => p.uid));
+            const scelti = F.persone.filter(p => p.stato === 'ha-visto' && !giaOra.has(p.uid)).slice(0, 3).map(p => p.uid);
+            const attesi = new Set([...giaOra, ...scelti]);
+            const prima = risposta;
+            risposta = Object.assign({}, F, {
+                calcolato: ora(17, 22),
+                curva: F.curva.slice(0, -1).concat([Object.assign({}, ult, { n: ult.n + 3 })]),
+                persone: F.persone.map(p => scelti.includes(p.uid) ? Object.assign({}, p, { segmenti: (p.segmenti || []).concat([[ult.t, ult.t + MIN]]) }) : p)
+            });
+            const n1 = chiamateAscolti.length;
+            await page.clock.runFor(61000);
+            await aspetta(async () => chiamateAscolti.length === n1 + 1 && await testo('#ascolti-tessere [data-voce="adesso"] .tessera-num') === String(ult.n + 3), 10000, 'collegati adesso');
+            vero(await testo('#ascolti-tessere [data-voce="adesso"] .tessera-sotto') === 'alle ' + oraIt(ult.t) + ' · chi sono: in «Persone»',
+                'la tessera «Collegati adesso»: ' + (ult.n + 3) + ', con l\'ora dell\'ultima fotografia');
+            await $('#filtro-persone').selectOption('adesso');
+            const visti = await page.evaluate(() => Array.from(document.querySelectorAll('#tabella-persone tbody tr[data-uid]')).map(tr => ({
+                uid: tr.dataset.uid, segno: (tr.querySelector('.adesso-collegata') || {}).textContent || '' })));
+            const etichetta = await page.evaluate(() => document.querySelector('#filtro-persone option[value="adesso"]').textContent);
+            vero(visti.length === attesi.size && visti.every(v => attesi.has(v.uid) && v.segno === 'Collegata adesso') && etichetta === 'Collegate adesso (' + attesi.size + ')',
+                '«Collegate adesso»: chi è collegato all\'ultima fotografia (' + attesi.size + '), ognuna con «Collegata adesso»', JSON.stringify({ visti: visti.length, etichetta }));
+            await $('#filtro-persone').selectOption('');
+            const segnati = await page.evaluate(() => document.querySelectorAll('#tabella-persone tbody .adesso-collegata').length);
+            vero(segnati <= attesi.size && segnati > 0, 'in «Tutte» il segno «Collegata adesso» solo su chi è collegato (' + segnati + ' fra le righe mostrate)');
+            risposta = prima;
+        }
         await $('#tab-partecipanti').click();
         n0 = chiamateAscolti.length;
         await page.clock.runFor(130000);

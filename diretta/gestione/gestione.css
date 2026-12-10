@@ -1220,8 +1220,8 @@ tr.riga-nota { background: var(--blu-velo); }
 
 /* ---------- a) le tessere del riepilogo ---------- */
 .tessere { list-style: none; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 640px) { .tessere { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .tessere { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+/* dieci tessere: due righe da cinque (da 900px), altrimenti due per riga */
+@media (min-width: 900px) { .tessere { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .tessera {
     display: flex; flex-direction: column; gap: 2px; min-width: 0;
     padding: 12px 14px 13px; border: 1px solid var(--bordo); border-radius: 10px; background: #fff;
@@ -1235,6 +1235,9 @@ tr.riga-nota { background: var(--blu-velo); }
 /* picco e minimo: lo stesso punto che li segna nel grafico */
 .tessera-segno { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: var(--grafico); }
 .tessera[data-voce="minimo"] .tessera-segno { background: var(--rosso); }
+/* chi e' collegato all'ultima fotografia (scheda Ascolti) */
+.tessera[data-voce="adesso"] .tessera-segno { background: var(--verde); }
+.adesso-collegata { display: inline-block; margin: 4px 0 0; padding: 1px 8px; border-radius: 999px; background: var(--verde-bg); color: #14532D; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
 
 /* ---------- i grafici ---------- */
 .grafico { display: flex; flex-direction: column; gap: 8px; }
@@ -1490,7 +1493,7 @@ tr.riga-nota { background: var(--blu-velo); }
     #scheda-ascolti .riquadro-testa { margin-bottom: 10px; }
     #scheda-ascolti .grafico-scorri, #scheda-ascolti .tabella-contenitore { overflow: visible; }
     #scheda-ascolti .grafico-cornice { min-width: 0; }
-    #scheda-ascolti .tessere { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+    #scheda-ascolti .tessere { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     #scheda-ascolti .tessera { padding: 8px 9px; }
     #scheda-ascolti .tessera-num { font-size: 1.25rem; }
     #scheda-ascolti .tabella th { position: static; }

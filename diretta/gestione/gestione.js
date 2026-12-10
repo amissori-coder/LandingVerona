@@ -6359,8 +6359,29 @@
         p.forEach((x, i) => { out.push(String(x[0])); out.push(el('small', { testo: ' ' + x[1] + (i < p.length - 1 ? ' ' : '') })); });
         return out;
     }
+    /* Chi e' collegato ADESSO: le persone collegate all'ultima fotografia
+       (il cron ne scatta una al minuto; la scheda si aggiorna ogni minuto).
+       Un tratto che finisce con l'ultimo minuto della curva. -> { t, n, uids } */
+    function collegatiOra(d) {
+        if (d._ora) return d._ora;
+        const curva = Array.isArray(d.curva) ? d.curva : [];
+        const ult = curva.length ? curva[curva.length - 1] : null;
+        const uids = new Set();
+        if (ult) {
+            const fine = ult.t + MINUTO_MS;
+            (d.persone || []).forEach(p => {
+                if ((Array.isArray(p.segmenti) ? p.segmenti : []).some(s => Array.isArray(s) && s[1] === fine)) uids.add(p.uid);
+            });
+        }
+        d._ora = { t: ult ? ult.t : null, n: ult ? Number(ult.n) || 0 : null, uids: uids };
+        return d._ora;
+    }
+
     function disegnaRiepilogo(d) {
         const k = d.riepilogo;
+        const ora = collegatiOra(d);
+        tessera('adesso', ora.n == null ? '–' : numeroIt(ora.n),
+            ora.t == null ? 'ancora nessun dato' : 'alle ' + oraLeggibile(ora.t) + ' · chi sono: in «Persone»');
         const iscritti = Number(k.iscritti) || 0;
         const inviate = Number(k.credenzialiInviate) || 0;
         tessera('iscritti', numeroIt(k.iscritti), 'persone dell\'evento');
@@ -7076,11 +7097,13 @@
         // quante per stato, nel menu del filtro
         const conteggi = { '': tutte.length };
         tutte.forEach(p => { conteggi[p.stato] = (conteggi[p.stato] || 0) + 1; });
+        const ora = collegatiOra(d);
+        conteggi.adesso = tutte.filter(p => ora.uids.has(p.uid)).length;
         Array.from($('#filtro-persone').options).forEach(o => {
             if (!o.dataset.testo) o.dataset.testo = o.textContent;
             o.textContent = o.dataset.testo + ' (' + numeroIt(conteggi[o.value] || 0) + ')';
         });
-        const lista = tutte.filter(p => (!filtro || p.stato === filtro)
+        const lista = tutte.filter(p => (!filtro || (filtro === 'adesso' ? ora.uids.has(p.uid) : p.stato === filtro))
             && (!q || p._cerca.indexOf(q) >= 0 || (compatta.length >= 2 && p._compatto.indexOf(compatta) >= 0)))
             .sort(confrontoPersone(a.ordine, a.verso));
         const quante = lista.length > PERSONE_TUTTE_FINO_A ? Math.min(lista.length, a.mostrate) : lista.length;
@@ -7124,7 +7147,9 @@
                 p.email ? el('span', { classe: 'persona-email' }, emailSpezzabile(p.email)) : null
             ]),
             el('td', { 'data-label': 'Azienda', testo: p.azienda || '' }),
-            el('td', { 'data-label': 'Stato' }, [el('span', { classe: 'stato-persona stato-' + (p.stato || ''), testo: STATI_PERSONA[p.stato] || p.stato || '' })]),
+            el('td', { 'data-label': 'Stato' }, [el('span', { classe: 'stato-persona stato-' + (p.stato || ''), testo: STATI_PERSONA[p.stato] || p.stato || '' }),
+                collegatiOra(d).uids.has(p.uid) ? el('br') : null,
+                collegatiOra(d).uids.has(p.uid) ? el('span', { classe: 'adesso-collegata', testo: 'Collegata adesso' }) : null]),
             el('td', { 'data-label': 'Primo ingresso', testo: quandoBreve(p.primoIngresso, rif) }),
             el('td', { 'data-label': 'Ultima presenza', testo: quandoBreve(p.ultimaPresenza, rif) }),
             el('td', { 'data-label': 'Minuti in onda', classe: 'num', testo: mai ? '–' : numeroIt(Math.round(Number(p.minutiInOnda) || 0)) }),
