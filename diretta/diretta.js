@@ -399,7 +399,7 @@
         const s = stato.evento && conPersona ? stato.evento.stato : '';
         const badge = $('stato-evento');
         badge.setAttribute('data-stato', s || '');
-        const testi = { in_onda: 'IN DIRETTA', programmato: 'In programma', pausa: 'In pausa', terminato: 'Terminata' };
+        const testi = { in_onda: 'IN DIRETTA', programmato: 'In programma', pausa: 'In pausa', terminato: vista === 'differita' ? 'Differita' : 'Terminata' };
         testo('stato-evento-testo', testi[s] || '');
         badge.hidden = !testi[s];
         const titolo = stato.evento && conPersona ? String(stato.evento.titolo || 'Diretta').trim() : 'La diretta degli eventi';
@@ -518,6 +518,7 @@
         clearInterval(stato.timerProgramma);
         stato.timerProgramma = null;
         distruggiPlayer();
+        distruggiDifferita();
         stato.evento = null;
         stato.idEvento = '';
         stato.firmaProgramma = '';
@@ -1153,6 +1154,8 @@
         if (!stato.anteprima) avviaPresenza();
 
         const primaVolta = vista === 'caricamento';
+        // la differita c'e' solo a diretta terminata, se la regia la mostra
+        if (!conDifferita(d)) distruggiDifferita();
         if (d.stato === 'in_onda') entraInDiretta(d, primaVolta);
         else if (d.stato === 'pausa') mostraPausa(d, primaVolta);
         else if (d.stato === 'terminato') mostraFine(d, primaVolta);
@@ -1174,11 +1177,12 @@
         testo('attesa-luogo', luogo);
         mostra('attesa-luogo-riga', !!luogo);
         testo('fine-titolo-evento', String(d.titolo || 'l\'evento'));
+        testo('differita-titolo-evento', String(d.titolo || 'l\'evento'));
     }
 
     function aggiornaLinkEvento(percorso) {
         const valido = typeof percorso === 'string' && PAGINA_EVENTO_VALIDA.test(percorso) && percorso.length < 120;
-        ['link-pagina-evento', 'fine-link-evento'].forEach(id => {
+        ['link-pagina-evento', 'fine-link-evento', 'differita-link-evento'].forEach(id => {
             const a = $(id);
             if (valido) a.setAttribute('href', percorso);
             a.hidden = !valido;
@@ -1323,14 +1327,307 @@
 
     /* ---------- fine ---------- */
     function mostraFine(d, primaVolta) {
+        // la differita, se la regia la mostra: al posto della fine
+        if (conDifferita(d)) { mostraDifferita(d, primaVolta); return; }
+        distruggiDifferita();
         distruggiPlayer();
         fermaConto();
         clearInterval(stato.timerProgramma);
         stato.timerProgramma = null;
         if (vista !== 'fine') {
+            const daDifferita = vista === 'differita';
             mostraVista('fine', { fuoco: primaVolta });
-            if (!primaVolta) annuncia('La diretta è terminata.');
+            if (!primaVolta) annuncia(daDifferita ? 'La differita non è più disponibile.' : 'La diretta è terminata.');
         }
+    }
+
+    /* ---------------------------------------------------------------
+       LA DIFFERITA
+       ---------------------------------------------------------------
+       Finita la diretta, la regia puo' mettere la registrazione: un video
+       di YouTube (gestione, Regia, «La differita»). L'evento la porta solo
+       a diretta terminata e solo se la regia la mostra: differitaId (il
+       player di YouTube, gia' normalizzato dal servizio con
+       sorgente-video.js; il link non e' mai altrove) e differita (si'/no).
+       Con differitaId la fine diventa la vista 'differita': il player di
+       YouTube (player-youtube.js) in modalita' differita, con i NOSTRI
+       comandi (play e pausa, la barra del tempo, 10 secondi indietro e
+       avanti, audio, volume, schermo intero e le scorciatoie da tastiera).
+       Ognuno la guarda per conto suo: parte quando la persona preme
+       «Guarda la differita» (o il play), si ferma e riprende, va avanti e
+       indietro. Su questo dispositivo riparte dal punto in cui si era
+       interrotta: localStorage, per evento e persona, con i soli secondi e
+       un'impronta del video (con un video nuovo si riparte dall'inizio);
+       finita, si ricomincia dall'inizio. Nessun segnale di presenza
+       (nellaFinestra: fuori dalla diretta), quindi presenze, ascolti e
+       stampa restano quelli della diretta. Se la regia la toglie, torna la
+       fine. */
+    const CHIAVE_DIFFERITA = 'ngbDirettaDifferita';   // + ':' evento ':' persona -> { u: impronta del video, s: secondi }
+    const DIFFERITA_SALVA_MS = 5000;                  // ogni quanto si ricorda il punto, mentre va
+    const DIFFERITA_SALTO_S = 10;                     // indietro e avanti (pulsanti e frecce)
+    const differita = {
+        player: null,
+        url: '',
+        stato: '',                // quello che dice player-youtube.js (onStato)
+        semplice: false,          // YouTube non risponde ai messaggi: i comandi sono i suoi
+        errore: '',               // '' | 'video' (YouTube non la mostra) | 'link'
+        audio: { muto: true, volume: 100 },
+        timer: null,
+        trascinando: false,       // la persona tiene il dito sulla barra del tempo
+        ultimoSalvataggio: 0
+    };
+    function conDifferita(d) {
+        const P = window.NGBPlayerYouTube;
+        return !!(d && d.stato === 'terminato' && eYouTubeUrl(String(d.differitaId || '')) && P && typeof P.crea === 'function');
+    }
+    // un'impronta del video (non il link): il punto salvato vale solo per lo stesso video
+    function improntaVideo(url) {
+        let h = 5381;
+        for (let i = 0; i < url.length; i++) h = ((h * 33) ^ url.charCodeAt(i)) >>> 0;
+        return h.toString(36);
+    }
+    function chiaveDifferita() {
+        const uid = stato.utente && stato.utente.uid ? String(stato.utente.uid) : '';
+        return CHIAVE_DIFFERITA + ':' + stato.idEvento + ':' + uid;
+    }
+    function puntoSalvato(url) {
+        try {
+            const v = JSON.parse(archivio.leggi(chiaveDifferita()) || 'null');
+            const s = v && v.u === improntaVideo(url) ? Number(v.s) : 0;
+            return Number.isFinite(s) && s > 0 ? s : 0;
+        } catch (e) { return 0; }
+    }
+    // il punto in cui si e' (alla fine si dimentica: la prossima volta dall'inizio)
+    function salvaPunto() {
+        const p = differita.player;
+        if (!p || !differita.url || !stato.idEvento || !stato.utente) return;
+        differita.ultimoSalvataggio = Date.now();
+        if (differita.stato === 'fine') { archivio.togli(chiaveDifferita()); return; }
+        // ancora da far partire: resta il punto di prima
+        if (!(typeof p.inRiproduzione === 'function' && p.inRiproduzione()) && differita.stato !== 'pausa') return;
+        const s = Math.floor(Number(p.tempo()) || 0);
+        if (s > 0) archivio.scrivi(chiaveDifferita(), JSON.stringify({ u: improntaVideo(differita.url), s: s }));
+    }
+
+    function mostraDifferita(d, primaVolta) {
+        // il player della diretta non serve piu' (senza toccare lo schermo intero della differita)
+        if (modoVideo || azoto.player || video.player) { distruggiAzoto(); distruggiFlusso(); modoVideo = ''; }
+        fermaConto();
+        clearInterval(stato.timerProgramma);
+        stato.timerProgramma = null;
+        if (vista !== 'differita') {
+            mostraVista('differita', { fuoco: primaVolta });
+            if (!primaVolta) annuncia('La differita è disponibile: premi «Guarda la differita» per vederla.');
+        }
+        aggiornaDifferita(d);
+    }
+    function aggiornaDifferita(d) {
+        const url = String(d.differitaId || '');
+        const titolo = String(d.titolo || 'Diretta').trim();
+        if (!differita.player) creaDifferita();
+        if (!differita.player) return;
+        if (url === differita.url) {
+            if (typeof differita.player.aggiornaTitolo === 'function') differita.player.aggiornaTitolo(titolo);
+            return;
+        }
+        // un video nuovo (o il primo): l'iframe si ricrea, dal punto salvato per questo video
+        if (differita.url) salvaPunto();
+        Object.assign(differita, { url: url, stato: '', semplice: false, errore: '' });
+        $('riquadro-differita').setAttribute('data-semplice', '0');
+        mostraDifferitaLenta(false);
+        aggiornaSchermoDifferita();
+        differita.player.carica(url, { titolo: titolo });
+        aggiornaComandiDifferita();
+    }
+    function creaDifferita() {
+        const P = window.NGBPlayerYouTube;
+        if (!P || typeof P.crea !== 'function') return null;
+        differita.audio = { muto: true, volume: 100 };
+        differita.player = P.crea($('differita-player'), {
+            differita: true,
+            // il punto di ripresa: letto una volta, a ogni video nuovo
+            posizione: () => puntoSalvato(differita.url),
+            onPronto: () => { mostraDifferitaLenta(false); },
+            onStato: st => {
+                const prima = differita.stato;
+                differita.stato = st;
+                if (st === 'semplice' && !differita.semplice) {
+                    differita.semplice = true;
+                    $('riquadro-differita').setAttribute('data-semplice', '1');
+                }
+                if (st === 'video' || st === 'avvia' || st === 'fine') mostraDifferitaLenta(false);
+                if (st === 'fine' && prima !== 'fine') { salvaPunto(); annuncia('La differita è finita.'); }
+                if (st === 'pausa') salvaPunto();
+                aggiornaComandiDifferita();
+            },
+            onAudio: a => { differita.audio = { muto: !!a.muto, volume: Number(a.volume) || 0 }; aggiornaComandiDifferita(); },
+            onErrore: e => {
+                const c = String((e && e.codice) || '');
+                if (c === 'lento') { mostraDifferitaLenta(true); return; }
+                differita.errore = c || 'video';
+                mostraDifferitaLenta(false);
+                aggiornaSchermoDifferita();
+                aggiornaComandiDifferita();
+            }
+        });
+        clearInterval(differita.timer);
+        differita.timer = setInterval(battitoDifferita, 500);
+        return differita.player;
+    }
+    function distruggiDifferita() {
+        if (!differita.player && !differita.timer) return;
+        salvaPunto();
+        clearInterval(differita.timer);
+        if (differita.player) { try { differita.player.distruggi(); } catch (e) { /* gia' distrutto */ } }
+        Object.assign(differita, { player: null, url: '', stato: '', semplice: false, errore: '', timer: null, trascinando: false });
+        const r = $('riquadro-differita');
+        if (r) r.setAttribute('data-semplice', '0');
+        mostraDifferitaLenta(false);
+        aggiornaSchermoDifferita();
+    }
+    // ogni mezzo secondo: il tempo sotto il video e, ogni tanto, il punto salvato
+    function battitoDifferita() {
+        if (!differita.player) return;
+        aggiornaTempoDifferita();
+        if (Date.now() - differita.ultimoSalvataggio >= DIFFERITA_SALVA_MS) salvaPunto();
+    }
+    // YouTube non la mostra (privata, tolta, non incorporabile): un messaggio al posto del video
+    function aggiornaSchermoDifferita() {
+        const e = differita.errore;
+        if (e) {
+            testo('differita-schermo-titolo', 'La differita non è disponibile');
+            testo('differita-schermo-testo', 'Il video non si riesce a mostrare in questo momento. Riprova più tardi ricaricando la pagina.');
+        }
+        mostra('differita-schermo', !!e);
+    }
+    function mostraDifferitaLenta(si) {
+        const el = $('differita-lento');
+        if (!el || el.hidden === !si) return;
+        el.hidden = !si;
+        testo('differita-lento-testo', '');
+        if (si) setTimeout(() => { if (!el.hidden) testo('differita-lento-testo', 'La differita sta arrivando, attendi qualche secondo'); }, 60);
+    }
+    function ricaricaDifferita() {
+        if (!differita.player || !differita.url) return;
+        const conFuoco = $('differita-lento').contains(document.activeElement);
+        mostraDifferitaLenta(false);
+        differita.player.ricarica();
+        annuncia('Ricarico il video.');
+        if (conFuoco) { try { $('riquadro-differita').focus({ preventScroll: true }); } catch (e) { /* niente */ } }
+    }
+
+    // i comandi: play o pausa, audio, volume (il tempo lo aggiorna battitoDifferita)
+    function aggiornaComandiDifferita() {
+        const p = differita.player;
+        const attivo = !!(p && differita.url && !differita.errore && !differita.semplice);
+        const va = attivo && typeof p.inRiproduzione === 'function' && p.inRiproduzione();
+        const play = $('btn-differita-play');
+        play.setAttribute('data-stato', va ? 'riproduzione' : 'pausa');
+        const etichetta = va ? 'Metti in pausa'
+            : differita.stato === 'fine' ? 'Guarda dall\'inizio'
+                : differita.stato === 'pausa' ? 'Riprendi' : 'Guarda la differita';
+        play.setAttribute('aria-label', etichetta);
+        play.setAttribute('title', etichetta);
+        play.disabled = !attivo || differita.stato === 'caricamento' || differita.stato === '';
+        const a = differita.audio;
+        const muto = $('btn-differita-muto');
+        muto.setAttribute('data-muto', a.muto ? '1' : '0');
+        muto.setAttribute('aria-pressed', a.muto ? 'true' : 'false');
+        muto.setAttribute('aria-label', a.muto ? 'Audio disattivato: premi per attivarlo' : 'Audio attivo: premi per disattivarlo');
+        muto.disabled = !attivo;
+        const vol = $('differita-volume');
+        const valore = a.muto ? 0 : a.volume;
+        if (document.activeElement !== vol) vol.value = String(valore);
+        vol.setAttribute('aria-valuetext', a.muto ? 'Audio disattivato' : 'Volume ' + valore + ' per cento');
+        vol.disabled = !attivo;
+        aggiornaTempoDifferita();
+    }
+    function aggiornaTempoDifferita() {
+        const p = differita.player;
+        const attivo = !!(p && differita.url && !differita.errore && !differita.semplice);
+        const durata = attivo ? Math.floor(Number(p.durata()) || 0) : 0;
+        const r = $('differita-posizione');
+        const conBarra = attivo && durata > 0;
+        r.disabled = !conBarra;
+        $('btn-differita-indietro').disabled = !conBarra;
+        $('btn-differita-avanti').disabled = !conBarra;
+        if (!conBarra) {
+            if ($('differita-durata').textContent !== '--:--') testo('differita-durata', '--:--');
+            return;
+        }
+        if (r.max !== String(durata)) r.max = String(durata);
+        if (differita.trascinando) return;
+        const t = Math.min(durata, Math.max(0, Math.floor(Number(p.tempo()) || 0)));
+        if (r.value !== String(t)) r.value = String(t);
+        etichetteTempo(t, durata);
+    }
+    function etichetteTempo(t, durata) {
+        const scritto = durataDvr(t);
+        if ($('differita-tempo').textContent !== scritto) testo('differita-tempo', scritto);
+        const totale = durataDvr(durata);
+        if ($('differita-durata').textContent !== totale) testo('differita-durata', totale);
+        const parlato = durataParlata(t) + ' su ' + durataParlata(durata);
+        const r = $('differita-posizione');
+        if (r.getAttribute('aria-valuetext') !== parlato) r.setAttribute('aria-valuetext', parlato);
+    }
+    // play e pausa: nel gestore del clic (il browser concede l'audio solo cosi')
+    function alternaDifferita() {
+        const p = differita.player;
+        if (!p || differita.errore || differita.semplice) return;
+        if (p.inRiproduzione()) p.pausa(); else p.riproduci();
+        aggiornaComandiDifferita();
+    }
+    function saltaDifferita(secondi) {
+        const p = differita.player;
+        if (!p || differita.errore || differita.semplice || !(p.durata() > 0)) return;
+        p.vaiA((Number(p.tempo()) || 0) + secondi);
+        aggiornaComandiDifferita();
+    }
+    function alternaMutoDifferita() {
+        const p = differita.player;
+        if (!p || differita.errore || differita.semplice) return;
+        if (differita.audio.muto) p.attivaAudio(); else p.muto();
+    }
+    function volumeDifferita(passo) {
+        const p = differita.player;
+        if (!p || differita.errore || differita.semplice) return;
+        const v = Math.max(0, Math.min(100, (differita.audio.muto ? 0 : differita.audio.volume) + passo));
+        if (v === 0) { p.muto(); return; }
+        if (differita.audio.muto) p.attivaAudio();
+        p.volume(v);
+    }
+    function preparaDifferita() {
+        $('btn-differita-play').addEventListener('click', alternaDifferita);
+        $('btn-differita-indietro').addEventListener('click', () => saltaDifferita(-DIFFERITA_SALTO_S));
+        $('btn-differita-avanti').addEventListener('click', () => saltaDifferita(DIFFERITA_SALTO_S));
+        $('btn-differita-muto').addEventListener('click', alternaMutoDifferita);
+        $('btn-differita-intero').addEventListener('click', alternaSchermoIntero);
+        $('btn-differita-ricarica').addEventListener('click', ricaricaDifferita);
+        // la barra del tempo: le scritte seguono il dito, il salto avviene al rilascio (o a ogni tasto)
+        const r = $('differita-posizione');
+        r.addEventListener('input', e => {
+            differita.trascinando = true;
+            const durata = Number(e.target.max) || 0;
+            etichetteTempo(Number(e.target.value) || 0, durata);
+        });
+        r.addEventListener('change', e => {
+            differita.trascinando = false;
+            if (differita.player) differita.player.vaiA(Number(e.target.value) || 0);
+            aggiornaComandiDifferita();
+        });
+        ['pointerup', 'pointercancel', 'blur'].forEach(n => r.addEventListener(n, () => { setTimeout(() => { differita.trascinando = false; }, 0); }));
+        $('differita-volume').addEventListener('input', e => {
+            const p = differita.player;
+            if (!p || differita.errore || differita.semplice) return;
+            const v = Number(e.target.value) || 0;
+            if (v === 0) { p.muto(); return; }
+            if (differita.audio.muto) p.attivaAudio();
+            p.volume(v);
+        });
+        $('area-differita').addEventListener('click', fuocoAlRiquadro);
+        // la pagina si chiude o va in secondo piano: il punto si ricorda
+        window.addEventListener('pagehide', salvaPunto);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) salvaPunto(); });
     }
 
     /* ---------- diretta ---------- */
@@ -2787,19 +3084,24 @@
        Esc esce. */
     let intero = { finto: false, scorrimento: 0 };
     function elementoSchermoIntero() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+    // il riquadro che va a schermo intero: quello della diretta o quello della differita (LA DIFFERITA)
+    function riquadroAttivo() { return vista === 'differita' ? $('riquadro-differita') : $('riquadro-video'); }
     function aggiornaStatoIntero() {
-        const r = $('riquadro-video');
-        const attivo = intero.finto || elementoSchermoIntero() === r;
-        r.setAttribute('data-intero', attivo ? '1' : '0');
-        const b = $('btn-schermo-intero');
-        const etichetta = attivo ? 'Esci dallo schermo intero' : 'Schermo intero';
-        b.setAttribute('aria-label', etichetta);
-        b.setAttribute('title', etichetta);
-        // la scritta del pulsante (si vede in modalita' A, dove e' il nostro unico comando)
-        testo('btn-schermo-intero-testo', etichetta);
+        const el = elementoSchermoIntero();
+        [['riquadro-video', 'btn-schermo-intero'], ['riquadro-differita', 'btn-differita-intero']].forEach(([idR, idB]) => {
+            const r = $(idR), b = $(idB);
+            if (!r || !b) return;
+            const attivo = (intero.finto && r.classList.contains('schermo-intero-finto')) || el === r;
+            r.setAttribute('data-intero', attivo ? '1' : '0');
+            const etichetta = attivo ? 'Esci dallo schermo intero' : 'Schermo intero';
+            b.setAttribute('aria-label', etichetta);
+            b.setAttribute('title', etichetta);
+            // la scritta del pulsante (si vede in modalita' A, dove e' il nostro unico comando)
+            if (idB === 'btn-schermo-intero') testo('btn-schermo-intero-testo', etichetta);
+        });
     }
     function entraFinto() {
-        const r = $('riquadro-video');
+        const r = riquadroAttivo();
         intero.finto = true;
         intero.scorrimento = window.scrollY || 0;
         document.documentElement.classList.add('schermo-intero-finto');
@@ -2811,7 +3113,7 @@
         if (!intero.finto) return;
         intero.finto = false;
         document.documentElement.classList.remove('schermo-intero-finto');
-        $('riquadro-video').classList.remove('schermo-intero-finto');
+        ['riquadro-video', 'riquadro-differita'].forEach(id => { const r = $(id); if (r) r.classList.remove('schermo-intero-finto'); });
         aggiornaStatoIntero();
         window.scrollTo(0, intero.scorrimento);
     }
@@ -2824,10 +3126,10 @@
         }
     }
     function alternaSchermoIntero() {
-        if (vista !== 'diretta') return;
+        if (vista !== 'diretta' && vista !== 'differita') return;
         // sul telefono, con Azoto, lo schermo intero e' quello del suo player (vedi TELEFONO); con YouTube e' il nostro
-        if (TELEFONO && modoVideo === 'azoto' && !youtubeAttivo() && !intero.finto && !elementoSchermoIntero()) return;
-        const r = $('riquadro-video');
+        if (vista === 'diretta' && TELEFONO && modoVideo === 'azoto' && !youtubeAttivo() && !intero.finto && !elementoSchermoIntero()) return;
+        const r = riquadroAttivo();
         if (intero.finto) { esciFinto(); return; }
         if (elementoSchermoIntero()) { esciSchermoIntero(); return; }
         const richiesta = r.requestFullscreen || r.webkitRequestFullscreen;
@@ -2863,15 +3165,16 @@
     function tasti(e) {
         if (!$('dialogo-conferma').hidden) return;
         if (e.key === 'Escape' && intero.finto) { e.preventDefault(); esciFinto(); return; }
-        if (vista !== 'diretta' || e.ctrlKey || e.metaKey || e.altKey) return;
+        if ((vista !== 'diretta' && vista !== 'differita') || e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target && e.target.nodeType === 1 ? e.target : null;
-        const r = $('riquadro-video');
+        const r = riquadroAttivo();
         const aSchermoIntero = intero.finto || elementoSchermoIntero() === r;
         const nelRiquadro = !!(t && r.contains(t));
         const fuocoSullaPagina = !t || t === document.body || t === document.documentElement;
         if (!nelRiquadro && !(aSchermoIntero && fuocoSullaPagina)) return;
         if (t && t.closest && t.closest(USANO_I_TASTI)) return;
         const k = e.key;
+        if (vista === 'differita') { tastiDifferita(e, k); return; }
         /* modalita' A: play, audio e volume sono del player di Azoto (dentro
            il suo iframe, con i suoi tasti): qui resta solo F. Con il video
            di YouTube (i nostri comandi) anche M e le frecce, ma niente pausa:
@@ -2897,10 +3200,23 @@
             cambiaVolume(-10);
         }
     }
+    /* La differita: Spazio play e pausa, frecce a sinistra e a destra 10
+       secondi indietro e avanti, su e giu' il volume, F schermo intero, M
+       l'audio. */
+    function tastiDifferita(e, k) {
+        if (k === 'f' || k === 'F') { e.preventDefault(); alternaSchermoIntero(); return; }
+        if (!differita.player || differita.errore || differita.semplice) return;
+        if (k === ' ' || k === 'Spacebar') { e.preventDefault(); alternaDifferita(); }
+        else if (k === 'm' || k === 'M') { e.preventDefault(); alternaMutoDifferita(); }
+        else if (k === 'ArrowLeft' || k === 'Left') { e.preventDefault(); saltaDifferita(-DIFFERITA_SALTO_S); }
+        else if (k === 'ArrowRight' || k === 'Right') { e.preventDefault(); saltaDifferita(DIFFERITA_SALTO_S); }
+        else if (k === 'ArrowUp' || k === 'Up') { if (IOS) return; e.preventDefault(); volumeDifferita(10); }
+        else if (k === 'ArrowDown' || k === 'Down') { if (IOS) return; e.preventDefault(); volumeDifferita(-10); }
+    }
     // dopo un clic sul video (non sui pulsanti delle nostre schermate) il fuoco va sul riquadro: le scorciatoie valgono
     function fuocoAlRiquadro(e) {
         if (e && e.target && e.target.closest && e.target.closest(USANO_I_TASTI)) return;
-        const r = $('riquadro-video');
+        const r = riquadroAttivo();
         if (document.activeElement === r) return;
         try { r.focus({ preventScroll: true }); } catch (err) { /* niente */ }
     }
@@ -3743,6 +4059,7 @@
         preparaIscrizione();
         preparaModuli();
         preparaComandi();
+        preparaDifferita();
         preparaRete();
         preparaDomande();
         $('btn-esci').addEventListener('click', async () => {

@@ -65,6 +65,18 @@
    diretta.js, sigla.js) il video si carica, parte senza audio e si ferma
    al punto di partenza, sotto il sipario; quando l'attesa finisce parte
    subito, gia' pronto.
+   LA DIFFERITA. Con opzioni.differita (la registrazione a diretta
+   terminata) ognuno guarda per conto suo: nessun punto comune, nessun
+   salto. Il video si carica fermo al punto di ripresa (opzioni.posizione()
+   letta una volta, a carica: dove la persona si era fermata) e il sipario
+   dice «La differita è pronta» con «Guarda la differita» (e «Guarda
+   dall'inizio» se si riprende da un punto avanti); il pulsante, o
+   riproduci() nel gestore del clic della persona, la fa partire con
+   l'audio. pausa() ferma il video e il sipario dice «In pausa» con
+   «Riprendi» (anche quando a fermarlo e' il browser: niente ripartenze da
+   sole); vaiA(secondi) salta; alla fine «La differita è finita» con
+   «Guarda dall'inizio». Anche qui mai le schermate di YouTube: in pausa e
+   alla fine il sipario copre.
 
    window.NGBPlayerYouTube = { nome: 'youtube', crea(contenitore, opzioni) }
 
@@ -82,6 +94,9 @@
                           ATTESA_PRONTO_MS non e' partito)
      inAttesa()           true finche' il video deve restare fermo al
                           punto di partenza (la sigla d'apertura)
+     differita            true: la differita (qui sopra). onStato dice
+                          anche 'ripresa' (sta partendo o ripartendo,
+                          sotto il sipario) e 'pausa'
      tempi                SOLO per le prove: { attesaApi, dopoCarico,
                           attesaApiMax, attesaPronto, attesaAvvio, rivela,
                           controllo, pausaSalti, verificaAudio } in
@@ -91,6 +106,9 @@
      e in piu': attivaAudio() (nello stesso gestore del clic), muto(),
      smuto(), volume(n), eMuto(), volumeAttuale(), avvia(),
      sincronizza() (la pagina la chiama quando cambia il punto atteso).
+     Per la differita: riproduci() (nel gestore del clic), pausa(),
+     vaiA(secondi), tempo() e durata() in secondi (0 se non si sa),
+     inRiproduzione().
    ============================================================ */
 (function () {
     'use strict';
@@ -118,6 +136,24 @@
         bloccato: { titolo: 'Il video non riesce a partire', testo: 'Prova a ricaricare. Se usi una VPN o la rete dell\'ufficio, prova da un\'altra connessione (per esempio dal telefono, senza Wi-Fi).' },
         fine: { titolo: 'La diretta si è conclusa', testo: 'Grazie per averla seguita.' }
     };
+    // la differita (opzioni.differita): le scene che cambiano, e le sue ('ripresa': sta partendo, solo la rotella)
+    var TESTI_DIFFERITA = {
+        caricamento: { titolo: 'La differita sta arrivando…', testo: '' },
+        avvia: { titolo: 'La differita è pronta', testo: 'Premi il pulsante per guardarla.' },
+        ripresa: { titolo: '', testo: '' },
+        pausa: { titolo: 'In pausa', testo: '' },
+        fine: { titolo: 'La differita è finita', testo: 'Grazie per averla seguita.' }
+    };
+    var RIPRESA_MIN_S = 10;           // da qui in poi «La differita è pronta» dice da dove riparte (e offre l'inizio)
+    var IGNORA_FINE_MS = 3000;        // dopo un salto dalla fine YouTube puo' dire ancora "finito" per un attimo
+
+    // "12:34", "1:02:05"
+    function orario(s) {
+        s = Math.max(0, Math.floor(Number(s) || 0));
+        var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+        var mm = (h && m < 10 ? '0' : '') + m, ss = (x < 10 ? '0' : '') + x;
+        return (h ? h + ':' : '') + mm + ':' + ss;
+    }
 
     function idDi(url) {
         var V = window.NGBSorgenteVideo;
@@ -157,13 +193,21 @@
         var audioChiesto = false;      // la persona ha chiesto l'audio: va tenuto anche dopo un salto
         var scenaSipario = '';
         var eraInAttesa = false;       // la sigla d'apertura: il video fermo al punto di partenza
+        var volumeScelto = 100;        // l'ultimo volume scelto (sopra zero): torna con l'audio
+        var differita = opzioni.differita === true;
+        /* la differita: avviata = la persona l'ha fatta partire (prima resta
+           ferma al punto di ripresa); punto = dove si e' (aggiornato mentre va,
+           e da li' riparte un iframe nuovo); inPausa = l'ha fermata la persona
+           (o il browser); fineFino = fino a quando un "finito" di YouTube vale
+           ancora come vecchio (dopo un salto dalla fine) */
+        var dif = { avviata: false, punto: 0, inPausa: false, fineFino: 0 };
 
         function avvisa(nome, dati) {
             var f = opzioni[nome];
             if (typeof f !== 'function') return;
             try { f(dati); } catch (e) { setTimeout(function () { throw e; }); }
         }
-        function titoloAccessibile() { return 'Diretta: ' + (titolo || 'Next Generation Business'); }
+        function titoloAccessibile() { return (differita ? 'Differita: ' : 'Diretta: ') + (titolo || 'Next Generation Business'); }
         function fermaTimer() {
             Object.keys(timer).forEach(function (k) { clearTimeout(timer[k]); clearInterval(timer[k]); timer[k] = null; });
         }
@@ -173,14 +217,18 @@
             avvisa('onStato', s);
         }
         // la sigla d'apertura (opzioni.inAttesa): il video fermo al punto di partenza
+        // (la differita: fermo al punto di ripresa finche' la persona non la fa partire)
         function inAttesa() {
+            if (differita) return !dif.avviata;
             var f = opzioni.inAttesa;
             if (typeof f !== 'function') return false;
             try { return !!f(); } catch (e) { return false; }
         }
 
-        /* Il punto atteso, dentro la registrazione: mai prima dell'inizio. */
+        /* Il punto atteso, dentro la registrazione: mai prima dell'inizio.
+           Con la differita e' quello della persona (dif.punto). */
         function atteso() {
+            if (differita) return dif.punto;
             var f = opzioni.posizione;
             if (typeof f !== 'function') return null;
             var p;
@@ -234,6 +282,8 @@
             if (typeof info.muted === 'boolean') yt.muto = info.muted;
             if (typeof info.volume === 'number') yt.volume = Math.max(0, Math.min(100, Math.round(info.volume)));
             if (info.videoData && typeof info.videoData === 'object' && info.videoData.isLive === true) yt.live = true;
+            // la differita ripartita dalla fine: da qui un "finito" di YouTube e' quello vero
+            if (differita && typeof info.playerState === 'number' && info.playerState !== 0) dif.fineFino = 0;
             if (!yt.pronto && (typeof info.playerState === 'number' || typeof info.currentTime === 'number')) pronto();
             if (prima.muto !== yt.muto || prima.volume !== yt.volume) avvisa('onAudio', { muto: yt.muto, volume: yt.volume });
             valuta();
@@ -249,9 +299,11 @@
             eraInAttesa = inAttesa();
             // durante la sigla parte da solo (autoplay) e lo si ferma appena va (valuta): cosi' e' gia' pronto
             if (!eraInAttesa) comando('playVideo');
-            if (audioChiesto) { comando('unMute'); comando('setVolume', [100]); }
+            if (audioChiesto) { comando('unMute'); comando('setVolume', [volumeScelto]); }
             clearInterval(timer.controllo);
             timer.controllo = setInterval(controlla, CONTROLLO);
+            // la differita: pronta, la fa partire la persona (sotto intanto si carica, ferma al punto di ripresa)
+            if (differita && eraInAttesa && scenaSipario !== 'fine') { mostraSipario('avvia'); cambiaStato('avvia'); }
             if (!eraInAttesa) armaAvvio();
         }
         // partito niente da solo, dopo ATTESA_AVVIO: «Guarda la diretta»
@@ -269,7 +321,7 @@
             if (!yt || yt.errore || semplice) return;
             vaiAlPunto(true);
             comando('playVideo');
-            if (audioChiesto) { comando('unMute'); comando('setVolume', [100]); }
+            if (audioChiesto) { comando('unMute'); comando('setVolume', [volumeScelto]); }
             armaAvvio();
         }
 
@@ -301,6 +353,14 @@
                 }
                 return;
             }
+            if (differita) {
+                // ognuno per conto suo: nessun salto; si tiene il punto, e si aspetta il tocco se serve
+                // (finita davvero anche se l'ultimo messaggio di YouTube era arrivato quando valeva ancora come vecchio)
+                if (yt.stato === 0 && Date.now() >= dif.fineFino) { finita(); return; }
+                ricordaPunto();
+                if (scenaSipario === 'tocca' || scenaSipario === 'foro') riprovaTocco();
+                return;
+            }
             if (eraInAttesa) { parti(); return; }
             // con la scena 'tocca' si aspetta il tocco della persona sul video: intanto si riprova, senza salti
             if (scenaSipario === 'tocca' || scenaSipario === 'foro') { riprovaTocco(); return; }
@@ -323,6 +383,7 @@
                 clearTimeout(timer.pronto); timer.pronto = null;
                 return;
             }
+            if (differita) { valutaDifferita(); return; }
             if (yt.stato === 0) { finita(); return; }
             // finita la registrazione non riparte (la fa ripartire solo sincronizza, se il punto atteso torna indietro)
             if (scenaSipario === 'fine') { if (yt.stato === 1) comando('pauseVideo'); return; }
@@ -348,10 +409,42 @@
                 clearTimeout(timer.rivela); timer.rivela = null;
             }
         }
+        /* La differita (la persona la sta guardando): si ferma solo se lo
+           chiede lei, o il browser (e allora «In pausa», niente ripartenze
+           da sole); alla fine «La differita è finita». */
+        function valutaDifferita() {
+            if (yt.stato === 0) {
+                if (Date.now() >= dif.fineFino) finita();
+                return;
+            }
+            if (scenaSipario === 'fine' || scenaSipario === 'pausa') { if (yt.stato === 1) comando('pauseVideo'); return; }
+            if (scenaSipario === 'tocca' || scenaSipario === 'foro') {
+                if (yt.stato === 1 && (!audioChiesto || !yt.muto)) rivela();
+                return;
+            }
+            // fermata dal browser (scheda in secondo piano, telefono bloccato) mentre si vedeva
+            if (yt.stato === 2 && !scenaSipario) { pausa(); return; }
+            if (yt.stato === 1) {
+                clearTimeout(timer.pronto); timer.pronto = null;
+                clearTimeout(timer.avvio); timer.avvio = null;
+                if (scenaSipario === 'bloccato') { mostraSipario('ripresa'); cambiaStato('ripresa'); }
+                if (scenaSipario && !timer.rivela) {
+                    timer.rivela = setTimeout(function () {
+                        timer.rivela = null;
+                        if (!yt || yt.stato !== 1 || ['fine', 'pausa', 'tocca', 'foro'].indexOf(scenaSipario) >= 0) return;
+                        rivela();
+                    }, yt.caldo ? RIVELA_DOPO_ATTESA_MS : RIVELA);
+                }
+            } else if (timer.rivela && yt.stato !== 3) {
+                clearTimeout(timer.rivela); timer.rivela = null;
+            }
+        }
         function rivela() {
             clearTimeout(timer.pronto); timer.pronto = null;
             clearTimeout(timer.avvio); timer.avvio = null;
             clearTimeout(timer.rivela); timer.rivela = null;
+            // la differita, gia' partita una volta: dopo una pausa si scopre subito
+            if (yt && differita) yt.caldo = true;
             nascondiSipario();
             cambiaStato('video');
             avvisa('onPronto');
@@ -368,6 +461,13 @@
         function finita() {
             if (scenaSipario === 'fine') return;
             comando('pauseVideo');
+            if (differita) {
+                dif.inPausa = false;
+                if (yt && yt.durata) dif.punto = yt.durata;
+                clearTimeout(timer.avvio); timer.avvio = null;
+                clearTimeout(timer.rivela); timer.rivela = null;
+                clearTimeout(timer.audio); timer.audio = null;
+            }
             mostraSipario('fine');
             cambiaStato('fine');
         }
@@ -386,15 +486,24 @@
         }
 
         /* ---------- sipario e scudo ---------- */
+        // la differita ripresa da un punto avanti: «La differita è pronta» dice da dove, e offre l'inizio
+        function riprendeDaUnPunto() { return differita && !dif.avviata && dif.punto >= RIPRESA_MIN_S; }
+        function testiScena(scena) {
+            var t = (differita && TESTI_DIFFERITA[scena]) || TESTI[scena] || TESTI.caricamento;
+            if (scena === 'avvia' && riprendeDaUnPunto()) return { titolo: t.titolo, testo: 'Riparte da ' + orario(dif.punto) + ', dove avevi interrotto.' };
+            return t;
+        }
         function mostraSipario(scena) {
             if (!sipario) return;
             scenaSipario = scena;
-            var t = TESTI[scena] || TESTI.caricamento;
+            var t = testiScena(scena);
             sipario.setAttribute('data-scena', scena);
             sipario.querySelector('.yt-sipario-titolo').textContent = t.titolo;
             sipario.querySelector('.yt-sipario-testo').textContent = t.testo;
             sipario.querySelector('.yt-avvia').hidden = scena !== 'avvia';
             sipario.querySelector('.yt-riprova').hidden = scena !== 'bloccato';
+            sipario.querySelector('.yt-riprendi').hidden = !(differita && scena === 'pausa');
+            sipario.querySelector('.yt-inizio').hidden = !(differita && (scena === 'fine' || (scena === 'avvia' && riprendeDaUnPunto())));
             sipario.hidden = false;
             if (scena === 'tocca' || scena === 'foro') togliScudo(scena); else rimettiScudo();
         }
@@ -435,6 +544,8 @@
         }
 
         function togli() {
+            // la differita: da qui riparte l'iframe nuovo (Riprova, l'iframe semplice)
+            ricordaPunto();
             fermaTimer();
             generazione++;
             if (iframe) { try { iframe.setAttribute('src', 'about:blank'); } catch (e) { /* niente */ } }
@@ -475,10 +586,15 @@
                 palco.appendChild(scudo);
                 sipario = el('div', 'yt-sipario');
                 sipario.innerHTML = '<span class="yt-rotella" aria-hidden="true"></span>'
+                    + '<button type="button" class="yt-riprendi btn-riprendi" aria-label="Riprendi la differita" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>'
                     + '<p class="yt-sipario-titolo"></p><p class="yt-sipario-testo"></p>'
-                    + '<button type="button" class="yt-avvia btn btn-chiaro" hidden><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Guarda la diretta</span></button>'
+                    + '<button type="button" class="yt-avvia btn btn-chiaro" hidden><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>'
+                    + (differita ? 'Guarda la differita' : 'Guarda la diretta') + '</span></button>'
+                    + '<button type="button" class="yt-inizio btn btn-chiaro" hidden><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5v14l-10-7z"/></svg><span>Guarda dall\'inizio</span></button>'
                     + '<button type="button" class="yt-riprova btn btn-chiaro" hidden><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span>Riprova</span></button>';
                 sipario.querySelector('.yt-avvia').addEventListener('click', avvia);
+                sipario.querySelector('.yt-riprendi').addEventListener('click', riproduci);
+                sipario.querySelector('.yt-inizio').addEventListener('click', riguarda);
                 sipario.querySelector('.yt-riprova').addEventListener('click', function () { ricarica(); });
                 sipario.addEventListener('contextmenu', function (e) { e.preventDefault(); });
                 palco.appendChild(sipario);
@@ -524,6 +640,15 @@
             }
             idVideo = id;
             semplice = false;
+            if (differita) {
+                // il punto di ripresa (dove la persona si era fermata), letto una volta: poi il punto e' del player
+                var f = opzioni.posizione, p0 = null;
+                if (typeof f === 'function') { try { p0 = f(); } catch (e) { p0 = null; } }
+                dif.punto = typeof p0 === 'number' && isFinite(p0) && p0 > 0 ? p0 : 0;
+                dif.avviata = false;
+                dif.inPausa = false;
+                dif.fineFino = 0;
+            }
             if (visibile) { monta(); return; }
             togli();
             statoCorrente = 'nascosto';
@@ -564,14 +689,22 @@
             if (!yt || yt.errore || semplice) return;
             audioChiesto = true;
             comando('unMute');
-            comando('setVolume', [100]);
+            comando('setVolume', [volumeScelto]);
             // durante la sigla il video resta fermo: partira' con l'audio
             if (inAttesa()) return;
+            // la differita in pausa o finita resta ferma: l'audio c'e' quando riparte
+            if (differita && (dif.inPausa || scenaSipario === 'fine')) return;
             comando('playVideo');
+            verificaAudio(0);
+        }
+        // dopo VERIFICA_AUDIO_MS: il browser ha concesso l'audio? (se il video sta ancora caricando, si riguarda fra poco)
+        function verificaAudio(volte) {
             clearTimeout(timer.audio);
             timer.audio = setTimeout(function () {
                 timer.audio = null;
                 if (!yt || yt.errore || semplice || scenaSipario === 'fine' || inAttesa()) return;
+                if (differita && dif.inPausa) return;
+                if (yt.stato === 3 && volte < 5) { verificaAudio(volte + 1); return; }
                 // solo con il video che va (si vede il video, mai una schermata di YouTube)
                 if (yt.stato === 1 && yt.muto) {
                     mostraSipario('tocca');
@@ -597,27 +730,136 @@
             var v = Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
             comando('setVolume', [v]);
             yt.volume = v;
+            if (v > 0) volumeScelto = v;
             avvisa('onAudio', { muto: yt.muto, volume: v });
         }
         function eMuto() { return !yt || yt.muto; }
         function volumeAttuale() { return yt ? yt.volume : 100; }
         // «Guarda la diretta» sul sipario: il browser non l'ha fatta partire da sola
         function avvia() {
+            if (differita) { guarda(); return; }
             if (!yt || yt.errore || semplice) return;
             vaiAlPunto(true);
             comando('playVideo');
+            armaTocco();
+        }
+        /* Dopo il gesto della persona il video non parte nemmeno cosi'.
+           YouTube conosce il video (la durata): aspetta solo un tocco sul suo
+           pulsante, e si lascia libero il centro. Non lo conosce: non l'ha
+           caricato (il suo controllo «non sono un bot», un blocco della rete),
+           e la sua pagina non si mostra mai: «Il video non riesce a partire». */
+        function armaTocco() {
             clearTimeout(timer.avvio);
             timer.avvio = setTimeout(function () {
+                timer.avvio = null;
                 if (!yt || yt.errore || yt.stato === 1 || yt.stato === 3) return;
-                /* YouTube conosce il video (la durata): aspetta solo un tocco sul suo
-                   pulsante, e si lascia libero il centro. Non lo conosce: non l'ha
-                   caricato (il suo controllo «non sono un bot», un blocco della rete),
-                   e la sua pagina non si mostra mai: «Il video non riesce a partire». */
+                if (differita && (dif.inPausa || scenaSipario === 'fine')) return;
                 if (yt.durata > 0 || yt.live) { mostraSipario('foro'); cambiaStato('tocca'); }
                 else { mostraSipario('bloccato'); cambiaStato('bloccato'); }
             }, ATTESA_AVVIO);
         }
+
+        /* ---------- la differita ---------- */
+        // dove si e' adesso, dentro il video
+        function limita(t) { return Math.max(0, yt && yt.durata ? Math.min(t, yt.durata) : t); }
+        // il punto della persona, mentre la differita va (da li' riparte un iframe nuovo)
+        function ricordaPunto() {
+            if (!differita || !yt || !yt.pronto || yt.errore || !dif.avviata || dif.inPausa || scenaSipario === 'fine') return;
+            if (yt.stato === 1 || yt.stato === 2 || yt.stato === 3) dif.punto = limita(tempoAdesso());
+        }
+        /* «Guarda la differita» (o il play della pagina), nel gestore del clic
+           della persona: dal punto di ripresa, con l'audio. Da un punto in
+           fondo al video si riparte dall'inizio. */
+        function guarda() {
+            if (!differita || !yt || yt.errore || semplice) return;
+            if (yt.durata && dif.punto >= yt.durata - 1) dif.punto = 0;
+            dif.avviata = true;
+            dif.inPausa = false;
+            eraInAttesa = false;
+            audioChiesto = true;
+            mostraSipario('ripresa');
+            cambiaStato('ripresa');
+            if (!yt.pronto) return;      // partira' da pronto(), dal punto di ripresa
+            vaiAlPunto(true);
+            comando('unMute');
+            comando('setVolume', [volumeScelto]);
+            comando('playVideo');
+            armaTocco();
+            verificaAudio(0);
+        }
+        // dopo la pausa (o un salto dalla fine): da dove si e'
+        function riprendi() {
+            dif.inPausa = false;
+            mostraSipario('ripresa');
+            cambiaStato('ripresa');
+            if (audioChiesto) { comando('unMute'); comando('setVolume', [volumeScelto]); }
+            comando('playVideo');
+            armaTocco();
+            if (audioChiesto) verificaAudio(0);
+        }
+        // il play della pagina (e «Riprendi» sul sipario)
+        function riproduci() {
+            if (!differita || !yt || yt.errore || semplice) return;
+            if (scenaSipario === 'fine') { riguarda(); return; }
+            if (scenaSipario === 'bloccato') { ricarica(); return; }
+            if (!dif.avviata || scenaSipario === 'avvia') { guarda(); return; }
+            if (dif.inPausa || scenaSipario === 'pausa') riprendi();
+        }
+        function pausa() {
+            if (!differita || !yt || yt.errore || semplice || !dif.avviata) return;
+            if (scenaSipario === 'fine' || scenaSipario === 'pausa') return;
+            ricordaPunto();
+            dif.inPausa = true;
+            clearTimeout(timer.avvio); timer.avvio = null;
+            clearTimeout(timer.rivela); timer.rivela = null;
+            clearTimeout(timer.audio); timer.audio = null;
+            comando('pauseVideo');
+            mostraSipario('pausa');
+            cambiaStato('pausa');
+        }
+        // «Guarda dall'inizio» (alla fine, o invece di riprendere da un punto avanti)
+        function riguarda() {
+            if (!differita || !yt || yt.errore || semplice) return;
+            dif.punto = 0;
+            dif.fineFino = Date.now() + IGNORA_FINE_MS;
+            if (!dif.avviata) { guarda(); return; }
+            vaiAlPunto(true);
+            riprendi();
+        }
+        // la barra del tempo, e 10 secondi avanti o indietro
+        function vaiA(s) {
+            if (!differita || !yt || yt.errore || semplice) return;
+            var t = Number(s);
+            if (!isFinite(t)) return;
+            t = Math.max(0, t);
+            if (yt.durata) t = Math.min(t, Math.max(0, yt.durata - 1.5));
+            dif.punto = t;
+            if (!yt.pronto) return;
+            vaiAlPunto(true);
+            if (scenaSipario === 'fine') {
+                // dalla fine a un punto prima: si riparte da li'
+                dif.fineFino = Date.now() + IGNORA_FINE_MS;
+                if (dif.avviata) riprendi(); else guarda();
+                return;
+            }
+            // non ancora partita: «La differita è pronta» dice il punto nuovo
+            if (!dif.avviata && scenaSipario === 'avvia') mostraSipario('avvia');
+        }
+        function tempoDifferita() {
+            if (!yt) return dif.punto;
+            if (scenaSipario === 'fine' && yt.durata) return yt.durata;
+            if (!yt.pronto || !dif.avviata || dif.inPausa) return dif.punto;
+            if (yt.stato === 1 || yt.stato === 2 || yt.stato === 3) return limita(tempoAdesso());
+            return dif.punto;
+        }
+        function durata() { return yt && yt.durata ? yt.durata : 0; }
+        // la differita va (o sta per andare: la persona l'ha fatta partire o ripartire)
+        function inRiproduzione() {
+            return !!(differita && yt && !yt.errore && dif.avviata && !dif.inPausa && scenaSipario !== 'fine' && scenaSipario !== 'avvia' && scenaSipario !== 'bloccato');
+        }
+
         function sincronizza() {
+            if (differita) return;
             if (!yt || !yt.pronto || yt.errore || semplice) return;
             if (inAttesa()) { controlla(); return; }
             if (eraInAttesa) { parti(); return; }
@@ -636,7 +878,8 @@
             carica: carica, ricarica: ricarica, aggiornaTitolo: aggiornaTitolo,
             mostra: mostra, distruggi: distruggi, stato: stato, capacita: capacita,
             attivaAudio: attivaAudio, muto: muto, smuto: smuto, volume: volume, eMuto: eMuto,
-            volumeAttuale: volumeAttuale, avvia: avvia, sincronizza: sincronizza
+            volumeAttuale: volumeAttuale, avvia: avvia, sincronizza: sincronizza,
+            riproduci: riproduci, pausa: pausa, vaiA: vaiA, tempo: tempoDifferita, durata: durata, inRiproduzione: inRiproduzione
         };
     }
 

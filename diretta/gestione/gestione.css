@@ -499,6 +499,11 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-
 .regia-domande-vuoto { padding: 14px; text-align: center; color: var(--tenue); background: var(--chiaro); border-radius: var(--raggio); }
 .regia-avviso textarea { min-height: 64px; }
 .regia-avviso .azioni { margin-top: 10px; }
+/* la differita (gestione.js, LA DIFFERITA) */
+.regia-differita .opzione { padding: 12px 0 0; border-bottom: 0; }
+.regia-differita .azioni { margin-top: 12px; }
+#regia-differita-stato[data-tono="ok"] { color: var(--verde); }
+#regia-differita-stato[data-tono="attesa"] { color: var(--ambra); }
 .video-anteprima { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 /* un'anteprima, non il video della sala: al computer non piu' larga di 720px */
 .video-anteprima-cornice {
@@ -1044,6 +1049,7 @@ tr.riga-nota { background: var(--blu-velo); }
     .regia-domande { order: 4; }
     .regia-avviso { order: 5; }
     .regia-anteprima { order: 6; }
+    .regia-differita { order: 7; }
 }
 @media (max-width: 900px) {
     .testata-riga { padding: 10px 16px; gap: 10px 14px; }

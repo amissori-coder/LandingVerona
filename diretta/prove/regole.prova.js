@@ -23,8 +23,8 @@
    non riceve segnali da subito, anche con il token di prima. Che il gestore legge gli eventi e basta. Che il video
    dell'evento (tipoPlayer, l'indirizzo del player di Azoto o il
    flusso) lo legge solo chi e' iscritto e lo scrive solo il servizio;
-   gli indirizzi salvati (eventiRiservati) non li legge nessuno dal
-   browser. Che gli ascolti (ascolti, la registrazione minuto per
+   gli indirizzi salvati (eventiRiservati) e il video della differita
+   (eventiDifferita) non li legge nessuno dal browser. Che gli ascolti (ascolti, la registrazione minuto per
    minuto di chi e' collegato, e ascoltiCache, il riepilogo per la
    gestione) non li legge ne' li scrive nessuno dal browser, nemmeno il
    gestore: li legge la gestione attraverso il servizio. Che il registro
@@ -92,6 +92,8 @@ const secondiFa = s => Timestamp.fromMillis(Date.now() - s * 1000);
             tipoPlayer: 'azoto', azotoUrl: 'https://cdn.azotosolutions.com/cloudtv/livetv91/player',
             videoUrl: 'https://webtv.esempio.it/live/napoli/playlist.m3u8', videoId: 'https://webtv.esempio.it/live/napoli/playlist.m3u8'
         });
+        // la differita: il video si salva qui, e arriva ai partecipanti (eventi.differitaId) solo a evento terminato
+        await setDoc(doc(db, 'eventiDifferita/napoli-2026'), { url: 'https://www.youtube-nocookie.com/embed/ngbDiffer01?autoplay=1&playsinline=1&rel=0', attiva: true });
         await setDoc(doc(db, 'nomiUtente/annabianchi'), { uid: 'anna', base: 'annabianchi' });
         await setDoc(doc(db, 'indirizzi/anna@x.it'), { uid: 'anna' });
         await setDoc(doc(db, 'accessi/a1'), { uid: 'anna', idEvento: 'napoli-2026' });
@@ -137,7 +139,7 @@ const secondiFa = s => Timestamp.fromMillis(Date.now() - s * 1000);
     await prova('il partecipante legge il proprio profilo', () => assertSucceeds(getDoc(doc(anna, 'partecipanti/anna'))));
     await prova('il partecipante NON legge il profilo di un altro', () => assertFails(getDoc(doc(anna, 'partecipanti/bruno'))));
     await prova('il partecipante NON elenca i partecipanti', () => assertFails(getDocs(collection(anna, 'partecipanti'))));
-    for (const p of ['nomiUtente/annabianchi', 'indirizzi/anna@x.it', 'accessi/a1', 'tentativi/annabianchi', 'code/napoli-2026', 'limiti/x', 'presenze/napoli-2026_anna', 'sessioni/anna', 'eventiRiservati/napoli-2026', 'ascolti/napoli-2026', 'ascoltiCache/napoli-2026', 'azzeramenti/a1', 'programmate/p1']) {
+    for (const p of ['nomiUtente/annabianchi', 'indirizzi/anna@x.it', 'accessi/a1', 'tentativi/annabianchi', 'code/napoli-2026', 'limiti/x', 'presenze/napoli-2026_anna', 'sessioni/anna', 'eventiRiservati/napoli-2026', 'eventiDifferita/napoli-2026', 'ascolti/napoli-2026', 'ascoltiCache/napoli-2026', 'azzeramenti/a1', 'programmate/p1']) {
         await prova('il partecipante NON legge ' + p.split('/')[0], () => assertFails(getDoc(doc(anna, p))));
     }
     await prova('un account disattivato NON legge piu\' l\'evento (anche con il token ancora valido)', () => assertFails(getDoc(doc(carla, 'eventi/napoli-2026'))));
@@ -155,6 +157,12 @@ const secondiFa = s => Timestamp.fromMillis(Date.now() - s * 1000);
         await prova('il partecipante NON elenca ' + c, () => assertFails(getDocs(collection(anna, c))));
         await prova('senza accesso NON si legge ' + c, () => assertFails(getDoc(doc(anonimo, c + '/napoli-2026'))));
     }
+    // la differita: la gestione la legge e la cambia attraverso il servizio (evento-differita)
+    await prova('il gestore NON legge la differita dal browser', () => assertFails(getDoc(doc(gestore, 'eventiDifferita/napoli-2026'))));
+    await prova('il gestore NON elenca eventiDifferita', () => assertFails(getDocs(collection(gestore, 'eventiDifferita'))));
+    await prova('il gestore NON scrive la differita dal browser', () => assertFails(setDoc(doc(gestore, 'eventiDifferita/milano-2026'), { url: 'https://www.youtube-nocookie.com/embed/ngbDiffer01', attiva: true })));
+    await prova('il partecipante NON mostra la differita da solo (eventi.differitaId lo scrive solo il servizio)', () => assertFails(updateDoc(doc(anna, 'eventi/napoli-2026'), { differita: true, differitaId: 'https://www.youtube-nocookie.com/embed/ngbDiffer01' })));
+    await prova('senza accesso NON si legge la differita', () => assertFails(getDoc(doc(anonimo, 'eventiDifferita/napoli-2026'))));
     await prova('il gestore NON legge il registro degli azzeramenti dal browser', () => assertFails(getDoc(doc(gestore, 'azzeramenti/a1'))));
     await prova('il gestore NON elenca gli azzeramenti', () => assertFails(getDocs(collection(gestore, 'azzeramenti'))));
     // i promemoria programmati: la gestione li legge attraverso il servizio, mai dal browser

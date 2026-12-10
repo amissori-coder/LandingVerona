@@ -90,7 +90,10 @@
                       link di YouTube), '' se non lo e': lo usa diretta/player-youtube.js, che con il
                       video di YouTube costruisce il SUO iframe (la
                       registrazione che sembra una diretta);
-   oembedYouTube(url) -> l'indirizzo di oEmbed di quel video (la prova del link).
+   oembedYouTube(url) -> l'indirizzo di oEmbed di quel video (la prova del link);
+   messaggio(esito) -> la frase per il gestore (che cosa si e' riconosciuto,
+                      o perche' no); messaggio({ errore: 'differita' }) e'
+                      quella del campo «La differita» (solo YouTube).
    Il valore e' quello che si salva e che il player riceve: l'indirizzo
    https normalizzato (per HLS e DASH senza il #...).
 
@@ -331,7 +334,9 @@
         youtube: 'Questo link di YouTube non porta a un video: incolla il link del video o della diretta, per esempio https://www.youtube.com/watch?v=… oppure https://youtu.be/…',
         'non-flusso': 'Questo non è il link di un flusso diretto: serve il link che finisce con .m3u8 (HLS) o .mpd (DASH), da chiedere ad Azoto.',
         'e-flusso': 'Questo è il link di un flusso diretto: va nel campo «Flusso diretto (.m3u8)».',
-        'e-azoto': 'Questo è il link di un player da incorporare (YouTube, Castr o Azoto): va nel campo «Player YouTube, Castr o Azoto».'
+        'e-azoto': 'Questo è il link di un player da incorporare (YouTube, Castr o Azoto): va nel campo «Player YouTube, Castr o Azoto».',
+        // il campo «La differita» della regia: solo un video di YouTube (il servizio: diretta-dati.js, leggiDifferita)
+        differita: 'Per la differita serve il link di un video di YouTube (per esempio https://youtu.be/…): copialo da YouTube con «Condividi».'
     };
     function messaggio(esito) {
         if (!esito) return MESSAGGI.vuoto;

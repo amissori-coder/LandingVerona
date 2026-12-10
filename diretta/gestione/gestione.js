@@ -265,7 +265,15 @@
         return p === 'Azoto' ? 'riprova quando Azoto li ha risolti.' : 'riprova quando li hai sistemati ' + (p === 'YouTube' ? 'su YouTube.' : 'in Castr.');
     }
     // i campi del player Azoto; gli altri (ev-video, ev-riserva, regia-video, regia-riserva) sono il flusso diretto
-    const CAMPI_AZOTO = { 'ev-azoto': true, 'regia-azoto': true };
+    const CAMPI_AZOTO = { 'ev-azoto': true, 'regia-azoto': true, 'regia-differita': true };
+    /* La differita (scheda Regia): un player incorporato come gli altri,
+       ma solo un video di YouTube (il servizio lo ricontrolla:
+       diretta-dati.js, leggiDifferita). Le parole della prova parlano del
+       video, non del player. */
+    const CAMPO_DIFFERITA = 'regia-differita';
+    // la frase e' in sorgente-video.js, la stessa del servizio (diretta-dati.js)
+    const MSG_DIFFERITA_LINK = SV && typeof SV.messaggio === 'function' ? SV.messaggio({ errore: 'differita' }) : 'Per la differita serve il link di un video di YouTube.';
+    const DESCRIZIONE_DIFFERITA = 'Video YouTube per la differita: i partecipanti lo vedono con i nostri comandi (pausa, barra del tempo, avanti e indietro), senza titolo né link di YouTube.';
 
     /* «Parti dal punto» (inizioVideo, in secondi): con un video di YouTube
        il punto della registrazione da cui parte la diretta. Si scrive
@@ -328,7 +336,18 @@
         if (r.errore) return { errore: r.errore, messaggio: SV.messaggio(r) };
         return { tipo: r.tipo, valore: r.valore };
     }
-    function leggiCampo(id, testo) { return CAMPI_AZOTO[id] ? leggiAzoto(testo) : leggiFlusso(testo); }
+    /* -> null (vuoto) | { tipo: 'incorporato', valore, daCodice } | { errore, messaggio } */
+    function leggiLinkDifferita(testo) {
+        const l = leggiAzoto(testo);
+        // vuoto, il file delle regole che manca, un link di YouTube senza un video: lo dice gia' leggiAzoto
+        if (!l || l.errore === 'regole' || l.errore === 'youtube') return l;
+        if (l.errore || !(SV && typeof SV.eYouTube === 'function' && SV.eYouTube(l.valore))) return { errore: 'differita', messaggio: MSG_DIFFERITA_LINK };
+        return l;
+    }
+    function leggiCampo(id, testo) {
+        if (id === CAMPO_DIFFERITA) return leggiLinkDifferita(testo);
+        return CAMPI_AZOTO[id] ? leggiAzoto(testo) : leggiFlusso(testo);
+    }
     function tipoDi(valore) {
         if (!valore) return '';
         if (SV && typeof SV.tipoDi === 'function') return SV.tipoDi(valore) || '';
@@ -809,10 +828,12 @@
             riempiCampoLink('regia-azoto', ev.azotoUrl);
             riempiCampoLink('regia-video', ev.videoUrl);
             riempiCampoLink('regia-riserva', ev.riservaUrl);
+            riempiDifferita(ev);
             nascondiMsg('#msg-video');
             nascondiMsg('#msg-sorgente');
             nascondiMsg('#msg-azoto');
             nascondiMsg('#msg-player');
+            nascondiMsg('#msg-differita');
             nascondiMsg('#msg-iscrizioni');
             annullaCaricamento();
             if (stato.posta.ciclo) stato.posta.ciclo.attivo = false;
@@ -873,6 +894,7 @@
             seguiCampoLink('regia-azoto', ev.azotoUrl);
             seguiCampoLink('regia-video', ev.videoUrl);
             seguiCampoLink('regia-riserva', ev.riservaUrl);
+            seguiDifferita(ev);
         }
         riempiSelectEventi();
     }
@@ -1813,6 +1835,7 @@
         aggiornaPuntoRegia();
 
         aggiornaVideoRegia();
+        aggiornaStatoDifferita();
         $('#regia-avviso-attuale').textContent = ev && ev.avviso ? '«' + ev.avviso + '»' : 'nessuno';
         if (ev && ev.ripresa && !$('#regia-ripresa').value) $('#regia-ripresa').value = ev.ripresa;
         aggiornaPulsantiRegia();
@@ -1974,7 +1997,9 @@
             const n = stato.connessi.ultimo;
             domanda = {
                 titolo: 'Terminare la diretta per tutti' + (n != null ? ' (' + conNumero(n, 'collegato', 'collegati') + ')' : '') + '?',
-                testo: 'Il video sparisce e compare il messaggio di fine. Se serve, puoi rimandarla in onda.',
+                testo: (ev.differitaAttiva
+                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione su YouTube, scheda Regia, «La differita»).'
+                    : 'Il video sparisce e compare il messaggio di fine.') + ' Se serve, puoi rimandarla in onda.',
                 ok: 'Termina la diretta', pericolo: true
             };
         } else {
@@ -1987,7 +2012,8 @@
                 if (nuovo === 'pausa') dati.ripresa = ripresa || '';
                 const r = await chiama('evento-stato', dati);
                 aggiornaEvento(r.evento);
-                const detto = { in_onda: 'La diretta è in onda.', pausa: 'Diretta in pausa.', terminato: 'Diretta terminata.', programmato: 'Evento riportato in attesa.' };
+                const detto = { in_onda: 'La diretta è in onda.', pausa: 'Diretta in pausa.', programmato: 'Evento riportato in attesa.',
+                    terminato: r.evento && r.evento.differitaInOnda ? 'Diretta terminata: i partecipanti vedono la differita.' : 'Diretta terminata.' };
                 mostraMsg('#msg-regia', detto[nuovo] || 'Stato aggiornato.', 'ok');
                 aggiornaConnessi();
                 caricaFase();
@@ -2351,7 +2377,7 @@
        Al salvataggio: 'errore' ferma, 'avviso' chiede conferma.
        Al servizio, del player Azoto, va solo l'indirizzo: mai il codice.
        ============================================================ */
-    const CAMPI_LINK = ['ev-azoto', 'ev-video', 'ev-riserva', 'regia-azoto', 'regia-video', 'regia-riserva'];
+    const CAMPI_LINK = ['ev-azoto', 'ev-video', 'ev-riserva', 'regia-azoto', 'regia-video', 'regia-riserva', CAMPO_DIFFERITA];
     const DI_RISERVA = { 'ev-riserva': true, 'regia-riserva': true };
     // una prova fatta da poco sullo stesso testo vale anche per il salvataggio
     const VALIDITA_PROVA_MS = 10 * 60 * 1000;
@@ -2396,6 +2422,14 @@
             return;
         }
         const iniziale = campo.dataset.iniziale || '';
+        if (id === CAMPO_DIFFERITA) {
+            const salvato = !!iniziale && (testo === iniziale || l.valore === iniziale);
+            mostraTipo(id, [
+                el('strong', { testo: salvato ? 'Video salvato.' : 'Video di YouTube riconosciuto.' }),
+                salvato ? '' : ' Premi «Prova il video» per controllarlo.'
+            ], 'ok');
+            return;
+        }
         if (CAMPI_AZOTO[id]) {
             const salvato = !!iniziale && (testo === iniziale || l.valore === iniziale);
             mostraTipo(id, [
@@ -2441,7 +2475,7 @@
         campo.addEventListener('input', () => {
             campo.removeAttribute('aria-invalid');
             // l'errore di «Applica i link» / «Cambia il player» parlava del link di prima: cambiato il link, sparisce
-            const msg = id === 'regia-azoto' ? '#msg-azoto' : '#msg-video';
+            const msg = id === 'regia-azoto' ? '#msg-azoto' : (id === CAMPO_DIFFERITA ? '#msg-differita' : '#msg-video');
             if (id.indexOf('regia-') === 0 && $(msg).classList.contains('msg-errore')) nascondiMsg(msg);
             // «Flusso diretto (.m3u8)» si puo' scegliere solo con un link valido: si ricontrolla a ogni tasto
             if (id === 'ev-video') aggiornaVistaTipoPlayer();
@@ -2495,6 +2529,7 @@
     async function eseguiProva(id, testo) {
         const campo = $('#' + id);
         const azoto = !!CAMPI_AZOTO[id];
+        const differita = id === CAMPO_DIFFERITA;
         const idEvento = stato.nuovo ? '' : stato.idEvento;
         // la prova vale per questo testo e questo evento: se nel frattempo cambiano, si butta
         const superata = () => campo.value.trim() !== testo || (stato.nuovo ? '' : stato.idEvento) !== idEvento;
@@ -2505,7 +2540,8 @@
         const l = leggiCampo(id, testo);
         if (!l || l.errore) {
             const motivo = l ? l.messaggio
-                : (azoto ? 'Incolla il codice o l\'indirizzo del player Azoto.' : (DI_RISERVA[id] ? 'Incolla il link di riserva.' : 'Incolla il link del flusso (.m3u8).'));
+                : (differita ? 'Incolla il link del video su YouTube.'
+                    : (azoto ? 'Incolla il codice o l\'indirizzo del player Azoto.' : (DI_RISERVA[id] ? 'Incolla il link di riserva.' : 'Incolla il link del flusso (.m3u8).')));
             campo.setAttribute('aria-invalid', 'true');
             mostraTipo(id, motivo, 'errore');
             campo.focus();
@@ -2520,11 +2556,21 @@
         };
 
         // (b) la prova del servizio: del player Azoto si manda solo l'indirizzo, mai il codice incollato
-        mostraTipo(id, azoto ? 'Prova in corso: il servizio controlla il player ' + piattaforma(l.valore) + '…' : 'Prova in corso: il servizio controlla il server della web TV…', 'info');
+        mostraTipo(id, differita ? 'Prova in corso: il servizio chiede a YouTube se il video si può incorporare…'
+            : (azoto ? 'Prova in corso: il servizio controlla il player ' + piattaforma(l.valore) + '…' : 'Prova in corso: il servizio controlla il server della web TV…'), 'info');
         const link = azoto ? l.valore : testo;
         try {
             const s = await chiama('prova-link', idEvento ? { link: link, idEvento: idEvento } : { link: link });
             leggiRispostaProva(r, s, azoto);
+            /* le frasi del servizio per YouTube parlano della diretta: la
+               descrizione del video «che sembra una diretta» qui non vale (al
+               suo posto DESCRIZIONE_DIFFERITA), e il consiglio e' per la differita */
+            if (differita) {
+                const comeDiretta = SV && typeof SV.descrizione === 'function' ? SV.descrizione('youtube') : '';
+                const perLaDifferita = t => t.replace(/Per la diretta su YouTube:/g, 'Per la differita su YouTube:');
+                r.righe = r.righe.filter(t => !comeDiretta || t !== comeDiretta).map(perLaDifferita);
+                r.problemi.forEach(p => { p.messaggio = perLaDifferita(p.messaggio); });
+            }
         } catch (e) {
             if (e && (e.stato === 401 || e.stato === 403)) { erroreGenerico(e); return annullata; }
             r.esito = 'avviso';
@@ -2549,7 +2595,7 @@
         if (r.esito !== 'errore') {
             const P = azoto ? window.NGBPlayerAzoto : window.NGBPlayer;
             if (P && typeof P.crea === 'function') {
-                mostraTipo(id, 'Prova in corso: apro l\'anteprima con il player dei partecipanti…', 'info');
+                mostraTipo(id, differita ? 'Prova in corso: apro l\'anteprima del video…' : 'Prova in corso: apro l\'anteprima con il player dei partecipanti…', 'info');
                 let a;
                 if (azoto) {
                     // l'indirizzo ricavato qui, lo stesso che si salva
@@ -2572,6 +2618,9 @@
                 }
                 else if (!a.ok) aggiungiProblema(r, { codice: 'anteprima', messaggio: 'Anteprima: ' + a.motivo });
                 else if (a.avviso) aggiungiProblema(r, { codice: 'anteprima', messaggio: a.avviso });
+                else if (differita) {
+                    r.righe.push('Anteprima: il video compare qui sotto con i comandi di YouTube (premi play per guardarlo). I partecipanti lo vedono con i nostri comandi.');
+                }
                 else if (azoto) {
                     r.righe.push(giaDetto
                         ? 'Anteprima: qui sotto quello che mostra adesso l\'indirizzo del player.'
@@ -2587,8 +2636,8 @@
         if (!(r.anteprima && r.anteprima.annullata)) stato.prove[id] = r;
         if (r.esito === 'errore') campo.setAttribute('aria-invalid', 'true');
         disegnaEsito(id, r);
-        const frase = (azoto ? 'il player' : 'il link') + ' ' + ESITI_PROVA[r.esito].frase;
-        mostraTipo(id, azoto
+        const frase = (differita ? 'il video' : (azoto ? 'il player' : 'il link')) + ' ' + ESITI_PROVA[r.esito].frase;
+        mostraTipo(id, differita ? [el('strong', { testo: 'Prova finita:' }), ' ' + frase] : azoto
             ? [el('strong', { testo: 'Prova finita:' }), ' ' + frase + ' Indirizzo del player: ', el('span', { classe: 'testo-fisso', testo: l.valore })]
             : [el('strong', { testo: 'Prova finita:' }), ' ' + frase], r.esito);
         return r;
@@ -2715,8 +2764,9 @@
         svuota(box);
         box.dataset.esito = r.esito;
         const e = ESITI_PROVA[r.esito] || ESITI_PROVA.avviso;
-        const d = r.tipo === 'incorporato' && piattaforma(r.valore) !== 'Azoto' && SV && typeof SV.messaggio === 'function'
-            ? SV.messaggio(SV.leggi(r.valore)) : descrizioneTipo(r.tipo);
+        const d = id === CAMPO_DIFFERITA ? (r.tipo ? DESCRIZIONE_DIFFERITA : '')
+            : (r.tipo === 'incorporato' && piattaforma(r.valore) !== 'Azoto' && SV && typeof SV.messaggio === 'function'
+                ? SV.messaggio(SV.leggi(r.valore)) : descrizioneTipo(r.tipo));
         const titolo = r.titolo || d || 'Prova del link';
         box.appendChild(el('p', { classe: 'esito-testa' }, [
             el('span', { classe: 'esito-bollo', testo: e.parola }),
@@ -3458,6 +3508,126 @@
     $('#btn-togli-avviso').addEventListener('click', () => {
         if (!stato.evento || !stato.evento.avviso) { mostraMsg('#msg-avviso', 'Non c\'è nessun avviso da togliere.', 'info'); return; }
         pubblicaAvviso('', $('#btn-togli-avviso'));
+    });
+
+    /* ---------- LA DIFFERITA ----------
+       La registrazione su YouTube, a diretta terminata, nella pagina dei
+       partecipanti (diretta.js, LA DIFFERITA). Il link e la scelta di
+       mostrarla li salva l'azione evento-differita, nel documento
+       riservato eventiDifferita; ai partecipanti il video arriva solo a
+       evento terminato e mostrato (diretta-dati.js, campiDifferita).
+       Il campo e la casella seguono il servizio (anche i cambi fatti da
+       un'altra scheda), a meno che il gestore li stia cambiando. */
+    function riempiDifferita(ev) {
+        riempiCampoLink(CAMPO_DIFFERITA, ev && ev.differitaUrl);
+        const c = $('#regia-differita-mostra');
+        c.checked = !!(ev && ev.differitaAttiva);
+        c.dataset.iniziale = c.checked ? '1' : '';
+    }
+    function seguiDifferita(ev) {
+        seguiCampoLink(CAMPO_DIFFERITA, ev.differitaUrl);
+        const c = $('#regia-differita-mostra');
+        const nuova = ev.differitaAttiva ? '1' : '';
+        if ((c.checked ? '1' : '') === (c.dataset.iniziale || '')) c.checked = !!nuova;
+        c.dataset.iniziale = nuova;
+    }
+    function aggiornaStatoDifferita() {
+        const ev = stato.evento;
+        const n = $('#regia-differita-stato');
+        let t = 'non c\'è', tono = '';
+        if (ev && ev.differitaInOnda) { t = 'la vedono i partecipanti'; tono = 'ok'; }
+        else if (ev && ev.differitaAttiva) { t = 'pronta: compare ai partecipanti quando termini la diretta'; tono = 'attesa'; }
+        else if (ev && ev.differitaUrl) t = 'video salvato, non mostrato ai partecipanti';
+        n.textContent = t;
+        n.dataset.tono = tono;
+    }
+    $('#regia-differita-mostra').addEventListener('change', () => {
+        if ($('#msg-differita').classList.contains('msg-errore')) nascondiMsg('#msg-differita');
+    });
+    $('#form-differita').addEventListener('submit', async e => {
+        e.preventDefault();
+        const ev = stato.evento;
+        if (!ev) return;
+        nascondiMsg('#msg-differita');
+        const campo = $('#' + CAMPO_DIFFERITA);
+        campo.removeAttribute('aria-invalid');
+        const errore = testo => {
+            campo.setAttribute('aria-invalid', 'true');
+            mostraMsg('#msg-differita', testo, 'errore');
+            campo.focus();
+        };
+        const mostra = $('#regia-differita-mostra').checked;
+        const l = leggiLinkDifferita(campo.value);
+        if (l && l.errore) { errore(l.messaggio); return; }
+        if (!l && mostra) { errore('Per mostrare la differita serve prima il link del video su YouTube.'); return; }
+        const url = l ? l.valore : '';
+        const primaUrl = ev.differitaUrl || '';
+        const primaMostra = !!ev.differitaAttiva;
+        if (url === primaUrl && mostra === primaMostra) {
+            mostraMsg('#msg-differita', !url ? 'Non c\'è nessuna differita da salvare: incolla il link del video su YouTube.'
+                : 'È già così: niente da salvare.', 'info');
+            return;
+        }
+        await conAttesa($('#btn-salva-differita'), async () => {
+            // un video nuovo si prova prima di salvarlo (la prova fatta da poco sullo stesso testo vale)
+            let avvisi = [];
+            if (url && url !== primaUrl) {
+                mostraMsg('#msg-differita', 'Prova in corso: il video su YouTube…', 'info');
+                const p = await provaPerSalvare(CAMPO_DIFFERITA);
+                // nel frattempo si e' passati a un altro evento: non si cambia niente
+                if (stato.idEvento !== ev.id) { nascondiMsg('#msg-differita'); return; }
+                const v = verdettoProva(p, 'Video della differita');
+                if (v.fermo) {
+                    if (v.messaggio) mostraMsg('#msg-differita', v.messaggio + '. Non ho cambiato niente.', v.tono);
+                    else nascondiMsg('#msg-differita');
+                    if (v.tono === 'errore') campo.focus();
+                    return;
+                }
+                avvisi = v.avvisi;
+                nascondiMsg('#msg-differita');
+            }
+            const terminata = ev.stato === 'terminato';
+            let domanda;
+            if (!url) {
+                domanda = {
+                    titolo: 'Togliere la differita?',
+                    testo: (ev.differitaInOnda ? 'Chi la sta guardando torna alla pagina di fine diretta. ' : '') + 'Il link del video si cancella da qui.',
+                    ok: 'Togli la differita', pericolo: true
+                };
+            } else if (mostra) {
+                domanda = {
+                    titolo: terminata ? 'Mostrare la differita ai partecipanti?' : 'Salvare la differita?',
+                    testo: (avvisi.length ? 'La prova ha trovato dei problemi: finché non sono risolti, i partecipanti potrebbero non vedere il video.\n' : '')
+                        + (terminata
+                            ? 'La diretta è terminata: chi entra nella pagina della diretta vede il video, e chi è già collegato lo vede comparire da solo.'
+                            : 'La diretta non è terminata: i partecipanti vedranno la differita dopo «Termina la diretta».'),
+                    dettagli: avvisi,
+                    ok: avvisi.length ? 'Salva lo stesso' : (terminata ? 'Mostra la differita' : 'Salva la differita')
+                };
+            } else {
+                domanda = {
+                    titolo: ev.differitaInOnda ? 'Nascondere la differita ai partecipanti?' : 'Salvare il video della differita?',
+                    testo: (ev.differitaInOnda ? 'Chi la sta guardando torna alla pagina di fine diretta. ' : '')
+                        + 'Il video resta salvato qui; i partecipanti lo vedono solo con «Mostra la differita ai partecipanti».',
+                    dettagli: avvisi,
+                    ok: ev.differitaInOnda ? 'Nascondi la differita' : 'Salva'
+                };
+            }
+            if (!(await conferma(domanda))) return;
+            try {
+                const r = await chiama('evento-differita', { idEvento: ev.id, url: url, attiva: mostra && !!url });
+                aggiornaEvento(r.evento);
+                riempiDifferita(r.evento);
+                const d = r.evento;
+                mostraMsg('#msg-differita', !d.differitaUrl ? 'Differita tolta.'
+                    : d.differitaInOnda ? 'Differita salvata: i partecipanti la vedono adesso nella pagina della diretta.'
+                    : d.differitaAttiva ? 'Differita salvata: compare ai partecipanti quando termini la diretta.'
+                    : 'Video salvato: per ora i partecipanti non vedono la differita.', 'ok');
+            } catch (err) {
+                if (err.stato === 400 && err.codice === 'differita') campo.setAttribute('aria-invalid', 'true');
+                erroreGenerico(err, '#msg-differita');
+            }
+        });
     });
 
     /* ---------- vedi come un partecipante ---------- */

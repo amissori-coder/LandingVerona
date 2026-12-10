@@ -101,7 +101,8 @@ kbd {
 .testata :focus-visible,
 .fascia-scura :focus-visible,
 .fascia-video :focus-visible,
-.riquadro-video :focus-visible { outline-color: #fff; }
+.riquadro-video :focus-visible,
+.riquadro-differita :focus-visible { outline-color: #fff; }
 [tabindex="-1"]:focus-visible { outline: none; }
 
 /* testo solo per i lettori di schermo */
@@ -565,10 +566,12 @@ body[data-vista="caricamento"] .testata { box-shadow: none; }
      del riquadro): il programma e i consigli affiancati se ci sono tutti e
      due; una carta sola prende tutta la riga (mai una mezza riga vuota). */
 :root { --colonna-attesa: 880px; }
-#vista-diretta { --colonna-video: min(1180px, max(560px, calc((100vh - 330px) * 16 / 9))); }
+#vista-diretta,
+#vista-differita { --colonna-video: min(1180px, max(560px, calc((100vh - 330px) * 16 / 9))); }
 html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((100vh - 245px) * 16 / 9))); }
 @supports (height: 1dvh) {
-    #vista-diretta { --colonna-video: min(1180px, max(560px, calc((100dvh - 330px) * 16 / 9))); }
+    #vista-diretta,
+    #vista-differita { --colonna-video: min(1180px, max(560px, calc((100dvh - 330px) * 16 / 9))); }
     html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((100dvh - 245px) * 16 / 9))); }
 }
 .griglia-carte {
@@ -583,7 +586,8 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
 }
 /* nell'attesa le carte stanno sotto la fascia del titolo, staccate (prima la prima carta vi stava attaccata) */
 #vista-attesa .griglia-carte { padding-top: 34px; }
-#vista-diretta .griglia-carte {
+#vista-diretta .griglia-carte,
+#vista-differita .griglia-carte {
     max-width: calc(var(--colonna-video) + 32px + var(--sicuro-destra) + var(--sicuro-sinistra));
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -929,7 +933,8 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
     background: linear-gradient(180deg, #071726 0%, #0A2844 100%);
     padding: 22px calc(16px + var(--sicuro-destra)) 26px calc(16px + var(--sicuro-sinistra));
 }
-.riquadro-video {
+.riquadro-video,
+.riquadro-differita {
     position: relative;
     width: 100%;
     /* sul computer il video e i comandi stanno tutti nello schermo */
@@ -957,8 +962,10 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
 /* il riquadro si raggiunge con Tab (le scorciatoie da tastiera valgono con il
    fuoco qui): un contorno bianco ben visibile sul fondo scuro, che segue gli
    angoli arrotondati; a schermo intero sta dentro lo schermo */
-.riquadro-video:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 14px; }
-.riquadro-video[data-intero="1"]:focus-visible { outline-offset: -3px; border-radius: 0; }
+.riquadro-video:focus-visible,
+.riquadro-differita:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 14px; }
+.riquadro-video[data-intero="1"]:focus-visible,
+.riquadro-differita[data-intero="1"]:focus-visible { outline-offset: -3px; border-radius: 0; }
 .video-player { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .video-player iframe { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
 
@@ -1112,15 +1119,23 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
 .btn-comando[disabled] { opacity: .4; cursor: default; }
 .icona-play, .icona-pausa { fill: currentColor; stroke: none; }
 #btn-play[data-stato="riproduzione"] .icona-play,
-#btn-play[data-stato="pausa"] .icona-pausa { display: none; }
+#btn-play[data-stato="pausa"] .icona-pausa,
+#btn-differita-play[data-stato="riproduzione"] .icona-play,
+#btn-differita-play[data-stato="pausa"] .icona-pausa { display: none; }
 #btn-muto[data-muto="1"] .icona-audio,
-#btn-muto[data-muto="0"] .icona-muto { display: none; }
-#btn-muto[data-muto="1"] { color: #FCA5A5; }
+#btn-muto[data-muto="0"] .icona-muto,
+#btn-differita-muto[data-muto="1"] .icona-audio,
+#btn-differita-muto[data-muto="0"] .icona-muto { display: none; }
+#btn-muto[data-muto="1"],
+#btn-differita-muto[data-muto="1"] { color: #FCA5A5; }
 .icona-esci-intero { display: none; }
-.riquadro-video[data-intero="1"] .icona-intero { display: none; }
-.riquadro-video[data-intero="1"] .icona-esci-intero { display: block; }
+.riquadro-video[data-intero="1"] .icona-intero,
+.riquadro-differita[data-intero="1"] .icona-intero { display: none; }
+.riquadro-video[data-intero="1"] .icona-esci-intero,
+.riquadro-differita[data-intero="1"] .icona-esci-intero { display: block; }
 
-.volume {
+.volume,
+.volume-differita {
     width: 120px;
     height: 48px;
     margin: 0 4px;
@@ -1202,14 +1217,17 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
     color: #fff;
 }
 /* su iPhone e iPad il volume si regola solo con i tasti del dispositivo */
-.ios .volume { display: none; }
+.ios .volume,
+.ios .volume-differita { display: none; }
 /* le parti della modalita' A (il player di Azoto): nascoste in modalita' B */
 .btn-schermo-intero-testo,
 .nota-azoto { display: none; }
 
 /* ---------- schermo intero ---------- */
 .riquadro-video:fullscreen,
-.riquadro-video.schermo-intero-finto {
+.riquadro-video.schermo-intero-finto,
+.riquadro-differita:fullscreen,
+.riquadro-differita.schermo-intero-finto {
     width: 100%;
     max-width: none;
     height: 100vh;
@@ -1218,7 +1236,8 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
     box-shadow: none;
     background: #000;
 }
-.riquadro-video:-webkit-full-screen {
+.riquadro-video:-webkit-full-screen,
+.riquadro-differita:-webkit-full-screen {
     width: 100%;
     max-width: none;
     height: 100%;
@@ -1226,19 +1245,23 @@ html.modo-azoto #vista-diretta { --colonna-video: min(1180px, max(560px, calc((1
     background: #000;
 }
 .riquadro-video:fullscreen .area-video,
-.riquadro-video.schermo-intero-finto .area-video {
+.riquadro-video.schermo-intero-finto .area-video,
+.riquadro-differita:fullscreen .area-video,
+.riquadro-differita.schermo-intero-finto .area-video {
     flex: 1 1 auto;
     aspect-ratio: auto;
     height: auto;
     min-height: 0;
     padding-top: 0;
 }
-.riquadro-video:-webkit-full-screen .area-video { flex: 1 1 auto; aspect-ratio: auto; height: auto; min-height: 0; padding-top: 0; }
+.riquadro-video:-webkit-full-screen .area-video,
+.riquadro-differita:-webkit-full-screen .area-video { flex: 1 1 auto; aspect-ratio: auto; height: auto; min-height: 0; padding-top: 0; }
 .riquadro-video[data-intero="1"] .riga-comandi-aiuto { display: none; }
 /* pseudo schermo intero (iPhone: Safari non manda a schermo intero un riquadro qualsiasi) */
 html.schermo-intero-finto,
 html.schermo-intero-finto body { overflow: hidden; height: 100%; overscroll-behavior: none; }
-.riquadro-video.schermo-intero-finto {
+.riquadro-video.schermo-intero-finto,
+.riquadro-differita.schermo-intero-finto {
     position: fixed;
     z-index: 9000;
     top: 0; right: 0; bottom: 0; left: 0;
@@ -1246,7 +1269,8 @@ html.schermo-intero-finto body { overflow: hidden; height: 100%; overscroll-beha
     margin: 0;
     padding: var(--sicuro-alto) var(--sicuro-destra) 0 var(--sicuro-sinistra);
 }
-.riquadro-video.schermo-intero-finto .barra-comandi { padding-bottom: calc(8px + var(--sicuro-basso)); }
+.riquadro-video.schermo-intero-finto .barra-comandi,
+.riquadro-differita.schermo-intero-finto .barra-comandi { padding-bottom: calc(8px + var(--sicuro-basso)); }
 
 /* ====================== MODALITA' A: IL PLAYER DI AZOTO ======================
    html.modo-azoto (lo mette diretta.js): il video e' l'iframe del player di
@@ -1534,7 +1558,8 @@ html.modo-azoto.telefono:not(.modo-youtube) .riquadro-video > .aiuto-intero-tele
 .yt-sipario[hidden] { display: none; }
 .yt-sipario-titolo { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.35; }
 .yt-sipario-testo { margin: 0; max-width: 34em; color: var(--su-scuro); font-size: 15px; line-height: 1.45; }
-.yt-sipario-testo:empty { display: none; }
+.yt-sipario-testo:empty,
+.yt-sipario-titolo:empty { display: none; }
 .yt-rotella {
     width: 40px; height: 40px;
     border-radius: 50%;
@@ -1542,8 +1567,13 @@ html.modo-azoto.telefono:not(.modo-youtube) .riquadro-video > .aiuto-intero-tele
     border-top-color: #fff;
     animation: gira .9s linear infinite;
 }
-.yt-sipario:not([data-scena="caricamento"]) .yt-rotella { display: none; }
-.yt-sipario .yt-avvia[hidden] { display: none; }
+.yt-sipario:not([data-scena="caricamento"]):not([data-scena="ripresa"]) .yt-rotella { display: none; }
+.yt-sipario .yt-avvia[hidden],
+.yt-sipario .yt-inizio[hidden],
+.yt-sipario .yt-riprendi[hidden] { display: none; }
+/* la differita, ripresa da un punto avanti: «Guarda dall'inizio» e' il secondo pulsante */
+.yt-sipario[data-scena="avvia"] .yt-inizio { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .55); box-shadow: none; }
+.yt-sipario[data-scena="avvia"] .yt-inizio:hover { background: rgba(255, 255, 255, .12); }
 /* la scena 'foro': il video non e' partito e il browser vuole un tocco sul pulsante di YouTube.
    Il sipario resta e copre tutto, tranne un foro al centro (clip-path: fuori dal foro i tocchi
    restano sul sipario, nel foro arrivano a YouTube); intorno al foro un anello nostro. */
@@ -1573,6 +1603,82 @@ html.modo-youtube .riquadro-video[data-intero="1"] > .avviso-intero { grid-row: 
 }
 /* lo pseudo schermo intero: il margine per la barra di iPhone lo tiene gia' la barra dei comandi */
 html.modo-youtube .riquadro-video.schermo-intero-finto { padding-bottom: 0; }
+
+/* ====================== LA DIFFERITA ======================
+   A diretta terminata, se la regia la mostra (vista 'differita', diretta.js
+   LA DIFFERITA): la registrazione su YouTube (player-youtube.js in modalita'
+   differita) nel riquadro .riquadro-differita, con i NOSTRI comandi: sopra
+   la barra del tempo, sotto play e pausa, 10 secondi indietro e avanti,
+   audio, volume e «Schermo intero». Le regole del riquadro della diretta e
+   delle sue modalita' (html.modo-azoto, modo-youtube) qui non valgono: il
+   riquadro e i comandi hanno classi loro. */
+.barra-tempo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px 0;
+    background: #0B1F33;
+    color: #fff;
+}
+.tempo-barra {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    background: transparent;
+    accent-color: #fff;
+    cursor: pointer;
+}
+.tempo-barra[disabled] { opacity: .45; cursor: default; }
+.tempo-etichetta {
+    flex: 0 0 auto;
+    min-width: 3.4em;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--su-scuro);
+    white-space: nowrap;
+}
+#differita-durata { text-align: right; }
+.dif-spazio { flex: 1 1 auto; }
+.icona-salto text { fill: currentColor; stroke: none; font: 700 7.5px/1 var(--font-testo); }
+/* YouTube non risponde ai messaggi: l'iframe "semplice" ha i comandi suoi, i nostri si tolgono (resta lo schermo intero) */
+.riquadro-differita[data-semplice="1"] .dif-nostri { display: none !important; }
+/* a schermo intero (vero o finto): il palco prende lo spazio che resta, e
+   dentro il 16:9 piu' grande (l'iframe di YouTube e' piu' alto del palco:
+   in un palco non 16:9 taglierebbe il video) */
+.riquadro-differita[data-intero="1"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+}
+.riquadro-differita[data-intero="1"] > .area-video {
+    width: auto;
+    height: auto;
+    aspect-ratio: auto;
+    padding-top: 0;
+    container-type: size;
+}
+@supports (width: 1cqw) {
+    .riquadro-differita[data-intero="1"] .video-player {
+        --largo: min(100cqw, 100cqh * 16 / 9);
+        top: calc((100cqh - var(--largo) * 9 / 16) / 2);
+        left: calc((100cqw - var(--largo)) / 2);
+        right: auto;
+        bottom: auto;
+        width: var(--largo);
+        height: calc(var(--largo) * 9 / 16);
+    }
+}
+@media (max-width: 640px) {
+    .barra-tempo { padding: 4px 12px 0; gap: 10px; }
+    .tempo-barra { height: 48px; }
+    .tempo-etichetta { font-size: 13.5px; min-width: 3.2em; }
+}
+/* telefoni stretti: play, indietro, avanti, audio e schermo intero in una riga (il volume lo danno i tasti) */
+@media (max-width: 380px) {
+    .volume-differita { display: none; }
+}
 
 /* ====================== LA SIGLA D'APERTURA (sigla.js) ======================
    Con il video di YouTube, a «Vai in onda»: nel riquadro del video le
@@ -1808,9 +1914,12 @@ body[data-vista="caricamento"] .piede a { color: #fff; }
 /* ====================== TABLET ====================== */
 @media (max-width: 1024px) {
     .griglia-carte,
-    #vista-diretta .griglia-carte { grid-template-columns: minmax(0, 1fr); }
-    #vista-diretta { --colonna-video: 100%; }
+    #vista-diretta .griglia-carte,
+    #vista-differita .griglia-carte { grid-template-columns: minmax(0, 1fr); }
+    #vista-diretta,
+    #vista-differita { --colonna-video: 100%; }
     .riquadro-video,
+    .riquadro-differita,
     html.modo-azoto .riquadro-video { max-width: 100%; }
 }
 
@@ -1869,12 +1978,15 @@ body[data-vista="caricamento"] .piede a { color: #fff; }
 
     /* il video da bordo a bordo, come nelle app */
     .fascia-video { padding: 0; }
-    .riquadro-video { border-radius: 0; min-width: 0; }
-    .riquadro-video:focus-visible { border-radius: 0; outline-offset: -3px; }
+    .riquadro-video,
+    .riquadro-differita { border-radius: 0; min-width: 0; }
+    .riquadro-video:focus-visible,
+    .riquadro-differita:focus-visible { border-radius: 0; outline-offset: -3px; }
     .striscia-audio { padding: 12px 12px 4px; }
     .btn-attiva-audio { max-width: none; min-height: 58px; }
     .barra-comandi { gap: 2px; padding: 6px 6px; }
-    .volume { width: 84px; }
+    .volume,
+    .volume-differita { width: 84px; }
     .btn-live { padding: 6px 12px; }
     /* con la scelta della qualita' (web TV) sul telefono non c'e' posto per il
        cursore del volume: il volume lo danno i tasti del telefono, il muto resta */
@@ -1921,7 +2033,8 @@ body[data-vista="caricamento"] .piede a { color: #fff; }
     .btn-live { padding: 6px 10px; }
 }
 @media (max-width: 360px) {
-    .volume { width: 64px; }
+    .volume,
+    .volume-differita { width: 64px; }
     .sel-qualita { max-width: 7.6em; }
     .testata-marchio img { width: 84px; }
 }

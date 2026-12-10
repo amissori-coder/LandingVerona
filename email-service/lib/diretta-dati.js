@@ -71,6 +71,20 @@
    tipoPlayer) e a ogni comando della regia (evento-sorgente,
    evento-player), anche quando conferma la scelta di prima.
 
+   LA DIFFERITA. Dopo l'evento chi entra con le credenziali puo'
+   rivedere il video (un video di YouTube, di solito «Non in elenco»)
+   nella pagina della diretta, nel player YouTube in modalita' differita
+   (diretta/player-youtube.js: niente di YouTube, pausa, avanti e
+   indietro). Il link lo sceglie la gestione (azione 'evento-differita',
+   cambiaDifferita) e sta in eventiDifferita/{id}, che solo il server
+   legge: { url (il player di YouTube, normalizzato come azotoUrl),
+   attiva, aggiornato }. Nel documento pubblico: `differita` (true se
+   c'e' una differita attiva: un si' o un no, MAI il link) e
+   `differitaId` (il link: SOLO a evento terminato e con la differita
+   attiva, come videoId che c'e' solo in onda). Un documento a parte,
+   cosi' le scritture del documento riservato (che lo riscrivono
+   intero) non la toccano.
+
    IL DOCUMENTO DELL'EVENTO COSTA CARO. Mille persone lo ascoltano: ogni
    scrittura sono mille letture. Per questo qui si scrive solo quando
    qualcosa cambia davvero, e mai contatori o dati che si muovono.
@@ -91,6 +105,9 @@ const RE_PAGINA = /^\/[a-z0-9_\/-]*\/?$/;
 const SORGENTI = ['principale', 'riserva'];
 const TIPI_PLAYER = ['azoto', 'flusso'];
 const MSG_SERVE_FLUSSO = 'Per il flusso diretto serve prima il link .m3u8: inseriscilo nel campo «Flusso diretto (.m3u8)».';
+// la frase e' in sorgente-video.js (gli indirizzi di YouTube si scrivono solo li'), la stessa della gestione
+const MSG_DIFFERITA_LINK = V.messaggio({ errore: 'differita' });
+const MSG_DIFFERITA_SENZA_LINK = 'Per mostrare la differita serve prima il link del video su YouTube.';
 const MSG_SERVE_AZOTO = 'Per il player Azoto serve prima il suo indirizzo: incolla il codice (o l\'indirizzo) del player nel campo «Player Azoto».';
 const MSG_FLUSSO_IN_USO = 'Il flusso diretto è in uso per tutti: per togliere il link .m3u8 torna prima al player Azoto.';
 const STATI_EVENTO = ['programmato', 'in_onda', 'pausa', 'terminato'];
@@ -306,9 +323,10 @@ function transazione(ctx, fn) {
    null se e' spento, o se e' stato acceso prima che si salvasse il
    momento): la gestione lo mostra accanto all'interruttore, e la
    riconciliazione (lib/diretta-riconcilia.js) parte da li'. */
-function eventoJSON(id, dati, riservati) {
+function eventoJSON(id, dati, riservati, differita) {
     const out = jsonDi(dati);
     const r = riservatiDa(riservati);
+    const dif = differitaDa(differita);
     const pubblico = dati || {};
     // un documento di prima, senza tipoPlayer: come fa la pagina, lo dice l'indirizzo
     const tipoPubblico = pubblico.tipoPlayer || (V.eAzoto(pubblico.videoId) ? 'azoto' : 'flusso');
@@ -328,6 +346,11 @@ function eventoJSON(id, dati, riservati) {
     out.videoFirmato = F.attiva(r.firma);
     out.firma = F.pubblica(r.firma);
     out.iscrizioniAutomatiche = iscrizioniDi(riservati);
+    // la differita: il link e l'interruttore (documento a parte, solo il server lo legge);
+    // differitaInOnda: i partecipanti ricevono il link adesso (evento terminato e differita attiva)
+    out.differitaUrl = dif.url;
+    out.differitaAttiva = dif.attiva;
+    out.differitaInOnda = !!(dati && dati.differitaId);
     out.iscrizioniAutomaticheDa = out.iscrizioniAutomatiche ? ms(riservati.iscrizioniAutomaticheDa) : null;
     // la registrazione che sembra una diretta (vedi ondaDopo): da in millisecondi
     const onda = pubblico.onda && typeof pubblico.onda === 'object' ? pubblico.onda : {};
@@ -367,22 +390,28 @@ function percorsoPagina(v) {
 }
 
 async function leggiEvento(ctx, idEvento) {
-    const [snap, ris] = await ctx.db.getAll(
+    const [snap, ris, dif] = await ctx.db.getAll(
         ctx.db.collection('eventi').doc(idEvento),
-        ctx.db.collection('eventiRiservati').doc(idEvento));
+        ctx.db.collection('eventiRiservati').doc(idEvento),
+        ctx.db.collection('eventiDifferita').doc(idEvento));
     if (!snap.exists) throw C.errore(404, 'Evento inesistente.', 'evento');
-    return { dati: snap.data(), riservati: ris.exists ? ris.data() : {}, json: eventoJSON(idEvento, snap.data(), ris.exists ? ris.data() : {}) };
+    return {
+        dati: snap.data(), riservati: ris.exists ? ris.data() : {},
+        json: eventoJSON(idEvento, snap.data(), ris.exists ? ris.data() : {}, dif.exists ? dif.data() : {})
+    };
 }
 
 async function elencoEventi(ctx) {
     const snap = await ctx.db.collection('eventi').get();
     if (snap.empty) return [];
     const riservati = await ctx.db.getAll(...snap.docs.map(d => ctx.db.collection('eventiRiservati').doc(d.id)));
+    const differite = await ctx.db.getAll(...snap.docs.map(d => ctx.db.collection('eventiDifferita').doc(d.id)));
     const conteggi = await Promise.all(snap.docs.map(d =>
         ctx.db.collection('partecipanti').where('eventi', 'array-contains', d.id).count().get()
             .then(c => c.data().count).catch(() => null)));
     await segnaYouTubeDiPrima(ctx, snap.docs, riservati);
-    return snap.docs.map((d, i) => Object.assign(eventoJSON(d.id, d.data(), riservati[i].exists ? riservati[i].data() : {}), { iscritti: conteggi[i] }))
+    return snap.docs.map((d, i) => Object.assign(eventoJSON(d.id, d.data(), riservati[i].exists ? riservati[i].data() : {},
+        differite[i].exists ? differite[i].data() : {}), { iscritti: conteggi[i] }))
         .sort((a, b) => (b.inizio || 0) - (a.inizio || 0));
 }
 
@@ -548,6 +577,35 @@ function campiVideo(pubblico, ris, stato) {
            pagina mostri da subito i comandi e i consigli giusti */
         videoYouTube: !flusso && V.eYouTube(r.azotoUrl || '')
     };
+    const cambiati = {};
+    Object.keys(nuovi).forEach(k => { if (nuovi[k] !== attuali[k]) cambiati[k] = nuovi[k]; });
+    return cambiati;
+}
+
+/* ---------- la differita (vedi LA DIFFERITA in testa al file) ---------- */
+/* Il link della differita come si salva: solo un video di YouTube, nel
+   valore normalizzato del suo player (come azotoUrl). '' = nessun link. */
+function leggiDifferita(valore) {
+    const testo = String(valore == null ? '' : valore).trim().slice(0, 4000);
+    if (!testo) return '';
+    const s = V.perAzoto(testo);
+    if (!s || s.errore || s.youtube !== true || !V.idYouTube(s.valore)) throw C.errore(400, MSG_DIFFERITA_LINK, 'differita');
+    return s.valore;
+}
+// la differita come e' salvata: un link che non e' (piu') di YouTube non vale, e senza link non e' attiva
+function differitaDa(dati) {
+    const d = dati || {};
+    const url = typeof d.url === 'string' && V.eYouTube(d.url) && V.idYouTube(d.url) ? d.url : '';
+    return { url: url, attiva: d.attiva === true && !!url };
+}
+/* I campi della differita nel documento pubblico, per lo stato dato:
+   differita sempre (si' o no), differitaId solo a evento terminato.
+   Solo quelli che cambiano (il documento dell'evento costa caro). */
+function campiDifferita(pubblico, dif, stato) {
+    const p = pubblico || {};
+    const d = differitaDa(dif);
+    const nuovi = { differita: d.attiva, differitaId: d.attiva && stato === 'terminato' ? d.url : '' };
+    const attuali = { differita: p.differita === true, differitaId: typeof p.differitaId === 'string' ? p.differitaId : '' };
     const cambiati = {};
     Object.keys(nuovi).forEach(k => { if (nuovi[k] !== attuali[k]) cambiati[k] = nuovi[k]; });
     return cambiati;
@@ -773,13 +831,16 @@ async function cambiaStato(ctx, { idEvento, stato, ripresa }) {
     if (stato === 'pausa' && ripresa && !oraRipresa) throw C.errore(400, 'Ora di ripresa non valida (per esempio 14:30).', 'ripresa');
     const rif = ctx.db.collection('eventi').doc(id);
     const rifRis = ctx.db.collection('eventiRiservati').doc(id);
+    const rifDif = ctx.db.collection('eventiDifferita').doc(id);
     await transazione(ctx, async tx => {
-        const [snap, snapRis] = await tx.getAll(rif, rifRis);
+        const [snap, snapRis, snapDif] = await tx.getAll(rif, rifRis, rifDif);
         if (!snap.exists) throw C.errore(404, 'Evento inesistente.', 'evento');
         const v = snap.data();
         const video = campiVideo(v, snapRis.exists ? snapRis.data() : {}, stato);
+        // la differita: il link ai partecipanti arriva terminando l'evento, ed esce se si torna indietro
+        const differita = campiDifferita(v, snapDif.exists ? snapDif.data() : {}, stato);
         const ts = adessoTs(ctx);
-        const agg = {};
+        const agg = Object.assign({}, differita);
         if (v.stato !== stato) {
             agg.stato = stato;
             agg.statoAggiornato = ts;
@@ -827,6 +888,34 @@ async function cambiaVideo(ctx, { idEvento, azotoUrl, videoUrl, videoId, riserva
         if (!uguali(nuoviRis, prima)) tx.set(rifRis, Object.assign(conIscrizioni(nuoviRis, snapRis.exists ? snapRis.data() : {}), { aggiornato: ts }));
         const video = campiVideo(v, nuoviRis, v.stato);
         if (Object.keys(video).length) tx.update(rif, Object.assign(video, { videoAggiornato: ts, aggiornato: ts }));
+    });
+    return (await leggiEvento(ctx, id)).json;
+}
+
+/* evento-differita: { idEvento, url, attiva }. url e' il link del video
+   su YouTube ('' lo toglie, e con lui la differita; assente resta
+   com'e'); attiva (true/false; assente resta com'e') la mostra ai
+   partecipanti, ma solo a evento terminato (campiDifferita). Attiva senza
+   link: 400. -> l'evento come lo vede la gestione. */
+async function cambiaDifferita(ctx, { idEvento, url, attiva }) {
+    const id = controllaIdEvento(idEvento);
+    const nuovoUrl = url !== undefined ? leggiDifferita(url) : null;
+    if (attiva !== undefined && typeof attiva !== 'boolean') throw C.errore(400, 'Scegli se mostrare la differita.', 'differita');
+    const rif = ctx.db.collection('eventi').doc(id);
+    const rifDif = ctx.db.collection('eventiDifferita').doc(id);
+    await transazione(ctx, async tx => {
+        const [snap, snapDif] = await tx.getAll(rif, rifDif);
+        if (!snap.exists) throw C.errore(404, 'Evento inesistente.', 'evento');
+        const v = snap.data();
+        const prima = differitaDa(snapDif.exists ? snapDif.data() : {});
+        const link = nuovoUrl !== null ? nuovoUrl : prima.url;
+        const accesa = attiva !== undefined ? attiva : prima.attiva;
+        if (accesa && !link) throw C.errore(400, MSG_DIFFERITA_SENZA_LINK, 'differita');
+        const nuova = { url: link, attiva: accesa && !!link };
+        const ts = adessoTs(ctx);
+        if (!snapDif.exists || prima.url !== nuova.url || prima.attiva !== nuova.attiva) tx.set(rifDif, Object.assign({}, nuova, { aggiornato: ts }));
+        const campi = campiDifferita(v, nuova, v.stato);
+        if (Object.keys(campi).length) tx.update(rif, Object.assign(campi, { aggiornato: ts }));
     });
     return (await leggiEvento(ctx, id)).json;
 }
@@ -1644,6 +1733,7 @@ module.exports = {
     inParallelo, conRiprova, transazione, leggiProgramma, normalizzaOra, leggiVideo, leggiAzoto, campiVideo, riservatiDa,
     // eventi
     eventoJSON, leggiEvento, elencoEventi, salvaEvento, cambiaStato, cambiaVideo, cambiaSorgente, cambiaPlayer, linkVideo, cambiaAvviso, scegliEvento,
+    cambiaDifferita, leggiDifferita, differitaDa, campiDifferita, MSG_DIFFERITA_LINK, MSG_DIFFERITA_SENZA_LINK,
     cambiaIscrizioni, iscrizioniDi, percorsoPagina, ondaDopo, leggiInizioVideo, MAX_INIZIO_VIDEO, RE_ID_PIATTAFORMA, MSG_ID_PIATTAFORMA,
     // partecipanti
     partecipanteJSON, elencoPartecipanti, anteprima, crea, aggiungiAMano, prenotaPersona, completaDopoPrenotazione, operazionePartecipante, impostaClaims, allineaClaims,

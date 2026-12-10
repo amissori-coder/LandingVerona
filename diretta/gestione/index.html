@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- La "v=" cambia a ogni modifica: GitHub Pages tiene i file in cache e
          senza un indirizzo nuovo il browser userebbe la copia vecchia. -->
-    <link rel="stylesheet" href="gestione.css?v=20261210c">
+    <link rel="stylesheet" href="gestione.css?v=20261210d">
 </head>
 <body data-vista="caricamento">
     <a class="salta" href="#principale">Vai al contenuto</a>
@@ -476,6 +476,43 @@
                                 </div>
                             </form>
                             <p id="msg-avviso" class="msg" role="status" hidden></p>
+                        </div>
+
+                        <!-- la registrazione su YouTube, a diretta terminata (gestione.js, "LA DIFFERITA";
+                             il servizio: azione evento-differita). Il link resta nel documento riservato
+                             eventiDifferita: ai partecipanti arriva solo a evento terminato, se è mostrata. -->
+                        <div class="riquadro regia-differita">
+                            <h2>La differita</h2>
+                            <p class="regia-dettaglio">Dopo la diretta, la registrazione su YouTube nella pagina della diretta: la vede solo chi ha
+                                le credenziali, con i nostri comandi (pausa, barra del tempo, avanti e indietro di 10 secondi), senza titolo né link di YouTube.</p>
+                            <p class="regia-dettaglio">Adesso: <strong id="regia-differita-stato" data-tono="">non c'è</strong></p>
+                            <form id="form-differita" novalidate>
+                                <div class="campo link-video">
+                                    <label for="regia-differita">Link del video su YouTube</label>
+                                    <div class="link-riga">
+                                        <input type="text" id="regia-differita" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="regia-differita-indirizzo regia-differita-aiuto" placeholder="https://youtu.be/…">
+                                        <button type="button" id="btn-prova-regia-differita" class="btn btn-secondario btn-prova-link" aria-label="Prova il video della differita">Prova il video</button>
+                                    </div>
+                                    <p id="regia-differita-indirizzo" class="link-tipo indirizzo-azoto" role="status" hidden></p>
+                                    <div id="regia-differita-esito" class="esito-prova" role="group" aria-label="Risultato della prova del video della differita" hidden></div>
+                                    <div id="regia-differita-anteprima" class="video-anteprima" hidden>
+                                        <div class="video-anteprima-cornice"></div>
+                                        <button type="button" class="btn btn-secondario btn-piccolo btn-chiudi-anteprima-video">Chiudi l'anteprima del video</button>
+                                    </div>
+                                </div>
+                                <label class="opzione">
+                                    <input type="checkbox" id="regia-differita-mostra">
+                                    <span><strong>Mostra la differita ai partecipanti</strong>, a diretta terminata.</span>
+                                </label>
+                                <div class="azioni">
+                                    <button type="submit" id="btn-salva-differita" class="btn btn-primario">Salva la differita</button>
+                                </div>
+                            </form>
+                            <p id="regia-differita-aiuto" class="aiuto">Su YouTube copia il link con «Condividi» e incollalo qui. Il video può essere «Non in elenco»,
+                                ma deve permettere l'incorporamento. La qualità la sceglie YouTube in base allo schermo e alla connessione, fino all'alta
+                                definizione caricata. La differita compare dopo «Termina la diretta». Chi è già nella pagina la vede comparire da solo,
+                                e ognuno riprende dal punto in cui si era fermato.</p>
+                            <p id="msg-differita" class="msg" role="status" hidden></p>
                         </div>
                     </div>
                     <div class="regia-colonna">
@@ -1532,11 +1569,11 @@
     <!-- le regole dei link della web TV (le stesse del player e del servizio)
          e gli stessi player della pagina dei partecipanti, per l'anteprima:
          player-webtv.js per il flusso diretto, player-azoto.js per il player Azoto -->
-    <script src="../sorgente-video.js?v=20261127c"></script>
+    <script src="../sorgente-video.js?v=20261210a"></script>
     <!-- la sigla d'apertura (la sua durata, per il punto della registrazione in Regia) -->
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261210f"></script>
+    <script src="gestione.js?v=20261210h"></script>
 </body>
 </html>

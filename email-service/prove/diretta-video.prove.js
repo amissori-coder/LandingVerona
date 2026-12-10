@@ -339,6 +339,7 @@ vero(JSON.stringify(V.TIPI) === '["hls","dash","incorporato"]', 'i tipi: hls, da
    IL SERVIZIO
    ============================================================ */
 const D = require('../lib/diretta-dati');
+const Z = require('../lib/diretta-azzera');
 
 /* Un Firestore in memoria, quanto basta alle funzioni degli eventi:
    documenti per percorso; transazioni con get, getAll, set, create,
@@ -713,6 +714,77 @@ const EVENTO = { id: 'roma-2026', titolo: 'Evento di Roma', luogo: 'Roma', data:
         vero(pubYt().videoYouTube === false, 'con il player di Azoto al posto di YouTube: videoYouTube no');
         await D.salvaEvento(memYt.ctx, Object.assign({}, EVENTO, { id: 'yt-2026', azotoUrl: YT_LINK, videoUrl: HLS, tipoPlayer: 'flusso' }));
         vero(pubYt().videoYouTube === false && pubYt().tipoPlayer === 'flusso', 'con il flusso diretto in uso: videoYouTube no (anche se il player salvato e\' di YouTube)');
+
+        /* ---------- la differita (evento-differita): il link resta in eventiDifferita,
+           ai partecipanti (eventi.differitaId) solo a evento terminato e mostrata ---------- */
+        const DIF = 'https://youtu.be/ngbDiffer01?si=prova';
+        const DIF_PLAYER = V.leggi(DIF).valore;
+        vero(D.leggiDifferita('') === '' && D.leggiDifferita(null) === '' && D.leggiDifferita(DIF) === DIF_PLAYER && D.leggiDifferita(DIF_PLAYER) === DIF_PLAYER
+            && /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngbDiffer01\?/.test(DIF_PLAYER),
+            'leggiDifferita: vuoto -> "" (la toglie); un link di YouTube -> il player youtube-nocookie');
+        const difNo = [];
+        for (const x of [AZOTO, CODICE_AZOTO, HLS, PLAYER_CASTR, 'https://www.youtube.com/@canale', 'javascript:alert(1)', '<iframe src="https://cattivo.example/x"></iframe>']) {
+            const y = await errore(() => Promise.resolve().then(() => D.leggiDifferita(x)));
+            if (!(y && y.stato === 400 && y.codice === 'differita' && y.message === D.MSG_DIFFERITA_LINK)) difNo.push(String(x).slice(0, 50));
+        }
+        vero(difNo.length === 0 && D.MSG_DIFFERITA_LINK === V.messaggio({ errore: 'differita' }) && /^Per la differita serve il link di un video di YouTube/.test(D.MSG_DIFFERITA_LINK),
+            'leggiDifferita: Azoto (anche il codice), un flusso, Castr, un canale di YouTube, javascript:, il codice di un altro sito -> 400 con la frase di sorgente-video.js', difNo.join(' | '));
+        vero(JSON.stringify(D.campiDifferita({}, { url: DIF_PLAYER, attiva: true }, 'in_onda')) === '{"differita":true}'
+            && JSON.stringify(D.campiDifferita({ differita: true }, { url: DIF_PLAYER, attiva: true }, 'terminato')) === JSON.stringify({ differitaId: DIF_PLAYER })
+            && JSON.stringify(D.campiDifferita({ differita: true, differitaId: DIF_PLAYER }, { url: DIF_PLAYER, attiva: true }, 'terminato')) === '{}'
+            && JSON.stringify(D.campiDifferita({ differita: true, differitaId: DIF_PLAYER }, { url: DIF_PLAYER, attiva: false }, 'terminato')) === '{"differita":false,"differitaId":""}'
+            && JSON.stringify(D.campiDifferita({}, { url: AZOTO, attiva: true }, 'terminato')) === '{}',
+            'campiDifferita: solo i campi che cambiano; differitaId solo a evento terminato e mostrata; un link salvato che non e\' di YouTube non vale');
+        const memDif = memoria();
+        await D.salvaEvento(memDif.ctx, Object.assign({ nuovo: true }, EVENTO, { id: 'dif-2026' }));
+        const pubDif = () => memDif.dati['eventi/dif-2026'];
+        const risDif = () => memDif.dati['eventiDifferita/dif-2026'];
+        let jd = await D.cambiaDifferita(memDif.ctx, { idEvento: 'dif-2026', url: DIF, attiva: true });
+        vero(jd.differitaUrl === DIF_PLAYER && jd.differitaAttiva === true && jd.differitaInOnda === false && pubDif().differita === true && !pubDif().differitaId
+            && risDif().url === DIF_PLAYER && risDif().attiva === true && !/ngbDiffer01|youtube-nocookie|youtube\.com|youtu\.be/i.test(JSON.stringify(pubDif())),
+            'evento-differita prima della diretta: eventiDifferita {url, attiva}; per i partecipanti «differita sì», nessun video (e nessun link) nel documento pubblico');
+        await D.cambiaStato(memDif.ctx, { idEvento: 'dif-2026', stato: 'in_onda' });
+        vero(!pubDif().differitaId, 'in onda: nessun video della differita');
+        jd = await D.cambiaStato(memDif.ctx, { idEvento: 'dif-2026', stato: 'terminato' });
+        vero(pubDif().differitaId === DIF_PLAYER && pubDif().stato === 'terminato' && jd.differitaInOnda === true, 'terminata: differitaId e\' il player della differita, e la gestione lo sa (differitaInOnda)');
+        await D.cambiaStato(memDif.ctx, { idEvento: 'dif-2026', stato: 'in_onda' });
+        vero(pubDif().differitaId === '' && pubDif().differita === true, 'di nuovo in onda: il video della differita sparisce per i partecipanti');
+        await D.cambiaStato(memDif.ctx, { idEvento: 'dif-2026', stato: 'terminato' });
+        const senzaLink = await errore(() => D.cambiaDifferita(memDif.ctx, { idEvento: 'dif-2026', url: '', attiva: true }));
+        const nonSiNo = await errore(() => D.cambiaDifferita(memDif.ctx, { idEvento: 'dif-2026', attiva: 'sì' }));
+        const nonCe = await errore(() => D.cambiaDifferita(memDif.ctx, { idEvento: 'non-c-e-2026', url: DIF }));
+        vero(senzaLink && senzaLink.stato === 400 && senzaLink.message === D.MSG_DIFFERITA_SENZA_LINK && nonSiNo && nonSiNo.stato === 400 && nonCe && nonCe.stato === 404
+            && pubDif().differitaId === DIF_PLAYER && risDif().url === DIF_PLAYER,
+            'mostrare senza link: 400; un «attiva» che non e\' si\' o no: 400; un evento che non c\'e\': 404; niente cambiato');
+        jd = await D.cambiaDifferita(memDif.ctx, { idEvento: 'dif-2026', attiva: false });
+        vero(pubDif().differita === false && pubDif().differitaId === '' && risDif().url === DIF_PLAYER && jd.differitaUrl === DIF_PLAYER && jd.differitaInOnda === false,
+            'nascosta: per i partecipanti niente, il link resta salvato');
+        const scrittePrimaDif = memDif.scritture.length;
+        await D.cambiaDifferita(memDif.ctx, { idEvento: 'dif-2026', attiva: false });
+        vero(memDif.scritture.length === scrittePrimaDif, 'la stessa scelta di nuovo: nessuna scrittura');
+        jd = await D.cambiaDifferita(memDif.ctx, { idEvento: 'dif-2026', url: '' });
+        vero(risDif().url === '' && risDif().attiva === false && jd.differitaUrl === '' && jd.differitaAttiva === false, 'tolta: il link si cancella');
+        /* l'azzeramento (diretta-azzera.js) di un evento terminato per prova prima
+           dell'orario di inizio: torna in attesa e il video della differita sparisce
+           per i partecipanti; la differita resta salvata e torna a «Termina la diretta».
+           Le raccolte delle presenze, degli accessi e degli ascolti qui sono vuote. */
+        await D.cambiaDifferita(memDif.ctx, { idEvento: 'dif-2026', url: DIF, attiva: true });
+        const mostrataDiNuovo = pubDif().differitaId === DIF_PLAYER;
+        const ctxAzzera = Object.assign({}, memDif.ctx, { db: Object.assign({}, memDif.ctx.db, {
+            collection: nome => ({
+                doc: id => Object.assign(memDif.ctx.db.collection(nome).doc(id), {
+                    get: async () => ({ exists: !!memDif.dati[nome + '/' + id] }),
+                    delete: async () => { delete memDif.dati[nome + '/' + id]; }
+                }),
+                where: () => ({ limit: () => ({ get: async () => ({ empty: true, docs: [], size: 0 }) }) }),
+                add: async campi => { memDif.dati[nome + '/' + Object.keys(memDif.dati).length] = Object.assign({}, campi); }
+            })
+        }) });
+        const azzerato = await Z.azzera(ctxAzzera, { idEvento: 'dif-2026', conferma: 'AZZERA' }, 'gestore');
+        vero(mostrataDiNuovo && azzerato.evento.stato === 'programmato' && pubDif().stato === 'programmato' && pubDif().differitaId === '' && pubDif().differita === true
+            && risDif().url === DIF_PLAYER && risDif().attiva === true && azzerato.evento.differitaInOnda === false,
+            'azzerato (di nuovo in attesa, prima dell\'inizio): nessun video della differita per i partecipanti; la differita resta salvata per «Termina la diretta»',
+            JSON.stringify({ stato: pubDif().stato, differita: pubDif().differita, differitaId: pubDif().differitaId }));
 
         /* ---------- l'identificativo si vede nel link dei partecipanti: niente nome della piattaforma ---------- */
         const idNo = [];
