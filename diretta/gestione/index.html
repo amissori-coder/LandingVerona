@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- La "v=" cambia a ogni modifica: GitHub Pages tiene i file in cache e
          senza un indirizzo nuovo il browser userebbe la copia vecchia. -->
-    <link rel="stylesheet" href="gestione.css?v=20261210a">
+    <link rel="stylesheet" href="gestione.css?v=20261210b">
 </head>
 <body data-vista="caricamento">
     <a class="salta" href="#principale">Vai al contenuto</a>
@@ -691,6 +691,7 @@
                     <p id="msg-ascolti" class="msg" role="status" hidden></p>
                     <!-- le tessere: i numeri li scrive gestione.js (data-voce = la voce del riepilogo) -->
                     <ul id="ascolti-tessere" class="tessere" aria-label="I numeri della diretta">
+                        <li class="tessera tessera-adesso" data-voce="adesso"><span class="tessera-etichetta"><span class="tessera-segno" aria-hidden="true"></span>Collegati adesso</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
                         <li class="tessera" data-voce="iscritti"><span class="tessera-etichetta">Iscritti</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
                         <li class="tessera" data-voce="credenziali"><span class="tessera-etichetta">Credenziali inviate</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
                         <li class="tessera" data-voce="entrati"><span class="tessera-etichetta">Entrati</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
@@ -830,6 +831,7 @@
                             <label for="filtro-persone">Mostra</label>
                             <select id="filtro-persone">
                                 <option value="">Tutte</option>
+                                <option value="adesso">Collegate adesso</option>
                                 <option value="ha-visto">Hanno visto</option>
                                 <option value="entrato">Entrate senza vedere</option>
                                 <option value="mai-entrato">Mai entrate</option>
@@ -1509,6 +1511,6 @@
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261210c"></script>
+    <script src="gestione.js?v=20261210d"></script>
 </body>
 </html>
