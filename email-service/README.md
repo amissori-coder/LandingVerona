@@ -592,6 +592,23 @@ Oltre a `invia-email`, il progetto include due funzioni per la sezione
   inviare: niente relay aperto), poi invia via il relay SMTP configurato (più destinatari → BCC).
   Usa le stesse variabili d'ambiente già configurate. L'app la richiama tramite
   `window.RV_COMUNICAZIONI_URL` (in `firebase-config.js`).
+  **Come arriva a più destinatari** lo sceglie chi scrive, nel compositore
+  ("Come arriva ai destinatari"). Senza indicazioni vale l'invio di sempre:
+  nessuno vede gli altri (una mail a testa se il testo usa le variabili
+  personali, altrimenti un invio solo in BCC). Con `destinatariVisibili: true`
+  nel corpo della richiesta parte invece **un'unica mail con tutti gli
+  indirizzi nel campo "A"**, così ognuno vede chi l'ha ricevuta e può
+  rispondere a tutti; chi scrive è in copia (Cc), a meno che sia già fra i
+  destinatari. Vale solo il valore `true` esatto e solo con più di un
+  destinatario. Insieme alle variabili personali (`{nome}`, `{cognome}`,
+  `{nome_completo}`, `{email}`, `{incarichi}`) la richiesta è respinta con 400,
+  prima del rate limit: il testo è uno solo per tutti. Al ruolo Revisore la
+  scelta non si applica (i suoi riepiloghi partono come prima). Sulla
+  comunicazione salvata la scelta è il campo `destinatariVisibili`, che il
+  cron qui sotto rispetta negli invii programmati; lì, se un record avesse sia
+  la scelta sia le variabili personali, vincono le variabili (una mail a
+  testa), perché non c'è nessuno a cui rispondere di no. Prove:
+  `node prove/invia-comunicazione.prove.js` (niente da installare).
 - `GET /api/cron-comunicazioni` — invii **programmati/periodici**. Vercel la
   richiama **una volta al giorno** (vedi `vercel.json`): invia le comunicazioni
   in stato "programmata" la cui data è arrivata e aggiorna la pianificazione.
@@ -820,7 +837,10 @@ Le regole che ne governano i casi storti, tutte verificate:
   il cron gira.
 - Il **BCC** (nessuna variabile nel testo) resta una sola transazione SMTP: non
   c'e' un "a meta'" da riprendere. Si registra subito dopo, e se non e' partito
-  niente non si segna nessuno.
+  niente non si segna nessuno. Lo stesso vale per **l'unica mail a tutti con i
+  destinatari in chiaro** (`destinatariVisibili` sulla comunicazione): cambia
+  solo dove stanno gli indirizzi, nel campo "A" invece che in copia nascosta,
+  con chi l'ha preparata in copia.
 
 Tutto questo e' verificato da `prove/cron-comunicazioni.prove.js`, che si
 lancia con `node prove/cron-comunicazioni.prove.js` e non richiede di

@@ -1909,7 +1909,10 @@
 
         // Invia una comunicazione libera: passa l'ID token dell'utente loggato,
         // che il server verifica (solo utenti abilitati possono inviare).
-        async inviaComunicazione(oggetto, testo, destinatari, formato) {
+        // opzioni.destinatariVisibili: un'unica mail a tutti con gli indirizzi in chiaro
+        // nel campo "A" (lo sceglie chi scrive nel compositore delle comunicazioni);
+        // senza, il servizio fa come sempre e nessuno vede gli altri destinatari.
+        async inviaComunicazione(oggetto, testo, destinatari, formato, opzioni) {
             let url = window.RV_COMUNICAZIONI_URL;
             if (!url && window.RV_EMAIL_SERVICE_URL) url = window.RV_EMAIL_SERVICE_URL.replace(/invia-email(\/?)$/, 'invia-comunicazione$1');
             if (!url) return { ok: false, msg: 'Servizio di invio non configurato.' };
@@ -1921,7 +1924,7 @@
             try {
                 const r = await fetch(url, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ idToken, oggetto, testo, destinatari, mittenteNome, formato })
+                    body: JSON.stringify({ idToken, oggetto, testo, destinatari, mittenteNome, formato, destinatariVisibili: !!(opzioni && opzioni.destinatariVisibili) })
                 });
                 const data = await r.json().catch(() => ({}));
                 if (!r.ok || !data.ok) return { ok: false, msg: (data && data.msg) || ('Invio non riuscito (' + r.status + ').'), falliti: (data && data.falliti) || [] };
@@ -38112,7 +38115,7 @@
                     <span class="comm-dest-inline">${(c.destinatari || []).length} dest.${grp}</span>
                     <span class="comm-azioni-inline">${azioniInline}</span>
                 </summary>
-                <div class="comm-dettaglio">${(c.nome && c.oggetto) ? '<div class="comm-ogg-riga">Oggetto: ' + esc(c.oggetto) + '</div>' : ''}${dettaglio}</div>
+                <div class="comm-dettaglio">${(c.nome && c.oggetto) ? '<div class="comm-ogg-riga">Oggetto: ' + esc(c.oggetto) + '</div>' : ''}${c.destinatariVisibili ? '<div class="comm-ogg-riga">Invio: un\'unica mail a tutti, con i destinatari visibili fra loro</div>' : ''}${dettaglio}</div>
             </details>`;
         };
         const sezProgrammate = programmate.length ? `<div class="card" id="sez-programmate">
@@ -38356,6 +38359,8 @@
         // avevano solo "destinatari": lo usiamo come base individuale
         const dest = new Set((c && c.destinatariManuali) || (c && c.destinatari) || []);
         const gruppiIniziali = new Set((c && c.gruppi) || []);
+        // come arriva: separatamente (nessuno vede gli altri) o un'unica mail con tutti in chiaro
+        const visibiliIniziale = !!(c && c.destinatariVisibili);
         let utentiAbilitati = []; // caricati dal cloud per risolvere il gruppo "Utenti abilitati"
         const reEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
         const prog = (c && c.programmazione) || null;
@@ -38407,6 +38412,17 @@
                 </div>
                 <div class="comp-scelta-riep" id="c-riep-dest"></div>
             </div>
+            <div class="campo" id="c-campo-modo">
+                <label>Come arriva ai destinatari</label>
+                <label class="inv-canale${visibiliIniziale ? '' : ' attiva'}">
+                    <input type="radio" name="c-modo" value="separata" ${visibiliIniziale ? '' : 'checked'}>
+                    <span><b>A ogni destinatario separatamente</b><br><span class="hint">Nessuno vede gli altri destinatari. È l'invio di sempre: una mail a testa se usi le variabili, altrimenti un invio solo in copia nascosta.</span></span>
+                </label>
+                <label class="inv-canale${visibiliIniziale ? ' attiva' : ''}">
+                    <input type="radio" name="c-modo" value="visibile" ${visibiliIniziale ? 'checked' : ''}>
+                    <span><b>Un'unica mail a tutti</b><br><span class="hint">Tutti gli indirizzi stanno nel campo «A»: ognuno vede chi l'ha ricevuta e può rispondere a tutti. Chi invia è in copia. Non si possono usare le variabili {nome}, {cognome}, {nome_completo} e {incarichi}.</span></span>
+                </label>
+            </div>
             <div class="griglia-2">
                 <div class="campo"><label>Contesto</label><select id="c-contesto">${CONTESTI.map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></div>
                 <div class="campo"><label>Nome della comunicazione</label><input id="c-nome" value="${esc((c && c.nome) || '')}" placeholder="es. Promemoria scadenze trimestrali"><div class="hint">Etichetta interna per riconoscerla in elenco e nel calendario.</div></div>
@@ -38430,7 +38446,7 @@
                 </div>
                 <div id="c-testo" class="rte-editor" contenteditable="true" data-ph="Scrivi qui il testo della mail. Usa la barra sopra per grassetto, corsivo, elenchi...">${testoInizialeHtml}</div>
                 <div class="var-chips"><span class="hint" style="margin-right:4px;">Variabili (clic per inserire):</span>${VARIABILI_MAIL.map(v => '<button type="button" class="chip-var' + (v.chiave === 'periodo' ? ' chip-var-periodo' : '') + '" data-var="' + v.chiave + '" title="' + esc(v.desc) + '">{' + v.chiave + '}</button>').join('')}</div>
-                <div class="hint"><strong>{nome} {cognome} {incarichi}</strong> cambiano per ogni destinatario: se le usi, ognuno riceve una mail personalizzata; altrimenti un unico invio in copia nascosta. <strong>{incarichi}</strong> nel testo diventa una tabella (cliente, resp. qualità, resp. incarico).</div>
+                <div class="hint"><strong>{nome} {cognome} {incarichi}</strong> cambiano per ogni destinatario: se le usi, ognuno riceve una mail personalizzata (per questo non vanno con «Un'unica mail a tutti»); altrimenti un unico invio in copia nascosta. <strong>{incarichi}</strong> nel testo diventa una tabella (cliente, resp. qualità, resp. incarico).</div>
                 <div class="spiega-periodo">
                     <div class="sp-tit">Come funziona {periodo}</div>
                     <p>Negli <strong>invii programmati ricorrenti</strong> scrivi <code>{periodo}</code> nell'oggetto o nel testo: ad <strong>ogni invio</strong> viene sostituito in automatico con il periodo di riferimento, calcolato dalla frequenza scelta e dalla data di quell'invio.</p>
@@ -38533,6 +38549,11 @@
         // anteprima della mail: si apre in una NUOVA FINESTRA del browser
         const CAMPIONE_VAR = { email: 'mario.rossi@esempio.it', nome: 'Mario', cognome: 'Rossi', incarichi: 'Alpha S.r.l., Beta S.p.A.', incarichiHtml: tabellaIncarichiHtml([{ cliente: 'Alpha S.r.l.', qualita: 'Bianchi', respIncarico: 'Verdi' }, { cliente: 'Beta S.p.A.', qualita: 'Neri', respIncarico: 'Gialli' }]) };
         const editor = $('c-testo');
+        // la scelta "Come arriva ai destinatari": true = un'unica mail con tutti in chiaro
+        const unicaVisibile = () => { const r = document.querySelector('input[name="c-modo"]:checked'); return !!r && r.value === 'visibile'; };
+        // oggetto o testo usano variabili che cambiano da persona a persona ({periodo} no: e' uguale per tutti)
+        const usaVariabiliPersonali = () => haVariabili($('c-oggetto').value) || haVariabili(editor.innerHTML);
+        const MSG_UNICA_VARIABILI = 'Con «Un\'unica mail a tutti» il testo è uno solo: non puoi usare le variabili {nome}, {cognome}, {nome_completo} e {incarichi}, che cambiano da persona a persona. Toglile dall\'oggetto e dal messaggio, oppure scegli «A ogni destinatario separatamente».';
         // separatore paragrafo coerente (Blink/Gecko), placeholder robusto (non dipende da :empty), selezione salvata (iOS)
         try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (_) { }
         const aggiornaPh = () => editor.classList.toggle('rte-vuoto', !editor.textContent.trim());
@@ -38556,7 +38577,12 @@
             }
             const oggFinale = applicaVariabili(sostituisciPeriodo(oggRaw, periodoAnt), CAMPIONE_VAR).trim() || '(nessun oggetto)';
             const corpoHtml = editor.textContent.trim() ? applicaVariabiliHtml(sostituisciPeriodo(testoRaw, esc(periodoAnt)), CAMPIONE_VAR) : '<span style="color:#94A3B8;">(nessun testo)</span>';
-            const nota = usaPersonal ? 'Anteprima con dati di esempio (Mario Rossi). Ogni destinatario riceverà la sua versione.' : (usaPeriodo ? 'Anteprima con un periodo di esempio; {periodo} cambia a ogni invio programmato.' : '');
+            let nota = usaPersonal ? 'Anteprima con dati di esempio (Mario Rossi). Ogni destinatario riceverà la sua versione.' : (usaPeriodo ? 'Anteprima con un periodo di esempio; {periodo} cambia a ogni invio programmato.' : '');
+            if (unicaVisibile()) {
+                nota = usaPersonal
+                    ? 'Hai scelto «Un\'unica mail a tutti», ma il testo usa variabili che cambiano da persona a persona: così non può partire. Togli le variabili oppure scegli l\'invio separato.'
+                    : ('Un\'unica mail a tutti: nel campo «A» compariranno gli indirizzi di tutti i destinatari, visibili fra loro.' + (nota ? ' ' + nota : ''));
+            }
             apriAnteprimaMail(senzaTrattiniLunghi(oggFinale), senzaTrattiniLunghi(corpoHtml), nota);
         };
         const btnAnt = $('c-anteprima-btn');
@@ -38695,6 +38721,7 @@
             gruppi: gruppiSel(),                  // gruppi dinamici (risolti all'invio)
             destinatariManuali: manuali(),        // scelte singole statiche
             destinatari: tuttiDestinatari(),      // snapshot risolto ora (per invio immediato e conteggio)
+            destinatariVisibili: unicaVisibile(), // true = un'unica mail a tutti, indirizzi in chiaro (lo legge anche il cron)
             stato: (c && c.stato) || 'bozza',
             creato: (c && c.creato) || timbroEmail(),
             // storico degli invii effettuati (migra i vecchi record che avevano solo "inviata")
@@ -38822,16 +38849,31 @@
             const bp = $('c-btn-prog'); if (bp) bp.textContent = chkProg.checked ? 'Modifica la programmazione' : 'Programma l\'invio';
             const esito = $('c-esito-invio');
             if (!esito) return;
-            if (chkProg.checked) {
+            // con un destinatario solo la scelta non cambia niente: non se ne parla
+            const unica = unicaVisibile() && (nDest > 1 || nGruppi > 0);
+            const comeArriva = unica ? ' con <strong>un\'unica mail</strong>: tutti vedono gli altri destinatari' : '';
+            // i clienti scelti dalla scheda "Clienti": con l'unica mail vedrebbero gli indirizzi degli altri.
+            // Non e' vietato (puo' essere voluto), ma va detto prima di premere, non scoperto dopo.
+            const nClienti = unica ? spuntati('cc-lista') : 0;
+            const avvisoClienti = nClienti ? ' <strong>Attenzione:</strong> fra i destinatari ' + (nClienti === 1 ? 'c\'è 1 cliente, che vedrà' : 'ci sono ' + nClienti + ' clienti, che vedranno') + ' gli indirizzi degli altri.' : '';
+            if (unica && usaVariabiliPersonali()) {
+                // la stessa cosa che direbbe il pulsante di invio, detta prima di premerlo
+                esito.className = 'comp-esito vuoto';
+                esito.innerHTML = '<strong>Un\'unica mail a tutti</strong> non può contenere le variabili {nome}, {cognome}, {nome_completo} e {incarichi}: toglile dal testo oppure scegli «A ogni destinatario separatamente».';
+            } else if (chkProg.checked) {
                 const lp = leggiProg();
                 const descr = (lp && lp.prog) ? descriviProgrammazione(lp.prog) : 'da completare';
                 if (nDest === 0 && nGruppi === 0) { esito.className = 'comp-esito vuoto'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong> (' + esc(descr) + '), ma <strong>nessun destinatario</strong>: apri "Destinatari" e scegli persone o un gruppo.'; }
-                else { esito.className = 'comp-esito prog'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong>: ' + esc(descr) + ' &middot; ' + (nDest ? dstr : gstr) + '.'; }
+                else { esito.className = 'comp-esito prog'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong>: ' + esc(descr) + ' &middot; ' + (nDest ? dstr : gstr) + comeArriva + '.' + avvisoClienti; }
             } else {
                 if (nDest === 0) { esito.className = 'comp-esito vuoto'; esito.innerHTML = '<strong>Nessun destinatario</strong> selezionato: apri "Destinatari" e scegline almeno uno prima di inviare.'; }
-                else { esito.className = 'comp-esito subito'; esito.innerHTML = 'Invio <strong>SUBITO</strong> a ' + dstr + ', appena premi "Invia subito".'; }
+                else { esito.className = 'comp-esito subito'; esito.innerHTML = 'Invio <strong>SUBITO</strong> a ' + dstr + comeArriva + ', appena premi "Invia subito".' + avvisoClienti; }
             }
         };
+        document.querySelectorAll('input[name="c-modo"]').forEach(r => r.addEventListener('change', () => {
+            document.querySelectorAll('#c-campo-modo .inv-canale').forEach(l => l.classList.toggle('attiva', !!l.querySelector('input:checked')));
+            aggiornaScelte();
+        }));
         if ($('c-btn-dest')) $('c-btn-dest').addEventListener('click', () => apriFinestraScelta('c-vista-dest', 'Destinatari'));
         if ($('c-btn-prog')) $('c-btn-prog').addEventListener('click', () => apriFinestraScelta('c-vista-prog', 'Programma l\'invio'));
         chkProg.addEventListener('change', () => { $('c-prog-box').classList.toggle('nascosto', !chkProg.checked); relabel(); aggiornaRiepilogo(); });
@@ -38874,6 +38916,9 @@
             if (lp.errore) { mostraErrSu('c-card-prog', lp.errore); return; }
             // per una programmata basta aver scelto un gruppo (anche se ora e vuoto): si popolera all'invio
             if (!rec.destinatari.length && !(lp.prog && haGruppi)) { mostraErrSu('c-card-dest', 'Seleziona almeno un destinatario o un gruppo.'); return; }
+            // un'unica mail a tutti: il testo e' uno solo, le variabili personali non ci possono stare.
+            // Con un destinatario solo (e nessun gruppo) la scelta non ha effetto e non si blocca niente.
+            if (rec.destinatariVisibili && (rec.destinatari.length > 1 || haGruppi) && usaVariabiliPersonali()) { mostraErrSu(null, MSG_UNICA_VARIABILI); return; }
 
             if (lp.prog) {
                 // PROGRAMMA: non invia ora, sara' il server a inviare (una volta al giorno, la mattina).
@@ -38883,7 +38928,8 @@
                 rec.stato = 'programmata';
                 Comunicazioni.salvaUna(rec);
                 Audit.registra(Auth.utenteCorrente, 'Comunicazione programmata', 'comunicazione', rec.id, rec.oggetto,
-                    [{ campo: 'Primo invio', prima: '', dopo: fmtGiorno(lp.prog.prossimoInvio) }, { campo: 'Frequenza', prima: '', dopo: lp.prog.frequenza }]);
+                    [{ campo: 'Primo invio', prima: '', dopo: fmtGiorno(lp.prog.prossimoInvio) }, { campo: 'Frequenza', prima: '', dopo: lp.prog.frequenza }]
+                        .concat(rec.destinatariVisibili ? [{ campo: 'Invio', prima: '', dopo: 'Un\'unica mail a tutti, destinatari visibili' }] : []));
                 chiudiModale();
                 toast('Comunicazione programmata dal ' + fmtGiorno(lp.prog.prossimoInvio) + ' (parte la mattina).', 'verde');
                 vistaComunicazioni();
@@ -38894,7 +38940,7 @@
             if (!Cloud.attivo) { mostraErr('L\'invio richiede l\'accesso protetto attivo. Puoi comunque salvarla in preparazione.'); return; }
             rec.programmazione = null;
             Comunicazioni.salvaUna(rec); // salva prima: non si perde nulla se l'invio fallisce
-            const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(rec.destinatari), rec.formato);
+            const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(rec.destinatari), rec.formato, { destinatariVisibili: rec.destinatariVisibili });
             const falliti = (esito && esito.falliti) || [];
             if (!esito.ok) { mostraErr('Invio non riuscito: ' + esito.msg + (falliti.length ? ' (' + falliti.length + ' destinatari rifiutati)' : '')); return; }
             const ora = Date.now();
@@ -38905,7 +38951,8 @@
             rec.invii = (rec.invii || []).concat([voceInv]);
             Comunicazioni.salvaUna(rec);
             Audit.registra(Auth.utenteCorrente, 'Comunicazione inviata', 'comunicazione', rec.id, rec.oggetto,
-                [{ campo: 'Destinatari', prima: '', dopo: String(esito.inviati) }].concat(falliti.length ? [{ campo: 'Falliti', prima: '', dopo: String(falliti.length) }] : []));
+                [{ campo: 'Destinatari', prima: '', dopo: String(esito.inviati) }].concat(falliti.length ? [{ campo: 'Falliti', prima: '', dopo: String(falliti.length) }] : [])
+                    .concat(rec.destinatariVisibili && rec.destinatari.length > 1 ? [{ campo: 'Invio', prima: '', dopo: 'Un\'unica mail a tutti, destinatari visibili' }] : []));
             chiudiModale();
             toast(falliti.length
                 ? ('Inviata a ' + esito.inviati + ' destinatari, ' + falliti.length + ' falliti (vedi "Invii effettuati").')

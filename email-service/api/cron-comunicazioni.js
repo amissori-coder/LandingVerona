@@ -250,6 +250,11 @@ async function inviaUna(trans, com, destinatari, avanz) {
     const sostBody = (s, d) => isHtml ? applicaVariabiliHtml(s, d) : applicaVariabili(s, d);
 
     // testo/oggetto con variabili -> una mail personalizzata per destinatario; altrimenti BCC
+    // (o, se chi l'ha preparata lo ha scelto, un'unica mail con i destinatari in chiaro).
+    /* Le variabili VINCONO sulla scelta "un'unica mail a tutti". L'area riservata
+       non lascia programmare le due cose insieme, ma un record vecchio o toccato a
+       mano potrebbe averle: qui non c'e' nessuno a cui dire di no, e fra le due
+       strade si prende quella che non mostra a nessuno i dati di un altro. */
     if (haVariabili(oggBase) || haVariabili(testoBase)) {
         let inviati = 0, tentati = 0, restanti = false;
         const falliti = [];
@@ -301,6 +306,18 @@ async function inviaUna(trans, com, destinatari, avanz) {
     const setEmails = new Set(emails);
     const msg = { from: from, replyTo: replyTo, subject: oggBase, text: corpoText(testoBase), html: corpoHtml(testoBase) };
     if (emails.length === 1) msg.to = emails[0];
+    else if (com.destinatariVisibili === true) {
+        /* UN'UNICA MAIL A TUTTI (scelta nel compositore): gli indirizzi stanno nel
+           campo "A", in chiaro, cosi' ognuno vede chi altro l'ha ricevuta e puo'
+           rispondere a tutti. Chi l'ha preparata e' in copia, come nell'invio
+           immediato (api/invia-comunicazione.js); se e' gia' fra i destinatari non
+           si ripete, e se non si sa chi sia (replyTo e' la casella del servizio)
+           non si mette in copia nessuno. Resta UNA transazione SMTP, come il BCC:
+           per la ripresa non cambia niente. */
+        msg.to = emails;
+        const autore = String((com.creato && com.creato.da) || '').trim().toLowerCase();
+        if (reEmail.test(autore) && !setEmails.has(autore)) msg.cc = autore;
+    }
     else { msg.to = replyTo; msg.bcc = emails; }
     let falliti = [];
     try {
