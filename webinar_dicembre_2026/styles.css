@@ -2091,9 +2091,13 @@ html[data-diretta="in_onda"] .nav-pillola-diretta {
 html[data-diretta="in_onda"] .btn-diretta {
     animation: direttaAlone 2.2s ease-out infinite;
 }
-/* dopo la fine resta solo il testo: una colonna */
-html[data-diretta="conclusa"] .diretta-riquadro {
-    grid-template-columns: minmax(0, 1fr);
+/* dopo la fine restano due colonne: il testo e «Guarda la differita» */
+/* titolo e occhiello stanno dentro .diretta-testo, che /assets/testo.css
+   giustifica (e il titolo lo eredita): restano allineati a sinistra, senza
+   buchi fra le parole quando vanno a capo sul telefono */
+.diretta-testo .diretta-titolo,
+.diretta-testo .diretta-occhiello {
+    text-align: left !important;
 }
 .diretta-note {
     display: flex;

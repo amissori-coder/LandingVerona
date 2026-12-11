@@ -486,9 +486,13 @@ async function provaFile() {
     const schede = (home.match(/<a href="([^"]+)" class="event-card[^"]*"/g) || []).map(s => /href="([^"]+)"/.exec(s)[1]);
     vero(schede[0] === 'webinar_dicembre_2026/' && schede[1] === 'milano_febbraio_2027/' && (home.match(/href="[^"]*webinar_dicembre_2026/g) || []).length === 1,
         'home: la scheda del webinar e\' il primo dei prossimi eventi, prima di Milano, ed e\' l\'unico collegamento alla sua pagina (' + schede.join(', ') + ')');
-    vero(/<a href="webinar_dicembre_2026\/" class="event-card event-upcoming" data-event-date="2026-12-10"[^>]*data-event-badge-past="Evento concluso"[^>]*data-event-link-past="Vai alla pagina">/.test(home)
+    vero(/<a href="webinar_dicembre_2026\/" class="event-card event-upcoming" data-event-date="2026-12-10"[^>]*data-event-badge-past="Evento concluso"[^>]*data-event-link-past="Vai alla pagina"[ >]/.test(home)
         && /<span class="events-group-title">Prossimi eventi<\/span>\s*<span class="events-group-count">2<\/span>/.test(home),
         'home: la scheda del webinar porta la sua data (dal giorno dopo passa da sola fra gli eventi passati) e «Prossimi eventi» conta 2');
+    vero(/<a href="webinar_dicembre_2026\/" class="event-card[^"]*"[^>]*data-event-replay-until="2027-01-31" data-event-badge-replay="Differita disponibile" data-event-link-replay="Guarda la differita" data-event-href-replay="webinar_dicembre_2026\/#diretta">/.test(home)
+        && /<details class="events-group events-group--differita" open hidden>\s*<summary class="events-group-head">\s*<span class="events-group-title">In differita<\/span>\s*<span class="events-group-count">0<\/span>\s*<\/summary>\s*<div class="events-group-body"><\/div>/.test(home)
+        && /<p class="event-replay-note">La registrazione &egrave; riservata agli iscritti al webinar: si guarda con l&rsquo;email e la password ricevute per la diretta\.<\/p>/.test(home),
+        'home: la scheda del webinar ha la differita fino al 31 gennaio 2027 (etichette, collegamento a #diretta e nota), e il gruppo «In differita» parte vuoto e nascosto');
     const elenco = banner.slice(banner.indexOf('const NGB_EVENTS = ['), banner.indexOf('];', banner.indexOf('const NGB_EVENTS = [')));
     vero(elenco.length > 0 && !/webinar/i.test(elenco) && /city: 'Milano'/.test(elenco) && /finestra: \{/.test(elenco),
         'event-banner.js: nell\'elenco degli eventi c\'e\' Milano (con la finestra della home), il webinar no');
@@ -686,19 +690,24 @@ async function provaHome() {
     }
 
     /* Le schede degli eventi nel tempo (script.js): il webinar resta fra i
-       prossimi eventi fino al suo giorno compreso, poi passa da solo in
-       testa agli eventi passati, con i contatori; dopo Milano i prossimi
-       eventi non si mostrano. */
+       prossimi eventi fino al suo giorno compreso; dal giorno dopo va nel
+       gruppo «In differita» (nascosto finche' e' vuoto) fino al 31 gennaio
+       2027 compreso, poi passa da solo in testa agli eventi passati, con i
+       contatori; dopo Milano i prossimi eventi non si mostrano. */
     console.log('\n[home: le schede degli eventi nel tempo]');
     const PASSATI = ['napoli_ottobre_2026/', 'roma_aprile_2026/', 'verona_marzo_2026/'];
-    const prima = [['Prossimi eventi', '2', true, ['webinar_dicembre_2026/*', 'milano_febbraio_2027/']], ['Eventi passati', '3', true, PASSATI]];
+    const SENZA_DIFFERITA = ['In differita', '0', false, []];
+    const prima = [SENZA_DIFFERITA, ['Prossimi eventi', '2', true, ['webinar_dicembre_2026/*', 'milano_febbraio_2027/']], ['Eventi passati', '3', true, PASSATI]];
+    const inDifferita = [['In differita', '1', true, ['webinar_dicembre_2026/#diretta']], ['Prossimi eventi', '1', true, ['milano_febbraio_2027/*']], ['Eventi passati', '3', true, PASSATI]];
     const schedeNelTempo = [
-        ['29 novembre: il webinar e\' il primo dei prossimi eventi, in evidenza, poi Milano', '2026-11-29T10:00:00+01:00', prima],
+        ['29 novembre: il webinar e\' il primo dei prossimi eventi, in evidenza, poi Milano; «In differita» non si vede', '2026-11-29T10:00:00+01:00', prima],
         ['10 dicembre alle 16, il giorno del webinar: ancora fra i prossimi eventi', '2026-12-10T16:00:00+01:00', prima],
-        ['11 dicembre, il giorno dopo: il webinar in testa agli eventi passati, in evidenza Milano', '2026-12-11T09:00:00+01:00',
-            [['Prossimi eventi', '1', true, ['milano_febbraio_2027/*']], ['Eventi passati', '4', true, ['webinar_dicembre_2026/'].concat(PASSATI)]]],
+        ['11 dicembre, il giorno dopo: il webinar nel gruppo «In differita», verso #diretta della sua pagina, in evidenza Milano', '2026-12-11T09:00:00+01:00', inDifferita],
+        ['31 gennaio 2027 alle 23, l\'ultimo giorno: ancora «In differita»', '2027-01-31T23:00:00+01:00', inDifferita],
+        ['1 febbraio 2027: il webinar in testa agli eventi passati, verso la sua pagina; «In differita» non si vede', '2027-02-01T09:00:00+01:00',
+            [SENZA_DIFFERITA, ['Prossimi eventi', '1', true, ['milano_febbraio_2027/*']], ['Eventi passati', '4', true, ['webinar_dicembre_2026/'].concat(PASSATI)]]],
         ['27 febbraio 2027, dopo Milano: i prossimi eventi non si mostrano, i passati sono 5', '2027-02-27T09:00:00+01:00',
-            [['Prossimi eventi', '0', false, []], ['Eventi passati', '5', true, ['milano_febbraio_2027/', 'webinar_dicembre_2026/'].concat(PASSATI)]]]
+            [SENZA_DIFFERITA, ['Prossimi eventi', '0', false, []], ['Eventi passati', '5', true, ['milano_febbraio_2027/', 'webinar_dicembre_2026/'].concat(PASSATI)]]]
     ];
     for (const [nome, quando, atteso] of schedeNelTempo) {
         const v = await visitatore(COMPUTER, 'programmato');
@@ -706,12 +715,36 @@ async function provaHome() {
         await p.goto(HOME);
         await quiete(p);
         uguale(await schedeEventi(p), atteso, nome);
+        const schedaWebinar = () => p.evaluate(() => {
+            const c = document.querySelector('.event-card[data-event-date="2026-12-10"]');
+            const nota = c.querySelector('.event-replay-note');
+            return [c.className, c.querySelector('.event-badge-text').textContent, c.querySelector('.event-link-text').textContent,
+                getComputedStyle(nota).display !== 'none' && nota.getBoundingClientRect().height > 0 ? nota.textContent.trim() : ''];
+        });
         if (quando.startsWith('2026-12-11')) {
-            const w = await p.evaluate(() => {
-                const c = document.querySelector('.event-card[href="webinar_dicembre_2026/"]');
-                return [c.classList.contains('event-past'), c.querySelector('.event-badge-text').textContent, c.querySelector('.event-link-text').textContent];
+            uguale(await schedaWebinar(), ['event-card event-replay', 'Differita disponibile', 'Guarda la differita',
+                'La registrazione è riservata agli iscritti al webinar: si guarda con l’email e la password ricevute per la diretta.'],
+                '...la scheda del webinar dice «Differita disponibile» e «Guarda la differita», con la nota su chi la puo\' guardare');
+            if ((await finestraMilano(p)).aperta) await premiEsc(p); // la finestra di Milano, se aperta, starebbe sopra
+            await p.locator('#eventi').scrollIntoViewIfNeeded();
+            await p.waitForTimeout(300);
+            await scatta(p, 'home-computer-in-differita');
+            await Promise.all([p.waitForURL(/\/webinar_dicembre_2026\/#diretta$/), p.click('.event-card[data-event-date="2026-12-10"]')]);
+            await p.waitForTimeout(800);
+            const arrivo = await p.evaluate(() => {
+                const sez = document.getElementById('diretta');
+                const b = document.getElementById('btnDifferita');
+                const r = b.getBoundingClientRect();
+                return [sez.hidden, document.documentElement.getAttribute('data-diretta'), sez.querySelector('h2').innerText.trim(),
+                    !b.closest('[hidden]') && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight];
             });
-            uguale(w, [true, 'Evento concluso', 'Vai alla pagina'], '...la scheda del webinar dice «Evento concluso» e «Vai alla pagina»');
+            uguale(arrivo, [false, 'conclusa', 'La differita è disponibile', true],
+                '...e porta alla sezione #diretta della pagina del webinar: «La differita è disponibile», con «Guarda la differita» in vista');
+        }
+        if (quando.startsWith('2026-11-29') || quando.startsWith('2027-02-01')) {
+            const w = await schedaWebinar();
+            uguale(w[3], '', '...la nota sulla differita non si vede');
+            if (quando.startsWith('2027-02-01')) uguale(w.slice(0, 3), ['event-card event-past', 'Evento concluso', 'Vai alla pagina'], '...la scheda del webinar dice «Evento concluso» e «Vai alla pagina»');
         }
         vero(v.errori.length === 0, 'nessun errore JavaScript' + (v.errori.length ? ': ' + v.errori.join(' | ') : ''));
         await v.ctx.close();
@@ -828,6 +861,7 @@ async function statoWebinar(page) {
             !el.closest('[hidden]');
         const nav = document.getElementById('navDiretta');
         const btn = document.getElementById('btnDiretta');
+        const dif = document.getElementById('btnDifferita');
         const pil = document.getElementById('navDirettaPillola');
         const sez = document.getElementById('diretta');
         const titolo = Array.from(sez.querySelectorAll('h2 span')).filter(vis).map(s => s.textContent.trim()).join('');
@@ -845,6 +879,8 @@ async function statoWebinar(page) {
             pillolaAccesa: !pil.hidden,
             pillolaVisibile: vis(pil),
             pulsanteVisibile: vis(btn),
+            differitaVisibile: vis(dif),
+            differita: dif.getAttribute('href') + '|' + dif.textContent.trim(),
             titolo,
             conclusa: Array.from(sez.querySelectorAll('[data-diretta-conclusa]')).every(vis) && Array.from(sez.querySelectorAll('[data-diretta-aperta]')).every(el => !vis(el)),
             html: document.documentElement.getAttribute('data-diretta'),
@@ -964,7 +1000,8 @@ async function provaWebinar() {
                 occhiello: sez ? sez.querySelector('.diretta-occhiello').textContent.replace(/\s+/g, ' ').trim() : '',
                 titolo: sez ? sez.querySelector('h2').innerText.trim() : '',
                 testo: sez ? sez.innerText.replace(/\s+/g, ' ') : '',
-                posta: sez ? Array.from(sez.querySelectorAll('.diretta-note a[href^="mailto:"]')).map(a => a.getAttribute('href')) : [],
+                // solo le note in vista: quelle della differita ([data-diretta-conclusa]) sono nascoste
+                posta: sez ? Array.from(sez.querySelectorAll('.diretta-note a[href^="mailto:"]')).filter(a => !a.closest('[hidden]')).map(a => a.getAttribute('href')) : [],
                 iscriviti: iscriviti ? iscriviti.getAttribute('href') + '|' + iscriviti.textContent.trim() : '',
                 btn: btn ? btn.getAttribute('href') + '|' + btn.querySelector('.btn-diretta-testo').textContent.trim() + '|' + sez.contains(btn) : '',
                 btnVisibile: btn ? vis(btn) : false,
@@ -990,7 +1027,7 @@ async function provaWebinar() {
         vero(!/nome utente|nei giorni precedenti/i.test(s.testo), 'nessun "nome utente" e nessuna data d\'invio promessa nella sezione');
         uguale(s.posta, ['mailto:info@nextgenerationbusiness.it'], 'l\'indirizzo dell\'assistenza e\' un collegamento email');
         uguale(s.iscriviti, '#iscrizioni|Iscriviti al webinar', 'la nota "Non ti sei ancora iscritto?" porta alle iscrizioni della pagina (#iscrizioni)');
-        vero(!/si è concluso/.test(s.testo), 'nessuna traccia del testo di fine webinar');
+        vero(!/si è concluso|differita/i.test(s.testo), 'nessuna traccia del testo di fine webinar ne\' della differita');
         uguale(s.btn, '/diretta/?e=webinar-2026-12-10|Accedi alla diretta|true', 'pulsante #btnDiretta "Accedi alla diretta" verso la diretta di questo evento (/diretta/?e=webinar-2026-12-10)');
         vero(s.btnVisibile, 'il pulsante si vede');
         uguale([s.indicatori, s.pause], [3, 3], 'tre indicatori IN DIRETTA e tre "in pausa": nel menu, sulla pillola e sul pulsante');
@@ -1075,8 +1112,8 @@ async function provaWebinar() {
         await passa(p, MINUTO);
         s = await statoWebinar(p);
         vero(!s.menu && !s.pulsante && s.html === 'conclusa', 'a diretta terminata gli indicatori si spengono da soli');
-        uguale([s.titolo, s.conclusa, s.voceMenu, s.pulsanteVisibile], ['Il webinar si è concluso', true, false, false],
-            'e la sezione dice "Il webinar si è concluso", senza pulsante ne\' voce di menu');
+        uguale([s.titolo, s.conclusa, s.voceMenu, s.pulsanteVisibile, s.differitaVisibile], ['La differita è disponibile', true, false, false, true],
+            'e la sezione dice "La differita è disponibile", con «Guarda la differita» al posto del pulsante della diretta, senza voce di menu');
         uguale(v.richieste.length, 6, 'una richiesta al minuto, non di piu\'');
         await passa(p, 3 * MINUTO);
         uguale(v.richieste.length, 6, 'letto "terminato", la lettura si chiude');
@@ -1095,7 +1132,7 @@ async function provaWebinar() {
         v.stato = 'terminato';
         await passa(p, MINUTO);
         s = await statoWebinar(p);
-        uguale([s.html, s.titolo, s.voceMenu, s.pulsanteVisibile], ['conclusa', 'Il webinar si è concluso', false, false], 'a "Termina": il webinar si e\' concluso');
+        uguale([s.html, s.titolo, s.voceMenu, s.pulsanteVisibile, s.differitaVisibile], ['conclusa', 'La differita è disponibile', false, false, true], 'a "Termina": il webinar si e\' concluso, c\'e\' la differita');
         await v.ctx.close();
     }
 
@@ -1106,12 +1143,20 @@ async function provaWebinar() {
         await p.goto(WEBINAR);
         await p.waitForTimeout(800);
         const s = await statoWebinar(p);
-        uguale([s.html, s.titolo, s.conclusa, s.voceMenu, s.voceVisibile, s.pulsanteVisibile],
-            ['conclusa', 'Il webinar si è concluso', true, false, false, false], 'alle 18.30: "Il webinar si è concluso", voce di menu e pulsante nascosti');
+        uguale([s.html, s.titolo, s.conclusa, s.voceMenu, s.voceVisibile, s.pulsanteVisibile, s.differitaVisibile],
+            ['conclusa', 'La differita è disponibile', true, false, false, false, true], 'alle 18.30: "La differita è disponibile", voce di menu e pulsante della diretta nascosti, «Guarda la differita» in vista');
         const testo = await p.evaluate(() => document.getElementById('diretta').innerText.replace(/\s+/g, ' '));
-        vero(/Grazie a tutti quelli che hanno seguito il webinar di giovedì 10 dicembre\./.test(testo) && /Per informazioni scrivi a info@nextgenerationbusiness\.it\./.test(testo),
-            'un grazie e il contatto per informazioni');
-        vero(!/Accedi alla diretta/.test(testo), 'nessun invito ad accedere');
+        vero(/Il webinar di giovedì 10 dicembre si è concluso: grazie a tutti quelli che l’hanno seguito\./.test(testo)
+            && /È riservata agli iscritti: si entra con la propria email e la password ricevuta via email, le stesse della diretta\./.test(testo)
+            && /Controlla nella cartella Spam o Promozioni, oppure scrivi a info@nextgenerationbusiness\.it/.test(testo),
+            'un grazie, a chi e\' riservata la differita (email e password della diretta) e dove cercare la password');
+        vero(!/Accedi alla diretta/.test(testo) && !/Iscriviti al webinar/.test(testo), 'nessun invito ad accedere alla diretta ne\' a iscriversi');
+        uguale(s.differita, '/diretta/?e=webinar-2026-12-10|Guarda la differita', '«Guarda la differita» porta alla pagina della diretta di questo evento, dove c\'e\' la differita');
+        await Promise.all([p.waitForURL(/\/diretta\/\?e=webinar-2026-12-10$/), p.click('#btnDifferita')]);
+        vero(new URL(p.url()).pathname === '/diretta/' && new URL(p.url()).search === '?e=webinar-2026-12-10', 'il pulsante porta davvero alla pagina della diretta');
+        await p.goBack();
+        await p.waitForTimeout(800);
+        await p.mouse.move(1, 1); // il puntatore e' rimasto sul pulsante: niente effetto hover negli screenshot
         uguale(v.richieste.length, 1, 'una richiesta (si legge fino a 3 ore dopo la fine)');
         await p.clock.runFor(3 * MINUTO);
         uguale(v.richieste.length, 1, 'e poi basta: "terminato" chiude la lettura');
@@ -1131,8 +1176,8 @@ async function provaWebinar() {
         await p.waitForTimeout(800);
         const s = await statoWebinar(p);
         await p.clock.runFor(2 * MINUTO);
-        vero(s.html === 'conclusa' && s.titolo === 'Il webinar si è concluso' && !s.voceMenu && !s.menu && v.richieste.length === 0,
-            descrizione + ': concluso, senza nessuna richiesta');
+        vero(s.html === 'conclusa' && s.titolo === 'La differita è disponibile' && s.differitaVisibile && !s.voceMenu && !s.menu && v.richieste.length === 0,
+            descrizione + ': concluso, con la differita, senza nessuna richiesta');
         await v.ctx.close();
     }
 
@@ -1268,8 +1313,8 @@ async function provaWebinar() {
         await p.goto(WEBINAR);
         await p.waitForTimeout(900);
         const s = await statoWebinar(p);
-        uguale([s.html, s.pillolaAccesa, s.pillolaVisibile, s.voceMenu, s.titolo], ['conclusa', false, false, false, 'Il webinar si è concluso'],
-            'pillola accanto all\'hamburger e voce di menu nascoste, sezione "Il webinar si è concluso"');
+        uguale([s.html, s.pillolaAccesa, s.pillolaVisibile, s.voceMenu, s.titolo, s.differitaVisibile], ['conclusa', false, false, false, 'La differita è disponibile', true],
+            'pillola accanto all\'hamburger e voce di menu nascoste, sezione "La differita è disponibile" con «Guarda la differita»');
         await inCima(p);
         await scatta(p, 'webinar-barra-telefono-conclusa', { clip: { x: 0, y: 0, width: 390, height: 90 } });
         await p.locator('#diretta').scrollIntoViewIfNeeded();

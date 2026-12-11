@@ -3110,6 +3110,65 @@ async function sheetJSNode() {
         const postaPrimaCron3 = leggiPosta().length;
         await fetch(API + '/diretta-cron', { headers: { Authorization: 'Bearer prova' } }).then(r => r.json()).catch(() => null);
         vero(!leggiPosta().slice(postaPrimaCron3).some(m => m.tipo === 'promemoria-x' + pr3), 'e il cron non lo manda più a nessuno');
+
+        // l'avviso della differita: lo stesso modulo, con il genere 'differita'
+        const difPrima = (await db.doc('eventi/' + ID).get()).data().differita === true;
+        await db.doc('eventi/' + ID).update({ differita: false });
+        await $('#btn-aggiorna-programmate').click();
+        await aspetta(async () => !(await $('#btn-aggiorna-programmate').isDisabled()), 10000, 'elenco riletto');
+        await pausa(300);
+        await $('#btn-avviso-differita').click();
+        await aspetta(async () => /Prima scegli la modalità differita e salva il video: scheda Regia, riquadro «Webinar o differita»/.test(await testo('#msg-programmate')), 5000, 'senza differita');
+        vero(await $('#form-promemoria').isHidden() && chiamate('programmata-salva').length >= 0, 'senza la modalità differita: lo dice subito, con la strada (scheda Regia), e il modulo resta chiuso');
+        await db.doc('eventi/' + ID).update({ differita: true });
+        await $('#btn-aggiorna-programmate').click();
+        await aspetta(async () => !(await $('#btn-aggiorna-programmate').isDisabled()), 10000, 'elenco riletto');
+        await pausa(300);
+        await $('#btn-avviso-differita').click();
+        await $('#form-promemoria').waitFor({ state: 'visible' });
+        vero(await testo('#titolo-form-promemoria') === 'Avvisa che la differita è disponibile' && await $('#form-promemoria').getAttribute('data-genere') === 'differita'
+            && await $('#prom-oggetto').inputValue() === 'La differita è disponibile' && await $('#prom-titolo').inputValue() === 'Guarda la differita'
+            && /^\d{4}-\d{2}-\d{2}$/.test(await $('#prom-data').inputValue()) && /^\d{2}:\d{2}$/.test(await $('#prom-ora').inputValue())
+            && await $('#btn-avviso-differita').getAttribute('aria-expanded') === 'true' && await $('#btn-nuovo-promemoria').getAttribute('aria-expanded') === 'false',
+            '«Avvisa che la differita è disponibile»: il modulo con oggetto e titolo della differita, giorno e ora già proposti (fra pochi minuti)');
+        vero(await visibile('#prom-opzione-assenti') && await $('#prom-opzione-mai').isHidden() && await $('#prom-dest-tutti').isChecked()
+            && /«Guarda la differita»/.test(await testo('#prom-aiuto')) && /Mai la password/.test(await testo('#prom-aiuto')),
+            'a chi: «tutti» o «Solo chi non ha seguito la diretta» (non «mai entrati»); in cima dice che cosa contiene, mai la password');
+        await $('#btn-anteprima-promemoria').click();
+        await aspetta(async () => await visibile('#anteprima-promemoria'), 10000, 'anteprima della differita');
+        const antDif = await $('#anteprima-promemoria-testo').textContent();
+        vero(/^La differita è disponibile - /.test(await testo('#anteprima-promemoria-oggetto')) && /\[ Guarda la differita \]/.test(antDif) && !/Accedi alla diretta/.test(antDif)
+            && /è disponibile la registrazione di «.+», in diretta \S+ \d+ \S+ \d{4}: la guardi quando vuoi/.test(antDif) && !/https?:\/\//.test(antDif),
+            'l\'anteprima: «è disponibile la registrazione di ...», il pulsante «[ Guarda la differita ]», nessun collegamento per esteso');
+        const proveDifPrima = postaPer(EMAIL_GESTORE, 'prova-avviso-differita').length;
+        await $('#btn-prova-promemoria').click();
+        await aspetta(async () => /Email di prova inviata a gestore@prova\.it/.test(await testo('#msg-prova-promemoria')), 15000, 'prova della differita');
+        const provaDif = postaPer(EMAIL_GESTORE, 'prova-avviso-differita').slice(proveDifPrima);
+        vero(provaDif.length === 1 && /^\[PROVA\] La differita è disponibile - /.test(provaDif[0].oggetto) && /Guarda la differita/.test(provaDif[0].html),
+            '«Invia email di prova a me»: l\'avviso della differita arriva solo al gestore, con [PROVA]');
+        await $('#prom-dest-assenti').check();
+        await $('#btn-salva-promemoria').click();
+        await confermaDialogo(/Programmare l'avviso della differita\?.*Partirà da solo .* \(ora italiana\).*Se a quell'ora la diretta non è ancora terminata.*aspetta.*A chi: Solo chi non ha seguito la diretta.*Senza password/s, 'Programma');
+        await aspetta(async () => /^Avviso della differita programmato: partirà /.test(await testo('#msg-programmate')), 10000, 'avviso programmato');
+        const docD = (await db.collection('programmate').where('idEvento', '==', ID).get()).docs.map(d => Object.assign({ id: d.id }, d.data())).find(x => x.genere === 'differita');
+        vero(docD && docD.destinatari === 'assenti' && docD.oggetto === 'La differita è disponibile' && docD.stato === 'programmata', 'sul servizio: genere differita, a chi non ha seguito la diretta', JSON.stringify(docD));
+        const liD = () => $('#elenco-programmate > li[data-id="' + docD.id + '"]');
+        let tD = (await liD().textContent()).replace(/\s+/g, ' ');
+        vero(await liD().getAttribute('data-avviso') === 'differita' && /Avviso della differita: «La differita è disponibile»/.test(tD) && /A chi: Solo chi non ha seguito la diretta/.test(tD),
+            'nell\'elenco: «Avviso della differita», a chi non ha seguito la diretta', tD);
+        // passata l'ora, con la diretta non terminata: «in attesa», si modifica e si annulla ancora
+        await db.doc('programmate/' + docD.id).update({ quando: Ts.fromMillis(Date.now() - 60000) });
+        await $('#btn-aggiorna-programmate').click();
+        await aspetta(async () => await liD().getAttribute('data-stato') === 'in-attesa', 10000, 'in attesa');
+        tD = (await liD().textContent()).replace(/\s+/g, ' ');
+        vero(/in attesa/.test(tD) && /In attesa: parte quando la diretta è terminata\./.test(tD) && (await liD().locator('button').allTextContents()).join('|') === 'Modifica|Annulla l\'avviso',
+            '«in attesa»: parte quando la diretta è terminata; «Modifica» e «Annulla l\'avviso»', tD);
+        await liD().locator('button', { hasText: 'Annulla l\'avviso' }).click();
+        await confermaDialogo(/Annullare l'avviso della differita\?/s, 'Annulla l\'avviso');
+        await aspetta(async () => await liD().getAttribute('data-stato') === 'annullata', 10000, 'avviso annullato');
+        vero(/Avviso della differita annullato: non partirà\./.test(await testo('#msg-programmate')) && (await db.doc('programmate/' + docD.id).get()).data().stato === 'annullata',
+            'annullato: lo dice la pagina e il servizio');
+        await db.doc('eventi/' + ID).update({ differita: difPrima });
         vero(await page.evaluate(() => window.__attacco) === undefined, 'nessun codice eseguito dai testi del gestore');
 
         /* ---------- 10. accessibilita' e tastiera ---------- */

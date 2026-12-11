@@ -162,19 +162,25 @@
                       un'ora prima: stato, orario, persone), coda
                       (credenziali in coda), iscrizioniAutomatiche,
                       programmate (i promemoria in piu', in ordine di
-                      ora), tettoGiorno, inviateOggi, percentoProgrammate,
-                      personeTutti, personeMaiEntrati }
-     programmata-salva { idEvento, id? (per modificare), data
+                      ora, con gli avvisi della differita), tettoGiorno,
+                      inviateOggi, percentoProgrammate, personeTutti,
+                      personeMaiEntrati, personeAssenti, differita,
+                      differitaPronta, eventoChiuso }
+     programmata-salva { idEvento, id? (per modificare), genere?
+                      ('differita': l'avviso della differita), data
                       'AAAA-MM-GG', ora 'HH:MM' (Roma), destinatari
-                      'tutti'|'mai-entrati', oggetto, titolo, nota (solo
+                      'tutti'|'mai-entrati' (per la differita
+                      'tutti'|'assenti'), oggetto, titolo, nota (solo
                       testo, al massimo 500 caratteri) } -> { programmata,
                       persone }: 400 campo 'quando' (passata, dopo la
-                      fine), 'oggetto'/'titolo'/'nota' (vuoti, lunghi,
-                      HTML o collegamenti); 409 'cominciato' (si puo'
-                      solo fermare), 'terminato', 'troppe'
+                      fine; per la differita oltre 60 giorni),
+                      'oggetto'/'titolo'/'nota' (vuoti, lunghi, HTML o
+                      collegamenti); 409 'cominciato' (si puo' solo
+                      fermare), 'terminato', 'troppe', 'differita' (la
+                      modalita' differita non e' scelta)
      programmata-annulla { idEvento, id } -> { programmata }: annullata
                       prima del primo giro, fermata dopo
-     programmata-anteprima { idEvento, data?, ora?, oggetto, titolo, nota }
+     programmata-anteprima { idEvento, genere?, data?, ora?, oggetto, titolo, nota }
                       -> { oggetto, testo }: l'email come la riceve un
                       partecipante (nome di esempio), in testo semplice
      programmata-prova { come l'anteprima } -> la prova al gestore, con

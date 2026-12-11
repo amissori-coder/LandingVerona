@@ -344,17 +344,24 @@ const PROGRAMMA = [
     ['15.50', 'Invitalia e MCC · Bagnoli e America\'s Cup 2027'], ['16.40', 'Sessione Questions and Answers'], ['17.10', 'Chiusura dei lavori']
 ].map(([ora, titolo]) => ({ ora, titolo }));
 // Le date del finto evento stanno nel futuro: il conto alla rovescia della
-// vista di attesa si confronta con l'orologio vero. Sono quelle del webinar
-// del 10 dicembre 2026 (ora solare, +01:00); titolo, sede e programma restano
-// materiale di prova e non li controlla nessuno.
-const INIZIO = Date.parse('2026-12-10T15:00:00+01:00');
-const FINE = Date.parse('2026-12-10T17:00:00+01:00');
+// vista di attesa si confronta con l'orologio vero. Fino all'11 dicembre 2026
+// erano quelle del webinar del 10 dicembre, e la prova e' scaduta con lui: ora
+// il finto evento e' sempre fra 5 giorni, dalle 15.00 alle 17.00 ora di Roma
+// (giusto anche con l'ora legale), cosi' non scade piu'. Titolo, sede e
+// programma restano materiale di prova e non li controlla nessuno.
+const ROMA = require(path.resolve(__dirname, '../../email-service/lib/diretta-comune'));
+const GIORNO_EVENTO = ROMA.dataRoma(Date.now() + 5 * 86400000);
+const INIZIO = ROMA.istanteRoma(GIORNO_EVENTO, '15:00');
+const FINE = ROMA.istanteRoma(GIORNO_EVENTO, '17:00');
+// "10 dicembre 2026": come la pagina scrive la data dell'evento
+const DATA_LEGGIBILE = (([a, m, g]) => Number(g) + ' ' + ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto',
+    'settembre', 'ottobre', 'novembre', 'dicembre'][Number(m) - 1] + ' ' + a)(GIORNO_EVENTO.split('-'));
 
 function eventoIniziale(T) {
     return {
         titolo: 'Next Generation Business 2026 · Napoli',
         luogo: 'Napoli · Hotel Eurostars Excelsior',
-        data: '2026-12-10', oraInizio: '15:00', oraFine: '17:00',
+        data: GIORNO_EVENTO, oraInizio: '15:00', oraFine: '17:00',
         inizio: T.fromMillis(INIZIO), fine: T.fromMillis(FINE),
         videoId: '', videoAggiornato: T.now(),
         stato: 'programmato', statoAggiornato: T.now(),
@@ -928,7 +935,7 @@ function eventoIniziale(T) {
             const b = await leggi();
             vero(a.join() !== b.join(), 'il conto non scorre');
             vero((await p.locator('#programma li').count()) === PROGRAMMA.length, 'voci del programma');
-            vero(/10 dicembre 2026.*15\.00.*17\.00.*ora italiana/.test(await p.textContent('#attesa-quando')), 'data: ' + await p.textContent('#attesa-quando'));
+            vero(new RegExp(DATA_LEGGIBILE + '.*15\\.00.*17\\.00.*ora italiana').test(await p.textContent('#attesa-quando')), 'data (' + DATA_LEGGIBILE + '): ' + await p.textContent('#attesa-quando'));
             vero(/inizia tra/.test(await p.textContent('#attesa-titolo')), 'titolo di attesa');
             vero(!(await visibile(p, '#stato-evento')) || /programma/i.test(await p.textContent('#stato-evento')), 'bollino in attesa');
             await foto(p, 'attesa-computer', true);
