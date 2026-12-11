@@ -23,6 +23,10 @@
      lo gestisce chi organizza (i messaggi dicono dove guardare in Castr);
      un link .m3u8 trovato nella pagina si segnala come il possibile
      flusso HLS di Castr, da provare nel campo «Flusso diretto (.m3u8)».
+   - Il player di un video di Mux (player.mux.com, solo per la differita:
+     la gestione lo prova dal campo della differita, sorgente-video.js
+     perDifferita): come quello di Castr (provaAzoto, con il nome Mux),
+     senza lettera da girare e senza il link .m3u8 della pagina.
    - Il player di Azoto (la pagina da incorporare, l'unica ammessa: un
      indirizzo https di cdn.azotosolutions.com, vedi HOST_AZOTO in
      diretta-sorgente-video.js): risposta 200, text/html, X-Frame-Options
@@ -788,12 +792,16 @@ function xfoConsente(intestazioni) {
     return { ok: true, motivo: '' };
 }
 
-/* Il player di Azoto (o di Castr): la pagina si scarica come la
-   scaricherebbe l'iframe (i reindirizzamenti si seguono), e si guarda se
-   il browser la mostrerebbe dentro la nostra pagina. */
+/* Il player di Azoto (o di Castr, o di un video di Mux): la pagina si
+   scarica come la scaricherebbe l'iframe (i reindirizzamenti si
+   seguono), e si guarda se il browser la mostrerebbe dentro la nostra
+   pagina. */
 async function provaAzoto(ctx, r, url, link) {
     const castr = V.eCastr(url);
-    const nome = castr ? 'Castr' : 'Azoto';
+    const mux = !castr && V.eMux(url);
+    const nome = castr ? 'Castr' : (mux ? 'Mux' : 'Azoto');
+    // Castr e Mux li gestisce chi organizza: niente lettera da girare
+    const senzaLettera = castr || mux;
     let risp;
     try { risp = await richiesta(ctx, url, { intestazioni: { accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' } }); } catch (e) {
         problemaDa(ctx, r, e, link, 'Il server del player ' + nome);
@@ -802,13 +810,13 @@ async function provaAzoto(ctx, r, url, link) {
     }
     r.info.raggiungibile = true;
     if (risp.redirect.length) r.righe.push('Il link rimanda a ' + risp.url.slice(0, 200) + '.');
-    // la nostra pagina ammette negli iframe solo i player di YouTube, Castr e Azoto: un salto verso un altro sito il browser lo blocca
-    if (!V.eAzoto(risp.url)) {
+    // la nostra pagina ammette negli iframe solo i player di YouTube, Mux, Castr e Azoto: un salto verso un altro sito il browser lo blocca
+    if (!(V.eAzoto(risp.url) || (mux && V.eMux(risp.url)))) {
         let verso = risp.url;
         try { verso = new URL(risp.url).host; } catch (_) { /* resta l'indirizzo */ }
         verso = String(verso).slice(0, 200);
         aggiungi(r, 'non-azoto', 'Il player ' + nome + ' rimanda a un altro sito (' + verso + '): nella nostra pagina il browser lo bloccherebbe (si incorpora solo '
-            + (castr ? V.CASTR_PLAYER : V.HOST_AZOTO.join(', ')) + ').', castr ? '' : TESTI['altro-sito'](ctx, link, verso));
+            + (castr ? V.CASTR_PLAYER : (mux ? V.MUX_PLAYER : V.HOST_AZOTO.join(', '))) + ').', senzaLettera ? '' : TESTI['altro-sito'](ctx, link, verso));
         r.info.incorporabile = false;
         r.titolo = 'Il player ' + nome + ' rimanda a un altro sito';
         return;
@@ -826,7 +834,7 @@ async function provaAzoto(ctx, r, url, link) {
         if (/^#EXTM3U/.test(inizio)) motivo = 'La risposta è un flusso HLS, ma il link non finisce con .m3u8: il player non lo riconoscerebbe. Per il flusso diretto serve il link che finisce con .m3u8 (nel campo «Flusso diretto (.m3u8)»).';
         else if (/<(?:[A-Za-z0-9_]+:)?MPD\b/.test(inizio) || /dash\+xml/.test(tipo)) motivo = 'La risposta è un flusso DASH, ma il link non finisce con .mpd: il player non lo riconoscerebbe. Per il flusso diretto serve il link che finisce con .mpd (o meglio il link .m3u8).';
         else if (/^video\/|mpegurl|mp2t/.test(tipo)) motivo = 'L\'indirizzo è un file video o un flusso, non la pagina del player ' + nome + '.';
-        aggiungi(r, 'non-html', motivo, castr ? '' : TESTI['non-html'](ctx, link));
+        aggiungi(r, 'non-html', motivo, senzaLettera ? '' : TESTI['non-html'](ctx, link));
         r.info.incorporabile = false;
         r.titolo = 'Non è la pagina del player ' + nome;
         return;
@@ -849,13 +857,16 @@ async function provaAzoto(ctx, r, url, link) {
     if (!ok) {
         if (castr) {
             aggiungi(r, 'non-incorporabile', 'Il player Castr non si può incorporare nel nostro sito: Castr lo vieta (' + motivo + '). In Castr, nelle impostazioni del player (incorporamento e domini consentiti), aggiungi ' + ctx.origine.replace(/^https:\/\//, '') + '.', '');
+        } else if (mux) {
+            aggiungi(r, 'non-incorporabile', 'Il player di Mux non si può incorporare nel nostro sito: Mux lo vieta (' + motivo + '). In Mux controlla che la riproduzione del video sia «public» e che il nostro sito (' + ctx.origine.replace(/^https:\/\//, '') + ') non sia escluso.', '');
         } else {
             aggiungi(r, 'non-incorporabile', 'Il player Azoto non si può incorporare nel nostro sito: il loro server lo vieta (' + motivo + ').', TESTI['non-incorporabile'](ctx, link, motivo));
         }
         r.titolo = 'Il player ' + nome + ' non si può incorporare';
     } else {
         r.titolo = 'Player ' + nome + ': si può incorporare nella nostra pagina';
-        r.righe.push(V.AVVISO_INCORPORATO);
+        // l'avviso parla della diretta (YouTube, Castr, Azoto): il video di Mux e' solo per la differita
+        if (!mux) r.righe.push(V.AVVISO_INCORPORATO);
     }
     /* Un link .m3u8 dentro la pagina: forse e' il flusso diretto. Si dice
        che c'e', ma non si propone di usarlo: il flusso diretto si usa
@@ -866,6 +877,8 @@ async function provaAzoto(ctx, r, url, link) {
     const sorgente = risp.testo.replace(/\\\//g, '/');
     let m;
     while ((m = reM3u8.exec(sorgente)) && trovati.length < 2) { if (trovati.indexOf(m[0]) < 0) trovati.push(m[0].slice(0, 300)); }
+    // Mux: il flusso del video e' suo, non da usare come diretta
+    if (mux) return;
     trovati.forEach(t => r.righe.push(castr
         ? 'Nella pagina del player c\'è un link .m3u8: ' + t + '. Potrebbe essere il flusso HLS di Castr: provalo nel campo «Flusso diretto (.m3u8)» (si vedrebbe con il nostro player e i nostri comandi); se la prova va bene, si può usare.'
         : 'Nella pagina del player c\'è un link .m3u8: ' + t + '. Potrebbe essere il flusso diretto, ma prima di usarlo fatevelo confermare da Azoto.'));
@@ -924,7 +937,12 @@ async function provaLink(link, opzioni) {
         origine: String(o.origine || ORIGINE_SITO).replace(/\/+$/, ''), timeoutMs: o.timeoutMs, maxByte: o.maxByte,
         maxRedirect: o.maxRedirect, fine: Date.now() + o.budgetMs, firmaAttiva: false
     };
-    const s = V.leggi(incollato);
+    let s = V.leggi(incollato);
+    // il video di Mux (l'indirizzo o il codice): solo per la differita (leggi non lo conosce; la regola e' perDifferita)
+    if (s && s.errore) {
+        const d = V.perDifferita(incollato);
+        if (d && d.mux === true) s = d;
+    }
     if (!s || s.errore) {
         const codice = !s ? 'formato' : ({ codice: 'formato', lungo: 'formato' }[s.errore] || s.errore);
         let pulito = incollato;
