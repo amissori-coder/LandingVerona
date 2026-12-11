@@ -345,7 +345,8 @@ for (const l of [VOD_CASTR, CODICE_VOD, VOD_CASTR + '?autoplay=on&muted=on', '  
 }
 const VOD_MUX = 'https://player.mux.com/ngbDifferMux01';
 const CODICE_MUX = '<iframe src="' + VOD_MUX + '?metadata-video-title=Prova&amp;video-title=Prova" style="width: 100%; border: none; aspect-ratio: 16/9;" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;" allowfullscreen></iframe>';
-for (const l of [VOD_MUX, CODICE_MUX, VOD_MUX + '?autoplay=true&muted=true', 'https://stream.mux.com/ngbDifferMux01.m3u8', '  ' + VOD_MUX + '/  ', 'https://PLAYER.MUX.COM/ngbDifferMux01']) {
+for (const l of [VOD_MUX, CODICE_MUX, VOD_MUX + '?autoplay=true&muted=true', 'https://stream.mux.com/ngbDifferMux01.m3u8', '  ' + VOD_MUX + '/  ', 'https://PLAYER.MUX.COM/ngbDifferMux01',
+    'https://player.mux.com/watch/ngbDifferMux01', 'https://player.mux.com/watch/ngbDifferMux01?primary-color=%23ffffff']) {
     const r = V.perDifferita(l);
     vero(r && r.tipo === 'incorporato' && r.mux === true && r.valore === VOD_MUX && !r.castr && !r.youtube,
         'perDifferita: ' + JSON.stringify(l).slice(0, 60) + ' -> il player del video di Mux, senza parametri ' + JSON.stringify(r));
@@ -355,6 +356,7 @@ for (const l of [VOD_MUX, CODICE_MUX, VOD_MUX + '?autoplay=true&muted=true', 'ht
         ['https://dashboard.mux.com/organizations/x/environments/y/video/assets/z', 'differita-mux'], ['https://www.mux.com/', 'differita-mux'],
         ['https://player.mux.com/', 'differita-mux'], ['https://player.mux.com/abc', 'differita-mux'], ['https://player.mux.com/ngbDifferMux01/altro', 'differita-mux'],
         ['https://player.mux.com:8443/ngbDifferMux01', 'differita-mux'], ['https://stream.mux.com/ngbDifferMux01', 'differita-mux'], ['https://player.mux.com/ngbDiffer-Mux01', 'differita-mux'],
+        ['https://player.mux.com/watch/', 'differita-mux'], ['https://player.mux.com/watch/ngbDifferMux01/altro', 'differita-mux'], ['https://player.mux.com/altro/ngbDifferMux01', 'differita-mux'],
         ['http://player.mux.com/ngbDifferMux01', 'differita'], ['https://player.mux.com.ladro.it/ngbDifferMux01', 'differita'], ['https://ladromux.com/ngbDifferMux01', 'differita'],
         ['https://utente:segreto@player.mux.com/ngbDifferMux01', 'differita']
     ].filter(([l, e]) => { const r = V.perDifferita(l); return !(r && r.errore === e); }).map(([l]) => l.slice(0, 60));
@@ -362,9 +364,10 @@ for (const l of [VOD_MUX, CODICE_MUX, VOD_MUX + '?autoplay=true&muted=true', 'ht
     vero(V.leggi(VOD_MUX).errore === 'non-azoto' && V.perAzoto(VOD_MUX).errore === 'non-azoto' && V.perAzoto(CODICE_MUX).errore === 'non-azoto' && !V.eAzoto(VOD_MUX)
         && V.leggi('https://stream.mux.com/ngbDifferMux01.m3u8').tipo === 'hls',
         'Mux non vale per la diretta: il campo del player lo rifiuta (non-azoto), eAzoto no; il link del flusso, nel campo del flusso, e\' un HLS come gli altri');
-    vero(V.eMux(VOD_MUX) && V.eMux(VOD_MUX + '?x=1') && !V.eMux(CODICE_MUX) && !V.eMux('https://stream.mux.com/ngbDifferMux01.m3u8') && !V.eMux(VOD_CASTR) && !V.eMux('')
-        && !V.eMux(null) && V.eDifferita(VOD_MUX) && !V.eDifferita('https://stream.mux.com/ngbDifferMux01.m3u8') && !V.eCastr(VOD_MUX) && !V.eYouTube(VOD_MUX),
-        'eMux: solo l\'indirizzo del player di Mux (non il codice, non il link del flusso); eDifferita lo stesso');
+    vero(V.eMux(VOD_MUX) && V.eMux(VOD_MUX + '?x=1') && !V.eMux(CODICE_MUX) && !V.eMux('https://stream.mux.com/ngbDifferMux01.m3u8') && !V.eMux('https://player.mux.com/watch/ngbDifferMux01')
+        && !V.eMux(VOD_CASTR) && !V.eMux('') && !V.eMux(null) && V.eDifferita(VOD_MUX) && !V.eDifferita('https://stream.mux.com/ngbDifferMux01.m3u8') && !V.eDifferita('https://player.mux.com/watch/ngbDifferMux01')
+        && !V.eCastr(VOD_MUX) && !V.eYouTube(VOD_MUX),
+        'eMux: solo l\'indirizzo del player di Mux (non il codice, non la pagina da condividere, non il link del flusso); eDifferita lo stesso');
     vero(V.messaggio(V.perDifferita(VOD_MUX)) === V.descrizione('mux') && /^Video di Mux: /.test(V.descrizione('mux'))
         && /^Questo link di Mux non è il player di un video: .*https:\/\/player\.mux\.com\/…/.test(V.messaggio({ errore: 'differita-mux' })) && V.MUX_PLAYER === 'player.mux.com',
         'Mux: la descrizione e la frase del link sbagliato');
@@ -779,8 +782,9 @@ const EVENTO = { id: 'roma-2026', titolo: 'Evento di Roma', luogo: 'Roma', data:
         vero(D.leggiDifferita('') === '' && D.leggiDifferita(null) === '' && D.leggiDifferita(DIF) === DIF_PLAYER && D.leggiDifferita(DIF_PLAYER) === DIF_PLAYER
             && /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngbDiffer01\?/.test(DIF_PLAYER)
             && D.leggiDifferita(VOD_CASTR) === VOD_CASTR && D.leggiDifferita(CODICE_VOD) === VOD_CASTR && D.leggiDifferita(VOD_CASTR + '?autoplay=on') === VOD_CASTR
-            && D.leggiDifferita(VOD_MUX) === VOD_MUX && D.leggiDifferita(CODICE_MUX) === VOD_MUX && D.leggiDifferita('https://stream.mux.com/ngbDifferMux01.m3u8') === VOD_MUX,
-            'leggiDifferita: vuoto -> "" (la toglie); un link di YouTube -> il player youtube-nocookie; il video di Castr (link o codice «Embed») -> il suo player, senza autoplay; il video di Mux (player, codice o link del flusso) -> il suo player, senza parametri');
+            && D.leggiDifferita(VOD_MUX) === VOD_MUX && D.leggiDifferita(CODICE_MUX) === VOD_MUX && D.leggiDifferita('https://stream.mux.com/ngbDifferMux01.m3u8') === VOD_MUX
+            && D.leggiDifferita('https://player.mux.com/watch/ngbDifferMux01') === VOD_MUX,
+            'leggiDifferita: vuoto -> "" (la toglie); un link di YouTube -> il player youtube-nocookie; il video di Castr (link o codice «Embed») -> il suo player, senza autoplay; il video di Mux (player, codice, link da condividere o link del flusso) -> il suo player, senza parametri');
         const difNo = [];
         for (const [x, frase] of [[AZOTO, D.MSG_DIFFERITA_LINK], [CODICE_AZOTO, D.MSG_DIFFERITA_LINK], [HLS, D.MSG_DIFFERITA_LINK], ['javascript:alert(1)', D.MSG_DIFFERITA_LINK],
             ['<iframe src="https://cattivo.example/x"></iframe>', D.MSG_DIFFERITA_LINK], [PLAYER_CASTR, V.messaggio({ errore: 'differita-diretta' })],

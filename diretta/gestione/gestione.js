@@ -348,12 +348,13 @@
         if (r.errore) return { errore: r.errore, messaggio: SV.messaggio(r) };
         return { tipo: r.tipo, valore: r.valore };
     }
-    /* Il video della differita: il player (o il codice «embed», o il link
-       del flusso .m3u8) di un video su Mux, l'«Embed Link» (o il codice)
-       del video salvato su Castr, o il link di un video di YouTube.
-       daFlusso: si e' incollato il link del flusso di Mux (stream.mux.com),
-       e si salva il player dello stesso video.
-       -> null (vuoto) | { tipo: 'incorporato', valore, daCodice, daFlusso, castr, mux } | { errore, messaggio } */
+    /* Il video della differita: il player (o il codice «embed», il link
+       da condividere /watch/, il link del flusso .m3u8) di un video su
+       Mux, l'«Embed Link» (o il codice) del video salvato su Castr, o il
+       link di un video di YouTube. daFlusso / daPagina: si e' incollato il
+       link del flusso di Mux (stream.mux.com) o quello da condividere
+       (player.mux.com/watch/), e si salva il player dello stesso video.
+       -> null (vuoto) | { tipo: 'incorporato', valore, daCodice, daFlusso, daPagina, castr, mux } | { errore, messaggio } */
     function leggiLinkDifferita(testo) {
         const s = String(testo || '').trim();
         if (!s) return null;
@@ -367,6 +368,7 @@
         return {
             tipo: 'incorporato', valore: r.valore, daCodice: daCodice,
             daFlusso: r.mux === true && !daCodice && /^https:\/\/stream\.mux\.com\//i.test(s),
+            daPagina: r.mux === true && !daCodice && /^https:\/\/player\.mux\.com\/watch\//i.test(s),
             castr: r.castr === true, mux: r.mux === true
         };
     }
@@ -2454,7 +2456,8 @@
             mostraTipo(id, [
                 el('strong', { testo: salvato ? 'Video salvato.' : 'Video di ' + nome + ' riconosciuto.' }),
                 salvato ? '' : ((l.castr || l.mux) && l.daCodice ? ' Preso dal codice di ' + nome + ': si salva solo l\'indirizzo del player.'
-                    : l.daFlusso ? ' Dal link del flusso: si salva il player di Mux dello stesso video.' : '') + ' Premi «Prova il video» per controllarlo.'
+                    : l.daFlusso ? ' Dal link del flusso: si salva il player di Mux dello stesso video.'
+                        : l.daPagina ? ' Dal link da condividere: si salva il player di Mux dello stesso video.' : '') + ' Premi «Prova il video» per controllarlo.'
             ], 'ok');
             return;
         }

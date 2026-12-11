@@ -67,9 +67,10 @@
        video registrato, da YouTube (il link di un video, come sopra), da
        MUX o da CASTR. Di Mux il player del video
        (https://player.mux.com/<playbackId>, o il codice «embed» con
-       quell'iframe, o il link del flusso https://stream.mux.com/<id>.m3u8,
-       da cui si ricava il player): il valore e' il player ricostruito qui,
-       senza parametri. Mux vale SOLO per la differita: nei campi della
+       quell'iframe, o il link da condividere della pagina «watch»
+       https://player.mux.com/watch/<playbackId>, o il link del flusso
+       https://stream.mux.com/<id>.m3u8, da cui si ricava il player): il
+       valore e' il player ricostruito qui, senza parametri. Mux vale SOLO per la differita: nei campi della
        diretta non si accetta (leggi non lo conosce). Di Castr l'«Embed
        Link» del video salvato in «Video Hosting»
        (https://player.castr.com/vod/…, o il suo codice «Embed»). Il
@@ -241,7 +242,9 @@
 
     /* Un link di Mux? null se non e' di mux.com; '' se e' di Mux ma non e'
        il player di un video; altrimenti il player, ricostruito senza
-       parametri: https://player.mux.com/<id>. Dal link del flusso
+       parametri: https://player.mux.com/<id>. Dalla pagina da condividere
+       (https://player.mux.com/watch/<id>: il video a tutta pagina, con il
+       link da copiare sotto) e dal link del flusso
        (https://stream.mux.com/<id>.m3u8) si ricava il player dello stesso
        video. */
     function playerMux(u) {
@@ -251,6 +254,7 @@
         var pezzi = u.pathname.split('/').filter(function (p) { return p !== ''; });
         var id = '';
         if (h === MUX_PLAYER && pezzi.length === 1) id = pezzi[0];
+        else if (h === MUX_PLAYER && pezzi.length === 2 && pezzi[0].toLowerCase() === 'watch') id = pezzi[1];
         else if (h === MUX_FLUSSO && pezzi.length === 1 && /\.m3u8$/i.test(pezzi[0])) id = pezzi[0].slice(0, -5);
         return RE_ID_MUX.test(id) ? 'https://' + MUX_PLAYER + '/' + id : '';
     }
@@ -360,14 +364,18 @@
         return s.mux === true ? eMux(valore) : true;
     }
     /* Un valore gia' salvato e' il player di un video di Mux? (la
-       differita) Solo l'indirizzo del player (player.mux.com): non il
-       codice, non il link del flusso (stream.mux.com), che perDifferita
-       trasforma nel player ma che in un iframe non va. */
+       differita) Solo l'indirizzo del player (https://player.mux.com/<id>,
+       eventualmente con dei parametri): non il codice, non la pagina da
+       condividere (/watch/<id>), non il link del flusso (stream.mux.com),
+       che perDifferita trasforma nel player ma che nell'iframe non vanno. */
     function eMux(valore) {
         if (typeof valore !== 'string' || valore.indexOf('<') >= 0) return false;
         var s = leggiMux(valore);
         if (!s || s.mux !== true) return false;
-        try { return new URL(valore.trim()).hostname.toLowerCase() === MUX_PLAYER; } catch (e) { return false; }
+        try {
+            var u = new URL(valore.trim());
+            return u.hostname.toLowerCase() === MUX_PLAYER && 'https://' + MUX_PLAYER + u.pathname.replace(/\/+$/, '') === s.valore;
+        } catch (e) { return false; }
     }
 
     /* Un valore gia' salvato e' l'indirizzo di un player di Azoto? Solo

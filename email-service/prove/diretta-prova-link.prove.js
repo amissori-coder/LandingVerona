@@ -485,7 +485,7 @@ function webtv(opz) {
                 };
                 return p;
             };
-            for (const link of [MUX, MUX + '?autoplay=true', CODICE_MUX]) {
+            for (const link of [MUX, MUX + '?autoplay=true', CODICE_MUX, 'https://player.mux.com/watch/ngbDifferMux01']) {
                 const { r, w } = await prova(link, pm());
                 vero(r.esito === 'ok' && r.tipo === 'incorporato' && r.valore === MUX && r.info.incorporabile === true && r.problemi.length === 0
                     && r.titolo === 'Player Mux: si può incorporare nella nostra pagina' && w.registro.length === 1 && w.registro[0].url === MUX

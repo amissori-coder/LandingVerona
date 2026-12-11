@@ -2348,6 +2348,9 @@ async function sheetJSNode() {
             const difMuxNo = await scriviLink('regia-differita', 'https://dashboard.mux.com/organizations/x/environments/y/video/assets/z');
             vero(MSG_PRECISO('differita-mux').test(difMuxNo.tipo) && difMuxNo.tono === 'errore' && /https:\/\/player\.mux\.com\/…/.test(difMuxNo.tipo),
                 'una pagina di Mux che non è il player di un video: sotto il campo cosa copiare — «' + difMuxNo.tipo + '»');
+            const difPagina = await scriviLink('regia-differita', 'https://player.mux.com/watch/ngbDifferMux01');
+            vero(difPagina.tipo === 'Video di Mux riconosciuto. Dal link da condividere: si salva il player di Mux dello stesso video. Premi «Prova il video» per controllarlo.' && difPagina.tono === 'ok',
+                'il link da condividere di Mux (/watch/…): «' + difPagina.tipo + '»');
             const difFlusso = await scriviLink('regia-differita', 'https://stream.mux.com/ngbDifferMux01.m3u8');
             vero(difFlusso.tipo === 'Video di Mux riconosciuto. Dal link del flusso: si salva il player di Mux dello stesso video. Premi «Prova il video» per controllarlo.' && difFlusso.tono === 'ok',
                 'il link del flusso di Mux (.m3u8): «' + difFlusso.tipo + '»');
