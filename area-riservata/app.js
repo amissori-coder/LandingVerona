@@ -5010,10 +5010,255 @@
     }
 
     /* =========================================================
+       IN CHE VESTE SI VEDE UN INCARICO
+       ------------------------------------------------------------
+       Lo stesso incarico si vede per ragioni diverse: perche' ci si lavora
+       (nel team, o come responsabile dell'incarico), perche' se ne e' il
+       responsabile della qualita', perche' sta nel territorio che si
+       coordina (coordinatore o vice), oppure solo perche' il proprio ruolo
+       di accesso vede tutto. Negli elenchi le quattro cose stavano
+       mescolate: chi apriva Incarichi non distingueva i lavori suoi da
+       quelli che segue per la qualita' o per il territorio.
+       Qui sta la regola, una sola per tutte le sezioni (Incarichi,
+       Cruscotto, Fatturazione, Report compensi, dettaglio dell'incarico):
+       - la persona e' la scheda di Aderenti Revilaw di chi e' collegato,
+         agganciata per email come per il Revisore e per i coordinatori;
+       - ogni incarico ha UNA veste, la piu' vicina al lavoro:
+         responsabile > team (o referente) > qualita' > coordinatore; chi
+         non ne ha nessuna lo vede "per il ruolo" (altri incarichi);
+       - gli elenchi si dividono in tre gruppi: nel team o come responsabile
+         (con il responsabile in evidenza), come responsabile della
+         qualita', come coordinatore o vice; in fondo, per chi vede tutto,
+         gli altri incarichi.
+       E' solo un modo di LEGGERE gli incarichi che si vedono gia': chi vede
+       che cosa lo decidono sempre Auth.vedeIncarico e, per il Revisore, il
+       servizio. Chi non ha una scheda, o non compare in nessun incarico,
+       non trova niente di diverso da prima.
+    ========================================================= */
+    const GRUPPI_VESTE = ['lavoro', 'qualita', 'coordinatore', 'altro'];
+    const GRUPPO_DI_VESTE = { responsabile: 'lavoro', team: 'lavoro', qualita: 'qualita', coordinatore: 'coordinatore' };
+    // le scelte della barra, nell'ordine in cui si leggono; '' = tutti. "responsabile"
+    // non e' un gruppo a se': e' la parte in evidenza di "lavoro"
+    const SCELTE_VESTE = ['lavoro', 'responsabile', 'qualita', 'coordinatore', 'altro'];
+    // la scelta fatta in ogni sezione: resta finche' si e' collegati, come gli altri filtri
+    const vesteScelta = { dashboard: '', incarichi: '', fatturazione: '', report: '' };
+
+    /* I nomi delle vesti: sulla pastiglia della riga, per esteso, come titolo del gruppo
+       e sul pulsante della barra. Il vice coordinatore si chiama con il suo nome. */
+    function nomiVeste(vice) {
+        const coord = vice ? 'Vice coordinatore' : 'Coordinatore';
+        return {
+            pastiglia: { responsabile: 'Responsabile', team: 'Team', qualita: 'Resp. qualità', coordinatore: coord },
+            esteso: { responsabile: 'responsabile dell\'incarico', team: 'nel team di revisione', qualita: 'responsabile della qualità', coordinatore: coord.toLowerCase() + ' territoriale' },
+            gruppo: { lavoro: 'Nel team o come responsabile', qualita: 'Come responsabile della qualità', coordinatore: 'Come ' + coord.toLowerCase() + ' territoriale', altro: 'Altri incarichi' },
+            scelta: { lavoro: 'Team e responsabile', responsabile: 'di cui responsabile', qualita: 'Responsabile qualità', coordinatore: coord, altro: 'Altri incarichi' }
+        };
+    }
+
+    /* Le vesti di una scheda su un incarico, dalla piu' vicina al lavoro. Le persone negli
+       incarichi sono scritte per etichetta: si risolvono con le stesse regole del resto
+       dell'area (risolutorePersone), cosi' due omonimi restano distinti.
+       `regioni`: le chiavi delle regioni che la persona coordina (vuoto = il territorio
+       non conta, come nell'elenco degli incarichi di una persona dell'anagrafica). */
+    function vestiSuIncarico(inc, idPersona, risolvi, regioni) {
+        const cita = campo => !!campo && dividiNomi(String(campo)).some(t => { const x = risolvi(t); return !!x && x.id === idPersona; });
+        const v = [];
+        if (cita(inc.respIncarico)) v.push('responsabile');
+        // il referente e' una persona del team: quella che tiene i contatti con il cliente
+        if (cita(inc.team) || cita(inc.referente)) v.push('team');
+        if (cita(inc.qualita)) v.push('qualita');
+        if (cita(inc.coordinatore) || (regioni && regioni.length && regioni.includes(chiaveRegione(inc.regione || '')))) v.push('coordinatore');
+        return v;
+    }
+
+    /* Il contesto con cui si leggono gli incarichi di UNA persona.
+       opz.regioni   le regioni che coordina (chiavi)
+       opz.vice      e' vice coordinatore: cambia solo il nome
+       opz.incarichi gli incarichi su cui dire se la divisione serve
+       Torna: attiva (la persona compare in almeno un incarico), divisa (ci sono almeno
+       due gruppi: ha senso dividere gli elenchi), barra (ha senso la barra delle
+       scelte), presenti (quali gruppi ci sono), nomi, e tre funzioni su un incarico:
+       di() tutte le vesti, prima() la principale, gruppo() il gruppo in cui cade. */
+    function vesteContestoDi(persona, opz) {
+        opz = opz || {};
+        const nomi = nomiVeste(!!opz.vice);
+        if (!persona) return { attiva: false, divisa: false, barra: false, persona: null, presenti: {}, nomi: nomi, di: () => [], prima: () => 'altro', gruppo: () => 'altro' };
+        const risolvi = opz.risolvi || risolutorePersone();
+        const regioni = opz.regioni || [];
+        const calcolate = new Map();
+        const di = inc => {
+            if (!inc) return [];
+            if (inc.id != null && calcolate.has(inc.id)) return calcolate.get(inc.id);
+            const v = vestiSuIncarico(inc, persona.id, risolvi, regioni);
+            if (inc.id != null) calcolate.set(inc.id, v);
+            return v;
+        };
+        const prima = inc => di(inc)[0] || 'altro';
+        const gruppo = inc => GRUPPO_DI_VESTE[prima(inc)] || 'altro';
+        const presenti = {};
+        (opz.incarichi || []).forEach(inc => {
+            const p = prima(inc);
+            presenti[GRUPPO_DI_VESTE[p] || 'altro'] = true;
+            if (p === 'responsabile' || p === 'team') presenti[p] = true;
+        });
+        const attiva = !!(presenti.lavoro || presenti.qualita || presenti.coordinatore);
+        const quanti = GRUPPI_VESTE.filter(g => presenti[g]).length;
+        return {
+            attiva: attiva, divisa: attiva && quanti > 1,
+            // con un gruppo solo la barra serve soltanto a isolare gli incarichi da responsabile
+            barra: attiva && (quanti > 1 || !!(presenti.responsabile && presenti.team)),
+            persona: persona, presenti: presenti, nomi: nomi, di: di, prima: prima, gruppo: gruppo
+        };
+    }
+
+    /* Il contesto di chi e' collegato, sugli incarichi che vede. Lo chiedono a ogni
+       ridisegno tutte le sezioni: si tiene finche' incarichi, anagrafica e utente non
+       cambiano (stesso criterio di idIncarichiDiPersona). */
+    let _memoVeste = { chiave: null, inc: null, pers: null, ctx: null };
+    function vesteContesto() {
+        const u = Auth.utenteCorrente;
+        const p = u ? Auth.personaCorrente() : null;
+        if (!p) return vesteContestoDi(null);
+        let inc = null, pers = null;
+        try { inc = localStorage.getItem(CHIAVI.incarichi); pers = localStorage.getItem(CHIAVI.persone); } catch (e) { inc = null; }
+        const chiave = p.id + '|' + (u.ruolo || '') + '|' + (u.email || '');
+        if (inc !== null && _memoVeste.ctx && _memoVeste.chiave === chiave && _memoVeste.inc === inc && _memoVeste.pers === pers) return _memoVeste.ctx;
+        /* Il territorio: le regioni spuntate sulla scheda, per chi sulla scheda e'
+           coordinatore o vice e per chi entra con quel ruolo (e' la stessa regola del
+           filtro dei permessi: Auth.regioniConsentite). */
+        const ruolo = Auth.ruoloCorrente();
+        const coordina = !!(p.coordinatore || p.viceCoordinatore || (ruolo && ruolo.coordinatore));
+        const ctx = vesteContestoDi(p, {
+            regioni: coordina ? Array.from(new Set(regioniCoperte(p).map(chiaveRegione).filter(Boolean))) : [],
+            vice: !p.coordinatore && !!(p.viceCoordinatore || u.ruolo === 'vicecoordinatore'),
+            incarichi: Incarichi.visibili()
+        });
+        _memoVeste = { chiave: chiave, inc: inc, pers: pers, ctx: ctx };
+        return ctx;
+    }
+
+    // l'incarico rientra nella scelta fatta sulla barra? ('' = tutti)
+    function vesteCorrisponde(inc, scelta, ctx) {
+        if (!scelta || !ctx.attiva) return true;
+        if (scelta === 'responsabile') return ctx.prima(inc) === 'responsabile';
+        return ctx.gruppo(inc) === scelta;
+    }
+    /* La scelta in vigore in una sezione. Una scelta rimasta da prima che non ha piu'
+       un gruppo dietro (la scheda e' cambiata, e' entrato un altro utente) si azzera:
+       altrimenti l'elenco resterebbe vuoto senza un pulsante acceso che spieghi perche'. */
+    // le scelte che la barra offre a questa persona: i gruppi che esistono davvero
+    function vesteScelteOfferte(ctx) {
+        if (!ctx.barra) return [];
+        // con un gruppo solo "Team e responsabile" sarebbe il doppione di "Tutti"
+        const unGruppo = GRUPPI_VESTE.filter(g => ctx.presenti[g]).length < 2;
+        return SCELTE_VESTE.filter(s => ctx.presenti[s] && (s !== 'responsabile' || ctx.presenti.team) && !(unGruppo && s === 'lavoro'));
+    }
+    function vesteSceltaIn(sezione, ctx) {
+        const s = vesteScelta[sezione] || '';
+        if (s && !vesteScelteOfferte(ctx).includes(s)) vesteScelta[sezione] = '';
+        return vesteScelta[sezione] || '';
+    }
+    // gli incarichi di una sezione, ristretti alla scelta fatta sulla sua barra
+    function vesteFiltra(lista, sezione, ctx) {
+        ctx = ctx || vesteContesto();
+        const s = vesteSceltaIn(sezione, ctx);
+        return s ? lista.filter(i => vesteCorrisponde(i, s, ctx)) : lista;
+    }
+
+    /* Le pastiglie con la veste, accanto al nome del cliente. Una sola quando basta:
+       chi e' responsabile non ha bisogno di leggere che e' anche nel team, e il
+       territorio si dice solo quando e' l'unica ragione per cui l'incarico si vede.
+       Resta in vista il caso da notare: responsabile dell'incarico e insieme della
+       qualita'. Senza veste (lo si vede per il ruolo) non c'e' pastiglia. */
+    function vesteDaMostrare(inc, ctx) {
+        const v = ctx.di(inc);
+        return v.filter(x => !(x === 'team' && v.includes('responsabile')) && !(x === 'coordinatore' && v.length > 1));
+    }
+    function vestePastiglie(inc, ctx) {
+        ctx = ctx || vesteContesto();
+        if (!ctx.attiva) return '';
+        return vesteDaMostrare(inc, ctx).map(x => '<span class="veste-past ' + x + '" title="In questo incarico sei ' + esc(ctx.nomi.esteso[x]) + '">' + esc(ctx.nomi.pastiglia[x]) + '</span>').join('');
+    }
+    // la stessa cosa in parole, per i file esportati
+    function vesteTesto(inc, ctx) {
+        if (!ctx.attiva) return '';
+        return vesteDaMostrare(inc, ctx).map(x => ctx.nomi.pastiglia[x]).join(', ');
+    }
+    // la classe che mette in evidenza la riga di un incarico di cui si e' responsabili
+    function vesteClasseRiga(inc, ctx) {
+        return ctx.attiva && ctx.prima(inc) === 'responsabile' ? ' riga-veste-resp' : '';
+    }
+
+    /* La barra delle scelte: "Tutti" e un pulsante per ogni gruppo che esiste, con il
+       numero degli incarichi di `lista` che vi cadono. `lista` e' l'elenco su cui la
+       sezione sta lavorando PRIMA di questa scelta: i numeri dicono che cosa si trova
+       premendo. Niente barra quando non c'e' niente da distinguere. */
+    function vesteBarraHtml(sezione, lista, ctx) {
+        ctx = ctx || vesteContesto();
+        if (!ctx.barra) return '';
+        const scelta = vesteSceltaIn(sezione, ctx);
+        const conta = s => lista.filter(i => vesteCorrisponde(i, s, ctx)).length;
+        const voci = [['', 'Tutti', lista.length]].concat(vesteScelteOfferte(ctx).map(s => [s, ctx.nomi.scelta[s], conta(s)]));
+        return '<div class="veste-barra no-stampa" role="group" aria-label="Dividi gli incarichi secondo il tuo ruolo" data-veste-sezione="' + esc(sezione) + '">'
+            + '<span class="veste-barra-et">Il tuo ruolo</span>'
+            + voci.map(([s, et, n]) => '<button type="button" class="veste-btn' + (s ? ' ' + s : '') + (scelta === s ? ' attivo' : '') + '" data-veste="' + esc(s) + '" aria-pressed="' + (scelta === s) + '">' + esc(et) + '<span>' + n + '</span></button>').join('')
+            + '</div>';
+    }
+    // collega i pulsanti della barra: cambia la scelta della sezione e ridisegna
+    function vesteCollegaBarra(dove, ridisegna) {
+        (dove || document).querySelectorAll('.veste-barra[data-veste-sezione] .veste-btn').forEach(b =>
+            b.addEventListener('click', () => {
+                vesteScelta[b.closest('.veste-barra').dataset.vesteSezione] = b.dataset.veste || '';
+                ridisegna();
+            }));
+    }
+    /* Quello che sta scritto sotto il titolo della sezione quando la barra e' su una
+       scelta: i numeri della pagina valgono per quella parte soltanto, e va detto. */
+    function vesteNotaScelta(sezione, ctx) {
+        ctx = ctx || vesteContesto();
+        const s = vesteSceltaIn(sezione, ctx);
+        if (!s) return '';
+        const cosa = s === 'altro' ? 'gli incarichi in cui non hai un ruolo'
+            : s === 'lavoro' ? 'gli incarichi in cui sei nel team o responsabile'
+                : 'gli incarichi in cui sei ' + ctx.nomi.esteso[s];
+        return ' <span class="veste-nota">Stai guardando solo <strong>' + esc(cosa) + '</strong>.</span>';
+    }
+
+    /* L'elenco riordinato per ruolo: prima gli incarichi da responsabile, poi quelli
+       in cui si e' nel team, poi qualita', territorio e gli altri. Dentro ogni ruolo
+       resta l'ordine in cui arrivano (quello scelto sulle colonne). */
+    const ORDINE_VESTE = ['responsabile', 'team', 'qualita', 'coordinatore', 'altro'];
+    function vesteOrdina(lista, ctx) {
+        if (!ctx.attiva) return lista;
+        return ORDINE_VESTE.reduce((out, v) => out.concat(lista.filter(i => (ctx.prima(i) || 'altro') === v)), []);
+    }
+
+    /* Le righe di una tabella divise per gruppo: un'intestazione per ogni gruppo che ha
+       righe (su tutta la larghezza: nColonne), poi le sue righe: prima quelle da
+       responsabile, per il resto nell'ordine in cui arrivano. Con una scelta fatta
+       sulla barra, o quando non c'e' niente da dividere, tornano le righe e basta
+       (sempre con quelle da responsabile in testa quando la scelta le mescola al team). */
+    function vesteRigheDivise(lista, riga, nColonne, ctx, scelta) {
+        if (!ctx.divisa || scelta) return (!scelta || scelta === 'lavoro' ? vesteOrdina(lista, ctx) : lista).map(riga).join('');
+        const quanti = n => n + (n === 1 ? ' incarico' : ' incarichi');
+        return GRUPPI_VESTE.map(g => {
+            const suoi = vesteOrdina(lista.filter(i => ctx.gruppo(i) === g), ctx);
+            if (!suoi.length) return '';
+            const daResp = g === 'lavoro' ? suoi.filter(i => ctx.prima(i) === 'responsabile').length : 0;
+            return '<tr class="riga-gruppo-veste ' + g + '"><td colspan="' + nColonne + '"><span class="rgv-nome">' + esc(ctx.nomi.gruppo[g]) + '</span>'
+                + '<span class="rgv-quanti">' + quanti(suoi.length) + (!daResp ? '' : daResp < suoi.length ? ', di cui ' + daResp + ' da responsabile' : suoi.length > 1 ? ', tutti da responsabile' : ', da responsabile') + '</span></td></tr>'
+                + suoi.map(riga).join('');
+        }).join('');
+    }
+
+    /* =========================================================
        VISTA: CRUSCOTTO
     ========================================================= */
     function vistaDashboard() {
-        const incarichi = Incarichi.visibili();
+        const vc = vesteContesto();
+        // gli incarichi che si vedono, e quelli della scelta fatta sulla barra del ruolo
+        const visibili = Incarichi.visibili();
+        const incarichi = vesteFiltra(visibili, 'dashboard', vc);
         const anno = annoCorrente();
         /* Perimetro dei numeri: un ruolo limitato per regione (coordinatore e vice) vede
            qui solo il proprio territorio, e il cruscotto deve dirlo. Prima la descrizione
@@ -5021,7 +5266,7 @@
            dello studio. Per gli altri ruoli non cambia nulla. */
         const regioniRuolo = regioniDelRuolo();
         const mieiRuolo = Auth.incarichiMiei();     // il Revisore: solo gli incarichi in cui compare
-        const descrizioneAmbito = mieiRuolo
+        const descrizioneAmbito = (mieiRuolo
             ? (Auth.personaCorrente()
                 ? 'Gli incarichi di revisione <strong>in cui compari tu</strong>, nel team o come responsabile: sono ' + mieiRuolo.size + '. Gli altri incarichi dello studio non entrano in questi riepiloghi.'
                 : 'Il tuo ruolo vede solo i propri incarichi, ma in Aderenti Revilaw non c\'è una scheda con il tuo indirizzo email: finché non viene sistemata non vedi alcun incarico.')
@@ -5029,10 +5274,14 @@
             ? 'Quadro generale degli incarichi di revisione e dei compensi.'
             : regioniRuolo.length
                 ? `Incarichi di revisione e compensi delle regioni che ti sono assegnate: <strong>${esc(regioniRuolo.join(', '))}</strong>. Gli incarichi delle altre regioni non entrano in questi riepiloghi.`
-                : 'Il tuo ruolo è limitato alle regioni assegnate, ma sulla tua scheda non ne risulta spuntata nessuna: finché non le indica l\'amministratore non vedi alcun incarico.';
+                : 'Il tuo ruolo è limitato alle regioni assegnate, ma sulla tua scheda non ne risulta spuntata nessuna: finché non le indica l\'amministratore non vedi alcun incarico.')
+            + vesteNotaScelta('dashboard', vc);
+        // la barra del ruolo conta gli incarichi attivi: e' lo stesso numero del primo riquadro
+        const inEssere = i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'proposta' && i.stato !== 'nonAccettato';
+        const barraVeste = vesteBarraHtml('dashboard', visibili.filter(inEssere), vc);
         // le proposte stanno fuori dagli attivi: sono in attesa di conferma e non contano nei totali
         const proposte = incarichi.filter(i => i.stato === 'proposta');
-        const attivi = incarichi.filter(i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'proposta' && i.stato !== 'nonAccettato');
+        const attivi = incarichi.filter(inEssere);
         // compensoContabile azzera gli anni in proposta: totali e confronto restano su cio' che e' confermato
         const totAnno = incarichi.reduce((s, i) => s + compensoContabile(i, anno), 0);
         const totPrec = incarichi.reduce((s, i) => s + compensoContabile(i, anno - 1), 0);
@@ -5059,6 +5308,7 @@
                     ${Auth.puoScrivere('incarichi') ? '<button class="btn btn-primary" id="btn-nuovo-incarico">+ Nuovo incarico</button>' : ''}
                 </div>
             </header>
+            ${barraVeste}
             ${allerte.length ? `<div class="card" style="border-left:4px solid var(--rosso);">
                 <h2>${ICO_ALLERTA}Allerte (${allerte.length})</h2>
                 ${allerte.slice(0, 20).map(a => `<div class="storia-voce" style="border-left-color:var(--rosso);">
@@ -5085,7 +5335,7 @@
                 const periodo = anniP && anniP.length ? (anniP.length > 1 ? anniP[0] + '-' + anniP[anniP.length - 1] : String(anniP[0])) : '';
                 const compP = anniP && anniP.length ? anniP.reduce((s, a) => s + Incarichi.compensoAnno(i, a), 0) : 0;
                 return `<tr class="cliccabile riga-proposta" data-apri="${esc(i.id)}">
-                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}</td>
+                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}</td>
                         <td data-label="Tipo">${badgeTipoInc(i)}</td>
                         <td data-label="Periodo">${esc(periodo)}</td>
                         <td class="num" data-label="Compenso proposto">${compP ? eurFmt.format(compP) : ''}</td>
@@ -5100,9 +5350,10 @@
             </div>
             <div class="card" id="sez-scadenze-dash">
                 <h2>Incarichi in scadenza o scaduti</h2>
-                ${tabellaScadenze(scaduti.concat(inScadenza))}
+                ${tabellaScadenze(scaduti.concat(inScadenza), vc)}
             </div>`;
 
+        vesteCollegaBarra($vista(), vistaDashboard);
         { const bni = document.getElementById('btn-nuovo-incarico'); if (bni) bni.addEventListener('click', () => naviga('wizard', { modalita: 'nuovo' })); }
         $vista().querySelectorAll('.a-letta').forEach(b =>
             b.addEventListener('click', () => { Allerte.segnaLetta(b.dataset.id); vistaDashboard(); }));
@@ -5138,18 +5389,25 @@
             }));
         const tScad = $vista().querySelector('#sez-scadenze-dash table.dati');
         if (tScad) attrezzaTabella(tScad, { ricerca: true, nomeFile: 'incarichi-in-scadenza' });
-        disegnaGraficoCompensiSvg('grafico-compensi', anno);
+        disegnaGraficoCompensiSvg('grafico-compensi', anno, incarichi);
     }
 
-    function tabellaScadenze(lista) {
+    /* Gli incarichi in scadenza. A chi compare negli incarichi la tabella dice anche in
+       che veste (colonna "Il tuo ruolo", che ha il suo filtro come le altre): prima
+       quelli in cui lavora, poi quelli che segue per la qualita' o per il territorio.
+       Dentro ogni gruppo resta l'ordine di arrivo: prima gli scaduti. */
+    function tabellaScadenze(lista, vc) {
         if (!lista.length) return '<p class="tabella-vuota">Nessun incarico in scadenza nei prossimi sei mesi.</p>';
         const puoRinnovare = Auth.puoScrivere('incarichi');
+        vc = vc || vesteContesto();
+        lista = vesteOrdina(lista, vc);
         return `<div class="tabella-wrap"><table class="dati a-schede"><thead><tr>
-            <th>Cliente</th><th>Tipo</th><th>Scadenza</th><th>Resp. incarico</th><th>Qualità</th><th>Stato</th>${puoRinnovare ? '<th></th>' : ''}
+            <th>Cliente</th>${vc.attiva ? '<th>Il tuo ruolo</th>' : ''}<th>Tipo</th><th>Scadenza</th><th>Resp. incarico</th><th>Qualità</th><th>Stato</th>${puoRinnovare ? '<th></th>' : ''}
         </tr></thead><tbody>` + lista.map(i => {
             const s = Incarichi.statoScadenza(i);
-            return `<tr class="cliccabile" data-apri="${esc(i.id)}">
+            return `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
                 <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}</td>
+                ${vc.attiva ? `<td data-label="Il tuo ruolo">${vestePastiglie(i, vc)}</td>` : ''}
                 <td data-label="Tipo">${badgeTipoInc(i)}</td>
                 <td data-label="Scadenza">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                 <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
@@ -5187,7 +5445,7 @@
             <header>
                 <div>
                     <h1>Incarichi</h1>
-                    <p class="descrizione">Elenco completo degli incarichi con team, scadenze e compensi. Fai clic su una riga per aprire il dettaglio.</p>
+                    <p class="descrizione">Elenco completo degli incarichi con team, scadenze e compensi. Fai clic su una riga per aprire il dettaglio.${vesteContesto().attiva ? ' Accanto al cliente trovi <strong>il tuo ruolo</strong> nell\'incarico: quelli di cui sei responsabile sono in evidenza.' : ''}</p>
                 </div>
                 <div class="header-azioni">
                     <button class="btn btn-secondary" id="btn-esporta-csv">Esporta CSV</button>
@@ -5319,12 +5577,29 @@
         const menuAzioni = bottoni => (bottoni && bottoni.trim())
             ? `<button class="btn btn-sm btn-secondary menu-azioni-apri" data-menu aria-haspopup="true" aria-expanded="false" title="Azioni disponibili su questo incarico">Azioni<span class="menu-azioni-punti" aria-hidden="true">&#8942;</span></button><div class="menu-azioni">${bottoni}</div>`
             : '';
+        /* La divisione per ruolo di chi guarda (vedi "In che veste si vede un incarico"):
+           dentro ogni scheda l'elenco e' diviso in gruppi, e la barra sopra la tabella
+           ne isola uno. La scelta vale per tutte e quattro le schede; i numeri della
+           barra sono quelli della scheda aperta, prima della scelta. */
+        const vc = vesteContesto();
+        const sceltaVeste = vesteSceltaIn('incarichi', vc);
+        const perVeste = l => sceltaVeste ? l.filter(i => vesteCorrisponde(i, sceltaVeste, vc)) : l;
         // attivi: rispetta il filtro di stato (attivo/scadenza/scaduto). terminati: ignora il filtro di stato
         // (che riguarda solo gli attivi) cosi restano sempre visibili nella loro scheda.
-        const attivi = incarichiFiltrati(annoRif).filter(i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'nonAccettato');
-        const terminati = incarichiFiltrati(annoRif, 'cessato');
-        const dismessi = incarichiFiltrati(annoRif, 'dimesso');
-        const nonAccettati = incarichiFiltrati(annoRif, 'nonAccettato');
+        const perScheda = {
+            attivi: incarichiFiltrati(annoRif).filter(i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'nonAccettato'),
+            terminati: incarichiFiltrati(annoRif, 'cessato'),
+            dismessi: incarichiFiltrati(annoRif, 'dimesso'),
+            nonaccettati: incarichiFiltrati(annoRif, 'nonAccettato')
+        };
+        const attivi = perVeste(perScheda.attivi);
+        const terminati = perVeste(perScheda.terminati);
+        const dismessi = perVeste(perScheda.dismessi);
+        const nonAccettati = perVeste(perScheda.nonaccettati);
+        const barraVeste = vesteBarraHtml('incarichi', perScheda[incarichiTab] || perScheda.attivi, vc);
+        // righe divise per gruppo (nCol: le colonne della tabella, per l'intestazione del gruppo)
+        const righe = (lista, riga, nCol) => vesteRigheDivise(lista, riga, nCol + (colAzioni ? 1 : 0), vc, sceltaVeste);
+        const vuotoPerVeste = sceltaVeste ? ' Sulla barra del ruolo è scelto «' + vc.nomi.scelta[sceltaVeste] + '»: premi «Tutti» per vedere gli altri.' : '';
 
         // ogni gruppo (attivi / terminati / dismessi / non accettati) ha la sua scheda invece di stare in sequenza
         const tabBar = `<div class="tab-dest" style="margin-bottom:16px;">
@@ -5341,12 +5616,12 @@
                 <div class="tabella-wrap"><table class="dati a-schede compatta"><thead><tr>
                     <th>Cliente</th><th>Tipo</th><th>Periodo proposto</th><th class="num">Compenso proposto</th><th>Non accettato il</th><th>Motivo</th>${colAzioni ? '<th></th>' : ''}
                 </tr></thead><tbody>` +
-                nonAccettati.map(i => {
+                righe(nonAccettati, i => {
                     const anniP = anniPeriodoProposto(i);
                     const periodo = anniP && anniP.length ? (anniP.length > 1 ? anniP[0] + '-' + anniP[anniP.length - 1] : String(anniP[0])) : '';
                     const compP = anniP && anniP.length ? anniP.reduce((s, a) => s + Incarichi.compensoAnno(i, a), 0) : 0;
-                    return `<tr class="cliccabile" data-apri="${esc(i.id)}">
-                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                    return `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                     <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Periodo proposto">${esc(periodo)}</td>
                     <td class="num" data-label="Compenso proposto">${compP ? eurFmt.format(compP) : ''}</td>
@@ -5354,43 +5629,43 @@
                     <td data-label="Motivo">${esc((i.nonAccettato && i.nonAccettato.nota) || '')}</td>
                     ${colAzioni ? `<td data-label="" class="td-azioni td-menu">${menuAzioni((puoRinnovare ? `<button class="btn btn-sm btn-secondary" data-riproponi="${esc(i.id)}">Riporta in proposta</button>` : '') + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
                 </tr>`;
-                }).join('') +
+                }, 6) +
                 `</tbody></table></div></div>`
-                : '<div class="card tabella-vuota">Nessuna proposta non accettata.</div>';
+                : '<div class="card tabella-vuota">Nessuna proposta non accettata.' + esc(vuotoPerVeste) + '</div>';
         } else if (incarichiTab === 'dismessi') {
             corpo = dismessi.length ? `<div class="card" id="sez-dismessi">
                 <p class="descrizione" style="margin:0 0 12px;">Incarichi da cui il revisore si è dimesso, con la data delle dimissioni. Apri una riga per il dettaglio o premi <strong>Riattiva</strong> per riportarlo tra gli attivi.</p>
                 <div class="tabella-wrap"><table class="dati a-schede compatta"><thead><tr>
                     <th>Cliente</th><th>Tipo</th><th>Regione</th><th>Resp. incarico</th><th>Data dimissioni</th><th>Registrate il</th>${colAzioni ? '<th></th>' : ''}
                 </tr></thead><tbody>` +
-                dismessi.map(i => `<tr class="cliccabile" data-apri="${esc(i.id)}">
-                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                righe(dismessi, i => `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                     <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Regione">${esc(i.regione || '')}</td>
                     <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
                     <td data-label="Data dimissioni">${i.dimissioni && i.dimissioni.data ? esc(fmtData(i.dimissioni.data)) : ''}</td>
                     <td data-label="Registrate il">${i.dimissioni ? esc(fmtDataOra(i.dimissioni.il)) : ''}</td>
                     ${colAzioni ? `<td data-label="" class="td-azioni td-menu">${menuAzioni((puoRinnovare ? `<button class="btn btn-sm btn-secondary" data-riattiva="${esc(i.id)}">Riattiva</button>` : '') + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
-                </tr>`).join('') +
+                </tr>`, 6) +
                 `</tbody></table></div></div>`
-                : '<div class="card tabella-vuota">Nessun incarico dismesso.</div>';
+                : '<div class="card tabella-vuota">Nessun incarico dismesso.' + esc(vuotoPerVeste) + '</div>';
         } else if (incarichiTab === 'terminati') {
             corpo = terminati.length ? `<div class="card" id="sez-terminati">
                 <p class="descrizione" style="margin:0 0 12px;">Incarichi conclusi, tenuti fuori dall'elenco principale. Apri una riga per il dettaglio o premi <strong>Riattiva</strong> per riportarlo tra gli attivi.</p>
                 <div class="tabella-wrap"><table class="dati a-schede compatta"><thead><tr>
                     <th>Cliente</th><th>Tipo</th><th>Regione</th><th>Fine</th><th>Resp. incarico</th><th>Terminato il</th>${colAzioni ? '<th></th>' : ''}
                 </tr></thead><tbody>` +
-                terminati.map(i => `<tr class="cliccabile" data-apri="${esc(i.id)}">
-                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                righe(terminati, i => `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                     <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Regione">${esc(i.regione || '')}</td>
                     <td data-label="Fine">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                     <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
                     <td data-label="Terminato il">${i.terminato ? esc(fmtDataOra(i.terminato.il)) : ''}</td>
                     ${colAzioni ? `<td data-label="" class="td-azioni td-menu">${menuAzioni((puoRinnovare ? `<button class="btn btn-sm btn-secondary" data-riattiva="${esc(i.id)}">Riattiva</button>` : '') + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
-                </tr>`).join('') +
+                </tr>`, 6) +
                 `</tbody></table></div></div>`
-                : '<div class="card tabella-vuota">Nessun incarico terminato.</div>';
+                : '<div class="card tabella-vuota">Nessun incarico terminato.' + esc(vuotoPerVeste) + '</div>';
         } else {
             // le proposte compaiono qui evidenziate, ma il loro compenso non entra nel totale
             const totale = attivi.reduce((s, i) => s + compensoContabile(i, annoRif), 0);
@@ -5412,11 +5687,11 @@
                 colonne.map(c => `<th class="${c.num ? 'num' : ''}" data-ordina="${c.chiave}">${c.nome}${filtriIncarichi.ordina === c.chiave ? (filtriIncarichi.verso > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') +
                 (colAzioni ? '<th></th>' : '') +
                 `</tr></thead><tbody>` +
-                attivi.map(i => {
+                righe(attivi, i => {
                     const s = Incarichi.statoScadenza(i);
                     const prop = inProposta(i);
-                    return `<tr class="cliccabile${prop ? ' riga-proposta' : ''}" data-apri="${esc(i.id)}">
-                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                    return `<tr class="cliccabile${prop ? ' riga-proposta' : ''}${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                         <td data-label="Tipo">${badgeTipoInc(i)}</td>
                         <td data-label="Inizio">${i.dataInizio ? esc(fmtData(i.dataInizio)) : esc(i.dataInizioNote || '')}</td>
                         <td data-label="Fine">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
@@ -5431,12 +5706,13 @@
                         ? `<button class="btn btn-sm btn-primary" data-conferma="${esc(i.id)}">Conferma</button><button class="btn btn-sm btn-secondary" data-modifica="${esc(i.id)}">Modifica</button><button class="btn btn-sm btn-secondary" data-non-accettato="${esc(i.id)}">Non accettato</button>`
                         : `<button class="btn btn-sm btn-secondary" data-modifica="${esc(i.id)}">Modifica</button><button class="btn btn-sm btn-secondary" data-rinnova="${esc(i.id)}">Rinnova</button><button class="btn btn-sm btn-secondary" data-termina="${esc(i.id)}">Termina</button><button class="btn btn-sm btn-secondary" data-dimetti="${esc(i.id)}">Dimissioni</button>`)) + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
                     </tr>`;
-                }).join('') +
+                }, 11) +
                 `</tbody><tfoot><tr><td colspan="9">Totale (${attivi.length} incarichi${nProposte ? ', ' + nProposte + (nProposte === 1 ? ' in proposta escluso' : ' in proposta esclusi') + ' dal totale' : ''})</td><td class="num">${eurFmt.format(totale)}</td><td></td>${colAzioni ? '<td></td>' : ''}</tr></tfoot></table></div>`
-                : '<div class="card tabella-vuota">Nessun incarico attivo corrisponde ai filtri.</div>';
+                : '<div class="card tabella-vuota">Nessun incarico attivo corrisponde ai filtri.' + esc(vuotoPerVeste) + '</div>';
         }
 
-        cont.innerHTML = tabBar + corpo;
+        cont.innerHTML = tabBar + barraVeste + corpo;
+        vesteCollegaBarra(cont, () => disegnaTabellaIncarichi(annoRif));
 
         // menu azioni a comparsa: si apre col pulsante "tre puntini" accanto alla riga
         cont.querySelectorAll('[data-menu]').forEach(b =>
@@ -5545,13 +5821,16 @@
 
     function esportaCsvIncarichi() {
         const anni = Incarichi.anniConCompensi();
-        const righe = [['Cliente', 'Tipo', 'Codice fiscale', 'Data inizio', 'Data fine', 'Rinnovo', 'Area', 'Regione', 'Qualità', 'Resp. incarico', 'Referente', 'Team', 'Fatturazione', 'Stato'].concat(anni.map(String))];
-        incarichiFiltrati(annoRiferimento()).forEach(i => {
+        // il file segue l'elenco a video: la scelta fatta sulla barra del ruolo vale anche qui,
+        // e chi compare negli incarichi trova la colonna con la sua veste
+        const vc = vesteContesto();
+        const righe = [['Cliente', 'Tipo', 'Codice fiscale', 'Data inizio', 'Data fine', 'Rinnovo', 'Area', 'Regione', 'Qualità', 'Resp. incarico', 'Referente', 'Team', 'Fatturazione', 'Stato'].concat(vc.attiva ? ['Il tuo ruolo'] : []).concat(anni.map(String))];
+        vesteFiltra(incarichiFiltrati(annoRiferimento()), 'incarichi', vc).forEach(i => {
             righe.push([
                 i.cliente, nomeTipoInc(i), i.codiceFiscale || '', i.dataInizio || i.dataInizioNote || '', i.dataFine || '',
                 i.rinnovo || '', i.area || '', i.regione || '', i.qualita || '', i.respIncarico || '',
                 i.referente || '', i.team || '', i.fatturazione || '', i.stato || ''
-            ].concat(anni.map(a => Incarichi.compensoAnno(i, a) || '')));
+            ].concat(vc.attiva ? [vesteTesto(i, vc)] : []).concat(anni.map(a => Incarichi.compensoAnno(i, a) || '')));
         });
         const csv = righe.map(r => r.map(v => {
             let s = String(v).replace(/"/g, '""');
@@ -5594,6 +5873,7 @@
                         <span class="badge ${s.classe}">${esc(s.testo)}</span>
                         ${inc.calcoloCongelato ? '<span class="badge ambra">' + ICO_LUCCHETTO + 'Calcolo congelato</span>' : ''}
                         ${inc.sbloccoRichiesto ? '<span class="badge rosso">Sblocco richiesto</span>' : ''}
+                        ${(() => { const past = vestePastiglie(inc); return past ? '<span class="veste-mia">Il tuo ruolo ' + past + '</span>' : ''; })()}
                     </p>
                 </div>
                 <div class="header-azioni">
@@ -7428,10 +7708,21 @@
 
     function disegnaFatturazione() {
         const anno = annoFatturazione;
-        const rateAll = Fatture.tutteAnno(anno);
+        /* La barra del ruolo (vedi "In che veste si vede un incarico") restringe tutta la
+           pagina: riquadri, grafico e rate sono quelli degli incarichi della scelta. I
+           numeri sulla barra contano gli incarichi che hanno rate nell'esercizio. */
+        const vc = vesteContesto();
+        const rateVisibili = Fatture.tutteAnno(anno);
+        const sceltaVeste = vesteSceltaIn('fatturazione', vc);
+        const rateAll = sceltaVeste ? rateVisibili.filter(r => vesteCorrisponde(r.incarico, sceltaVeste, vc)) : rateVisibili;
+        const incarichiConRate = Array.from(new Map(rateVisibili.map(r => [r.incarico.id, r.incarico])).values());
+        const barraVeste = vesteBarraHtml('fatturazione', incarichiConRate, vc);
         const corpo = document.getElementById('fatturazione-corpo');
         if (!rateAll.length) {
-            corpo.innerHTML = '<div class="card tabella-vuota">Nessun compenso registrato per l\'esercizio ' + anno + '.</div>';
+            corpo.innerHTML = barraVeste + '<div class="card tabella-vuota">' + (rateVisibili.length
+                ? 'Nessuna rata nell\'esercizio ' + anno + ' per gli incarichi scelti sulla barra del ruolo: premi «Tutti» per vedere le altre.'
+                : 'Nessun compenso registrato per l\'esercizio ' + anno + '.') + '</div>';
+            vesteCollegaBarra(corpo, disegnaFatturazione);
             return;
         }
         const puoMod = Auth.puoScrivere('fatturazione');
@@ -7481,7 +7772,7 @@
             const rb = Fatture.rimborso(r.chiave);
             const base = r.importo + speseRata(r); // importo + spese generali (parte fissa del totale)
             return `<tr>
-                <td class="cliente-cella" data-label="Cliente"><span class="link-incarico" data-apri="${esc(r.incarico.id)}">${esc(r.incarico.cliente)}</span></td>
+                <td class="cliente-cella" data-label="Cliente"><span class="link-incarico" data-apri="${esc(r.incarico.id)}">${esc(r.incarico.cliente)}</span>${vestePastiglie(r.incarico, vc)}</td>
                 <td data-label="Rata">${r.numero} di ${r.totale}</td>
                 <td data-label="Mese">${mesi[r.mese - 1]}</td>
                 <td class="num" data-label="Importo">${eurFmt2.format(r.importo)}</td>
@@ -7524,6 +7815,7 @@
         const tabs = `<div class="tab-dest" style="margin-bottom:16px;">${presenti.map(p => `<button class="tab-btn ${fattTab === p ? 'attivo' : ''}" data-fatttab="${p}">${etichettaPer[p]} (${rateAll.filter(r => perDi(r) === p).length})</button>`).join('')}</div>`;
 
         corpo.innerHTML = `
+            ${barraVeste}
             <div class="kpi-griglia">
                 <div class="kpi"><div class="etichetta">Da fatturare ${anno}</div><div class="valore">${eurFmt.format(totaleAnno)}</div><div class="nota">${rateAll.length} rate totali</div></div>
                 <div class="kpi verde"><div class="etichetta">Rate emesse</div><div class="valore">${emesse.length} / ${rateAll.length}</div><div class="nota">${eurFmt.format(emesse.reduce((s, r) => s + r.importo, 0))}</div></div>
@@ -7541,6 +7833,7 @@
                 ${gruppi.length ? '<div class="fatt-gruppi">' + gruppi.map(sezGruppo).join('') + '</div>' : '<p class="tabella-vuota">Nessuna rata per questa finestra.</p>'}
             </div>`;
 
+        vesteCollegaBarra(corpo, () => { fattSub = null; fattAperti = null; disegnaFatturazione(); });
         corpo.querySelectorAll('[data-fatttab]').forEach(b => b.addEventListener('click', () => { fattTab = b.dataset.fatttab; fattSub = null; fattAperti = null; disegnaFatturazione(); }));
         corpo.querySelectorAll('[data-fattsub]').forEach(b => b.addEventListener('click', () => { fattSub = Number(b.dataset.fattsub); fattAperti = null; disegnaFatturazione(); }));
         corpo.querySelectorAll('.fatt-gruppo').forEach(d => d.addEventListener('toggle', () => {
@@ -7589,15 +7882,18 @@
 
     function esportaCsvFatturazione() {
         const anno = annoFatturazione;
-        const rate = Fatture.tutteAnno(anno);
+        // come a video: le rate degli incarichi scelti sulla barra del ruolo, con la veste in colonna
+        const vc = vesteContesto();
+        const sceltaVeste = vesteSceltaIn('fatturazione', vc);
+        const rate = Fatture.tutteAnno(anno).filter(r => !sceltaVeste || vesteCorrisponde(r.incarico, sceltaVeste, vc));
         const mesi = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
-        const righe = [['Cliente', 'Gruppo di fatturazione', 'Periodicità', 'Rata', 'Mese', 'Scadenza', 'Importo', 'Spese generali', '% spese', 'Rimborsi spese', 'Totale', 'Stato']];
+        const righe = [['Cliente', 'Gruppo di fatturazione', 'Periodicità', 'Rata', 'Mese', 'Scadenza', 'Importo', 'Spese generali', '% spese', 'Rimborsi spese', 'Totale', 'Stato'].concat(vc.attiva ? ['Il tuo ruolo'] : [])];
         rate.forEach(r => {
             const rb = Fatture.rimborso(r.chiave);
             const spese = speseSu(r.importo, r.incarico);
             righe.push([r.incarico.cliente, r.incarico.gruppoFatturazione || '', r.incarico.fatturazione || 'annuale',
                 r.numero + ' di ' + r.totale, mesi[r.mese - 1], fmtData(r.scadenza), r.importo, spese, percTesto(spesePerc(r.incarico)),
-                rb.importo || 0, r.importo + spese + (rb.importo || 0), r.stato]);
+                rb.importo || 0, r.importo + spese + (rb.importo || 0), r.stato].concat(vc.attiva ? [vesteTesto(r.incarico, vc)] : []));
         });
         const csv = righe.map(r => r.map(v => {
             let s = String(v).replace(/"/g, '""');
@@ -7618,16 +7914,23 @@
     ========================================================= */
     let filtriReport = { anno: null };
     function vistaReport() {
-        const incarichi = Incarichi.visibili();
+        /* La barra del ruolo restringe tutto il report (totali, grafici, tabelle) agli
+           incarichi della scelta: vedi "In che veste si vede un incarico". */
+        const vc = vesteContesto();
+        const visibili = Incarichi.visibili();
+        const incarichi = vesteFiltra(visibili, 'report', vc);
         const anni = Incarichi.anniConCompensi();
         // anno di riferimento della schermata (selettore): default = anno corrente se presente, altrimenti l'ultimo
         const annoDefault = anni.includes(annoCorrente()) ? annoCorrente() : anni[anni.length - 1];
         const annoRif = (filtriReport.anno && anni.includes(filtriReport.anno)) ? filtriReport.anno : annoDefault;
         // compensoContabile esclude le proposte (per il loro periodo non ancora confermato)
         const elencoClienti = incarichi
-            .map(i => ({ cliente: i.cliente, id: i.id, importo: compensoContabile(i, annoRif) }))
+            .map(i => ({ cliente: i.cliente, id: i.id, inc: i, importo: compensoContabile(i, annoRif) }))
             .filter(x => x.importo > 0)
             .sort((a, b) => b.importo - a.importo);
+        // sulla barra, gli incarichi con un compenso nell'anno: sono quelli di cui parla il report
+        const barraVeste = vesteBarraHtml('report', visibili.filter(i => compensoContabile(i, annoRif) > 0), vc);
+        const sceltaVeste = vesteSceltaIn('report', vc);
         const totaleAnno = elencoClienti.reduce((s, x) => s + x.importo, 0);
         // confronto con l'anno prima: si mostra solo se quell'anno esiste e non era a zero
         const totalePrec = incarichi.reduce((s, i) => s + compensoContabile(i, annoRif - 1), 0);
@@ -7637,7 +7940,7 @@
            dove non e' compilato non sono stimabili, e l'incarico non puo' entrare nel grafico:
            va detto, non nascosto. */
         const oreTutti = incarichi.map(i => ({
-            id: i.id, cliente: i.cliente, tipo: i.tipo,
+            id: i.id, cliente: i.cliente, tipo: i.tipo, inc: i,
             ore: oreStimatePerAnno(i, annoRif), compenso: compensoContabile(i, annoRif)
         }));
         const oreDati = oreTutti.filter(x => x.ore > 0 && x.compenso > 0)
@@ -7662,7 +7965,7 @@
             <header>
                 <div>
                     <h1>Report compensi</h1>
-                    <p class="descrizione">Compensi per cliente e rapporto tra compenso e ore stimate. Scegli l'anno di riferimento.</p>
+                    <p class="descrizione">Compensi per cliente e rapporto tra compenso e ore stimate. Scegli l'anno di riferimento.${vesteNotaScelta('report', vc)}</p>
                 </div>
                 <div class="header-azioni">
                     <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--grigio-600);white-space:nowrap;">Anno di riferimento
@@ -7671,10 +7974,11 @@
                     <button class="btn btn-secondary" id="btn-stampa-report">Stampa report</button>
                 </div>
             </header>
+            ${barraVeste}
             <div class="intest-stampa">
                 <div class="is-marchio">Revilaw S.p.A.</div>
                 <div class="is-tit">Report compensi ${annoRif}</div>
-                <div class="is-meta">${elencoClienti.length} clienti con compenso &middot; totale ${eurFmt.format(totaleAnno)} &middot; stampato il ${fmtData(oggiISO())}</div>
+                <div class="is-meta">${elencoClienti.length} clienti con compenso &middot; totale ${eurFmt.format(totaleAnno)}${sceltaVeste ? ' &middot; solo incarichi: ' + esc(vc.nomi.scelta[sceltaVeste] === 'di cui responsabile' ? 'da responsabile' : vc.nomi.scelta[sceltaVeste].toLowerCase()) : ''} &middot; stampato il ${fmtData(oggiISO())}</div>
             </div>
             <div class="kpi-griglia">
                 <div class="kpi">
@@ -7718,12 +8022,13 @@
                 </div>` : ''}
                 ${peggiori.length ? `<h3 style="margin:16px 0 6px;font-size:0.95rem;">Compenso più basso per ora</h3>
                 <div class="tabella-wrap"><table class="dati"><thead><tr>
-                    <th>Cliente</th><th class="num">Ore stimate</th><th class="num">Compenso ${annoRif}</th><th class="num">Per ora</th>${confrontabile ? '<th class="num">Rispetto alla mediana</th>' : ''}
+                    <th>Cliente</th>${vc.attiva ? '<th>Il tuo ruolo</th>' : ''}<th class="num">Ore stimate</th><th class="num">Compenso ${annoRif}</th><th class="num">Per ora</th>${confrontabile ? '<th class="num">Rispetto alla mediana</th>' : ''}
                 </tr></thead><tbody>` +
                 peggiori.map(p => {
                     const scarto = confrontabile ? (p.eurH - tariffaRif) / tariffaRif * 100 : 0;
-                    return `<tr class="cliccabile" data-apri="${esc(p.id)}">
+                    return `<tr class="cliccabile${vesteClasseRiga(p.inc, vc)}" data-apri="${esc(p.id)}">
                         <td class="cliente-cella">${esc(p.cliente)}</td>
+                        ${vc.attiva ? `<td>${vestePastiglie(p.inc, vc)}</td>` : ''}
                         <td class="num">${numFmt.format(p.ore)} h</td>
                         <td class="num">${eurFmt.format(p.compenso)}</td>
                         <td class="num"><strong>${eurFmt.format(Math.round(p.eurH))}</strong></td>
@@ -7734,11 +8039,12 @@
             <div class="card">
                 <h2>Compensi per cliente ${annoRif}</h2>
                 <p class="hint" style="margin:-6px 0 12px;">${elencoClienti.length} clienti con compenso nel ${annoRif} · totale ${eurFmt.format(totaleAnno)}</p>
-                <div class="tabella-wrap"><table class="dati"><thead><tr><th>Cliente</th><th class="num">Compenso ${annoRif}</th></tr></thead><tbody>` +
-            elencoClienti.map(t => `<tr class="cliccabile" data-apri="${t.id}"><td class="cliente-cella">${esc(t.cliente)}</td><td class="num">${eurFmt.format(t.importo)}</td></tr>`).join('') +
+                <div class="tabella-wrap"><table class="dati"><thead><tr><th>Cliente</th>${vc.attiva ? '<th>Il tuo ruolo</th>' : ''}<th class="num">Compenso ${annoRif}</th></tr></thead><tbody>` +
+            elencoClienti.map(t => `<tr class="cliccabile${vesteClasseRiga(t.inc, vc)}" data-apri="${t.id}"><td class="cliente-cella">${esc(t.cliente)}</td>${vc.attiva ? `<td>${vestePastiglie(t.inc, vc)}</td>` : ''}<td class="num">${eurFmt.format(t.importo)}</td></tr>`).join('') +
             `</tbody></table></div>
             </div>`;
 
+        vesteCollegaBarra($vista(), vistaReport);
         const selAnno = document.getElementById('f-anno-report');
         if (selAnno) selAnno.addEventListener('change', () => { filtriReport.anno = Number(selAnno.value); vistaReport(); });
         document.getElementById('btn-stampa-report').addEventListener('click', () => window.print());
@@ -12898,20 +13204,26 @@
         const nomeVis = (persona.nomeProprio ? persona.nomeProprio + ' ' : '') + persona.nome;
         // per un ruolo limitato a certe regioni: dice QUANTI incarichi restano fuori, senza nominarli
         const fuori = Auth.regioniConsentite() ? incarichiDellaPersona(persona, Incarichi.tutti()).length - voci.length : 0;
-        const righe = voci.map(v => {
-            const i = v.inc;
+        /* Stessa divisione degli elenchi (vedi "In che veste si vede un incarico"), letta
+           sulla persona della scheda: prima gli incarichi in cui lavora, con quelli da
+           responsabile in evidenza, poi quelli che segue per la qualita'. Qui conta solo
+           chi e' scritto nell'incarico: il territorio di un coordinatore sta nella
+           sezione Coordinatori e vice. */
+        const vp = vesteContestoDi(persona, { incarichi: voci.map(v => v.inc) });
+        const ruoliDi = new Map(voci.map(v => [v.inc.id, v.ruoli]));
+        const righe = vesteRigheDivise(voci.map(v => v.inc), i => {
             const stato = i.stato === 'cessato'
                 ? '<span class="badge neutro">terminato</span>'
                 : (() => { const s = Incarichi.statoScadenza(i); return '<span class="badge ' + s.classe + '">' + esc(s.testo) + '</span>'; })();
-            return `<tr class="cliccabile" data-apri="${esc(i.id)}">
+            return `<tr class="cliccabile${vesteClasseRiga(i, vp)}" data-apri="${esc(i.id)}">
                 <td>${esc(i.cliente || '')}</td>
                 <td>${badgeTipoInc(i)}</td>
                 <td>${esc(i.regione || '')}</td>
-                <td>${v.ruoli.map(r => '<span class="badge neutro">' + esc(r) + '</span>').join(' ')}</td>
+                <td>${(ruoliDi.get(i.id) || []).map(r => '<span class="badge neutro">' + esc(r) + '</span>').join(' ')}</td>
                 <td>${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                 <td>${stato}</td>
             </tr>`;
-        }).join('');
+        }, 6, vp, '');
         apriModale(`<h2>Incarichi di ${esc(nomeVis)}</h2>
             ${voci.length ? `<p class="hint" style="margin:-4px 0 10px;">${voci.length} ${voci.length === 1 ? 'incarico' : 'incarichi'} &middot; clicca una riga per aprire l'incarico.</p>
             <div class="tabella-wrap"><table class="dati"><thead><tr>
@@ -39544,7 +39856,10 @@
        ========================================================= */
     const PC = { stato: null, quando: 0, ambito: 'obbligatorie', scheda: 'incarichi', tab: 'invii', filtri: { q: '', stato: '' }, elenco: null, timer: null, senzaLettere: false, ruolo: '', cercaInc: '', registro: null };
     const PC_RUOLI = { responsabile: 'Responsabile dell\'incarico', qualita: 'Responsabile della qualità', team: 'Team' };
-    const PC_ORDINE_RUOLI = ['responsabile', 'qualita', 'team'];       // dal ruolo piu' alto: e' l'ordine dei gruppi nell'elenco
+    /* L'ordine dei gruppi nell'elenco, lo stesso delle altre sezioni (vedi "In che veste
+       si vede un incarico"): prima gli incarichi in cui si lavora - da responsabile, poi
+       nel team - e dopo quelli che si seguono come responsabile della qualita'. */
+    const PC_ORDINE_RUOLI = ['responsabile', 'team', 'qualita'];
     // gli orari fra cui scegliere quando parte un sollecito (ogni mezz'ora, dalle 6 alle 21) e quello di sempre
     const PC_ORA_SOLITA = '09:00';
     const PC_ORARI = (() => { const l = []; for (let h = 6; h <= 21; h++) { l.push(String(h).padStart(2, '0') + ':00'); if (h < 21) l.push(String(h).padStart(2, '0') + ':30'); } return l; })();
@@ -39922,7 +40237,7 @@
             if (p.admin && PC.scheda === 'impostazioni') { pcSchedaImpostazioni(dentro, st); return; }
             PC.scheda = 'incarichi';
             /* L'elenco e' diviso per il ruolo che chi guarda ha sull'incarico:
-               responsabile dell'incarico, responsabile della qualita', team. Chi ha
+               responsabile dell'incarico, team, responsabile della qualita'. Chi ha
                piu' ruoli sullo stesso incarico lo trova una volta sola, sotto il
                piu' alto, con tutti i suoi ruoli scritti nella riga. Chi vede tutto
                ha in fondo anche gli incarichi su cui non ha un ruolo. */
@@ -39945,7 +40260,7 @@
             const rigaDi = i => {
                 const c = i.conteggi || pcSomma([]);
                 const prog = c.sollecito1.programmati + c.sollecito2.programmati;
-                return '<tr class="cliccabile" data-inc="' + esc(i.id) + '">'
+                return '<tr class="cliccabile' + ((i.ruoli || []).indexOf('responsabile') >= 0 ? ' riga-veste-resp' : '') + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '')
                     + (i.committente ? '<span class="pc-nota">per conto di: ' + esc(i.committente.nome) + '</span>' : '') + '</td>'
                     + '<td data-label="Il tuo ruolo">' + ((i.ruoli || []).length ? i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('') : '<span class="pc-ruolo altro">' + (i.soloLettura ? 'Sola visualizzazione' : (p.admin ? 'Amministratore' : 'Supervisore')) + '</span>') + '</td>'
@@ -42055,7 +42370,7 @@
                         + '<td data-label="Passi">' + mgAvanzamento(m.passiFatti, m.passiTotali) + '</td>'
                         + '<td data-label="Documenti" class="pc-num">' + m.documentiArrivati + ' di ' + m.documentiChiesti + (m.documentiChiesti > m.documentiArrivati ? '<span class="pc-nota">' + (m.documentiChiesti - m.documentiArrivati) + ' in attesa</span>' : '') + '</td>'
                         + '<td data-label="Solleciti" class="pc-num">' + (m.solleciti ? m.solleciti + '<span class="pc-nota">ultimo il ' + esc(fmtGiorno(m.ultimoSollecito)) + '</span>' : muto('0')) + '</td>';
-                return '<tr class="cliccabile" data-inc="' + esc(i.id) + '">'
+                return '<tr class="cliccabile' + ((i.ruoli || []).indexOf('responsabile') >= 0 ? ' riga-veste-resp' : '') + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
                     + '<td data-label="Il tuo ruolo">' + mgRuoliHtml(i, p) + '</td>' + stato
                     + '<td data-label="Ultima modifica">' + (m && m.aggiornato ? esc(fmtGiorno(m.aggiornato)) + '<span class="pc-nota">' + esc(m.aggiornatoDa) + '</span>' : muto('-')) + '</td>'
@@ -45643,10 +45958,12 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
 
     // Grafico SVG interattivo dei compensi per anno (cruscotto): tooltip al passaggio,
     // barra dell'anno in corso segmentata per evidenziare il fatturato in scadenza / scaduto.
-    function disegnaGraficoCompensiSvg(containerId, annoCorr) {
+    // `lista`: gli incarichi da sommare (il cruscotto passa quelli della scelta fatta sulla
+    // barra del ruolo); senza, tutti quelli che l'utente vede.
+    function disegnaGraficoCompensiSvg(containerId, annoCorr, lista) {
         const cont = document.getElementById(containerId);
         if (!cont) return;
-        const incarichi = Incarichi.visibili();
+        const incarichi = lista || Incarichi.visibili();
         const anni = Incarichi.anniConCompensi();
         if (!anni.length) { cont.innerHTML = '<p class="tabella-vuota">Nessun compenso registrato.</p>'; return; }
         // le proposte non entrano nell'andamento finche' non sono confermate

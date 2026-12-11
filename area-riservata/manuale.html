@@ -423,6 +423,7 @@
           <dt>Intestazione</dt><dd>In alto a sinistra il titolo della sezione con una riga di spiegazione; a destra i comandi principali, per esempio «+ Nuovo incarico» o «Esporta CSV». Se un comando non compare, il tuo ruolo non ha la scrittura su quella sezione.</dd>
           <dt>Schede</dt><dd>Molte sezioni sono divise in schede: Incarichi ha Attivi, Terminati, Dismessi e Non accettati; Aderenti Revilaw ha Attive, Disattivate ed Eliminate; Coordinatori e vice ha Coordinatori, Vice coordinatori e Per regione. La scheda scelta resta quella su cui torni.</dd>
           <dt>Barra dei filtri</dt><dd>Sopra ogni tabella: una ricerca che guarda tutte le colonne e un filtro per ciascuna colonna, in cui si può scrivere liberamente o scegliere un valore suggerito. Quando un filtro è attivo compare il conteggio delle righe visibili sul totale.</dd>
+          <dt>Barra «Il tuo ruolo»</dt><dd>Sopra gli elenchi di incarichi, quando la tua scheda di aderente compare negli incarichi in più di una veste. Divide quello che vedi secondo il ruolo che hai su ciascun incarico: nel team o come responsabile, come responsabile della qualità, come coordinatore o vice del territorio. Un clic su una voce lascia in pagina solo quella parte, con conteggi e totali ricalcolati; «Tutti» riporta l'elenco intero. Non cambia che cosa puoi vedere: lo ordina (vedi <a href="#p-modifica">Aprire e modificare un incarico</a>).</dd>
           <dt>Esporta CSV</dt><dd>Scarica esattamente quello che vedi, filtri compresi. Il file si apre in Excel: separatore punto e virgola e testo protetto contro l'interpretazione automatica delle formule. Fa eccezione l'elenco degli <b>iscritti agli eventi</b>: lì il pulsante scarica sempre tutto l'elenco dell'evento, di ogni sezione e con tutte le colonne, qualunque cosa si stia guardando (vedi Iscrizioni Eventi NGB).</dd>
           <dt>Righe cliccabili</dt><dd>Nelle tabelle principali un clic sulla riga apre il dettaglio. I numeri delle colonne di conteggio sono cliccabili a loro volta e aprono l'elenco di ciò che contano.</dd>
           <dt>Menu Azioni</dt><dd>L'ultima colonna delle righe raccoglie i comandi in un menu che si apre dal pulsante Azioni. A menu aperto il pulsante resta acceso, così si vede da quale riga escono le voci.</dd>
@@ -801,6 +802,10 @@
 
         <figure><img src="manuale/32-coord-incarichi.jpg" alt="Elenco incarichi filtrato per regione"><figcaption><b>Incarichi.</b> L'elenco contiene solo gli incarichi delle regioni assegnate. Non c'è il pulsante «+ Nuovo incarico» e le righe non hanno il menu Azioni: l'accesso è in sola visualizzazione.</figcaption></figure>
 
+        <div class="prosa">
+          <p>Dentro il territorio, gli incarichi che segui di persona sono separati da quelli che vedi soltanto perché ne coordini la regione: prima quelli in cui sei <b>nel team o responsabile</b>, poi quelli di cui sei <b>responsabile della qualità</b>, infine quelli che ti arrivano <b>come coordinatore</b> (o come vice). La barra «Il tuo ruolo» permette di guardarne una parte alla volta, anche nel cruscotto. Il perimetro non cambia: un incarico di una regione che non coordini resta fuori anche se fai parte del suo team.</p>
+        </div>
+
         <figure><img src="manuale/33-coord-dettaglio.jpg" alt="Dettaglio di un incarico in sola visualizzazione"><figcaption><b>Dettaglio in sola visualizzazione.</b> Tutti i dati dell'incarico sono consultabili, compresi team, scadenze e compensi, ma non ci sono i comandi di modifica.</figcaption></figure>
 
         <figure><img src="manuale/34-coord-coordinatori.jpg" alt="Sezione Coordinatori e vice vista da un coordinatore"><figcaption><b>Coordinatori e vice.</b> Anche qui i conteggi degli incarichi sono calcolati sul territorio consentito. In basso a sinistra le regioni assegnate restano sempre riportate.</figcaption></figure>
@@ -1023,6 +1028,16 @@
             <figure><img src="manuale/04-admin-incarichi.jpg" alt="Elenco degli incarichi con filtri e schede"><figcaption><b>Elenco incarichi.</b> Un clic su una riga apre il dettaglio dell'incarico.</figcaption></figure>
           </li>
           <li>
+            <div class="passo-titolo">Leggi l'elenco secondo il tuo ruolo</div>
+            <div class="passo-testo">
+              <p>Se la tua scheda di aderente compare negli incarichi, accanto al nome del cliente trovi una pastiglia con <b>il tuo ruolo</b> in quell'incarico: <b>Responsabile</b>, <b>Team</b> (vale anche per il referente), <b>Resp. qualità</b>, <b>Coordinatore</b> o <b>Vice coordinatore</b>. Gli incarichi di cui sei responsabile sono <b>in evidenza</b>: fondo azzurro, barra blu sul bordo e pastiglia piena.</p>
+              <p>Quando segui incarichi in più vesti l'elenco si divide in gruppi, ciascuno con la sua intestazione e il suo conteggio: prima quelli in cui lavori, <b>nel team o come responsabile</b> (con i tuoi da responsabile in testa), poi quelli in cui sei <b>responsabile della qualità</b>, poi quelli che vedi soltanto <b>come coordinatore o vice</b> del territorio; in fondo gli altri, se il tuo ruolo di accesso li mostra tutti. Ogni incarico sta in un gruppo solo, quello del ruolo più diretto: se sei responsabile di un incarico della tua regione lo trovi fra i tuoi, non fra quelli del territorio.</p>
+              <p>La barra <b>Il tuo ruolo</b>, sopra la tabella, isola una parte alla volta: «Team e responsabile», «di cui responsabile», «Responsabile qualità», «Coordinatore». I numeri delle schede e il totale in fondo seguono la scelta; «Tutti» riporta l'elenco intero. L'ordinamento per colonna continua a funzionare, dentro ciascun gruppo, e il file di Esporta CSV porta in più la colonna «Il tuo ruolo».</p>
+              <p>La divisione non cambia che cosa puoi vedere, che dipende sempre dal ruolo di accesso. Chi non ha una scheda fra gli aderenti, o non compare in nessun incarico, trova l'elenco come è sempre stato.</p>
+            </div>
+            <figure><img src="manuale/41-incarichi-per-ruolo.jpg" alt="Elenco degli incarichi diviso secondo il ruolo di chi guarda"><figcaption><b>Incarichi divisi per ruolo.</b> In alto la barra «Il tuo ruolo» con i conteggi; nella tabella i tre gruppi, con gli incarichi da responsabile in evidenza.</figcaption></figure>
+          </li>
+          <li>
             <div class="passo-titolo">Usa il menu Azioni della riga</div>
             <div class="passo-testo">
               <p>L'ultima colonna contiene il pulsante <b>Azioni</b>, che apre il menu dei comandi disponibili su quell'incarico: <b>Modifica</b> per riaprire la creazione guidata sui dati esistenti, <b>Rinnova</b> per aprire un nuovo periodo partendo da quelli attuali, <b>Termina</b> e <b>Dimissioni</b> per chiuderlo, ed <b>Elimina</b>, riservata ad amministratore e titolare.</p>
@@ -1204,6 +1219,10 @@
         <figure><img src="manuale/19-admin-fatturazione.jpg" alt="Sezione Fatturazione"><figcaption><b>Fatturazione.</b> Il piano delle scadenze dell'anno scelto, diviso per periodicità. Le rate si segnano come emesse e si raggruppano per gruppo di fatturazione.</figcaption></figure>
 
         <figure><img src="manuale/20-admin-report.jpg" alt="Sezione Report compensi"><figcaption><b>Report compensi.</b> Gli stessi importi letti per anno, con i confronti tra esercizi. Gli incarichi in proposta non sono conteggiati finché non vengono confermati.</figcaption></figure>
+
+        <div class="prosa">
+          <p>Cruscotto, Fatturazione e Report compensi hanno la stessa barra <b>Il tuo ruolo</b> dell'elenco incarichi. Scegliendo una voce, riquadri, grafici, rate e classifiche si ricalcolano sui soli incarichi che segui in quella veste, e una riga sotto il titolo ricorda che stai guardando una parte. La scelta vale per la sezione in cui la fai: quella del Cruscotto non si trascina in Fatturazione. Nelle tabelle il ruolo ha una colonna sua, o una pastiglia accanto al cliente, e gli incarichi da responsabile restano in evidenza; nel dettaglio di un incarico il tuo ruolo è scritto accanto allo stato.</p>
+        </div>
 
         <!-- ---- comunicazioni ---- -->
         <h3 id="p-comunicazioni">Comunicazioni</h3>
@@ -1407,6 +1426,7 @@
           <dt>Regione scoperta</dt><dd>Una regione con incarichi attivi e nessuno che la coordini. La scheda Per regione la segnala.</dd>
           <dt>Responsabile qualità</dt><dd>Chi risponde della qualità di un incarico. Il collegamento tra persona e incarico avviene per cognome.</dd>
           <dt>Responsabile incarico</dt><dd>Chi conduce l'incarico. Stesso meccanismo di collegamento.</dd>
+          <dt>Il tuo ruolo (su un incarico)</dt><dd>La veste in cui segui un incarico, letta dalla tua scheda di aderente: responsabile, team (o referente), responsabile della qualità, coordinatore o vice della sua regione. Se ne hai più d'una conta la più diretta, in quest'ordine. Serve a dividere gli elenchi, non decide che cosa vedi.</dd>
           <dt>Proposta</dt><dd>Un incarico preparato ma non ancora accettato dal cliente. Non entra nei totali né nella fatturazione.</dd>
           <dt>Piano di fatturazione</dt><dd>L'insieme delle rate generate dal compenso e dalla periodicità scelta. Si consulta nella sezione Fatturazione.</dd>
           <dt>Gruppo di fatturazione</dt><dd>Un'etichetta che raccoglie più incarichi fatturati insieme, per esempio le società di uno stesso gruppo.</dd>

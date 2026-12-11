@@ -5219,3 +5219,88 @@ body.pc-stampa-report { overflow: hidden; }
     .rd-campo > span { flex-basis: 104px; }
 }
 .rd-servizio { margin-top: 22px; }
+
+/* ============================================================
+   IN CHE VESTE SI VEDE UN INCARICO
+   ------------------------------------------------------------
+   Chi compare negli incarichi li vede divisi per il proprio ruolo:
+   nel team o come responsabile (il responsabile in evidenza), come
+   responsabile della qualita', come coordinatore o vice. Tre pezzi,
+   gli stessi in ogni sezione: la barra delle scelte sopra l'elenco,
+   l'intestazione di gruppo dentro la tabella, la pastiglia accanto al
+   nome del cliente. I colori sono quelli che gli Strumenti di
+   revisione usano gia' per i ruoli (blu responsabile, verde team, oro
+   qualita'); il territorio ne ha uno suo, che non c'era.
+   ============================================================ */
+:root { --veste-coord: #1B7F92; }
+
+/* la barra: un pulsante per gruppo, con il numero degli incarichi */
+.veste-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 16px; }
+.veste-barra-et { margin-right: 4px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--grigio-600); }
+.veste-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--grigio-200); border-radius: 999px; background: #fff; color: var(--blu-900); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.veste-btn span { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--grigio-100); color: var(--grigio-600); font-size: 0.76rem; font-weight: 700; line-height: 1.6; text-align: center; font-variant-numeric: tabular-nums; }
+.veste-btn:hover { border-color: var(--blu-500); }
+.veste-btn:focus-visible { outline: 2px solid var(--blu-500); outline-offset: 2px; }
+.veste-btn.attivo { background: var(--blu-900); border-color: var(--blu-900); color: #fff; }
+.veste-btn.attivo span { background: rgba(255, 255, 255, .18); color: #fff; }
+.veste-btn::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--grigio-400); }
+.veste-btn[data-veste=""]::before { display: none; }
+.veste-btn.lavoro::before { background: var(--verde); }
+.veste-btn.responsabile::before { background: var(--blu-700); }
+.veste-btn.qualita::before { background: var(--oro); }
+.veste-btn.coordinatore::before { background: var(--veste-coord); }
+.veste-btn.attivo::before { box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
+/* "di cui responsabile" e' una parte del pulsante che lo precede: gli sta attaccato */
+.veste-btn.responsabile { margin-left: -2px; font-weight: 500; }
+
+/* la pastiglia con il ruolo, accanto al nome del cliente o nella sua colonna */
+.veste-past { display: inline-block; margin: 0 5px 2px 0; padding: 1px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; line-height: 1.55; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.cliente-cella .veste-past { margin: 0 0 0 8px; vertical-align: 1px; }
+/* il responsabile e' la pastiglia piena: e' quella che deve saltare all'occhio */
+.veste-past.responsabile { background: var(--blu-700); color: #fff; }
+.veste-past.team { background: var(--verde-bg); color: #17643E; box-shadow: inset 0 0 0 1px #BFE1CD; }
+.veste-past.qualita { background: var(--ambra-bg); color: #6B4E00; box-shadow: inset 0 0 0 1px #EBD48A; }
+.veste-past.coordinatore { background: #E3F1F4; color: #0F5C6E; box-shadow: inset 0 0 0 1px #B9DCE3; }
+/* nel dettaglio dell'incarico: "Il tuo ruolo" e la pastiglia, dopo gli stati */
+.veste-mia { display: inline-flex; align-items: center; gap: 7px; margin-left: 8px; font-size: 0.78rem; font-weight: 600; color: var(--grigio-600); }
+.veste-mia .veste-past { margin: 0; }
+/* sotto il titolo della sezione, quando la barra e' su una scelta */
+.veste-nota { color: var(--blu-700); }
+
+/* l'intestazione di gruppo dentro la tabella: una riga su tutta la larghezza */
+table.dati tbody tr.riga-gruppo-veste,
+table.dati tbody tr.riga-gruppo-veste:hover { background: var(--blu-050); cursor: default; }
+table.dati tbody tr.riga-gruppo-veste > td {
+    padding: 10px 10px 8px; border-right: none;
+    border-top: 1px solid var(--grigio-200); border-bottom: 1px solid var(--grigio-200);
+    border-left: 4px solid var(--grigio-400);
+    font-family: 'Montserrat', 'Inter', sans-serif; font-size: 0.84rem; font-weight: 700; color: var(--blu-900);
+}
+table.dati tbody tr.riga-gruppo-veste.lavoro > td { border-left-color: var(--blu-700); }
+table.dati tbody tr.riga-gruppo-veste.qualita > td { border-left-color: var(--oro); }
+table.dati tbody tr.riga-gruppo-veste.coordinatore > td { border-left-color: var(--veste-coord); }
+.rgv-quanti { margin-left: 10px; font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 500; color: var(--grigio-600); }
+
+/* Gli incarichi di cui si e' responsabili: filetto blu e fondo appena tinto, in piu'
+   della pastiglia piena. Le righe in proposta tengono il loro viola: lo stato
+   dell'incarico viene prima del ruolo di chi guarda. */
+table.dati tbody tr.riga-veste-resp:not(.riga-proposta) { background: #EFF5FA; }
+table.dati tbody tr.riga-veste-resp:not(.riga-proposta):hover { background: var(--blu-100); }
+table.dati tbody tr.riga-veste-resp:not(.riga-proposta) > td:first-child { box-shadow: inset 3px 0 0 var(--blu-700); }
+table.dati tbody tr.riga-veste-resp .cliente-cella { font-weight: 700; }
+
+/* Quando le righe diventano schede (stessa soglia delle tabelle): l'intestazione di
+   gruppo torna un titolo fra le schede, e la scheda da responsabile porta il filetto
+   sul bordo invece che nella prima cella. */
+@media screen and (max-width: 1200px) {
+    table.dati tbody tr.riga-gruppo-veste { display: block; padding: 0; margin: 16px 0 8px; border: none; border-radius: 0; background: transparent; box-shadow: none; }
+    table.dati tbody tr.riga-gruppo-veste:first-child { margin-top: 0; }
+    table.dati tbody tr.riga-gruppo-veste > td { display: block; padding: 9px 12px; border: 1px solid var(--grigio-200); border-left-width: 4px; border-radius: var(--raggio-sm); background: var(--blu-050); font-size: 0.88rem; }
+    table.dati tbody tr.riga-veste-resp:not(.riga-proposta) { background: #fff; border-left: 4px solid var(--blu-700); }
+    table.dati tbody tr.riga-veste-resp:not(.riga-proposta) > td:first-child { box-shadow: none; }
+    .cliente-cella .veste-past { vertical-align: 2px; }
+}
+@media (max-width: 640px) {
+    .veste-barra-et { flex-basis: 100%; }
+    .veste-btn.responsabile { margin-left: 0; }
+}
