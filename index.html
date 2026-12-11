@@ -47,7 +47,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=37">
+    <link rel="stylesheet" href="styles.css?v=38">
     <link rel="stylesheet" href="/assets/testo.css?v=4">
 
     <!-- Structured Data (JSON-LD): Organization + WebSite -->
@@ -233,6 +233,20 @@
                     </header>
 
                     <div class="events-stack">
+                        <!-- In differita: il gruppo parte vuoto e nascosto. Dal giorno
+                             dopo un evento con data-event-replay-until, e fino a quella
+                             data compresa, script.js ci sposta la sua scheda, con le
+                             etichette data-event-badge-replay / data-event-link-replay,
+                             il collegamento data-event-href-replay e la nota
+                             .event-replay-note, e mostra il gruppo; passata la data la
+                             scheda va fra gli eventi passati come le altre. -->
+                        <details class="events-group events-group--differita" open hidden>
+                            <summary class="events-group-head">
+                                <span class="events-group-title">In differita</span>
+                                <span class="events-group-count">0</span>
+                            </summary>
+                            <div class="events-group-body"></div>
+                        </details>
                         <details class="events-group" open>
                             <summary class="events-group-head">
                                 <span class="events-group-title">Prossimi eventi</span>
@@ -242,9 +256,11 @@
                         <!-- Il webinar del 10 dicembre: la scheda c'e' (come gli altri
                              eventi), ma la diretta resta senza popup ne' pillola in
                              home (assets/diretta-stato.js, EVENTO.riservato). Dal
-                             giorno dopo passa da sola fra gli eventi passati
-                             (script.js). -->
-                        <a href="webinar_dicembre_2026/" class="event-card event-upcoming" data-event-date="2026-12-10" data-event-badge-upcoming="Prossimo evento" data-event-badge-past="Evento concluso" data-event-link-upcoming="Iscrizioni aperte" data-event-link-past="Vai alla pagina">
+                             giorno dopo va da sola nel gruppo «In differita», che
+                             porta alla differita nella sua pagina (#diretta), fino al
+                             31 gennaio 2027 (data-event-replay-until); poi passa fra
+                             gli eventi passati (script.js). -->
+                        <a href="webinar_dicembre_2026/" class="event-card event-upcoming" data-event-date="2026-12-10" data-event-badge-upcoming="Prossimo evento" data-event-badge-past="Evento concluso" data-event-link-upcoming="Iscrizioni aperte" data-event-link-past="Vai alla pagina" data-event-replay-until="2027-01-31" data-event-badge-replay="Differita disponibile" data-event-link-replay="Guarda la differita" data-event-href-replay="webinar_dicembre_2026/#diretta">
                             <div class="event-date-col">
                                 <span class="event-day">10</span>
                                 <div class="event-date-meta">
@@ -267,6 +283,7 @@
                                     </svg>
                                     Online, dalle 15.00 alle 17.00
                                 </p>
+                                <p class="event-replay-note">La registrazione &egrave; riservata agli iscritti al webinar: si guarda con l&rsquo;email e la password ricevute per la diretta.</p>
                                 <span class="event-link">
                                     <span class="event-link-text">Iscrizioni aperte</span>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1292,7 +1309,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=17"></script>
+    <script src="script.js?v=18"></script>
     <script src="assets/event-banner.js?v=11" defer></script>
     <!-- data-pillola: la pillola fissa "Diretta ..." in basso a sinistra, nella finestra dell'evento trasmesso (non per un evento su invito: EVENTO.riservato) -->
     <script src="/assets/diretta-stato.js?v=20261129a" data-pillola defer></script>

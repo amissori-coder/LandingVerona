@@ -138,42 +138,73 @@ document.addEventListener('DOMContentLoaded', () => {
     // and the badge/link labels are swapped using the data attributes
     //   data-event-badge-past   (default: "Evento precedente")
     //   data-event-link-past    (default: "Rivedi l'evento")
+    // La differita: una scheda con data-event-replay-until="YYYY-MM-DD",
+    // dal giorno dopo l'evento e fino a quella data compresa, diventa
+    // .event-replay invece di .event-past, con le etichette
+    //   data-event-badge-replay (default: "Differita disponibile")
+    //   data-event-link-replay  (default: "Guarda la differita")
+    // e il collegamento data-event-href-replay (se c'e'); la nota
+    // .event-replay-note si vede solo in questo stato (styles.css).
+    // Passata la data, la scheda diventa .event-past come le altre.
     // This runs before any other listeners so the UI reflects the
     // correct state on first paint.
     (function autoDemoteEventCards() {
         const now = new Date();
         const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const giorno = (testo) => {
+            const d = new Date(String(testo || '') + 'T00:00:00');
+            return isNaN(d.getTime()) ? null : d;
+        };
         document.querySelectorAll('.event-card[data-event-date]').forEach((card) => {
-            const d = new Date(card.dataset.eventDate + 'T00:00:00');
-            if (isNaN(d.getTime())) return;
+            const d = giorno(card.dataset.eventDate);
+            if (!d) return;
             // Keep visible on the event day; demote from the following day.
             if (d.getTime() >= todayMid.getTime()) return;
+            const finoAl = card.dataset.eventReplayUntil ? giorno(card.dataset.eventReplayUntil) : null;
+            const inDifferita = !!finoAl && finoAl.getTime() >= todayMid.getTime();
             card.classList.remove('event-upcoming');
-            card.classList.add('event-past');
+            card.classList.add(inDifferita ? 'event-replay' : 'event-past');
             const badge = card.querySelector('.event-badge-text');
-            if (badge) badge.textContent = card.dataset.eventBadgePast || 'Evento precedente';
+            if (badge) {
+                badge.textContent = inDifferita
+                    ? (card.dataset.eventBadgeReplay || 'Differita disponibile')
+                    : (card.dataset.eventBadgePast || 'Evento precedente');
+            }
             const linkText = card.querySelector('.event-link-text');
-            if (linkText) linkText.textContent = card.dataset.eventLinkPast || 'Rivedi l\u2019evento';
+            if (linkText) {
+                linkText.textContent = inDifferita
+                    ? (card.dataset.eventLinkReplay || 'Guarda la differita')
+                    : (card.dataset.eventLinkPast || 'Rivedi l\u2019evento');
+            }
+            if (inDifferita && card.dataset.eventHrefReplay) card.setAttribute('href', card.dataset.eventHrefReplay);
         });
 
         // Un evento passato non resta fra i \u00abProssimi eventi\u00bb: dal giorno
         // dopo la sua scheda va in testa agli \u00abEventi passati\u00bb (la piu'
-        // recente per prima) e i contatori dei due gruppi si aggiornano; il
-        // gruppo dei prossimi, se resta vuoto, non si mostra. Senza il gruppo
-        // dei passati la scheda resta dov'e', con le etichette cambiate.
-        const corpoPassati = document.querySelector('.events-group--passati .events-group-body');
-        if (corpoPassati) {
-            const concluse = Array.from(document.querySelectorAll('.events-group:not(.events-group--passati) .event-card.event-past'))
-                .sort((a, b) => String(b.dataset.eventDate || '').localeCompare(String(a.dataset.eventDate || '')));
-            for (let i = concluse.length - 1; i >= 0; i--) corpoPassati.insertBefore(concluse[i], corpoPassati.firstChild);
-            if (concluse.length) {
-                document.querySelectorAll('.events-group').forEach((gruppo) => {
-                    const quante = gruppo.querySelectorAll('.event-card').length;
-                    const conto = gruppo.querySelector('.events-group-count');
-                    if (conto) conto.textContent = String(quante);
-                    if (!quante && !gruppo.classList.contains('events-group--passati')) gruppo.style.display = 'none';
-                });
-            }
+        // recente per prima) oppure, finche' c'e' la differita, nel gruppo
+        // \u00abIn differita\u00bb, che parte nascosto e si mostra solo se ha
+        // schede. I contatori dei gruppi si aggiornano; il gruppo dei
+        // prossimi, se resta vuoto, non si mostra. Senza il gruppo di
+        // destinazione la scheda resta dov'e', con le etichette cambiate.
+        const piuRecentiPrima = (a, b) => String(b.dataset.eventDate || '').localeCompare(String(a.dataset.eventDate || ''));
+        const spostaInTesta = (corpo, selettore) => {
+            if (!corpo) return 0;
+            const schede = Array.from(document.querySelectorAll(selettore)).sort(piuRecentiPrima);
+            for (let i = schede.length - 1; i >= 0; i--) corpo.insertBefore(schede[i], corpo.firstChild);
+            return schede.length;
+        };
+        const spostate = spostaInTesta(document.querySelector('.events-group--differita .events-group-body'),
+                '.events-group:not(.events-group--differita) .event-card.event-replay')
+            + spostaInTesta(document.querySelector('.events-group--passati .events-group-body'),
+                '.events-group:not(.events-group--passati) .event-card.event-past');
+        if (spostate) {
+            document.querySelectorAll('.events-group').forEach((gruppo) => {
+                const quante = gruppo.querySelectorAll('.event-card').length;
+                const conto = gruppo.querySelector('.events-group-count');
+                if (conto) conto.textContent = String(quante);
+                if (gruppo.classList.contains('events-group--differita')) gruppo.hidden = !quante;
+                else if (!quante && !gruppo.classList.contains('events-group--passati')) gruppo.style.display = 'none';
+            });
         }
 
         // Il prossimo evento piu' vicino nel tempo viene messo in

@@ -13,6 +13,8 @@
        tutti gli eventi): MAI una password;
      - promemoria: il giorno prima e un'ora prima dell'inizio, con il
        collegamento e l'email con cui si entra (MAI la password);
+     - differita: finita la diretta, «la registrazione è disponibile»,
+       con il pulsante «Guarda la differita» (MAI la password);
      - reimpostazione: il collegamento per scegliere una password
        nuova ("Password dimenticata?", e il primo accesso dei gestori).
    In ognuna: «Non trovi l'email? Controlla nella cartella Spam o
@@ -715,6 +717,87 @@ function promemoria(opz) {
 }
 
 /* ============================================================
+   L'AVVISO DELLA DIFFERITA (lib/diretta-programmate.js, genere
+   'differita'): finita la diretta, la registrazione e' nella stessa
+   pagina, per chi ha le credenziali. Come un promemoria in piu': oggetto
+   e titolo del gestore, la sua nota facoltativa (solo testo) in cima,
+   poi l'evento e il giorno in cui e' andato in onda, l'email con cui si
+   entra, il pulsante «Guarda la differita» (mai il collegamento scritto
+   per esteso nell'HTML), «Non trovi la password? Usa «Password
+   dimenticata?»», l'assistenza, la frase dello Spam. MAI la password.
+   ============================================================ */
+const OGGETTO_DIFFERITA = 'La differita è disponibile';
+const TITOLO_DIFFERITA = 'Guarda la differita';
+function differita(opz) {
+    const o = opz || {};
+    const ev = datiEvento(o.evento);
+    const adesso = Number.isFinite(Number(o.adesso)) ? Number(o.adesso) : Date.now();
+    const email = emailDi(o);
+    const accedi = linkAccesso(idEventoDi(o));
+    const dimenticata = linkDimenticata(idEventoDi(o));
+    const a = contatti(o.assistenza);
+    const pag = linkPaginaEvento(o.paginaEvento || (o.evento && o.evento.paginaEvento));
+    const nota = righeNota(o.nota);
+    const titolo = unaRiga(o.titolo).slice(0, 80) || TITOLO_DIFFERITA;
+    let oggetto = (unaRiga(o.oggetto).slice(0, 120) || OGGETTO_DIFFERITA) + ' - ' + ev.titolo;
+    if (o.prova) oggetto = '[PROVA] ' + oggetto;
+    const sommario = saluto(o.nome, o.cognome) + ' è disponibile la registrazione di «' + ev.titolo + '»'
+        + (ev.giorno ? ', in diretta ' + ev.giorno : '') + ': la guardi quando vuoi, nella pagina della diretta.';
+    const frasePassword = 'Per entrare scrivi la tua email e la password che ti abbiamo mandato con le credenziali.';
+    const fraseDimenticata = 'Non trovi la password? Usa «Password dimenticata?» nella pagina di accesso';
+    const dopoDimenticata = ': ti mandiamo un collegamento per sceglierne una nuova.';
+    const fraseComandi = 'La guardi da computer, tablet o telefono: puoi metterla in pausa, tornare indietro e andare avanti.';
+    const altre = {
+        html: paragrafoHtml('La differita si raggiunge anche dalla '
+            + (pag ? link(pag, 'pagina dell\'evento') + ' e dalla ' : '')
+            + link(linkHome(), 'home del sito nextgenerationbusiness.it') + '.'),
+        testo: 'La differita si raggiunge anche dalla ' + (pag ? 'pagina dell\'evento e dalla ' : '') + 'home del sito nextgenerationbusiness.it.'
+    };
+
+    const html = involucro(oggetto, sommario,
+        (o.prova ? fasciaProva(FRASE_PROVA_SENZA_PASSWORD) : '')
+        + testata(titolo, sommario)
+        + corpo(
+            (nota.length ? nota.map(r => paragrafo(r)).join(spazio(8)) + spazio(22) : '')
+            + box(
+                rigaBox('Evento', ev.titolo)
+                + rigaBox('In diretta il', ev.giorno)
+            )
+            + spazio(22)
+            + riquadroEmail(email)
+            + spazio(28)
+            + bottone('Guarda la differita', accedi, true)
+            + spazio(28)
+            + paragrafoHtml(esc(frasePassword) + ' ' + esc('Non trovi la password? Usa ')
+                + link(dimenticata, '«Password dimenticata?»') + esc(' nella pagina di accesso' + dopoDimenticata))
+            + spazio(16)
+            + paragrafo(fraseComandi)
+            + spazio(16)
+            + altre.html
+            + spazio(22)
+            + assistenzaHtml(a)
+            + spazio(18)
+            + notaPiccola(FRASE_SPAM)
+        )
+        + piede(MOTIVO, annoDi(adesso)));
+
+    const testo = [
+        o.prova ? 'EMAIL DI PROVA: ' + FRASE_PROVA_SENZA_PASSWORD : '',
+        titolo.toUpperCase(),
+        sommario,
+        nota.join('\n'),
+        'Evento: ' + ev.titolo + (ev.giorno ? '\nIn diretta il: ' + ev.giorno : '') + '\nLa tua email: ' + email,
+        'Guarda la differita: ' + accedi,
+        frasePassword + ' ' + fraseDimenticata + dopoDimenticata,
+        fraseComandi,
+        altre.testo,
+        fraseAssistenza(a),
+        FRASE_SPAM
+    ].concat(piedeTesto(MOTIVO)).filter(Boolean).join('\n\n');
+    return finisci(oggetto, html, testo);
+}
+
+/* ============================================================
    LA REIMPOSTAZIONE DELLA PASSWORD
    Per i partecipanti ricorda l'email con cui si entra (`email`, se
    arriva); per i gestori e' l'accesso alla gestione (entrano anche loro
@@ -952,7 +1035,8 @@ function richiestaB2b(opz) {
 }
 
 module.exports = {
-    credenziali, iscrittoAnche, promemoria, reimpostazione, dopoEvento, richiestaB2b, ARGOMENTI_B2B, VOCI_SONDAGGIO,
+    credenziali, iscrittoAnche, promemoria, differita, reimpostazione, dopoEvento, richiestaB2b, ARGOMENTI_B2B, VOCI_SONDAGGIO,
+    OGGETTO_DIFFERITA, TITOLO_DIFFERITA,
     // per le prove e per chi compone le email di prova
     esc, datiEvento, linkPaginaEvento, linkAccesso, linkDimenticata, giorniFra,
     PAGINA_VALIDA, MONO, FRASE_SOSTITUISCE, FRASE_ALTRO_EVENTO, FRASE_PRECEDENTE, FRASE_SPAM

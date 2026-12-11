@@ -111,7 +111,7 @@
         posta: { conteggi: {}, coda: {}, ciclo: null, risposta: null, ultimoChi: '' },
         // le email programmate (scheda Email): l'ultimo elenco del servizio, di che
         // evento, e quale promemoria si sta modificando (null = uno nuovo)
-        programmate: { dati: null, di: '', modifica: null },
+        programmate: { dati: null, di: '', modifica: null, genere: 'promemoria' },
         // l'email dopo l'evento (scheda Email): l'ultima risposta del servizio e di che evento
         dopo: { dati: null, di: '' },
         anteprimaVideo: null,
@@ -242,38 +242,50 @@
     // i nomi brevi, per le frasi della regia
     const NOMI_TIPO = { hls: 'flusso HLS', dash: 'flusso DASH', incorporato: 'player YouTube, Castr o Azoto' };
     const NOMI_PLAYER = { azoto: 'Player YouTube, Castr o Azoto', flusso: 'Flusso diretto' };
-    /* Il nome del player incorporato salvato: YouTube, Castr o Azoto, lo
-       dice il link (sorgente-video.js, eYouTube ed eCastr). Senza link resta
-       quello generico. */
+    /* Il nome del player incorporato salvato: YouTube, Castr o Azoto (e
+       Mux, solo per la differita), lo dice il link (sorgente-video.js,
+       eYouTube, eCastr ed eMux). Senza link resta quello generico. */
     function nomeIncorporato(url, maiuscola) {
         const yt = !!(url && SV && typeof SV.eYouTube === 'function' && SV.eYouTube(url));
         const castr = !!(url && !yt && SV && typeof SV.eCastr === 'function' && SV.eCastr(url));
-        const nome = !url ? NOMI_PLAYER.azoto.toLowerCase() : (yt ? 'video YouTube' : castr ? 'player Castr' : 'player Azoto');
+        const mux = !!(url && !yt && !castr && SV && typeof SV.eMux === 'function' && SV.eMux(url));
+        const nome = !url ? NOMI_PLAYER.azoto.toLowerCase() : (yt ? 'video YouTube' : castr ? 'player Castr' : mux ? 'player Mux' : 'player Azoto');
         return maiuscola ? nome.charAt(0).toUpperCase() + nome.slice(1) : nome;
     }
     /* La piattaforma del player incorporato, per le frasi: 'YouTube',
-       'Castr' o 'Azoto' (dal link; senza link, o con un link di Azoto:
-       'Azoto'). Con YouTube e Castr le frasi non devono dire «Azoto». */
+       'Castr', 'Mux' (solo la differita) o 'Azoto' (dal link; senza link,
+       o con un link di Azoto: 'Azoto'). Con YouTube, Castr e Mux le frasi
+       non devono dire «Azoto». */
     function piattaforma(url) {
         if (url && SV && typeof SV.eYouTube === 'function' && SV.eYouTube(url)) return 'YouTube';
         if (url && SV && typeof SV.eCastr === 'function' && SV.eCastr(url)) return 'Castr';
+        if (url && SV && typeof SV.eMux === 'function' && SV.eMux(url)) return 'Mux';
         return 'Azoto';
     }
-    // «riprova quando ... li ha risolti»: Azoto li risolve lui; YouTube e Castr li sistema chi organizza
+    // «riprova quando ... li ha risolti»: Azoto li risolve lui; YouTube, Castr e Mux li sistema chi organizza
     function quandoRisolti(url) {
         const p = piattaforma(url);
-        return p === 'Azoto' ? 'riprova quando Azoto li ha risolti.' : 'riprova quando li hai sistemati ' + (p === 'YouTube' ? 'su YouTube.' : 'in Castr.');
+        return p === 'Azoto' ? 'riprova quando Azoto li ha risolti.' : 'riprova quando li hai sistemati ' + (p === 'YouTube' ? 'su YouTube.' : 'in ' + p + '.');
     }
     // i campi del player Azoto; gli altri (ev-video, ev-riserva, regia-video, regia-riserva) sono il flusso diretto
     const CAMPI_AZOTO = { 'ev-azoto': true, 'regia-azoto': true, 'regia-differita': true };
     /* La differita (scheda Regia): un player incorporato come gli altri,
-       ma solo un video di YouTube (il servizio lo ricontrolla:
+       ma solo il video su Mux, il video salvato su Castr o un video di
+       YouTube (la regola e'
+       sorgente-video.js, perDifferita; il servizio la ricontrolla:
        diretta-dati.js, leggiDifferita). Le parole della prova parlano del
        video, non del player. */
     const CAMPO_DIFFERITA = 'regia-differita';
     // la frase e' in sorgente-video.js, la stessa del servizio (diretta-dati.js)
-    const MSG_DIFFERITA_LINK = SV && typeof SV.messaggio === 'function' ? SV.messaggio({ errore: 'differita' }) : 'Per la differita serve il link di un video di YouTube.';
+    const MSG_DIFFERITA_LINK = SV && typeof SV.messaggio === 'function' ? SV.messaggio({ errore: 'differita' }) : 'Per la differita serve il link del video, da Mux, da Castr o da YouTube.';
     const DESCRIZIONE_DIFFERITA = 'Video YouTube per la differita: i partecipanti lo vedono con i nostri comandi (pausa, barra del tempo, avanti e indietro), senza titolo né link di YouTube.';
+    const DESCRIZIONE_DIFFERITA_CASTR = 'Video di Castr per la differita: i partecipanti lo vedono nel player di Castr, con i suoi comandi (play, pausa, barra del tempo, audio, schermo intero). Parte quando premono play.';
+    const DESCRIZIONE_DIFFERITA_MUX = 'Video di Mux per la differita: i partecipanti lo vedono nel player di Mux, con i suoi comandi (play, pausa, barra del tempo, audio, schermo intero). Parte quando premono play.';
+    // la descrizione giusta per il video della differita (Mux, Castr o YouTube)
+    const descrizioneDifferita = valore => {
+        const p = piattaforma(valore);
+        return p === 'Mux' ? DESCRIZIONE_DIFFERITA_MUX : p === 'Castr' ? DESCRIZIONE_DIFFERITA_CASTR : DESCRIZIONE_DIFFERITA;
+    };
 
     /* «Parti dal punto» (inizioVideo, in secondi): con un video di YouTube
        il punto della registrazione da cui parte la diretta. Si scrive
@@ -336,13 +348,29 @@
         if (r.errore) return { errore: r.errore, messaggio: SV.messaggio(r) };
         return { tipo: r.tipo, valore: r.valore };
     }
-    /* -> null (vuoto) | { tipo: 'incorporato', valore, daCodice } | { errore, messaggio } */
+    /* Il video della differita: il player (o il codice «embed», il link
+       da condividere /watch/, il link del flusso .m3u8) di un video su
+       Mux, l'«Embed Link» (o il codice) del video salvato su Castr, o il
+       link di un video di YouTube. daFlusso / daPagina: si e' incollato il
+       link del flusso di Mux (stream.mux.com) o quello da condividere
+       (player.mux.com/watch/), e si salva il player dello stesso video.
+       -> null (vuoto) | { tipo: 'incorporato', valore, daCodice, daFlusso, daPagina, castr, mux } | { errore, messaggio } */
     function leggiLinkDifferita(testo) {
-        const l = leggiAzoto(testo);
-        // vuoto, il file delle regole che manca, un link di YouTube senza un video: lo dice gia' leggiAzoto
-        if (!l || l.errore === 'regole' || l.errore === 'youtube') return l;
-        if (l.errore || !(SV && typeof SV.eYouTube === 'function' && SV.eYouTube(l.valore))) return { errore: 'differita', messaggio: MSG_DIFFERITA_LINK };
-        return l;
+        const s = String(testo || '').trim();
+        if (!s) return null;
+        if (!SV || typeof SV.perDifferita !== 'function') {
+            return { errore: 'regole', messaggio: 'Non riesco a leggere il link della differita: manca il file con le regole dei link (sorgente-video.js). Ricarica la pagina.' };
+        }
+        const r = SV.perDifferita(s);
+        if (!r) return null;
+        if (r.errore) return { errore: r.errore, messaggio: SV.messaggio(r) };
+        const daCodice = /<[a-z!\/]/i.test(s);
+        return {
+            tipo: 'incorporato', valore: r.valore, daCodice: daCodice,
+            daFlusso: r.mux === true && !daCodice && /^https:\/\/stream\.mux\.com\//i.test(s),
+            daPagina: r.mux === true && !daCodice && /^https:\/\/player\.mux\.com\/watch\//i.test(s),
+            castr: r.castr === true, mux: r.mux === true
+        };
     }
     function leggiCampo(id, testo) {
         if (id === CAMPO_DIFFERITA) return leggiLinkDifferita(testo);
@@ -1998,7 +2026,7 @@
             domanda = {
                 titolo: 'Terminare la diretta per tutti' + (n != null ? ' (' + conNumero(n, 'collegato', 'collegati') + ')' : '') + '?',
                 testo: (ev.differitaAttiva
-                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione su YouTube: modalità differita, riquadro «Webinar o differita»).'
+                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione: modalità differita, riquadro «Webinar o differita»).'
                     : 'Il video sparisce e compare il messaggio di fine.') + ' Se serve, puoi rimandarla in onda.',
                 ok: 'Termina la diretta', pericolo: true
             };
@@ -2424,9 +2452,12 @@
         const iniziale = campo.dataset.iniziale || '';
         if (id === CAMPO_DIFFERITA) {
             const salvato = !!iniziale && (testo === iniziale || l.valore === iniziale);
+            const nome = piattaforma(l.valore);
             mostraTipo(id, [
-                el('strong', { testo: salvato ? 'Video salvato.' : 'Video di YouTube riconosciuto.' }),
-                salvato ? '' : ' Premi «Prova il video» per controllarlo.'
+                el('strong', { testo: salvato ? 'Video salvato.' : 'Video di ' + nome + ' riconosciuto.' }),
+                salvato ? '' : ((l.castr || l.mux) && l.daCodice ? ' Preso dal codice di ' + nome + ': si salva solo l\'indirizzo del player.'
+                    : l.daFlusso ? ' Dal link del flusso: si salva il player di Mux dello stesso video.'
+                        : l.daPagina ? ' Dal link da condividere: si salva il player di Mux dello stesso video.' : '') + ' Premi «Prova il video» per controllarlo.'
             ], 'ok');
             return;
         }
@@ -2540,7 +2571,7 @@
         const l = leggiCampo(id, testo);
         if (!l || l.errore) {
             const motivo = l ? l.messaggio
-                : (differita ? 'Incolla il link del video su YouTube.'
+                : (differita ? 'Incolla il link del video: il player di Mux, l\'«Embed Link» di Castr o il link di YouTube.'
                     : (azoto ? 'Incolla il codice o l\'indirizzo del player Azoto.' : (DI_RISERVA[id] ? 'Incolla il link di riserva.' : 'Incolla il link del flusso (.m3u8).')));
             campo.setAttribute('aria-invalid', 'true');
             mostraTipo(id, motivo, 'errore');
@@ -2556,19 +2587,27 @@
         };
 
         // (b) la prova del servizio: del player Azoto si manda solo l'indirizzo, mai il codice incollato
-        mostraTipo(id, differita ? 'Prova in corso: il servizio chiede a YouTube se il video si può incorporare…'
+        mostraTipo(id, differita ? (l.castr || l.mux ? 'Prova in corso: il servizio controlla il player di ' + piattaforma(l.valore) + '…' : 'Prova in corso: il servizio chiede a YouTube se il video si può incorporare…')
             : (azoto ? 'Prova in corso: il servizio controlla il player ' + piattaforma(l.valore) + '…' : 'Prova in corso: il servizio controlla il server della web TV…'), 'info');
         const link = azoto ? l.valore : testo;
         try {
             const s = await chiama('prova-link', idEvento ? { link: link, idEvento: idEvento } : { link: link });
             leggiRispostaProva(r, s, azoto);
-            /* le frasi del servizio per YouTube parlano della diretta: la
-               descrizione del video «che sembra una diretta» qui non vale (al
-               suo posto DESCRIZIONE_DIFFERITA), e il consiglio e' per la differita */
+            /* le frasi del servizio parlano della diretta: la descrizione del
+               video «che sembra una diretta» (YouTube) o del player con la sigla
+               (Castr) qui non vale (al suo posto DESCRIZIONE_DIFFERITA o
+               DESCRIZIONE_DIFFERITA_CASTR), come il link .m3u8 trovato nella
+               pagina di Castr (e' per la diretta); il consiglio e' per la
+               differita. Quella del video di Mux la dice gia' il titolo
+               (DESCRIZIONE_DIFFERITA_MUX): non si ripete. */
             if (differita) {
-                const comeDiretta = SV && typeof SV.descrizione === 'function' ? SV.descrizione('youtube') : '';
+                const comeDiretta = [
+                    SV && typeof SV.descrizione === 'function' ? SV.descrizione('youtube') : '',
+                    SV && typeof SV.descrizione === 'function' ? SV.descrizione('castr') : '',
+                    SV && typeof SV.descrizione === 'function' ? SV.descrizione('mux') : ''
+                ].filter(Boolean);
                 const perLaDifferita = t => t.replace(/Per la diretta su YouTube:/g, 'Per la differita su YouTube:');
-                r.righe = r.righe.filter(t => !comeDiretta || t !== comeDiretta).map(perLaDifferita);
+                r.righe = r.righe.filter(t => comeDiretta.indexOf(t) < 0 && !/^Nella pagina del player c'è un link \.m3u8/.test(t)).map(perLaDifferita);
                 r.problemi.forEach(p => { p.messaggio = perLaDifferita(p.messaggio); });
             }
         } catch (e) {
@@ -2599,7 +2638,7 @@
                 let a;
                 if (azoto) {
                     // l'indirizzo ricavato qui, lo stesso che si salva
-                    a = await provaAzoto(l.valore, $('#' + id + '-anteprima'), titoloAnteprima(id));
+                    a = await provaAzoto(l.valore, $('#' + id + '-anteprima'), titoloAnteprima(id), differita);
                 } else {
                     // un urlProva diverso dal link e' il link firmato dal servizio (la firma dell'evento)
                     const firmato = !!r.urlProva && r.urlProva !== r.valore;
@@ -2619,7 +2658,9 @@
                 else if (!a.ok) aggiungiProblema(r, { codice: 'anteprima', messaggio: 'Anteprima: ' + a.motivo });
                 else if (a.avviso) aggiungiProblema(r, { codice: 'anteprima', messaggio: a.avviso });
                 else if (differita) {
-                    r.righe.push('Anteprima: il video compare qui sotto con i comandi di YouTube (premi play per guardarlo). I partecipanti lo vedono con i nostri comandi.');
+                    r.righe.push(l.castr || l.mux
+                        ? 'Anteprima: il video compare qui sotto nel player di ' + piattaforma(l.valore) + ', come lo vedranno i partecipanti (premi play per guardarlo).'
+                        : 'Anteprima: il video compare qui sotto con i comandi di YouTube (premi play per guardarlo). I partecipanti lo vedono con i nostri comandi.');
                 }
                 else if (azoto) {
                     r.righe.push(giaDetto
@@ -2764,7 +2805,7 @@
         svuota(box);
         box.dataset.esito = r.esito;
         const e = ESITI_PROVA[r.esito] || ESITI_PROVA.avviso;
-        const d = id === CAMPO_DIFFERITA ? (r.tipo ? DESCRIZIONE_DIFFERITA : '')
+        const d = id === CAMPO_DIFFERITA ? (r.tipo ? descrizioneDifferita(r.valore) : '')
             : (r.tipo === 'incorporato' && piattaforma(r.valore) !== 'Azoto' && SV && typeof SV.messaggio === 'function'
                 ? SV.messaggio(SV.leggi(r.valore)) : descrizioneTipo(r.tipo));
         const titolo = r.titolo || d || 'Prova del link';
@@ -2940,7 +2981,8 @@
         const scritto = id && id.indexOf('ev-') === 0 ? $('#ev-titolo').value.trim() : '';
         return scritto || (stato.evento && stato.evento.titolo) || 'anteprima';
     }
-    function provaAzoto(url, box, titolo) {
+    // differita: il video su Mux o salvato su Castr (il player accetta anche Mux; la frase del player lento non parla della diretta)
+    function provaAzoto(url, box, titolo, differita) {
         const PA = window.NGBPlayerAzoto;
         if (!PA || typeof PA.crea !== 'function') return Promise.resolve({ ok: true, saltata: true });
         chiudiAnteprimaVideo();
@@ -2965,14 +3007,19 @@
             }), ATTESA_AZOTO_MS);
             try {
                 stato.anteprimaVideo = PA.crea(posto, {
+                    differita: !!differita,
                     onPronto: () => fine({ ok: true }),
                     onErrore: err => {
                         if (err && err.codice === 'link') {
                             fine({ ok: false, codice: 'link', motivo: 'il player accetta solo un indirizzo https di cdn.azotosolutions.com.' });
                             return;
                         }
-                        fine({ ok: true, avviso: piattaforma(url) === 'Castr'
-                            ? 'Il player Castr non si è caricato entro 15 secondi: se la diretta su Castr non è ancora partita è normale, altrimenti controlla con «Vedi come un partecipante».'
+                        fine({ ok: true, avviso: piattaforma(url) === 'Mux'
+                            ? 'Il player di Mux non si è caricato entro 15 secondi: controlla in Mux che il video sia pronto («Ready») e con la riproduzione «public», e riprova, oppure controlla con «Vedi come un partecipante».'
+                            : piattaforma(url) === 'Castr'
+                            ? (differita
+                                ? 'Il player Castr non si è caricato entro 15 secondi: controlla in Castr che il video sia in «Video Hosting» e riprova, oppure controlla con «Vedi come un partecipante».'
+                                : 'Il player Castr non si è caricato entro 15 secondi: se la diretta su Castr non è ancora partita è normale, altrimenti controlla con «Vedi come un partecipante».')
                             : 'Il player Azoto non si è caricato entro 15 secondi: se Azoto non ha ancora acceso il canale è normale, altrimenti controlla con «Vedi come un partecipante».' });
                     }
                 });
@@ -3513,7 +3560,8 @@
     /* ---------- WEBINAR O DIFFERITA ----------
        Che cosa vedono i partecipanti a diretta terminata: in modalita'
        webinar «La diretta è terminata», in modalita' differita la
-       registrazione su YouTube (diretta.js, LA DIFFERITA). Ogni evento ha
+       registrazione: il video su Mux, il video salvato su Castr o un
+       video di YouTube (diretta.js, LA DIFFERITA). Ogni evento ha
        la sua modalita' e il suo video. Il link e la modalita' li salva
        l'azione evento-differita (attiva = modalita' differita), nel
        documento riservato eventiDifferita; ai partecipanti il video
@@ -3564,12 +3612,12 @@
         const mostra = modalitaScelta() === 'differita';
         const l = leggiLinkDifferita(campo.value);
         if (l && l.errore) { errore(l.messaggio); return; }
-        if (!l && mostra) { errore('Per la modalità differita serve il link del video su YouTube.'); return; }
+        if (!l && mostra) { errore('Per la modalità differita serve il link del video (Mux, Castr o YouTube).'); return; }
         const url = l ? l.valore : '';
         const primaUrl = ev.differitaUrl || '';
         const primaMostra = !!ev.differitaAttiva;
         if (url === primaUrl && mostra === primaMostra) {
-            mostraMsg('#msg-differita', !url ? 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video su YouTube.'
+            mostraMsg('#msg-differita', !url ? 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video (Mux, Castr o YouTube).'
                 : 'È già così: niente da salvare.', 'info');
             return;
         }
@@ -3577,7 +3625,7 @@
             // un video nuovo si prova prima di salvarlo (la prova fatta da poco sullo stesso testo vale)
             let avvisi = [];
             if (url && url !== primaUrl) {
-                mostraMsg('#msg-differita', 'Prova in corso: il video su YouTube…', 'info');
+                mostraMsg('#msg-differita', 'Prova in corso: il video su ' + piattaforma(l.valore) + '…', 'info');
                 const p = await provaPerSalvare(CAMPO_DIFFERITA);
                 // nel frattempo si e' passati a un altro evento: non si cambia niente
                 if (stato.idEvento !== ev.id) { nascondiMsg('#msg-differita'); return; }
@@ -5627,12 +5675,32 @@
        la conferma con il numero di persone e l'ora, e l'avviso se ne
        servono piu' di quante ne restano nel tetto del giorno. Si modifica
        e si annulla solo prima che parta; dopo si puo' solo fermare.
+       «Avvisa che la differita è disponibile»: lo stesso modulo con il
+       genere 'differita' (stato.programmate.genere): l'email «la
+       registrazione è disponibile» con il pulsante «Guarda la
+       differita», a tutti o solo a chi non ha seguito la diretta, anche
+       a evento finito (fino a 60 giorni da adesso). Si programma solo
+       con la modalita' differita scelta e il video salvato (scheda
+       Regia); parte solo a diretta terminata e con la differita attiva,
+       se no aspetta («in attesa», al massimo 30 giorni).
        I testi del gestore entrano SEMPRE come testo (el, textContent):
        mai come HTML, nemmeno nell'anteprima.
        ============================================================ */
     const OGGETTO_PROMEMORIA = 'Promemoria: il link della diretta';
     const TITOLO_PROMEMORIA = 'Come collegarti alla diretta';
+    const OGGETTO_DIFFERITA = 'La differita è disponibile';
+    const TITOLO_DIFFERITA = 'Guarda la differita';
+    const GIORNI_DIFFERITA = 60;
     const MAX_NOTA_PROMEMORIA = 500;
+    // il testo in cima al modulo, per genere
+    const AIUTO_FORM_PROMEMORIA = {
+        promemoria: 'Ricorda come collegarsi: l\'evento con data e orario, l\'email con cui entrare, il pulsante «Accedi alla diretta» '
+            + 'con l\'indirizzo per esteso, e «Non trovi la password? Usa «Password dimenticata?»». Mai la password.',
+        differita: 'Dice che la registrazione è disponibile nella pagina della diretta: l\'evento e il giorno in cui è andato in onda, '
+            + 'l\'email con cui entrare, il pulsante «Guarda la differita» con l\'indirizzo per esteso, e «Non trovi la password? Usa '
+            + '«Password dimenticata?»». Mai la password. Parte all\'ora scelta solo se la diretta è terminata e la modalità differita è attiva, '
+            + 'con il video: se no aspetta (al massimo 30 giorni).'
+    };
     // lo stato del servizio -> [la parola, la classe del colore]
     const STATI_PROGRAMMATA = {
         programmata: ['in programma', 'prog-programmata'],
@@ -5644,9 +5712,13 @@
         fermata: ['fermato', 'prog-spento'],
         spento: ['non attivo', 'prog-spento'],
         'non-partira': ['non partirà', 'prog-non-partira'],
-        limite: ['fermo fino a domani', 'prog-non-partira']
+        limite: ['fermo fino a domani', 'prog-non-partira'],
+        'in-attesa': ['in attesa', 'prog-programmata']
     };
-    const DESTINATARI_PROMEMORIA = { tutti: 'Tutti quelli che hanno ricevuto le credenziali', 'mai-entrati': 'Solo chi non è ancora mai entrato' };
+    const DESTINATARI_PROMEMORIA = {
+        tutti: 'Tutti quelli che hanno ricevuto le credenziali', 'mai-entrati': 'Solo chi non è ancora mai entrato',
+        assenti: 'Solo chi non ha seguito la diretta'
+    };
 
     // "giovedì 1 ottobre 2026 alle 9.00"
     function quandoProgrammata(ms) { return dataEstesa(ms) + ' alle ' + oraLeggibile(ms); }
@@ -5773,7 +5845,7 @@
     }
     function voceDelGestore(p) {
         const righe = [rigaVoce('Quando', quandoProgrammata(p.quando))];
-        const aperto = p.stato === 'programmata' || p.stato === 'in-corso';
+        const aperto = p.stato === 'programmata' || p.stato === 'in-corso' || p.stato === 'in-attesa';
         const quanti = p.persone != null && aperto
             ? (p.stato === 'in-corso' && p.cominciato ? ' · ne mancano ' + p.persone : ' · oggi lo riceverebbero ' + conNumero(p.persone, 'persona', 'persone'))
             : '';
@@ -5787,6 +5859,7 @@
         else if (p.stato === 'annullata') dettaglio = 'Annullato prima di partire: nessuna email.';
         else if (p.stato === 'fermata') dettaglio = 'Fermato: ' + conti + ' prima dello stop; gli altri non lo ricevono.';
         else if (p.stato === 'non-partira') dettaglio = 'Non partirà: ' + p.motivo + (p.inviate ? ' (' + conti + ' prima)' : '') + '.';
+        else if (p.stato === 'in-attesa') dettaglio = 'In attesa: ' + p.motivo + (p.inviate ? ' (' + conti + ' finora)' : '') + '.';
         if (dettaglio) righe.push(el('p', { classe: 'voce-riga voce-dettaglio', testo: dettaglio }));
         // il testo del gestore, da aprire: sempre come testo
         const testi = el('details', { classe: 'voce-testi' }, [
@@ -5797,10 +5870,11 @@
         righe.push(testi);
         righe.push(registroProgrammata(p));
         const azioni = [];
+        const avviso = p.genere === 'differita';
         if (p.modificabile) {
             const bM = el('button', { type: 'button', classe: 'btn btn-secondario btn-mini', testo: 'Modifica' });
             bM.addEventListener('click', () => apriFormPromemoria(p));
-            const bA = el('button', { type: 'button', classe: 'btn btn-secondario btn-mini', testo: 'Annulla il promemoria' });
+            const bA = el('button', { type: 'button', classe: 'btn btn-secondario btn-mini', testo: avviso ? 'Annulla l\'avviso' : 'Annulla il promemoria' });
             bA.addEventListener('click', () => annullaProgrammata(p, false, bA));
             azioni.push(bM, bA);
         } else if (p.fermabile) {
@@ -5808,7 +5882,8 @@
             bF.addEventListener('click', () => annullaProgrammata(p, true, bF));
             azioni.push(bF);
         }
-        return voceProgrammata(p.stato, 'Promemoria in più: «' + p.oggetto + '»', righe, azioni, { genere: 'programmata', id: p.id });
+        return voceProgrammata(p.stato, (avviso ? 'Avviso della differita: «' : 'Promemoria in più: «') + p.oggetto + '»', righe, azioni,
+            { genere: 'programmata', id: p.id, avviso: avviso ? 'differita' : 'promemoria' });
     }
     function disegnaProgrammate() {
         const r = stato.programmate.dati;
@@ -5825,7 +5900,8 @@
         tetto.textContent = r.tettoGiorno
             ? 'Tetto del giorno (DIRETTA_MAX_GIORNO): ' + r.tettoGiorno.toLocaleString('it-IT') + ' email; oggi ne sono partite '
                 + Number(r.inviateOggi || 0).toLocaleString('it-IT') + '. I promemoria in più usano al massimo il ' + r.percentoProgrammate
-                + '% del tetto: il resto resta alle credenziali e a «Password dimenticata?». Quelli che non ci stanno partono il giorno dopo, se l\'evento non è finito.'
+                + '% del tetto: il resto resta alle credenziali e a «Password dimenticata?». Quelli che non ci stanno partono il giorno dopo '
+                + '(i promemoria solo se l\'evento non è finito; gli avvisi della differita sempre).'
             : '';
         disegnaContiDestinatari();
     }
@@ -5835,35 +5911,74 @@
         const r = stato.programmate.dati;
         $('#prom-conta-tutti').textContent = r ? 'Oggi: ' + conNumero(Number(r.personeTutti || 0), 'persona', 'persone') + '.' : '';
         $('#prom-conta-mai').textContent = r ? 'Oggi: ' + conNumero(Number(r.personeMaiEntrati || 0), 'persona', 'persone') + '.' : '';
+        $('#prom-conta-assenti').textContent = r ? 'Oggi: ' + conNumero(Number(r.personeAssenti || 0), 'persona', 'persone') + '.' : '';
+    }
+    // quante persone lo riceverebbero oggi, per i destinatari scelti
+    function personePer(r, destinatari) {
+        if (!r) return null;
+        return Number(destinatari === 'mai-entrati' ? r.personeMaiEntrati : destinatari === 'assenti' ? r.personeAssenti : r.personeTutti) || 0;
     }
     function contaNota() {
         const n = $('#prom-nota').value.length;
         $('#prom-nota-conta').textContent = n + ' di ' + MAX_NOTA_PROMEMORIA + ' caratteri';
     }
     $('#prom-nota').addEventListener('input', contaNota);
-    // il giorno si sceglie da oggi alla fine dell'evento (a Roma)
+    // il giorno si sceglie da oggi alla fine dell'evento (a Roma); l'avviso della differita fino a 60 giorni da oggi
     function limitiGiorno() {
         const ev = stato.evento || {};
         $('#prom-data').min = campiRoma(Date.now()).data;
-        if (ev.fine) $('#prom-data').max = campiRoma(ev.fine - 1).data; else $('#prom-data').removeAttribute('max');
+        if (stato.programmate.genere === 'differita') $('#prom-data').max = campiRoma(Date.now() + GIORNI_DIFFERITA * 86400000).data;
+        else if (ev.fine) $('#prom-data').max = campiRoma(ev.fine - 1).data;
+        else $('#prom-data').removeAttribute('max');
+    }
+    // il modulo per genere: i testi in cima, le scelte dei destinatari, il pulsante che lo apre
+    function generePromemoria(genere) {
+        const differita = genere === 'differita';
+        stato.programmate.genere = differita ? 'differita' : 'promemoria';
+        $('#form-promemoria').setAttribute('data-genere', stato.programmate.genere);
+        $('#prom-aiuto').textContent = AIUTO_FORM_PROMEMORIA[stato.programmate.genere];
+        $('#prom-opzione-mai').hidden = differita;
+        $('#prom-opzione-assenti').hidden = !differita;
+        $('#prom-dest-mai').disabled = differita;
+        $('#prom-dest-assenti').disabled = !differita;
+    }
+    // il bottone che ha aperto il modulo (per aria-expanded e per il fuoco alla chiusura)
+    function bottoneDelForm() {
+        return stato.programmate.genere === 'differita' ? $('#btn-avviso-differita') : $('#btn-nuovo-promemoria');
+    }
+    // fra cinque minuti, arrotondato ai cinque minuti (la proposta per l'avviso della differita)
+    function fraCinqueMinuti() {
+        const passo = 5 * 60000;
+        return Math.ceil((Date.now() + passo) / passo) * passo;
     }
     function chiudiAnteprimaPromemoria() {
         $('#anteprima-promemoria').hidden = true;
         $('#anteprima-promemoria-oggetto').textContent = '';
         $('#anteprima-promemoria-testo').textContent = '';
     }
-    function apriFormPromemoria(p) {
+    /* `p`: il promemoria (o l'avviso) da modificare, null per uno nuovo;
+       `genere`: per uno nuovo, 'differita' o 'promemoria'. */
+    function apriFormPromemoria(p, genere) {
         const f = $('#form-promemoria');
+        // il bottone dell'altro genere torna chiuso
+        $('#btn-nuovo-promemoria').setAttribute('aria-expanded', 'false');
+        $('#btn-avviso-differita').setAttribute('aria-expanded', 'false');
+        generePromemoria(p ? p.genere : genere);
+        const differita = stato.programmate.genere === 'differita';
         stato.programmate.modifica = p ? p.id : null;
-        $('#titolo-form-promemoria').textContent = p ? 'Modifica il promemoria' : 'Programma un promemoria';
+        $('#titolo-form-promemoria').textContent = differita
+            ? (p ? 'Modifica l\'avviso della differita' : 'Avvisa che la differita è disponibile')
+            : (p ? 'Modifica il promemoria' : 'Programma un promemoria');
         $('#btn-salva-promemoria').textContent = p ? 'Salva le modifiche' : 'Programma';
-        const c = p ? campiRoma(p.quando) : { data: '', ora: '' };
+        const c = p ? campiRoma(p.quando) : differita ? campiRoma(fraCinqueMinuti()) : { data: '', ora: '' };
         $('#prom-data').value = c.data;
         $('#prom-ora').value = c.ora;
         limitiGiorno();
-        (p && p.destinatari === 'mai-entrati' ? $('#prom-dest-mai') : $('#prom-dest-tutti')).checked = true;
-        $('#prom-oggetto').value = p ? p.oggetto : OGGETTO_PROMEMORIA;
-        $('#prom-titolo').value = p ? p.titolo : TITOLO_PROMEMORIA;
+        const scelto = p && p.destinatari === 'mai-entrati' && !differita ? '#prom-dest-mai'
+            : p && p.destinatari === 'assenti' && differita ? '#prom-dest-assenti' : '#prom-dest-tutti';
+        $(scelto).checked = true;
+        $('#prom-oggetto').value = p ? p.oggetto : differita ? OGGETTO_DIFFERITA : OGGETTO_PROMEMORIA;
+        $('#prom-titolo').value = p ? p.titolo : differita ? TITOLO_DIFFERITA : TITOLO_PROMEMORIA;
         $('#prom-nota').value = p ? p.nota : '';
         contaNota();
         f.querySelectorAll('[aria-invalid]').forEach(n => n.removeAttribute('aria-invalid'));
@@ -5872,23 +5987,48 @@
         chiudiAnteprimaPromemoria();
         disegnaContiDestinatari();
         f.hidden = false;
-        $('#btn-nuovo-promemoria').setAttribute('aria-expanded', 'true');
+        bottoneDelForm().setAttribute('aria-expanded', 'true');
         try { f.scrollIntoView({ block: 'start' }); } catch (_) { /* vecchi browser */ }
         $('#prom-data').focus();
     }
     function chiudiFormPromemoria(fuoco) {
         const f = $('#form-promemoria');
         const eraAperto = !f.hidden;
+        const bottone = bottoneDelForm();
         f.hidden = true;
         stato.programmate.modifica = null;
         chiudiAnteprimaPromemoria();
         $('#btn-nuovo-promemoria').setAttribute('aria-expanded', 'false');
-        if (eraAperto && fuoco !== false) $('#btn-nuovo-promemoria').focus();
+        $('#btn-avviso-differita').setAttribute('aria-expanded', 'false');
+        if (eraAperto && fuoco !== false) bottone.focus();
     }
     $('#btn-nuovo-promemoria').addEventListener('click', () => {
         nascondiMsg('#msg-programmate');
-        if (!$('#form-promemoria').hidden && !stato.programmate.modifica) { chiudiFormPromemoria(); return; }
-        apriFormPromemoria(null);
+        const r = stato.programmate.dati;
+        const aperto = !$('#form-promemoria').hidden && !stato.programmate.modifica && stato.programmate.genere === 'promemoria';
+        if (aperto) { chiudiFormPromemoria(); return; }
+        // a evento terminato o finito i promemoria non partono piu': lo si dice subito, con la strada per la differita
+        if (r && r.eventoChiuso) {
+            chiudiFormPromemoria(false);
+            mostraMsg('#msg-programmate', 'L\'evento è finito: i promemoria della diretta non si programmano più. '
+                + 'Per dire ai partecipanti che c\'è la registrazione usa «Avvisa che la differita è disponibile».', 'info');
+            return;
+        }
+        apriFormPromemoria(null, 'promemoria');
+    });
+    $('#btn-avviso-differita').addEventListener('click', () => {
+        nascondiMsg('#msg-programmate');
+        const r = stato.programmate.dati;
+        const aperto = !$('#form-promemoria').hidden && !stato.programmate.modifica && stato.programmate.genere === 'differita';
+        if (aperto) { chiudiFormPromemoria(); return; }
+        // senza la modalita' differita e il video, l'avviso non si programma (il servizio lo rifiuta): lo si dice subito
+        if (r && !r.differita) {
+            chiudiFormPromemoria(false);
+            mostraMsg('#msg-programmate', 'Prima scegli la modalità differita e salva il video: scheda Regia, riquadro «Webinar o differita». '
+                + 'Poi torna qui per avvisare i partecipanti.', 'errore');
+            return;
+        }
+        apriFormPromemoria(null, 'differita');
     });
     $('#btn-chiudi-promemoria').addEventListener('click', () => chiudiFormPromemoria());
 
@@ -5899,11 +6039,13 @@
     function leggiFormPromemoria(completi) {
         const f = $('#form-promemoria');
         f.querySelectorAll('[aria-invalid]').forEach(n => n.removeAttribute('aria-invalid'));
+        const differita = stato.programmate.genere === 'differita';
         const d = {
             data: $('#prom-data').value, ora: $('#prom-ora').value,
-            destinatari: $('#prom-dest-mai').checked ? 'mai-entrati' : 'tutti',
+            destinatari: !differita && $('#prom-dest-mai').checked ? 'mai-entrati' : differita && $('#prom-dest-assenti').checked ? 'assenti' : 'tutti',
             oggetto: $('#prom-oggetto').value.trim(), titolo: $('#prom-titolo').value.trim(), nota: $('#prom-nota').value
         };
+        if (differita) d.genere = 'differita';
         const manca = [];
         if (completi && !d.data) manca.push(['#prom-data', 'il giorno']);
         if (completi && !d.ora) manca.push(['#prom-ora', 'l\'ora']);
@@ -5972,7 +6114,8 @@
         if (n <= resta) return '';
         return 'Attenzione: ' + (oggi ? 'oggi restano' : 'in un giorno ci stanno') + ' al massimo ' + conNumero(resta, 'email', 'email')
             + ' per i promemoria programmati (il ' + r.percentoProgrammate + '% del tetto giornaliero di ' + r.tettoGiorno.toLocaleString('it-IT')
-            + '): ' + conNumero(n - resta, 'persona lo riceverà', 'persone lo riceveranno') + ' il giorno dopo, se l\'evento non è finito.';
+            + '): ' + conNumero(n - resta, 'persona lo riceverà', 'persone lo riceveranno') + ' il giorno dopo'
+            + (stato.programmate.genere === 'differita' ? '.' : ', se l\'evento non è finito.');
     }
 
     $('#form-promemoria').addEventListener('submit', e => {
@@ -5986,10 +6129,12 @@
             // prima della conferma, i due errori di orario piu' comuni (li ricontrolla il servizio)
             const quando = istanteDaCampi(d.data, d.ora);
             const ev0 = stato.evento || {};
+            const differita = d.genere === 'differita';
             let erroreOra = '';
             if (!Number.isFinite(quando)) erroreOra = 'Scegli il giorno e l\'ora di partenza.';
             else if (quando < Date.now() - 60000) erroreOra = 'L\'ora di partenza è già passata: scegline una da adesso in poi.';
-            else if (ev0.fine && quando >= ev0.fine) erroreOra = 'L\'ora di partenza è dopo la fine dell\'evento (' + quandoProgrammata(ev0.fine) + ').';
+            else if (differita && quando > Date.now() + GIORNI_DIFFERITA * 86400000) erroreOra = 'L\'ora di partenza è troppo lontana: al massimo ' + GIORNI_DIFFERITA + ' giorni da oggi.';
+            else if (!differita && ev0.fine && quando >= ev0.fine) erroreOra = 'L\'ora di partenza è dopo la fine dell\'evento (' + quandoProgrammata(ev0.fine) + ').';
             if (erroreOra) {
                 $('#prom-data').setAttribute('aria-invalid', 'true');
                 $('#prom-ora').setAttribute('aria-invalid', 'true');
@@ -6000,14 +6145,18 @@
             const id = stato.programmate.modifica;
             let r = stato.programmate.dati;
             try { r = await caricaProgrammate() || r; } catch (_) { /* si usa l'ultimo elenco */ }
-            const n = r ? Number(d.destinatari === 'mai-entrati' ? r.personeMaiEntrati : r.personeTutti) || 0 : null;
+            const n = personePer(r, d.destinatari);
             const ev = stato.evento || {};
             const avv = avvisoTetto(n, d.data);
+            // l'avviso della differita: parte solo a diretta terminata e con la differita attiva
+            const attesa = !differita ? '' : r && r.differitaPronta ? ' La diretta è terminata e i partecipanti vedono già la differita.'
+                : ' Se a quell\'ora la diretta non è ancora terminata, o la modalità differita non è attiva, aspetta (al massimo 30 giorni).';
             const ok = await conferma({
-                titolo: id ? 'Salvare le modifiche al promemoria?' : 'Programmare il promemoria?',
+                titolo: differita ? (id ? 'Salvare le modifiche all\'avviso della differita?' : 'Programmare l\'avviso della differita?')
+                    : (id ? 'Salvare le modifiche al promemoria?' : 'Programmare il promemoria?'),
                 testo: 'Partirà da solo ' + quandoProgrammata(quando) + ' (ora italiana), entro 5 minuti da quell\'ora'
                     + (n == null ? '.' : ': oggi lo riceverebbero ' + conNumero(n, 'persona', 'persone') + '.')
-                    + ' Chi riceve le credenziali prima di quell\'ora lo riceve anche lui.',
+                    + ' Chi riceve le credenziali prima di quell\'ora lo riceve anche lui.' + attesa,
                 dettagli: [
                     'Oggetto: «' + d.oggetto + (ev.titolo ? ' - ' + ev.titolo : '') + '»',
                     'A chi: ' + DESTINATARI_PROMEMORIA[d.destinatari],
@@ -6022,20 +6171,24 @@
                 const s = await chiama('programmata-salva', Object.assign({ idEvento: stato.idEvento }, id ? { id: id } : {}, d));
                 chiudiFormPromemoria();
                 await caricaProgrammate().catch(() => { /* il messaggio qui sotto basta */ });
-                mostraMsg('#msg-programmate', (id ? 'Modifiche salvate' : 'Promemoria programmato') + ': partirà ' + quandoProgrammata(s.programmata.quando)
-                    + ' (oggi lo riceverebbero ' + conNumero(Number(s.persone || 0), 'persona', 'persone') + ').', 'ok');
+                mostraMsg('#msg-programmate', (id ? 'Modifiche salvate' : differita ? 'Avviso della differita programmato' : 'Promemoria programmato')
+                    + ': partirà ' + quandoProgrammata(s.programmata.quando)
+                    + ' (oggi lo riceverebbero ' + conNumero(Number(s.persone || 0), 'persona', 'persone') + ')'
+                    + (differita && s.programmata.stato === 'in-attesa' ? ', quando la diretta è terminata e la differita è attiva' : '') + '.', 'ok');
             } catch (e) { erroreFormPromemoria(e); }
         });
     }
 
     async function annullaProgrammata(p, ferma, bottone) {
+        const avviso = p.genere === 'differita';
         const ok = await conferma({
-            titolo: ferma ? 'Fermare il promemoria?' : 'Annullare il promemoria?',
+            titolo: avviso ? (ferma ? 'Fermare l\'avviso della differita?' : 'Annullare l\'avviso della differita?')
+                : (ferma ? 'Fermare il promemoria?' : 'Annullare il promemoria?'),
             testo: ferma
                 ? 'Chi l\'ha già ricevuto l\'ha ricevuto (' + conNumero(Number(p.inviate || 0), 'email inviata', 'email inviate') + '); gli altri non lo riceveranno. Non si può riprendere.'
                 : 'Non partirà nessuna email. Resta nell\'elenco come «annullato», con chi l\'ha annullato e quando.',
             dettagli: ['«' + p.oggetto + '», ' + quandoProgrammata(p.quando)],
-            ok: ferma ? 'Ferma il promemoria' : 'Annulla il promemoria',
+            ok: avviso ? (ferma ? 'Ferma l\'avviso' : 'Annulla l\'avviso') : (ferma ? 'Ferma il promemoria' : 'Annulla il promemoria'),
             annulla: 'Non fare niente',
             pericolo: true
         });
@@ -6045,7 +6198,8 @@
                 await chiama('programmata-annulla', { idEvento: stato.idEvento, id: p.id });
                 if (stato.programmate.modifica === p.id) chiudiFormPromemoria(false);
                 await caricaProgrammate().catch(() => { /* il messaggio qui sotto basta */ });
-                mostraMsg('#msg-programmate', ferma ? 'Promemoria fermato: gli altri non lo riceveranno.' : 'Promemoria annullato: non partirà.', 'ok');
+                const nome = avviso ? 'Avviso della differita' : 'Promemoria';
+                mostraMsg('#msg-programmate', ferma ? nome + ' fermato: gli altri non lo riceveranno.' : nome + ' annullato: non partirà.', 'ok');
             } catch (e) {
                 erroreGenerico(e, '#msg-programmate');
                 caricaProgrammate().catch(() => { /* resta quello di prima */ });

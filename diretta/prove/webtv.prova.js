@@ -876,10 +876,10 @@ function contaAscolti(page) {
             vero(!(await visibile(p, '#avviso-lento')) && !(await visibile(i, '#avviso-lento')), 'l\'avviso e\' tornato');
         });
 
-        await prova('modalità A: nessuna violazione della CSP (frame-src solo i player di YouTube, di Castr e di Azoto), nessun errore nella pagina né in console', async () => {
+        await prova('modalità A: nessuna violazione della CSP (frame-src solo i player di YouTube, di Castr, di Mux e di Azoto), nessun errore nella pagina né in console', async () => {
             const csp = await p.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
             const frameSrc = (/(?:^|;)\s*frame-src ([^;]*)/.exec(csp) || [])[1];
-            vero(frameSrc && frameSrc.trim() === 'https://www.youtube-nocookie.com https://player.castr.com https://cdn.azotosolutions.com', 'frame-src: «' + frameSrc + '»');
+            vero(frameSrc && frameSrc.trim() === 'https://www.youtube-nocookie.com https://player.castr.com https://player.mux.com https://cdn.azotosolutions.com', 'frame-src: «' + frameSrc + '»');
             vero(!/azotosolutions/.test((/(?:^|;)\s*script-src ([^;]*)/.exec(csp) || [])[1] || ''), 'script di Azoto ammessi nella CSP');
             for (const [c, nome] of [[pc, 'computer'], [ip, 'iPhone']]) {
                 const v = await c.page.evaluate(() => window.__violazioniCsp || []);

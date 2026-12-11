@@ -9,11 +9,12 @@
          un'azienda contenessero del codice, il browser si rifiuterebbe di
          eseguirlo. frame-src ammette SOLO i player da incorporare, per la loro
          anteprima: YouTube (https://www.youtube-nocookie.com), Castr
-         (https://player.castr.com) e Azoto (https://cdn.azotosolutions.com); media-src e connect-src aperti agli indirizzi https
+         (https://player.castr.com), Mux (https://player.mux.com, solo per la
+         differita) e Azoto (https://cdn.azotosolutions.com); media-src e connect-src aperti agli indirizzi https
          servono all'anteprima del flusso diretto (il flusso HLS/DASH letto
          dal player, la prova del link dal browser: il server del flusso di
          Azoto non si conosce ancora), worker-src blob: a hls.js. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://player.castr.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://player.castr.com https://player.mux.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
     <title>Gestione della diretta | Next Generation Business</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0A2844">
@@ -180,8 +181,8 @@
                                         <span id="ev-tipo-flusso-nota" class="opzione-riga tipo-nota">Si può scegliere quando c'è il link .m3u8 del flusso, nel riquadro «Flusso diretto (.m3u8)» qui sotto.</span></span>
                                 </label>
                                 <p id="ev-tipo-player-aiuto" class="aiuto">Vale per tutti i partecipanti. Durante la diretta puoi passare dall'uno all'altro
-                                    dalla scheda Regia: chi è collegato cambia da solo, senza ricaricare la pagina. Finito il webinar, la registrazione su
-                                    YouTube si mostra in modalità differita: scheda Regia, riquadro «Webinar o differita».</p>
+                                    dalla scheda Regia: chi è collegato cambia da solo, senza ricaricare la pagina. Finito il webinar, la registrazione (su
+                                    Mux, su Castr o su YouTube) si mostra in modalità differita: scheda Regia, riquadro «Webinar o differita».</p>
                             </fieldset>
 
                             <section id="blocco-azoto" class="campo-intero blocco-player" aria-labelledby="blocco-azoto-titolo">
@@ -479,15 +480,16 @@
                             <p id="msg-avviso" class="msg" role="status" hidden></p>
                         </div>
 
-                        <!-- modalità webinar o differita: la registrazione su YouTube, a diretta terminata
+                        <!-- modalità webinar o differita: la registrazione (su Castr o su YouTube), a diretta terminata
                              (gestione.js, "WEBINAR O DIFFERITA"; il servizio: azione evento-differita). Il link
                              resta nel documento riservato eventiDifferita: ai partecipanti arriva solo a evento
                              terminato, in modalità differita. -->
                         <div class="riquadro regia-differita">
                             <h2>Webinar o differita</h2>
                             <p class="regia-dettaglio">Che cosa vedono i partecipanti quando la diretta è terminata: in modalità webinar la pagina
-                                dice che la diretta è terminata; in modalità differita, al suo posto, la registrazione su YouTube. La vede solo chi ha
-                                le credenziali, con i nostri comandi (pausa, barra del tempo, avanti e indietro di 10 secondi), senza titolo né link di YouTube.</p>
+                                dice che la diretta è terminata; in modalità differita, al suo posto, la registrazione. La vede solo chi ha le credenziali:
+                                il video su Mux o salvato su Castr nel loro player, con i suoi comandi; un video di YouTube con i nostri comandi (pausa,
+                                barra del tempo, avanti e indietro di 10 secondi), senza titolo né link di YouTube.</p>
                             <p class="regia-dettaglio">Adesso: <strong id="regia-differita-stato" data-tono="">modalità webinar</strong></p>
                             <form id="form-differita" novalidate>
                                 <fieldset id="regia-modalita" class="gruppo-opzioni modalita-pagina" data-iniziale="webinar">
@@ -500,13 +502,13 @@
                                     <label class="opzione">
                                         <input type="radio" name="regia-modalita" id="regia-modalita-differita" value="differita">
                                         <span><strong>Modalità differita</strong>
-                                            <span class="opzione-riga">Finita la diretta, al suo posto il video su YouTube del link qui sotto: ognuno lo guarda quando vuole.</span></span>
+                                            <span class="opzione-riga">Finita la diretta, al suo posto il video del link qui sotto: ognuno lo guarda quando vuole.</span></span>
                                     </label>
                                 </fieldset>
                                 <div class="campo link-video">
-                                    <label for="regia-differita">Link del video su YouTube <span class="facoltativo">(per la modalità differita)</span></label>
+                                    <label for="regia-differita">Link del video, da Mux, da Castr o da YouTube <span class="facoltativo">(per la modalità differita)</span></label>
                                     <div class="link-riga">
-                                        <input type="text" id="regia-differita" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="regia-differita-indirizzo regia-differita-aiuto" placeholder="https://youtu.be/…">
+                                        <input type="text" id="regia-differita" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="regia-differita-indirizzo regia-differita-aiuto" placeholder="https://player.mux.com/… oppure https://youtu.be/…">
                                         <button type="button" id="btn-prova-regia-differita" class="btn btn-secondario btn-prova-link" aria-label="Prova il video della differita">Prova il video</button>
                                     </div>
                                     <p id="regia-differita-indirizzo" class="link-tipo indirizzo-azoto" role="status" hidden></p>
@@ -521,11 +523,19 @@
                                 </div>
                             </form>
                             <p id="regia-differita-aiuto" class="aiuto">Vale per l'evento scelto in alto: ogni webinar ha la sua modalità e il suo video.
-                                Su YouTube copia il link con «Condividi» e incollalo qui. Il video può essere «Non in elenco»,
-                                ma deve permettere l'incorporamento. La qualità la sceglie YouTube in base allo schermo e alla connessione, fino all'alta
-                                definizione caricata. In modalità differita il video compare dopo «Termina la diretta» (se è già terminata, subito):
-                                chi è già nella pagina lo vede comparire da solo, e ognuno riprende dal punto in cui si era fermato. Il link si può
-                                salvare anche in modalità webinar, per passare alla differita più tardi.</p>
+                                <strong>Da Mux</strong> (consigliato: ha un piano gratuito, e il video si vede anche in incognito, senza i controlli di YouTube):
+                                in Mux carica il file del video con la riproduzione pubblica («public») e aspetta che sia pronto («Ready»); poi apri il video,
+                                copia il link del player (https://player.mux.com/…; va bene anche quello da condividere) o il codice «embed» e incollalo qui.
+                                <strong>Da Castr</strong>: finita la diretta, in Castr apri
+                                la diretta, scheda «Live to VOD», e premi «Save as VOD» entro 3 giorni (dopo la registrazione temporanea si cancella); il video
+                                passa in «Video Hosting», dove resta: da lì copia l'«Embed Link» (o il codice «Embed») e incollalo qui. Il link del player della
+                                diretta (live_…) non va bene: a diretta finita non mostra la registrazione. <strong>Da YouTube</strong>: copia il link con
+                                «Condividi»; il video può essere «Non in elenco», ma deve permettere l'incorporamento, e chi lo apre in una finestra in incognito
+                                può trovare il controllo «non sei un bot» di YouTube. In modalità differita il video compare dopo «Termina la diretta» (se è già
+                                terminata, subito): chi è già nella pagina lo vede comparire da solo. Il link si può salvare anche in modalità webinar, per passare
+                                alla differita più tardi.</p>
+                            <p class="aiuto">Per dire ai partecipanti che la differita è disponibile: scheda Email, riquadro «Email programmate»,
+                                «Avvisa che la differita è disponibile».</p>
                             <p id="msg-differita" class="msg" role="status" hidden></p>
                         </div>
                     </div>
@@ -1334,11 +1344,15 @@
                     <p id="msg-programmate" class="msg" role="status" hidden></p>
                     <div class="azioni">
                         <button type="button" id="btn-nuovo-promemoria" class="btn btn-primario" aria-expanded="false" aria-controls="form-promemoria">Programma un promemoria</button>
+                        <!-- L'avviso della differita: lo stesso modulo, con il genere 'differita'
+                             (lib/diretta-programmate.js). Parte solo a diretta terminata e con la
+                             modalita' differita attiva (scheda Regia, «Webinar o differita»). -->
+                        <button type="button" id="btn-avviso-differita" class="btn btn-primario" aria-expanded="false" aria-controls="form-promemoria">Avvisa che la differita è disponibile</button>
                     </div>
 
-                    <form id="form-promemoria" class="form-promemoria" novalidate hidden aria-labelledby="titolo-form-promemoria">
+                    <form id="form-promemoria" class="form-promemoria" novalidate hidden aria-labelledby="titolo-form-promemoria" data-genere="promemoria">
                         <h3 id="titolo-form-promemoria">Programma un promemoria</h3>
-                        <p class="aiuto">Ricorda come collegarsi: l'evento con data e orario, l'email con cui entrare, il pulsante «Accedi alla diretta»
+                        <p id="prom-aiuto" class="aiuto">Ricorda come collegarsi: l'evento con data e orario, l'email con cui entrare, il pulsante «Accedi alla diretta»
                             con l'indirizzo per esteso, e «Non trovi la password? Usa «Password dimenticata?»». Mai la password.</p>
                         <div class="griglia-promemoria">
                             <div class="campo">
@@ -1357,10 +1371,15 @@
                                 <span><strong>Tutti quelli che hanno ricevuto le credenziali</strong>
                                     <span id="prom-conta-tutti" class="prom-destinatari"></span></span>
                             </label>
-                            <label class="opzione">
+                            <label class="opzione" id="prom-opzione-mai">
                                 <input type="radio" name="prom-destinatari" id="prom-dest-mai" value="mai-entrati">
                                 <span><strong>Solo chi non è ancora mai entrato</strong>
                                     <span id="prom-conta-mai" class="prom-destinatari"></span></span>
+                            </label>
+                            <label class="opzione" id="prom-opzione-assenti" hidden>
+                                <input type="radio" name="prom-destinatari" id="prom-dest-assenti" value="assenti">
+                                <span><strong>Solo chi non ha seguito la diretta</strong>
+                                    <span id="prom-conta-assenti" class="prom-destinatari"></span></span>
                             </label>
                             <p class="aiuto">Non lo ricevono: chi è «da confermare» o non ha ancora le credenziali (non ha una password), chi ha l'account
                                 disattivato o è stato tolto dall'evento, e chi riceve le credenziali dopo l'ora di partenza.</p>
@@ -1583,11 +1602,11 @@
     <!-- le regole dei link della web TV (le stesse del player e del servizio)
          e gli stessi player della pagina dei partecipanti, per l'anteprima:
          player-webtv.js per il flusso diretto, player-azoto.js per il player Azoto -->
-    <script src="../sorgente-video.js?v=20261210a"></script>
+    <script src="../sorgente-video.js?v=20261211b"></script>
     <!-- la sigla d'apertura (la sua durata, per il punto della registrazione in Regia) -->
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
-    <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261210i"></script>
+    <script src="../player-azoto.js?v=20261211a"></script>
+    <script src="gestione.js?v=20261211c"></script>
 </body>
 </html>
