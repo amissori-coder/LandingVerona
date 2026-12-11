@@ -17,6 +17,13 @@
    clausola si cambia quella riga e basta. Le parti fra **due
    asterischi** escono in grassetto.
 
+   Il mandato ha DUE VERSIONI, che differiscono solo nella
+   clausola delle spese vive (paragrafo 4, "Altre spese e
+   modalita' di fatturazione"): in quella di sempre le spese si
+   addebitano nella misura in cui sono sostenute, senza limite;
+   nella seconda entro un limite per ciascun esercizio. Decide
+   il dato speseTetto: 0 la prima, un importo la seconda.
+
    L'impaginazione sta TUTTA in M, qui sotto: sono le misure prese
    dal mandato triennale (margini, caratteri, titoli, tabella,
    frontespizio, pagina delle firme). I due loghi sono in
@@ -90,6 +97,12 @@
     const ore = v => (Number(v) > 0 ? numero(v) : '');
     const euro = v => (Number(v) > 0 ? numero(v) : '');
     const perc = p => String(Math.round(Number(p) * 100) / 100).replace('.', ',');
+    // un importo scritto nel testo: senza centesimi se e' tondo, altrimenti sempre con due
+    function importo(v) {
+        const n = Number(v) || 0;
+        const tondo = Math.abs(n - Math.round(n)) < 0.005;
+        return new Intl.NumberFormat('it-IT', { minimumFractionDigits: tondo ? 0 : 2, maximumFractionDigits: tondo ? 0 : 2 }).format(n);
+    }
 
     // un dato dell'incarico non deve poter accendere il grassetto ne' andare a capo
     function dato(v, vuoto) {
@@ -114,8 +127,15 @@
     function testoLettera(d) {
         const S = STUDIO;
         const resp = d.responsabile ? 'Dott. ' + d.responsabile : 'Dott. ____________________';
-        // spese: quelle vive a pie' di lista, quelle generali a forfait solo se l'incarico le prevede
+        /* Spese: quelle vive a pie' di lista, quelle generali a forfait solo se l'incarico
+           le prevede. Il mandato ha due versioni: in quella di sempre le spese vive si
+           addebitano senza limite; nella seconda (d.speseTetto > 0) entro un limite per
+           ciascun esercizio, scritto in grassetto. */
+        const tettoSpese = d.speseTetto > 0
+            ? ', entro il limite massimo di **euro ' + importo(d.speseTetto) + '** per ciascun esercizio'
+            : '';
         const speseVive = 'I corrispettivi sopra indicati riguardano esclusivamente le prestazioni professionali per la revisione legale e non comprendono le spese sostenute per lo svolgimento del lavoro, quali, indicativamente, le spese relative a viaggi, vitto e alloggio, che verranno addebitate all\'Ente nella stessa misura in cui sono sostenute'
+            + tettoSpese
             + (d.spesePerc > 0 ? '.' : ', oltre all\'IVA.');
         const speseGenerali = d.spesePerc > 0
             ? 'Saranno addebitate all\'Ente, inoltre, tutte le spese accessorie relative alla tecnologia, banche dati, software, ecc. ed ai servizi di segreteria e comunicazione, nella misura forfettaria del ' + perc(d.spesePerc) + '% degli onorari fatturati, nonché l\'IVA.'
@@ -439,6 +459,8 @@
             compensi: terna(d.compensi), compensoTotale: Number(d.compensoTotale) || 0,
             primoAnno: pa,
             spesePerc: Number(d.spesePerc) > 0 ? Number(d.spesePerc) : 0,
+            // limite annuo del rimborso delle spese vive; 0 = senza limite (mandato di sempre)
+            speseTetto: Number(d.speseTetto) > 0 ? Math.round(Number(d.speseTetto) * 100) / 100 : 0,
             fatturazione: dato(d.fatturazione, 'trimestrale'),
             fattData: dato(d.fattData),
             // true = il cliente ha un Modello 231, false = non lo ha, null = non indicato
