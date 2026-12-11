@@ -585,8 +585,32 @@
     /* =========================================================
        COMUNICAZIONI (mail preparate: bozze condivise e inviate)
        Record: { id, oggetto, testo, destinatari:[email], stato:'bozza'|'inviata',
-                 creato:{da,il}, inviata?:{da,il,n} }
+                 creato:{da,il}, inviata?:{da,il,n}, invii:[voce], versioni?:[versione] }
+
+       Una voce di "invii" e' un invio effettuato: { il, n, da, collab?, falliti?,
+       dettaglioFalliti?, modo?, periodo?, destinatari?, ver? }. La finestra
+       "Dettagli" (Invii effettuati) deve poter dire che cosa e' partito e a chi,
+       ma tutte le comunicazioni stanno in UN documento solo, che ha un tetto: il
+       testo non si puo' ripetere a ogni invio. Percio':
+       - modo: com'e' partita ('personale', 'singola', 'visibile', 'nascosta').
+         Lo dice il servizio che spedisce; gli invii piu' vecchi non lo hanno.
+       - oggetto, testo e destinatari NON stanno sulla voce finche' sono quelli
+         della comunicazione. Quando la comunicazione sta per cambiare, salvaUna
+         mette da parte la versione vecchia UNA volta sola, in "versioni", e gli
+         invii fatti con quella ci puntano con "ver".
+       - destinatari, periodo: li scrive il servizio per gli invii programmati di
+         una comunicazione a gruppi, che l'elenco lo risolve al momento. Li tiene
+         solo sugli ultimi invii (email-service/api/cron-comunicazioni.js).
     ========================================================= */
+    // quanti indirizzi al massimo si conservano per un invio, e quante versioni
+    // passate per ogni comunicazione (le piu' vecchie si perdono, e si dice)
+    const MAX_FOTO_DESTINATARI = 500;
+    const MAX_VERSIONI_COMUNICAZIONE = 8;
+    /* Com'e' partito un invio che non lo dice (precede il campo "modo"): allora
+       l'unica mail con i destinatari in chiaro non esisteva ancora. */
+    function modoInvioPresunto(oggetto, testo, quanti) {
+        return (haVariabili(oggetto) || haVariabili(testo)) ? 'personale' : (quanti === 1 ? 'singola' : 'nascosta');
+    }
     const Comunicazioni = {
         tutte() { return Store.leggi(CHIAVI.comunicazioni, []); },
         salva(l) { Store.scrivi(CHIAVI.comunicazioni, l); },
@@ -603,6 +627,42 @@
                 const visti = new Set(), uniti = [];
                 [].concat(cur.invii || [], c.invii || []).forEach(v => { const k = chiave(v); if (!visti.has(k)) { visti.add(k); uniti.push(v); } });
                 c.invii = uniti;
+                /* GLI INVII GIA' FATTI NON CAMBIANO CON LA COMUNICAZIONE. Chi riapre una
+                   comunicazione inviata e ne cambia oggetto, testo o destinatari non deve
+                   riscrivere anche il passato: prima che la versione nuova prenda il posto
+                   della vecchia, la vecchia si mette da parte (una copia sola, in
+                   "versioni") e gli invii fatti con quella ci puntano. Vale per gli invii
+                   gia' in archivio, non per la voce che si sta aggiungendo adesso. */
+                if (cur.versioni && cur.versioni.length) c.versioni = cur.versioni.slice(); else delete c.versioni;
+                const aGruppi = x => !!(x.gruppi && x.gruppi.length);
+                const elenco = x => (x.destinatari || []).map(e => String(e || '').toLowerCase()).sort().join('\n');
+                const cambiaTesto = (cur.oggetto || '') !== (c.oggetto || '') || (cur.testo || '') !== (c.testo || '') || (cur.formato || '') !== (c.formato || '');
+                const cambiaElenco = elenco(cur) !== elenco(c) || aGruppi(cur) !== aGruppi(c);
+                const fatti = new Set((cur.invii || []).map(chiave));
+                // gli invii che vivono ancora della comunicazione com'e' in archivio
+                const vivi = uniti.filter(v => v && v.ver == null && fatti.has(chiave(v)));
+                // l'elenco della comunicazione serve a un invio solo se non ha il suo; e non a un
+                // invio programmato di una comunicazione a gruppi, che non e' mai partito con quello
+                const usaElenco = v => !Array.isArray(v.destinatari) && !(v.da === 'programmato' && aGruppi(cur));
+                if (vivi.length && (cambiaTesto || (cambiaElenco && vivi.some(usaElenco)))) {
+                    const idVer = (c.versioni || []).reduce((m, x) => Math.max(m, Number(x && x.id) || 0), 0) + 1;
+                    const ver = { id: idVer, oggetto: cur.oggetto || '', testo: cur.testo || '', formato: cur.formato || '', destinatari: (cur.destinatari || []).slice(0, MAX_FOTO_DESTINATARI) };
+                    if (aGruppi(cur)) ver.gruppi = true;
+                    c.versioni = (c.versioni || []).concat([ver]).slice(-MAX_VERSIONI_COMUNICAZIONE);
+                    /* Un invio senza "modo" precede questi dettagli. Se la comunicazione e'
+                       "inviata" ed e' il suo ultimo invio, da allora nessuno ha potuto
+                       toccarla (non si riapriva): quel che c'e' in archivio e' proprio quel
+                       che e' partito, e lo si scrive adesso, finche' lo si sa. */
+                    const ultimo = (cur.invii || []).reduce((m, v) => (v && (!m || (v.il || 0) > (m.il || 0))) ? v : m, null);
+                    c.invii = uniti.map(v => {
+                        if (vivi.indexOf(v) < 0) return v;
+                        const f = Object.assign({}, v, { ver: idVer });
+                        if (!f.modo && cur.stato === 'inviata' && ultimo && chiave(ultimo) === chiave(v)) {
+                            f.modo = modoInvioPresunto(cur.oggetto, cur.testo, Array.isArray(v.destinatari) ? v.destinatari.length : ((v.n || 0) + (v.falliti || 0)));
+                        }
+                        return f;
+                    });
+                }
                 // riconcilia solo se la versione in archivio e' ATTIVA (solo allora il server puo averla fatta
                 // avanzare): se e' sospesa o disattivata non va mai riportata indietro sul valore del form,
                 // altrimenti riprogrammandola a una data anticipata sparirebbe da tutte le sezioni.
@@ -1909,7 +1969,10 @@
 
         // Invia una comunicazione libera: passa l'ID token dell'utente loggato,
         // che il server verifica (solo utenti abilitati possono inviare).
-        async inviaComunicazione(oggetto, testo, destinatari, formato) {
+        // opzioni.destinatariVisibili: un'unica mail a tutti con gli indirizzi in chiaro
+        // nel campo "A" (lo sceglie chi scrive nel compositore delle comunicazioni);
+        // senza, il servizio fa come sempre e nessuno vede gli altri destinatari.
+        async inviaComunicazione(oggetto, testo, destinatari, formato, opzioni) {
             let url = window.RV_COMUNICAZIONI_URL;
             if (!url && window.RV_EMAIL_SERVICE_URL) url = window.RV_EMAIL_SERVICE_URL.replace(/invia-email(\/?)$/, 'invia-comunicazione$1');
             if (!url) return { ok: false, msg: 'Servizio di invio non configurato.' };
@@ -1921,11 +1984,11 @@
             try {
                 const r = await fetch(url, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ idToken, oggetto, testo, destinatari, mittenteNome, formato })
+                    body: JSON.stringify({ idToken, oggetto, testo, destinatari, mittenteNome, formato, destinatariVisibili: !!(opzioni && opzioni.destinatariVisibili) })
                 });
                 const data = await r.json().catch(() => ({}));
                 if (!r.ok || !data.ok) return { ok: false, msg: (data && data.msg) || ('Invio non riuscito (' + r.status + ').'), falliti: (data && data.falliti) || [] };
-                return { ok: true, inviati: data.inviati, falliti: (data && data.falliti) || [] };
+                return { ok: true, inviati: data.inviati, falliti: (data && data.falliti) || [], modo: (data && data.modo) || '' };
             } catch (e) {
                 return { ok: false, msg: 'Servizio di invio non raggiungibile.' };
             }
@@ -15325,16 +15388,7 @@
        in-app iOS, PWA) ripiega su un riquadro dentro la pagina. La usano sia le
        comunicazioni sia l'annuncio degli aggiornamenti dell'area. */
     function apriAnteprimaMail(oggetto, corpoHtml, nota) {
-        oggetto = senzaTrattiniLunghi(oggetto);
-        corpoHtml = senzaTrattiniLunghi(corpoHtml);
-        const doc = '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anteprima mail</title><base target="_blank">'
-            /* stessa impaginazione della mail vera (email-service/lib/mail-layout.js):
-               larghezza 620, carattere Arial e testo giustificato, cosi' l'anteprima
-               non promette qualcosa di diverso da quello che arriva */
-            + '<style>body{margin:0;background:#F1F5F9;font-family:Inter,system-ui,sans-serif;color:#1E293B;padding:24px;}.wrap{max-width:620px;margin:0 auto;}.nota{font-size:13px;color:#164068;background:#E8EFF6;border:1px solid #CFE0EE;border-radius:6px;padding:8px 12px;margin-bottom:14px;}.card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;}.intest{background:#F1F5F9;border-bottom:1px solid #E2E8F0;padding:12px 16px;font-size:13px;color:#475569;}.intest strong{color:#0A2844;}.corpo{padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1E293B;text-align:justify;}.corpo p,.corpo div,.corpo li{margin:0 0 10px;text-align:justify;}.corpo h1,.corpo h2,.corpo h3,.corpo h4{text-align:left;}.rv-firma td,.rv-firma div{text-align:left;}.corpo ul,.corpo ol{margin:0 0 10px 22px;}.corpo a{color:#164068;}</style></head><body><div class="wrap">'
-            + (nota ? '<div class="nota">' + esc(nota) + '</div>' : '')
-            + '<div class="card"><div class="intest"><div><strong>Da:</strong> Revilaw S.p.A. &lt;noreply@nextgenerationbusiness.it&gt;</div><div><strong>Oggetto:</strong> ' + esc(oggetto || '(nessun oggetto)') + '</div></div>'
-            + '<div class="corpo">' + corpoHtml + FIRMA_MAIL_HTML + '</div></div></div></body></html>';
+        const doc = documentoAnteprimaMail(oggetto, corpoHtml, nota);
         const inPagina = () => {
             const ov = document.createElement('div');
             ov.style.cssText = 'position:fixed;inset:0;top:0;right:0;bottom:0;left:0;background:rgba(10,40,68,0.55);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;';
@@ -15352,6 +15406,20 @@
         if (!w) { inPagina(); return; }
         try { w.document.open(); w.document.write(doc); w.document.close(); w.focus(); }
         catch (_) { try { w.close(); } catch (e) { } inPagina(); }   // finestra navigata altrove/cross-origin
+    }
+    /* La pagina dell'anteprima, come testo: la usa apriAnteprimaMail e chi la mail
+       la mostra dentro una finestra dell'area (i dettagli di un invio effettuato). */
+    function documentoAnteprimaMail(oggetto, corpoHtml, nota) {
+        oggetto = senzaTrattiniLunghi(oggetto);
+        corpoHtml = senzaTrattiniLunghi(corpoHtml);
+        return '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anteprima mail</title><base target="_blank">'
+            /* stessa impaginazione della mail vera (email-service/lib/mail-layout.js):
+               larghezza 620, carattere Arial e testo giustificato, cosi' l'anteprima
+               non promette qualcosa di diverso da quello che arriva */
+            + '<style>body{margin:0;background:#F1F5F9;font-family:Inter,system-ui,sans-serif;color:#1E293B;padding:24px;}.wrap{max-width:620px;margin:0 auto;}.nota{font-size:13px;color:#164068;background:#E8EFF6;border:1px solid #CFE0EE;border-radius:6px;padding:8px 12px;margin-bottom:14px;}.card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;}.intest{background:#F1F5F9;border-bottom:1px solid #E2E8F0;padding:12px 16px;font-size:13px;color:#475569;}.intest strong{color:#0A2844;}.corpo{padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1E293B;text-align:justify;}.corpo p,.corpo div,.corpo li{margin:0 0 10px;text-align:justify;}.corpo h1,.corpo h2,.corpo h3,.corpo h4{text-align:left;}.rv-firma td,.rv-firma div{text-align:left;}.corpo ul,.corpo ol{margin:0 0 10px 22px;}.corpo a{color:#164068;}</style></head><body><div class="wrap">'
+            + (nota ? '<div class="nota">' + esc(nota) + '</div>' : '')
+            + '<div class="card"><div class="intest"><div><strong>Da:</strong> Revilaw S.p.A. &lt;noreply@nextgenerationbusiness.it&gt;</div><div><strong>Oggetto:</strong> ' + esc(oggetto || '(nessun oggetto)') + '</div></div>'
+            + '<div class="corpo">' + corpoHtml + FIRMA_MAIL_HTML + '</div></div></div></body></html>';
     }
 
     /* Sposta un timestamp al periodo successivo (uguale al cron, lato app). */
@@ -38071,7 +38139,9 @@
         const invii = [];
         lista.forEach(c => {
             const storia = (c.invii && c.invii.length) ? c.invii : (c.inviata ? [{ il: c.inviata.il, n: c.inviata.n, da: c.inviata.da, falliti: c.inviata.falliti, dettaglioFalliti: c.inviata.dettaglioFalliti }] : []);
-            storia.forEach(s => invii.push({ contesto: c.contesto, nome: c.nome, oggetto: c.oggetto || '(senza oggetto)', il: s.il, n: s.n, da: s.da || '', collab: s.collab || '', falliti: s.falliti || 0, dettaglioFalliti: s.dettaglioFalliti || [] }));
+            // com e voce: la comunicazione e l'invio da cui viene la riga, per la finestra "Dettagli".
+            // L'oggetto e' quello di QUELL'invio (periodo compreso), non quello che la comunicazione ha oggi.
+            storia.forEach(s => invii.push({ com: c, voce: s, contesto: c.contesto, nome: c.nome, oggetto: fotoInvio(c, s).oggetto, il: s.il, n: s.n, da: s.da || '', collab: s.collab || '', falliti: s.falliti || 0, dettaglioFalliti: s.dettaglioFalliti || [] }));
         });
         invii.sort((a, b) => (b.il || 0) - (a.il || 0));
 
@@ -38112,7 +38182,7 @@
                     <span class="comm-dest-inline">${(c.destinatari || []).length} dest.${grp}</span>
                     <span class="comm-azioni-inline">${azioniInline}</span>
                 </summary>
-                <div class="comm-dettaglio">${(c.nome && c.oggetto) ? '<div class="comm-ogg-riga">Oggetto: ' + esc(c.oggetto) + '</div>' : ''}${dettaglio}</div>
+                <div class="comm-dettaglio">${(c.nome && c.oggetto) ? '<div class="comm-ogg-riga">Oggetto: ' + esc(c.oggetto) + '</div>' : ''}${c.destinatariVisibili ? '<div class="comm-ogg-riga">Invio: un\'unica mail a tutti, con i destinatari visibili fra loro</div>' : ''}${dettaglio}</div>
             </details>`;
         };
         const sezProgrammate = programmate.length ? `<div class="card" id="sez-programmate">
@@ -38147,8 +38217,9 @@
 
         const sezInvii = invii.length ? `<div class="card" id="sez-invii">
             <h2>Invii effettuati (${invii.length})</h2>
+            <p class="hint" style="margin:-6px 0 12px;">Premi <strong>Dettagli</strong> su una riga per rivedere l'invio: a chi è andato, come è arrivato e il messaggio partito.</p>
             <div class="tabella-wrap"><table class="dati a-schede"><thead><tr>
-                <th>Contesto</th><th>Nome</th><th>Inviata il</th><th class="num">Inviati</th><th>Esito</th><th>Tipo</th><th>Da</th>
+                <th>Contesto</th><th>Nome</th><th>Inviata il</th><th class="num">Inviati</th><th>Esito</th><th>Tipo</th><th>Da</th><th></th>
             </tr></thead><tbody>` +
             invii.map((s, idx) => `<tr>
                 <td data-label="Contesto">${badgeContesto(s.contesto)}</td>
@@ -38158,6 +38229,7 @@
                 <td data-label="Esito">${s.falliti ? '<button type="button" class="btn btn-sm btn-danger inv-falliti" data-idx="' + idx + '">' + s.falliti + ' fallit' + (s.falliti === 1 ? 'o' : 'i') + '</button>' : '<span class="badge verde">tutti ok</span>'}</td>
                 <td data-label="Tipo">${s.da === 'programmato' ? '<span class="badge legale">programmato</span>' : '<span class="badge neutro">manuale</span>'}</td>
                 <td data-label="Da">${htmlConCollab(s.da, s.collab)}</td>
+                <td data-label="" style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-secondary inv-dettagli" data-idx="${idx}">Dettagli</button></td>
             </tr>`).join('') + `</tbody></table></div></div>`
             : '<div class="card tabella-vuota">Nessun invio effettuato finora.</div>';
 
@@ -38264,6 +38336,11 @@
                 + '<div class="modale-azioni"><button class="btn btn-primary" id="m-ok">Chiudi</button></div>', { classe: 'larga' });
             document.getElementById('m-ok').addEventListener('click', chiudiModale);
         }));
+        // tutti i dettagli di un invio: destinatari, modo, esito, messaggio
+        $vista().querySelectorAll('.inv-dettagli').forEach(b => b.addEventListener('click', () => {
+            const s = invii[Number(b.dataset.idx)];
+            if (s) modaleDettagliInvio(s.com, s.voce);
+        }));
         $vista().querySelectorAll('.c-apri').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); modaleComunicazione(b.dataset.id); }));
         $vista().querySelectorAll('.c-sospendi').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); sospendiComunicazione(b.dataset.id); }));
         $vista().querySelectorAll('.c-riattiva').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); riattivaComunicazione(b.dataset.id); }));
@@ -38326,6 +38403,176 @@
 
     /* Duplica una comunicazione: crea una copia modificabile tra quelle "in preparazione"
        (nessun invio parte da sola) e apre subito il compositore. */
+    /* ---- Dettagli di un invio effettuato ----
+       Lo storico dice quando, quanti e l'esito. Che cosa e' partito e a chi lo si
+       ricostruisce qui: dalla voce dell'invio per quel che ha di suo (modo,
+       periodo, elenco), e per il resto dalla comunicazione, oppure dalla versione
+       messa da parte quando la comunicazione e' cambiata (Comunicazioni.salvaUna).
+       Dove un dato non e' piu' quello di allora, o non si puo' sapere, lo si dice:
+       un dettaglio sbagliato mostrato come certo e' peggio di uno mancante. */
+    function fotoInvio(c, v) {
+        const programmato = v.da === 'programmato';
+        const ver = v.ver != null ? ((c.versioni || []).find(x => x && x.id === v.ver) || null) : null;
+        const versionePersa = v.ver != null && !ver;       // messa da parte e poi uscita dal tetto delle versioni
+        const base = ver || c;
+        const aGruppi = ver ? !!ver.gruppi : !!(c.gruppi && c.gruppi.length);
+        /* I destinatari: l'elenco dell'invio se c'e'; altrimenti quello della
+           comunicazione (o della sua versione di allora). Un invio programmato di una
+           comunicazione a gruppi senza elenco suo non si sa a chi e' andato: i gruppi
+           si risolvono al momento, e l'elenco in archivio e' di quando e' stata scritta. */
+        let destinatari, elencoCerto = true;
+        if (Array.isArray(v.destinatari)) destinatari = v.destinatari;
+        else if (programmato && aGruppi) { destinatari = c.destinatari || []; elencoCerto = false; }
+        else { destinatari = base.destinatari || []; if (versionePersa) elencoCerto = false; }
+        // il periodo: lo scrive il servizio; per gli invii piu' vecchi lo si ricava dalla data
+        const prog = c.programmazione || {};
+        let periodo = v.periodo || '';
+        if (!periodo && programmato && !v.modo && prog.frequenza && prog.frequenza !== 'unica') periodo = etichettaPeriodo(prog.frequenza, v.il);
+        let oggetto = base.oggetto || '(senza oggetto)';
+        if (programmato && prog.periodoNelOggetto && periodo) oggetto += ' - ' + periodo;   // vecchi record: periodo in coda all'oggetto
+        const html = String(base.formato || '') === 'html';
+        oggetto = sostituisciPeriodo(oggetto, periodo);
+        const testo = sostituisciPeriodo(base.testo || '', html ? esc(periodo) : periodo);
+        const modo = v.modo || modoInvioPresunto(oggetto, testo, Array.isArray(v.destinatari) ? v.destinatari.length : ((v.n || 0) + (v.falliti || 0)));
+        /* Il contenuto e' certo se l'invio dice com'e' partito (da allora ogni modifica
+           mette da parte la versione vecchia), oppure se e' l'ultimo invio di una
+           comunicazione "inviata" mai piu' toccata. Degli altri invii, piu' vecchi, si
+           ha solo la comunicazione com'e' adesso. */
+        const tutti = c.invii || [];
+        const ultimo = tutti.reduce((m, x) => (x && (!m || (x.il || 0) > (m.il || 0))) ? x : m, null);
+        const eUltimo = !ultimo || ultimo === v || (ultimo.il || 0) === (v.il || 0);
+        const contenutoCerto = !versionePersa && (!!v.modo || (v.ver == null && c.stato === 'inviata' && eUltimo));
+        return { programmato, oggetto, testo, html, destinatari, elencoCerto, periodo, modo, contenutoCerto, versionePersa, conVariabili: haVariabili(oggetto) || haVariabili(testo) };
+    }
+    // la mail di un invio com'e' arrivata a UN destinatario (d: i suoi dati, da datiDestinatari)
+    function mailDiInvio(f, d) {
+        const personale = f.conVariabili && d;
+        const oggetto = (personale ? applicaVariabili(f.oggetto, d) : f.oggetto).trim() || '(senza oggetto)';
+        const testo = personale ? (f.html ? applicaVariabiliHtml(f.testo, d) : applicaVariabili(f.testo, d)) : f.testo;
+        return { oggetto: oggetto, corpo: f.html ? testo : esc(testo).replace(/\n/g, '<br>') };
+    }
+    function modaleDettagliInvio(c, v) {
+        if (!c || !v) return;
+        const f = fotoInvio(c, v);
+        const nFalliti = v.falliti || 0;
+        const motivi = {};
+        (v.dettaglioFalliti || []).forEach(x => { if (x && x.email) motivi[String(x.email).toLowerCase()] = x.motivo || 'errore'; });
+        // i destinatari con il loro nome; in coda i falliti che non fossero nell'elenco
+        const dest = datiDestinatari(f.destinatari);
+        const inElenco = new Set(dest.map(d => d.email));
+        Object.keys(motivi).forEach(em => { if (!inElenco.has(em)) datiDestinatari([em]).forEach(d => dest.push(d)); });
+        const nomeDi = d => (d.nome && d.cognome && d.nome !== d.cognome) ? (d.nome + ' ' + d.cognome) : (d.nome || d.cognome || '');
+        const riga = (etichetta, valoreHtml) => valoreHtml ? '<div class="riepilogo-riga"><span class="etichetta">' + esc(etichetta) + '</span><span class="valore">' + valoreHtml + '</span></div>' : '';
+        const COME = {
+            personale: ['Una mail a testa, personalizzata', 'Il testo usa le variabili: ognuno ha ricevuto la sua mail, con i propri dati al posto di {nome}, {incarichi} e delle altre.'],
+            visibile: ['Un\'unica mail a tutti, destinatari visibili', 'Una sola mail con tutti gli indirizzi nel campo «A»: ognuno ha visto chi altro l\'ha ricevuta. Chi l\'ha ' + (f.programmato ? 'preparata' : 'inviata') + ' era in copia, se non era già fra i destinatari.'],
+            nascosta: ['In copia nascosta', 'Ognuno l\'ha ricevuta senza vedere gli indirizzi degli altri destinatari.'],
+            singola: ['Una mail al solo destinatario', '']
+        };
+        const come = COME[f.modo] || COME.nascosta;
+        const inviati = v.n || 0;
+        const esito = 'Inviata a ' + inviati + (inviati === 1 ? ' destinatario' : ' destinatari') + ', '
+            + (nFalliti ? ('<span class="inv-dett-ko">' + nFalliti + (nFalliti === 1 ? ' fallito' : ' falliti') + '</span>') : 'tutti ok');
+        const titolo = c.nome || c.oggetto || '(senza nome)';
+        const bloccoInvio = '<div class="riepilogo-blocco"><h4>Invio</h4>'
+            + riga('Inviata il', esc(fmtDataOra(v.il)))
+            + riga('Tipo', f.programmato ? 'Programmato' : 'Manuale')
+            + (f.programmato
+                ? riga('Preparata da', c.creato ? htmlTimbro(c.creato) : '')
+                : riga('Inviata da', htmlConCollab(v.da || '', v.collab || '')))
+            + riga('Periodo', esc(f.periodo))
+            + riga('Come è arrivata', esc(come[0]))
+            + riga('Esito', esito)
+            + (come[1] ? '<p class="hint" style="margin:8px 0 0;">' + esc(come[1]) + '</p>' : '')
+            + '</div>';
+        const notaElenco = f.elencoCerto ? ''
+            : '<p class="avviso-ruoli" style="margin-bottom:10px;">L\'elenco esatto di questo invio non è conservato: ' + (f.programmato ? 'i gruppi si compongono al momento di ogni invio. ' : '') + 'Qui sotto ci sono i destinatari che la comunicazione ha adesso.</p>';
+        const righeDest = dest.map(d => {
+            const nome = nomeDi(d), motivo = motivi[d.email];
+            return '<li>' + (nome ? '<span class="inv-dett-nome">' + esc(nome) + '</span>' : '')
+                + '<span class="inv-dett-mail">' + esc(d.email) + '</span>'
+                + (motivo ? '<span class="badge rosso">fallito</span><span class="inv-dett-motivo">' + esc(motivo) + '</span>' : '')
+                + '</li>';
+        }).join('');
+        /* Gli indirizzi si copiano per incollarli nel campo dei destinatari di una mail
+           nuova, scritta fuori da qui: separati da punto e virgola, che e' la forma che
+           i programmi di posta accettano tutti (Outlook non prende la virgola). Se
+           qualcuno non l'ha ricevuta, si possono copiare anche solo quelli. */
+        const indirizzi = dest.map(d => d.email);
+        const indirizziFalliti = dest.filter(d => motivi[d.email]).map(d => d.email);
+        const pulsantiCopia = !indirizzi.length ? ''
+            : '<span class="inv-dett-copie">'
+            + (indirizziFalliti.length && indirizziFalliti.length < indirizzi.length ? '<button type="button" class="btn btn-sm btn-secondary" id="inv-dett-copia-falliti">Copia solo i falliti (' + indirizziFalliti.length + ')</button>' : '')
+            + '<button type="button" class="btn btn-sm btn-secondary" id="inv-dett-copia">Copia gli indirizzi</button></span>';
+        const bloccoDest = '<div class="riepilogo-blocco"><div class="inv-dett-testa"><h4>Destinatari (' + dest.length + ')</h4>' + pulsantiCopia + '</div>' + notaElenco
+            + (dest.length ? '<ul class="inv-dett-dest">' + righeDest + '</ul>' : '<p class="hint" style="margin:0;">Nessun destinatario in archivio per questo invio.</p>')
+            + ((nFalliti && !Object.keys(motivi).length) ? '<p class="hint" style="margin:8px 0 0;">Il numero dei falliti è registrato, ma non a quali destinatari si riferisce.</p>' : '')
+            + '</div>';
+        // la mail: se e' personalizzata si sceglie di chi vederla
+        const scegli = (f.conVariabili && dest.length > 1)
+            ? '<div class="campo" style="margin-bottom:10px;"><label for="inv-dett-chi">Vedi la mail arrivata a</label><select id="inv-dett-chi">'
+                + dest.map((d, i) => '<option value="' + i + '">' + esc(nomeDi(d) ? nomeDi(d) + ' (' + d.email + ')' : d.email) + '</option>').join('') + '</select></div>'
+            : '';
+        const notaContenuto = f.contenutoCerto ? ''
+            : f.versionePersa ? '<p class="avviso-ruoli" style="margin-bottom:10px;">Il testo di questo invio non è più conservato: di ogni comunicazione si tengono le ultime ' + MAX_VERSIONI_COMUNICAZIONE + ' versioni. Oggetto e testo qui sotto sono quelli che la comunicazione ha adesso.</p>'
+            : '<p class="avviso-ruoli" style="margin-bottom:10px;">Di questo invio, fatto prima che i dettagli venissero conservati, restano data, numero ed esito. Oggetto e testo qui sotto sono quelli della comunicazione com\'è in archivio: se dopo è stata modificata, possono non essere quelli partiti allora.</p>';
+        const notaVariabili = f.conVariabili
+            ? '<p class="hint" style="margin:8px 0 0;">Nome e incarichi al posto delle variabili sono quelli di oggi: se dopo l\'invio sono cambiati, la mail arrivata aveva quelli di allora.</p>' : '';
+        const bloccoMail = '<div class="riepilogo-blocco"><h4>Messaggio</h4>' + notaContenuto + scegli
+            + '<iframe class="inv-dett-anteprima" id="inv-dett-frame" title="Il messaggio inviato" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>'
+            + notaVariabili + '</div>';
+
+        /* Da qui si va avanti in due modi. Una comunicazione ancora in corso (programmata,
+           sospesa, in preparazione) si riapre com'e'. Una gia' "inviata" e' chiusa e resta
+           agli atti cosi': per rimandarla se ne fa una copia, che parte da quel testo e da
+           quei destinatari e finisce tra quelle in preparazione. */
+        const chiusa = c.stato === 'inviata';
+        const altro = chiusa
+            ? (Auth.puoScrivere('comunicazioni') ? '<button type="button" class="btn btn-secondary" id="inv-dett-duplica">Duplica per un nuovo invio</button>' : '')
+            : '<button type="button" class="btn btn-secondary" id="inv-dett-apri">Apri la comunicazione</button>';
+        apriModale('<h2>Dettagli dell\'invio</h2>'
+            + '<p class="inv-dett-titolo">' + badgeContesto(c.contesto) + ' <strong>' + esc(titolo) + '</strong></p>'
+            + bloccoInvio + bloccoDest + bloccoMail
+            + '<div class="modale-azioni">' + altro
+            + '<button type="button" class="btn btn-primary" id="inv-dett-chiudi">Chiudi</button></div>', { classe: 'larga' });
+        const frame = document.getElementById('inv-dett-frame'), chi = document.getElementById('inv-dett-chi');
+        const mostra = () => {
+            const m = mailDiInvio(f, dest[chi ? Number(chi.value) : 0] || null);
+            // nel riquadro stretto del telefono l'intestazione va a capo e i margini si riducono
+            // (i collegamenti del messaggio si aprono in un'altra scheda: lo dice gia' il documento)
+            frame.srcdoc = documentoAnteprimaMail(m.oggetto, m.corpo, '')
+                .replace('</head>', '<style>.intest{overflow-wrap:anywhere;}@media (max-width:480px){body{padding:10px;}.corpo{padding:16px;}}</style></head>');
+        };
+        if (chi) chi.addEventListener('change', mostra);
+        mostra();
+        const copia = lista => {
+            const testo = lista.join('; ');
+            const fatto = () => toast(lista.length === 1
+                ? '1 indirizzo copiato: incollalo fra i destinatari della nuova email.'
+                : lista.length + ' indirizzi copiati: incollali fra i destinatari della nuova email.', 'verde');
+            // senza gli appunti del browser (pagina non sicura, permesso negato) si ripiega
+            // sulla copia di una casella di testo; se nemmeno quella va, il testo si mostra
+            const classica = () => {
+                const t = document.createElement('textarea');
+                t.value = testo; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+                document.body.appendChild(t); t.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+                t.remove();
+                if (ok) fatto(); else window.prompt('Copia gli indirizzi:', testo);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(testo).then(fatto).catch(classica);
+            else classica();
+        };
+        const bCopia = document.getElementById('inv-dett-copia'), bCopiaFalliti = document.getElementById('inv-dett-copia-falliti');
+        if (bCopia) bCopia.addEventListener('click', () => copia(indirizzi));
+        if (bCopiaFalliti) bCopiaFalliti.addEventListener('click', () => copia(indirizziFalliti));
+        document.getElementById('inv-dett-chiudi').addEventListener('click', chiudiModale);
+        const bApri = document.getElementById('inv-dett-apri'), bDuplica = document.getElementById('inv-dett-duplica');
+        if (bApri) bApri.addEventListener('click', () => { chiudiModale(); modaleComunicazione(c.id); });
+        if (bDuplica) bDuplica.addEventListener('click', () => { chiudiModale(); duplicaComunicazione(c.id); });
+    }
+
     function duplicaComunicazione(id) {
         if (!Auth.puoScrivere('comunicazioni')) return;
         const orig = Comunicazioni.trova(id);
@@ -38337,6 +38584,7 @@
         copia.sospesa = false;
         copia.invii = [];
         delete copia.inviata;
+        delete copia.versioni;   // le versioni passate servono agli invii dell'originale, che la copia non ha
         // la copia non deve poter partire da sola: niente stato attivo e nessuna data d'invio ereditata (si reimposta a mano)
         if (copia.programmazione) copia.programmazione = Object.assign({}, copia.programmazione, { attiva: false, ultimoInvio: null, prossimoInvio: null });
         copia.creato = timbroEmail();
@@ -38356,6 +38604,8 @@
         // avevano solo "destinatari": lo usiamo come base individuale
         const dest = new Set((c && c.destinatariManuali) || (c && c.destinatari) || []);
         const gruppiIniziali = new Set((c && c.gruppi) || []);
+        // come arriva: separatamente (nessuno vede gli altri) o un'unica mail con tutti in chiaro
+        const visibiliIniziale = !!(c && c.destinatariVisibili);
         let utentiAbilitati = []; // caricati dal cloud per risolvere il gruppo "Utenti abilitati"
         const reEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
         const prog = (c && c.programmazione) || null;
@@ -38407,6 +38657,17 @@
                 </div>
                 <div class="comp-scelta-riep" id="c-riep-dest"></div>
             </div>
+            <div class="campo" id="c-campo-modo">
+                <label>Come arriva ai destinatari</label>
+                <label class="inv-canale${visibiliIniziale ? '' : ' attiva'}">
+                    <input type="radio" name="c-modo" value="separata" ${visibiliIniziale ? '' : 'checked'}>
+                    <span><b>A ogni destinatario separatamente</b><br><span class="hint">Nessuno vede gli altri destinatari. È l'invio di sempre: una mail a testa se usi le variabili, altrimenti un invio solo in copia nascosta.</span></span>
+                </label>
+                <label class="inv-canale${visibiliIniziale ? ' attiva' : ''}">
+                    <input type="radio" name="c-modo" value="visibile" ${visibiliIniziale ? 'checked' : ''}>
+                    <span><b>Un'unica mail a tutti</b><br><span class="hint">Tutti gli indirizzi stanno nel campo «A»: ognuno vede chi l'ha ricevuta e può rispondere a tutti. Chi invia è in copia. Non si possono usare le variabili {nome}, {cognome}, {nome_completo} e {incarichi}.</span></span>
+                </label>
+            </div>
             <div class="griglia-2">
                 <div class="campo"><label>Contesto</label><select id="c-contesto">${CONTESTI.map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></div>
                 <div class="campo"><label>Nome della comunicazione</label><input id="c-nome" value="${esc((c && c.nome) || '')}" placeholder="es. Promemoria scadenze trimestrali"><div class="hint">Etichetta interna per riconoscerla in elenco e nel calendario.</div></div>
@@ -38430,7 +38691,7 @@
                 </div>
                 <div id="c-testo" class="rte-editor" contenteditable="true" data-ph="Scrivi qui il testo della mail. Usa la barra sopra per grassetto, corsivo, elenchi...">${testoInizialeHtml}</div>
                 <div class="var-chips"><span class="hint" style="margin-right:4px;">Variabili (clic per inserire):</span>${VARIABILI_MAIL.map(v => '<button type="button" class="chip-var' + (v.chiave === 'periodo' ? ' chip-var-periodo' : '') + '" data-var="' + v.chiave + '" title="' + esc(v.desc) + '">{' + v.chiave + '}</button>').join('')}</div>
-                <div class="hint"><strong>{nome} {cognome} {incarichi}</strong> cambiano per ogni destinatario: se le usi, ognuno riceve una mail personalizzata; altrimenti un unico invio in copia nascosta. <strong>{incarichi}</strong> nel testo diventa una tabella (cliente, resp. qualità, resp. incarico).</div>
+                <div class="hint"><strong>{nome} {cognome} {incarichi}</strong> cambiano per ogni destinatario: se le usi, ognuno riceve una mail personalizzata (per questo non vanno con «Un'unica mail a tutti»); altrimenti un unico invio in copia nascosta. <strong>{incarichi}</strong> nel testo diventa una tabella (cliente, resp. qualità, resp. incarico).</div>
                 <div class="spiega-periodo">
                     <div class="sp-tit">Come funziona {periodo}</div>
                     <p>Negli <strong>invii programmati ricorrenti</strong> scrivi <code>{periodo}</code> nell'oggetto o nel testo: ad <strong>ogni invio</strong> viene sostituito in automatico con il periodo di riferimento, calcolato dalla frequenza scelta e dalla data di quell'invio.</p>
@@ -38533,6 +38794,11 @@
         // anteprima della mail: si apre in una NUOVA FINESTRA del browser
         const CAMPIONE_VAR = { email: 'mario.rossi@esempio.it', nome: 'Mario', cognome: 'Rossi', incarichi: 'Alpha S.r.l., Beta S.p.A.', incarichiHtml: tabellaIncarichiHtml([{ cliente: 'Alpha S.r.l.', qualita: 'Bianchi', respIncarico: 'Verdi' }, { cliente: 'Beta S.p.A.', qualita: 'Neri', respIncarico: 'Gialli' }]) };
         const editor = $('c-testo');
+        // la scelta "Come arriva ai destinatari": true = un'unica mail con tutti in chiaro
+        const unicaVisibile = () => { const r = document.querySelector('input[name="c-modo"]:checked'); return !!r && r.value === 'visibile'; };
+        // oggetto o testo usano variabili che cambiano da persona a persona ({periodo} no: e' uguale per tutti)
+        const usaVariabiliPersonali = () => haVariabili($('c-oggetto').value) || haVariabili(editor.innerHTML);
+        const MSG_UNICA_VARIABILI = 'Con «Un\'unica mail a tutti» il testo è uno solo: non puoi usare le variabili {nome}, {cognome}, {nome_completo} e {incarichi}, che cambiano da persona a persona. Toglile dall\'oggetto e dal messaggio, oppure scegli «A ogni destinatario separatamente».';
         // separatore paragrafo coerente (Blink/Gecko), placeholder robusto (non dipende da :empty), selezione salvata (iOS)
         try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (_) { }
         const aggiornaPh = () => editor.classList.toggle('rte-vuoto', !editor.textContent.trim());
@@ -38556,7 +38822,12 @@
             }
             const oggFinale = applicaVariabili(sostituisciPeriodo(oggRaw, periodoAnt), CAMPIONE_VAR).trim() || '(nessun oggetto)';
             const corpoHtml = editor.textContent.trim() ? applicaVariabiliHtml(sostituisciPeriodo(testoRaw, esc(periodoAnt)), CAMPIONE_VAR) : '<span style="color:#94A3B8;">(nessun testo)</span>';
-            const nota = usaPersonal ? 'Anteprima con dati di esempio (Mario Rossi). Ogni destinatario riceverà la sua versione.' : (usaPeriodo ? 'Anteprima con un periodo di esempio; {periodo} cambia a ogni invio programmato.' : '');
+            let nota = usaPersonal ? 'Anteprima con dati di esempio (Mario Rossi). Ogni destinatario riceverà la sua versione.' : (usaPeriodo ? 'Anteprima con un periodo di esempio; {periodo} cambia a ogni invio programmato.' : '');
+            if (unicaVisibile()) {
+                nota = usaPersonal
+                    ? 'Hai scelto «Un\'unica mail a tutti», ma il testo usa variabili che cambiano da persona a persona: così non può partire. Togli le variabili oppure scegli l\'invio separato.'
+                    : ('Un\'unica mail a tutti: nel campo «A» compariranno gli indirizzi di tutti i destinatari, visibili fra loro.' + (nota ? ' ' + nota : ''));
+            }
             apriAnteprimaMail(senzaTrattiniLunghi(oggFinale), senzaTrattiniLunghi(corpoHtml), nota);
         };
         const btnAnt = $('c-anteprima-btn');
@@ -38695,6 +38966,7 @@
             gruppi: gruppiSel(),                  // gruppi dinamici (risolti all'invio)
             destinatariManuali: manuali(),        // scelte singole statiche
             destinatari: tuttiDestinatari(),      // snapshot risolto ora (per invio immediato e conteggio)
+            destinatariVisibili: unicaVisibile(), // true = un'unica mail a tutti, indirizzi in chiaro (lo legge anche il cron)
             stato: (c && c.stato) || 'bozza',
             creato: (c && c.creato) || timbroEmail(),
             // storico degli invii effettuati (migra i vecchi record che avevano solo "inviata")
@@ -38822,16 +39094,31 @@
             const bp = $('c-btn-prog'); if (bp) bp.textContent = chkProg.checked ? 'Modifica la programmazione' : 'Programma l\'invio';
             const esito = $('c-esito-invio');
             if (!esito) return;
-            if (chkProg.checked) {
+            // con un destinatario solo la scelta non cambia niente: non se ne parla
+            const unica = unicaVisibile() && (nDest > 1 || nGruppi > 0);
+            const comeArriva = unica ? ' con <strong>un\'unica mail</strong>: tutti vedono gli altri destinatari' : '';
+            // i clienti scelti dalla scheda "Clienti": con l'unica mail vedrebbero gli indirizzi degli altri.
+            // Non e' vietato (puo' essere voluto), ma va detto prima di premere, non scoperto dopo.
+            const nClienti = unica ? spuntati('cc-lista') : 0;
+            const avvisoClienti = nClienti ? ' <strong>Attenzione:</strong> fra i destinatari ' + (nClienti === 1 ? 'c\'è 1 cliente, che vedrà' : 'ci sono ' + nClienti + ' clienti, che vedranno') + ' gli indirizzi degli altri.' : '';
+            if (unica && usaVariabiliPersonali()) {
+                // la stessa cosa che direbbe il pulsante di invio, detta prima di premerlo
+                esito.className = 'comp-esito vuoto';
+                esito.innerHTML = '<strong>Un\'unica mail a tutti</strong> non può contenere le variabili {nome}, {cognome}, {nome_completo} e {incarichi}: toglile dal testo oppure scegli «A ogni destinatario separatamente».';
+            } else if (chkProg.checked) {
                 const lp = leggiProg();
                 const descr = (lp && lp.prog) ? descriviProgrammazione(lp.prog) : 'da completare';
                 if (nDest === 0 && nGruppi === 0) { esito.className = 'comp-esito vuoto'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong> (' + esc(descr) + '), ma <strong>nessun destinatario</strong>: apri "Destinatari" e scegli persone o un gruppo.'; }
-                else { esito.className = 'comp-esito prog'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong>: ' + esc(descr) + ' &middot; ' + (nDest ? dstr : gstr) + '.'; }
+                else { esito.className = 'comp-esito prog'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong>: ' + esc(descr) + ' &middot; ' + (nDest ? dstr : gstr) + comeArriva + '.' + avvisoClienti; }
             } else {
                 if (nDest === 0) { esito.className = 'comp-esito vuoto'; esito.innerHTML = '<strong>Nessun destinatario</strong> selezionato: apri "Destinatari" e scegline almeno uno prima di inviare.'; }
-                else { esito.className = 'comp-esito subito'; esito.innerHTML = 'Invio <strong>SUBITO</strong> a ' + dstr + ', appena premi "Invia subito".'; }
+                else { esito.className = 'comp-esito subito'; esito.innerHTML = 'Invio <strong>SUBITO</strong> a ' + dstr + comeArriva + ', appena premi "Invia subito".' + avvisoClienti; }
             }
         };
+        document.querySelectorAll('input[name="c-modo"]').forEach(r => r.addEventListener('change', () => {
+            document.querySelectorAll('#c-campo-modo .inv-canale').forEach(l => l.classList.toggle('attiva', !!l.querySelector('input:checked')));
+            aggiornaScelte();
+        }));
         if ($('c-btn-dest')) $('c-btn-dest').addEventListener('click', () => apriFinestraScelta('c-vista-dest', 'Destinatari'));
         if ($('c-btn-prog')) $('c-btn-prog').addEventListener('click', () => apriFinestraScelta('c-vista-prog', 'Programma l\'invio'));
         chkProg.addEventListener('change', () => { $('c-prog-box').classList.toggle('nascosto', !chkProg.checked); relabel(); aggiornaRiepilogo(); });
@@ -38874,6 +39161,9 @@
             if (lp.errore) { mostraErrSu('c-card-prog', lp.errore); return; }
             // per una programmata basta aver scelto un gruppo (anche se ora e vuoto): si popolera all'invio
             if (!rec.destinatari.length && !(lp.prog && haGruppi)) { mostraErrSu('c-card-dest', 'Seleziona almeno un destinatario o un gruppo.'); return; }
+            // un'unica mail a tutti: il testo e' uno solo, le variabili personali non ci possono stare.
+            // Con un destinatario solo (e nessun gruppo) la scelta non ha effetto e non si blocca niente.
+            if (rec.destinatariVisibili && (rec.destinatari.length > 1 || haGruppi) && usaVariabiliPersonali()) { mostraErrSu(null, MSG_UNICA_VARIABILI); return; }
 
             if (lp.prog) {
                 // PROGRAMMA: non invia ora, sara' il server a inviare (una volta al giorno, la mattina).
@@ -38883,7 +39173,8 @@
                 rec.stato = 'programmata';
                 Comunicazioni.salvaUna(rec);
                 Audit.registra(Auth.utenteCorrente, 'Comunicazione programmata', 'comunicazione', rec.id, rec.oggetto,
-                    [{ campo: 'Primo invio', prima: '', dopo: fmtGiorno(lp.prog.prossimoInvio) }, { campo: 'Frequenza', prima: '', dopo: lp.prog.frequenza }]);
+                    [{ campo: 'Primo invio', prima: '', dopo: fmtGiorno(lp.prog.prossimoInvio) }, { campo: 'Frequenza', prima: '', dopo: lp.prog.frequenza }]
+                        .concat(rec.destinatariVisibili ? [{ campo: 'Invio', prima: '', dopo: 'Un\'unica mail a tutti, destinatari visibili' }] : []));
                 chiudiModale();
                 toast('Comunicazione programmata dal ' + fmtGiorno(lp.prog.prossimoInvio) + ' (parte la mattina).', 'verde');
                 vistaComunicazioni();
@@ -38894,18 +39185,21 @@
             if (!Cloud.attivo) { mostraErr('L\'invio richiede l\'accesso protetto attivo. Puoi comunque salvarla in preparazione.'); return; }
             rec.programmazione = null;
             Comunicazioni.salvaUna(rec); // salva prima: non si perde nulla se l'invio fallisce
-            const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(rec.destinatari), rec.formato);
+            const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(rec.destinatari), rec.formato, { destinatariVisibili: rec.destinatariVisibili });
             const falliti = (esito && esito.falliti) || [];
             if (!esito.ok) { mostraErr('Invio non riuscito: ' + esito.msg + (falliti.length ? ' (' + falliti.length + ' destinatari rifiutati)' : '')); return; }
             const ora = Date.now();
             rec.stato = 'inviata';
-            const voceInv = timbroEmail({ il: ora, n: esito.inviati });
+            // com'e' partita lo dice il servizio; se non lo dice (servizio non ancora aggiornato) lo si ricava
+            const modoInv = esito.modo || ((rec.destinatariVisibili && rec.destinatari.length > 1 && !usaVariabiliPersonali()) ? 'visibile' : modoInvioPresunto(rec.oggetto, rec.testo, rec.destinatari.length));
+            const voceInv = timbroEmail({ il: ora, n: esito.inviati, modo: modoInv });
             if (falliti.length) { voceInv.falliti = falliti.length; voceInv.dettaglioFalliti = falliti.slice(0, 100); }
             rec.inviata = Object.assign({}, voceInv, { da: Auth.utenteCorrente.email });
             rec.invii = (rec.invii || []).concat([voceInv]);
             Comunicazioni.salvaUna(rec);
             Audit.registra(Auth.utenteCorrente, 'Comunicazione inviata', 'comunicazione', rec.id, rec.oggetto,
-                [{ campo: 'Destinatari', prima: '', dopo: String(esito.inviati) }].concat(falliti.length ? [{ campo: 'Falliti', prima: '', dopo: String(falliti.length) }] : []));
+                [{ campo: 'Destinatari', prima: '', dopo: String(esito.inviati) }].concat(falliti.length ? [{ campo: 'Falliti', prima: '', dopo: String(falliti.length) }] : [])
+                    .concat(rec.destinatariVisibili && rec.destinatari.length > 1 ? [{ campo: 'Invio', prima: '', dopo: 'Un\'unica mail a tutti, destinatari visibili' }] : []));
             chiudiModale();
             toast(falliti.length
                 ? ('Inviata a ' + esito.inviati + ' destinatari, ' + falliti.length + ' falliti (vedi "Invii effettuati").')
@@ -39093,7 +39387,7 @@
             const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(dest), 'html');
             const falliti = (esito && esito.falliti) || [];
             if (!esito || !esito.ok) { err('Invio non riuscito: ' + ((esito && esito.msg) || 'errore') + (falliti.length ? ' (' + falliti.length + ' destinatari rifiutati)' : '')); return; }
-            const voce = timbroEmail({ n: esito.inviati });
+            const voce = timbroEmail({ n: esito.inviati, modo: esito.modo || modoInvioPresunto(rec.oggetto, rec.testo, dest.length) });
             if (falliti.length) { voce.falliti = falliti.length; voce.dettaglioFalliti = falliti.slice(0, 100); }
             rec.stato = 'inviata';
             rec.inviata = Object.assign({}, voce);
