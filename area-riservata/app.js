@@ -38777,7 +38777,13 @@
     /* I dati si scaricano solo quando si apre la sezione: chi non la vede non li
        carica. Va cambiata a ogni modifica di strumenti-revisione.js, come la "v="
        degli script in index.html. */
-    const SR_DATI_VERSIONE = '20261210a';
+    const SR_DATI_VERSIONE = '20261211a';
+    /* L'indirizzo di un documento con la versione dei dati: dopo ogni
+       aggiornamento il browser scarica la copia nuova, non quella in memoria. */
+    function srFile(f) {
+        f = String(f || '');
+        return f && f.indexOf('?') < 0 ? f + '?v=' + SR_DATI_VERSIONE : f;
+    }
     const SR_TIPI = { pdf: 'PDF', docx: 'Word', xlsx: 'Excel' };
     const SR_LINK = { modulo: 'Modulo Google', web: 'Sito esterno' };
     const SR_LINK_BREVE = { modulo: 'Modulo', web: 'Web' };
@@ -39008,8 +39014,8 @@
             + (a.descrizione ? '<span class="sr-doc-desc">' + esc(a.descrizione) + '</span>' : '') + '</span>'
             + '<span class="sr-doc-azioni">'
             + (a.testo ? '<button type="button" class="btn btn-sm btn-ghost sr-leggi" aria-expanded="false">Leggi</button>' : '')
-            + (pdf ? '<a class="btn btn-sm btn-ghost" href="' + esc(a.file) + '" target="_blank" rel="noopener">Apri</a>' : '')
-            + '<a class="btn btn-sm btn-secondary" href="' + esc(a.file) + '" download title="Scarica il file (' + esc(srPeso(a.kb)) + ')">Scarica</a>'
+            + (pdf ? '<a class="btn btn-sm btn-ghost" href="' + esc(srFile(a.file)) + '" target="_blank" rel="noopener">Apri</a>' : '')
+            + '<a class="btn btn-sm btn-secondary" href="' + esc(srFile(a.file)) + '" download title="Scarica il file (' + esc(srPeso(a.kb)) + ')">Scarica</a>'
             + '</span></li>';
     }
     function srDocHtml(d, x) {
@@ -39453,7 +39459,7 @@
                 return '<li class="sr-ind-riga"><span class="sr-ind-n">' + (i + 1) + '</span>'
                     + '<span class="sr-ind-nome">' + esc(al.nome) + '</span>'
                     + '<span class="sr-ind-meta"><span class="sr-doc-tipo t-' + esc(al.tipo) + '">' + esc(SR_TIPI[al.tipo] || al.tipo) + '</span><span class="sr-ind-dove">' + esc(x.dove) + '</span></span>'
-                    + '<span class="sr-ind-az"><a class="btn btn-sm btn-ghost" href="' + esc(al.file) + '" download title="Scarica il file (' + esc(srPeso(al.kb)) + ')">Scarica</a></span></li>';
+                    + '<span class="sr-ind-az"><a class="btn btn-sm btn-ghost" href="' + esc(srFile(al.file)) + '" download title="Scarica il file (' + esc(srPeso(al.kb)) + ')">Scarica</a></span></li>';
             }).join('') + '</ol></div>' : '';
 
         // l'attivita' prima e dopo nel piano dell'anno, per scorrerle senza tornare alla tabella
@@ -42270,7 +42276,7 @@
                 // i documenti della carta accanto al passo (le carte di lavoro, il verbale)
                 const docCarta = n => {
                     const pc = carta ? carta.blocchi.reduce((t, b) => t.concat(b.passi), []).find(x => x.n === n) : null;
-                    return ((pc && pc.doc) || []).filter(x => x.a && d.allegati[x.a]).map(x => '<a class="btn btn-sm btn-ghost mg-file" href="' + esc(d.allegati[x.a].file) + '" download title="' + esc(d.allegati[x.a].nome) + '">' + esc(x.et) + '</a>');
+                    return ((pc && pc.doc) || []).filter(x => x.a && d.allegati[x.a]).map(x => '<a class="btn btn-sm btn-ghost mg-file" href="' + esc(srFile(d.allegati[x.a].file)) + '" download title="' + esc(d.allegati[x.a].nome) + '">' + esc(x.et) + '</a>');
                 };
                 const rigaDoc = (r, s) => {
                     const def = richiestaDef(r.id);
@@ -42536,7 +42542,7 @@
             + '<div class="sr-testo-corpo mg-email-testo" id="mg-e-testo">Carico il testo…</div>'
             + '<h3 class="mg-sotto-tit">Gli allegati</h3><ul class="mg-allegati">' + (allegati.length ? allegati.map(x => {
                 const a = d.allegati[x.a];
-                return '<li><span class="sr-doc-tipo t-' + esc(a.tipo) + '">' + esc(SR_TIPI[a.tipo] || a.tipo) + '</span><span>' + esc(a.nome) + '</span><a class="btn btn-sm btn-secondary" href="' + esc(a.file) + '" download>Scarica</a></li>';
+                return '<li><span class="sr-doc-tipo t-' + esc(a.tipo) + '">' + esc(SR_TIPI[a.tipo] || a.tipo) + '</span><span>' + esc(a.nome) + '</span><a class="btn btn-sm btn-secondary" href="' + esc(srFile(a.file)) + '" download>Scarica</a></li>';
             }).join('') : '<li>Gli allegati sono nella carta «Inventario di magazzino», passo 1.</li>') + '</ul>'
             + (E.incarico.soloLettura || E.scheda.nonApplicabile ? '' : '<p><button type="button" class="btn btn-primary" id="mg-e-fatto">Segna l\'email come inviata</button></p>');
         const q = s => f.corpo.querySelector(s);
