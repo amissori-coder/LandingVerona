@@ -774,8 +774,185 @@ function reimpostazione(opz) {
     return finisci(oggetto, html, testo);
 }
 
+/* ============================================================
+   DOPO L'EVENTO: il sondaggio di gradimento e la richiesta di un
+   incontro B2B in videocall (lib/diretta-dopo.js). Parte da sola, una
+   volta per persona, i minuti scelti nella gestione dopo la fine
+   dell'evento, a chi ha ricevuto le credenziali. Due pulsanti con il
+   collegamento PERSONALE alla pagina /diretta/sondaggio/ (linkSondaggio,
+   linkB2b: li compone lib/diretta-dopo.js, con la firma che dice di chi
+   e' la risposta): «Rispondi al sondaggio» e «Chiedi un incontro B2B».
+   `partecipato`: la persona e' stata collegata alla diretta (le
+   presenze): «Grazie per aver partecipato»; altrimenti «Grazie per
+   esserti iscritto». MAI la password, e il collegamento per esteso solo
+   nella versione di solo testo, nella riga del suo pulsante.
+   ============================================================ */
+function linkSondaggio(url) {
+    const s = String(url || '');
+    const base = C.baseSito() + '/diretta/sondaggio/?';
+    if (s.indexOf(base) !== 0 || /[\s"'<>]/.test(s)) throw new Error('collegamento del sondaggio non valido');
+    return s;
+}
+const FRASE_PERSONALE = 'Il collegamento è personale: le risposte e la richiesta arrivano con il tuo nome. Non inoltrare questa email.';
+function dopoEvento(opz) {
+    const o = opz || {};
+    const ev = datiEvento(o.evento);
+    const sondaggio = linkSondaggio(o.linkSondaggio);
+    const b2b = linkSondaggio(o.linkB2b);
+    const a = contatti(o.assistenza);
+    const presente = o.partecipato === true;
+    const titolo = presente ? 'Grazie per aver partecipato' : 'Grazie per esserti iscritto';
+    const sommario = saluto(o.nome, o.cognome) + ' ' + (presente
+        ? 'grazie per aver seguito «' + ev.titolo + '». Ci aiuti a migliorare? Bastano due minuti.'
+        : 'grazie per esserti iscritto a «' + ev.titolo + '». Il tuo parere ci aiuta a preparare i prossimi incontri.');
+    const oggetto = (o.prova ? '[PROVA] ' : '') + titolo + ' - ' + ev.titolo;
+    // la differita (se il gestore la annuncia): a chi non c'era in cima, a chi c'era in fondo
+    const differita = o.differita === true;
+    const fraseDifferita = presente
+        ? 'Per chi non ha potuto seguire la diretta, nei prossimi giorni metteremo a disposizione la differita.'
+        : 'Se non hai potuto seguire la diretta, nei prossimi giorni metteremo a disposizione la differita.';
+    const bloccoDifferita = differita ? occhiello('La differita') + spazio(14) + paragrafo(fraseDifferita) : '';
+    const fraseSondaggio = presente
+        ? 'Quattro domande, con un clic per risposta, e se vuoi un commento: ci servono per preparare i prossimi incontri.'
+        : differita
+            ? 'Intanto puoi dirci che cosa ti interessa: rispondi solo alle domande che vuoi.'
+            : 'Se non sei riuscito a collegarti, puoi comunque dirci che cosa ti interessa: rispondi solo alle domande che vuoi.';
+    const fraseB2b = 'Vuoi approfondire i temi del webinar, o parlare di altro, con i nostri professionisti? '
+        + 'Chiedi un incontro B2B in videocall: scrivi la tua richiesta e ti contattiamo per fissarlo.';
+
+    const html = involucro(oggetto, sommario,
+        (o.prova ? fasciaProva('Così la riceveranno i partecipanti. Il nome qui sotto è di esempio; i pulsanti funzionano, e le risposte di prova non si mescolano a quelle vere.') : '')
+        + testata(titolo, sommario)
+        + corpo(
+            (differita && !presente ? bloccoDifferita + spazio(34) : '')
+            + occhiello('Il sondaggio')
+            + spazio(14)
+            + paragrafo(fraseSondaggio)
+            + spazio(24)
+            + bottone('Rispondi al sondaggio', sondaggio, true)
+            + spazio(34)
+            + occhiello('Un incontro B2B in videocall')
+            + spazio(14)
+            + paragrafo(fraseB2b)
+            + spazio(24)
+            + bottone('Chiedi un incontro B2B', b2b, false)
+            + spazio(30)
+            + (differita && presente ? bloccoDifferita + spazio(30) : '')
+            + notaPiccola(FRASE_PERSONALE)
+            + spazio(16)
+            + assistenzaHtml(a)
+        )
+        + piede(MOTIVO, annoDi(o.adesso)));
+
+    const testo = [
+        o.prova ? 'EMAIL DI PROVA: così la riceveranno i partecipanti (il nome è di esempio).' : '',
+        titolo.toUpperCase(),
+        sommario,
+        differita && !presente ? 'LA DIFFERITA' : '',
+        differita && !presente ? fraseDifferita : '',
+        fraseSondaggio,
+        'Rispondi al sondaggio: ' + sondaggio,
+        'UN INCONTRO B2B IN VIDEOCALL',
+        fraseB2b,
+        'Chiedi un incontro B2B: ' + b2b,
+        differita && presente ? 'LA DIFFERITA' : '',
+        differita && presente ? fraseDifferita : '',
+        FRASE_PERSONALE,
+        fraseAssistenza(a)
+    ].concat(piedeTesto(MOTIVO)).filter(Boolean).join('\n\n');
+    return finisci(oggetto, html, testo);
+}
+
+/* ============================================================
+   LA RICHIESTA DI B2B, a chi la riceve (gli indirizzi scritti nella
+   gestione, lib/diretta-dopo.js): chi la manda (nome, email, telefono,
+   azienda, ruolo, come scritti nel modulo, e l'email dell'iscrizione se
+   e' un'altra), di che cosa vuole parlare, quando preferisce, la richiesta
+   (solo testo, riga per riga), e il sondaggio se l'ha compilato. Le
+   risposte vanno a chi l'ha mandata (lo dice chi spedisce: rispondiA).
+   ============================================================ */
+const MOTIVO_B2B = 'Ricevi questa email perché il tuo indirizzo è tra quelli a cui arrivano le richieste di B2B dell\'evento (gestione della diretta).';
+const ARGOMENTI_B2B = { webinar: 'I temi del webinar', altri: 'Altri temi', entrambi: 'I temi del webinar e altri temi' };
+const VOCI_SONDAGGIO = [['complessivo', 'Nel complesso'], ['utilita', 'Utilità dei temi'], ['relatori', 'Relatori'], ['collegamento', 'Audio e video']];
+function righeTesto(t, max) {
+    return String(t == null ? '' : t).replace(/\r\n?/g, '\n').split('\n').map(r => unaRiga(r)).filter(Boolean).slice(0, max || 40);
+}
+function votiInRiga(voti) {
+    const v = voti || {};
+    return VOCI_SONDAGGIO.filter(x => Number.isInteger(v[x[0]])).map(x => x[1] + ' ' + v[x[0]] + '/5').join(' · ');
+}
+function richiestaB2b(opz) {
+    const o = opz || {};
+    const ev = datiEvento(o.evento);
+    const chi = unaRiga((o.nome || '') + ' ' + (o.cognome || '')) || 'Un partecipante';
+    const email = emailDi(o);
+    const telefono = unaRiga(o.telefono).replace(/[^\d +().\/-]/g, '').slice(0, 40);
+    const azienda = unaRiga(o.azienda).slice(0, 120);
+    const ruolo = unaRiga(o.ruolo).slice(0, 100);
+    // l'email dell'iscrizione, se nel modulo ne ha scritta un'altra
+    const emailIscrizione = emailDi({ email: o.emailIscrizione });
+    const altraEmail = emailIscrizione && emailIscrizione !== email ? emailIscrizione : '';
+    const argomento = ARGOMENTI_B2B[o.argomento] || '';
+    const disponibilita = unaRiga(o.disponibilita).slice(0, 200);
+    const richiesta = righeTesto(o.richiesta, 40);
+    const voti = votiInRiga(o.voti);
+    const commento = righeTesto(o.commento, 30);
+    const temi = righeTesto(o.temi, 20);
+    const collegato = o.partecipato === true ? 'sì' : (o.partecipato === false ? 'no' : '');
+    const titolo = 'Richiesta di incontro B2B';
+    const sommario = chi + ' chiede un incontro B2B in videocall dopo «' + ev.titolo + '».';
+    const oggetto = (o.prova ? '[PROVA] ' : '') + 'Richiesta di B2B in videocall: ' + chi + ' - ' + ev.titolo;
+    const fraseRispondi = email ? 'Per rispondere basta «Rispondi»: la risposta va a ' + email + '.' : '';
+
+    const html = involucro(oggetto, sommario,
+        (o.prova ? fasciaProva('Così arriverà a chi riceve le richieste di B2B. Questa è una prova: è arrivata solo a te.') : '')
+        + testata(titolo, sommario)
+        + corpo(
+            box(
+                rigaBox('Chi', chi)
+                + (email ? '<tr><td class="bxet" width="150" valign="top" style="' + FONTE + 'font-size:12px;line-height:24px;letter-spacing:1px;text-transform:uppercase;color:' + COLORE.blu + ';font-weight:bold;padding:5px 12px 5px 0;">Email</td>'
+                    + '<td class="bxv" valign="top" style="' + FONTE + 'font-size:16px;line-height:27px;color:' + COLORE.testo + ';padding:5px 0;word-break:break-all;">' + link('mailto:' + email, email) + '</td></tr>' : '')
+                + rigaBox('Telefono', telefono)
+                + rigaBox('Azienda', azienda)
+                + rigaBox('Ruolo', ruolo)
+                + rigaBox('Email iscrizione', altraEmail)
+                + rigaBox('Di che cosa', argomento)
+                + rigaBox('Quando', disponibilita)
+                + rigaBox('Collegato', collegato)
+            )
+            + spazio(24)
+            + occhiello('La richiesta')
+            + spazio(12)
+            + (richiesta.length ? richiesta.map(r => paragrafo(r)).join(spazio(6)) : paragrafo('(nessun testo)'))
+            + (voti || commento.length || temi.length
+                ? spazio(26) + occhiello('Il sondaggio') + spazio(12)
+                    + (voti ? paragrafo(voti) : '')
+                    + (commento.length ? spazio(8) + paragrafo('Commento: ' + commento.join(' / ')) : '')
+                    + (temi.length ? spazio(8) + paragrafo('Temi per un prossimo incontro: ' + temi.join(' / ')) : '')
+                : '')
+            + (fraseRispondi ? spazio(26) + nota(fraseRispondi) : '')
+        )
+        + piede(MOTIVO_B2B, annoDi(o.adesso)));
+
+    const testo = [
+        o.prova ? 'EMAIL DI PROVA: così arriverà a chi riceve le richieste di B2B (è arrivata solo a te).' : '',
+        titolo.toUpperCase(),
+        sommario,
+        ['Chi: ' + chi, email ? 'Email: ' + email : '', telefono ? 'Telefono: ' + telefono : '', azienda ? 'Azienda: ' + azienda : '',
+            ruolo ? 'Ruolo: ' + ruolo : '', altraEmail ? 'Email dell\'iscrizione: ' + altraEmail : '',
+            argomento ? 'Di che cosa: ' + argomento : '', disponibilita ? 'Quando: ' + disponibilita : '', collegato ? 'Collegato: ' + collegato : ''].filter(Boolean).join('\n'),
+        'LA RICHIESTA\n' + (richiesta.length ? richiesta.join('\n') : '(nessun testo)'),
+        voti || commento.length || temi.length
+            ? 'IL SONDAGGIO' + (voti ? '\n' + voti : '') + (commento.length ? '\nCommento: ' + commento.join(' / ') : '')
+                + (temi.length ? '\nTemi per un prossimo incontro: ' + temi.join(' / ') : '')
+            : '',
+        fraseRispondi
+    ].concat(piedeTesto(MOTIVO_B2B)).filter(Boolean).join('\n\n');
+    return finisci(oggetto, html, testo);
+}
+
 module.exports = {
-    credenziali, iscrittoAnche, promemoria, reimpostazione,
+    credenziali, iscrittoAnche, promemoria, reimpostazione, dopoEvento, richiestaB2b, ARGOMENTI_B2B, VOCI_SONDAGGIO,
     // per le prove e per chi compone le email di prova
     esc, datiEvento, linkPaginaEvento, linkAccesso, linkDimenticata, giorniFra,
     PAGINA_VALIDA, MONO, FRASE_SOSTITUISCE, FRASE_ALTRO_EVENTO, FRASE_PRECEDENTE, FRASE_SPAM

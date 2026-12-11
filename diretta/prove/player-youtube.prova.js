@@ -51,6 +51,16 @@
    - Una diretta vera di YouTube: nessun seekTo.
    - Un indirizzo che non e' di YouTube: onErrore 'link', niente iframe.
    - Nella pagina (fuori dall'iframe) non c'e' mai il link del video.
+   - La differita (opzioni.differita): si carica ferma («La differita è
+     pronta», niente parte da sola); «Guarda la differita» parte con l'audio
+     dal punto di ripresa (start e seekTo), e se il punto e' avanti il
+     sipario lo dice e offre «Guarda dall'inizio»; pausa() la ferma sotto
+     «In pausa» (anche quando la ferma il browser: non riparte da sola, e
+     sincronizza non vale); vaiA salta (anche in pausa, che resta);
+     «Riprendi» la fa vedere subito; alla fine «La differita è finita» con
+     «Guarda dall'inizio», e dalla fine si riparte (il vecchio «finito» di
+     YouTube non la richiude); su iPhone «Tocca il video» per l'audio, e
+     senza partenza da sola il foro sul pulsante di YouTube.
    Esce con 1 se qualcosa e' rosso.
    ============================================================ */
 'use strict';
@@ -332,6 +342,120 @@ const NGB = v => 'https://www.youtube-nocookie.com/embed/' + v + '?autoplay=1&pl
         await page.evaluate(u => window.crea(u), NGB('normale0001'));
         await aspetta(() => haEvento('stato', 'video'), 8000, 'valore salvato');
         vero(true, 'il valore salvato dal servizio (youtube-nocookie/embed/...) va bene uguale');
+
+        /* ---------- 8. la differita ---------- */
+        console.log('\n8. La differita: ognuno per conto suo, con pausa, salti e ripresa');
+        const sipario = () => page.evaluate(() => {
+            const sp = document.querySelector('.yt-sipario');
+            const vis = s => { const e = sp.querySelector(s); return !!e && !e.hidden; };
+            return { nascosto: sp.hidden, scena: sp.getAttribute('data-scena'), testo: sp.innerText, avvia: vis('.yt-avvia'), inizio: vis('.yt-inizio'), riprendi: vis('.yt-riprendi'), riprova: vis('.yt-riprova') };
+        });
+        const crea = (u, ripresa) => page.evaluate(([u, r]) => { window.__ripresa = r; window.crea(u, { differita: true, posizione: () => window.__ripresa }); }, [u, ripresa]);
+        await crea(NGB('normale0001'), 0);
+        vero(/La differita sta arrivando/.test((await sipario()).testo), 'all\'inizio il sipario «La differita sta arrivando…»');
+        await aspetta(() => haEvento('stato', 'avvia'), 8000, 'differita pronta');
+        await aspetta(async () => (await comandi()).some(c => c[0] === 'pauseVideo'), 4000, 'ferma sotto il sipario');
+        await pausa(1200);
+        const pronta = { s: await sipario(), stato: await frame().evaluate(() => window.__stato()), ev: await eventi() };
+        vero(!pronta.s.nascosto && /La differita è pronta/.test(pronta.s.testo) && /Guarda la differita/.test(pronta.s.testo) && pronta.s.avvia && !pronta.s.inizio
+            && pronta.stato === 2 && !pronta.ev.some(e => e[1] === 'video') && await page.evaluate(() => window.player.inRiproduzione()) === false,
+            'si carica e resta ferma (YouTube parte da solo, il player la ferma): «La differita è pronta» con «Guarda la differita»; niente parte da sola', JSON.stringify(pronta));
+        const n8 = (await comandi()).length;
+        await page.click('.yt-avvia');
+        await aspetta(() => haEvento('stato', 'video'), 5000, 'differita parte');
+        const c8 = (await comandi()).slice(n8);
+        vero(c8.some(c => c[0] === 'seekTo' && c[1] === 0) && c8.some(c => c[0] === 'unMute') && c8.some(c => c[0] === 'setVolume' && c[1] === 100) && c8.some(c => c[0] === 'playVideo')
+            && (await sipario()).nascosto && await haEvento('audio', false, 100),
+            '«Guarda la differita»: dall\'inizio (seekTo 0), con l\'audio (unMute, setVolume 100) e playVideo; il sipario si toglie', JSON.stringify(c8));
+        await pausa(1500);
+        const va = await page.evaluate(() => ({ t: window.player.tempo(), d: window.player.durata(), r: window.player.inRiproduzione() }));
+        vero(va.t > 0.5 && va.t < 6 && va.d === 3600 && va.r === true, 'tempo() va avanti, durata() la dice YouTube, inRiproduzione() vera (' + va.t.toFixed(1) + ' di ' + va.d + ')');
+        const n9 = (await comandi()).length;
+        await page.evaluate(() => window.player.sincronizza());
+        await page.evaluate(() => window.player.pausa());
+        await aspetta(() => haEvento('stato', 'pausa'), 3000, 'pausa');
+        await pausa(1800);
+        const inPausa = { s: await sipario(), stato: await frame().evaluate(() => window.__stato()), c: (await comandi()).slice(n9), r: await page.evaluate(() => window.player.inRiproduzione()) };
+        vero(!inPausa.s.nascosto && inPausa.s.scena === 'pausa' && /In pausa/.test(inPausa.s.testo) && inPausa.s.riprendi && inPausa.stato === 2 && inPausa.r === false
+            && inPausa.c.some(c => c[0] === 'pauseVideo') && !inPausa.c.some(c => c[0] === 'playVideo' || c[0] === 'seekTo'),
+            'pausa(): pauseVideo, il sipario «In pausa» con «Riprendi» copre YouTube, e resta ferma (niente ripartenze ne\' salti: sincronizza non vale)', JSON.stringify(inPausa));
+        await page.evaluate(() => window.player.vaiA(600));
+        await aspetta(async () => (await comandi()).some(c => c[0] === 'seekTo' && c[1] === 600), 2000, 'salto in pausa');
+        await pausa(600);
+        const dopoSalto = { t: await page.evaluate(() => window.player.tempo()), stato: await frame().evaluate(() => window.__stato()), s: (await sipario()).scena };
+        vero(Math.abs(dopoSalto.t - 600) < 1 && dopoSalto.stato === 2 && dopoSalto.s === 'pausa', 'vaiA(600) in pausa: seekTo 600, tempo() 600, e resta in pausa', JSON.stringify(dopoSalto));
+        const tRipresa = Date.now();
+        await page.click('.yt-riprendi');
+        await aspetta(async () => (await sipario()).nascosto, 3000, 'ripresa');
+        const ripresa = { ms: Date.now() - tRipresa, t: await page.evaluate(() => window.player.tempo()) };
+        vero(ripresa.ms < 1500 && ripresa.t >= 600 && ripresa.t < 603, '«Riprendi»: riparte da 600 e si vede subito (' + ripresa.ms + ' ms)', JSON.stringify(ripresa));
+        const n10 = (await comandi()).length;
+        await frame().evaluate(() => window.__pausaDelBrowser());
+        await aspetta(() => page.evaluate(() => window.player.stato() === 'pausa'), 3000, 'pausa del browser');
+        await pausa(1500);
+        vero(await frame().evaluate(() => window.__stato()) === 2 && !(await comandi()).slice(n10).some(c => c[0] === 'playVideo') && (await sipario()).scena === 'pausa',
+            'il browser la ferma (scheda in secondo piano): «In pausa», e non riparte da sola');
+        await page.evaluate(() => window.player.riproduci());
+        await aspetta(async () => (await sipario()).nascosto && await page.evaluate(() => window.player.stato() === 'video'), 3000, 'riproduci');
+        vero(true, 'riproduci() (il play della pagina): riparte');
+        const n11 = (await comandi()).length;
+        await page.evaluate(() => window.player.vaiA(window.player.tempo() - 10));
+        await pausa(300);
+        const indietro = (await comandi()).slice(n11).filter(c => c[0] === 'seekTo');
+        vero(indietro.length === 1 && indietro[0][1] > 590 && indietro[0][1] < 600 && (await sipario()).nascosto, '10 secondi indietro mentre va: un seekTo, e continua a vedersi (' + (indietro[0] && indietro[0][1].toFixed(1)) + ')');
+        const testoDif = await page.evaluate(() => document.body.innerText + document.body.innerHTML.replace(/<iframe[^>]*>/g, ''));
+        vero(!/normale0001|youtube\.com\/(live|watch)|youtu\.be/.test(testoDif), 'nella pagina, fuori dall\'iframe, mai il link del video');
+
+        console.log('\n8b. La ripresa dal punto in cui ci si era fermati, e «Guarda dall\'inizio»');
+        await crea(YT('normale0001'), 1200);
+        await aspetta(() => haEvento('stato', 'avvia'), 8000, 'pronta con ripresa');
+        const conRipresa = { s: await sipario(), src: await page.getAttribute('.yt-palco iframe', 'src'), t: await page.evaluate(() => window.player.tempo()) };
+        vero(/start=1200/.test(conRipresa.src) && /Riparte da 20:00, dove avevi interrotto/.test(conRipresa.s.testo) && conRipresa.s.avvia && conRipresa.s.inizio && conRipresa.t === 1200,
+            'con un punto salvato (20:00): l\'iframe parte da li\' (start=1200), il sipario lo dice e offre anche «Guarda dall\'inizio»', JSON.stringify(conRipresa));
+        await page.evaluate(() => window.player.vaiA(1500));
+        await aspetta(async () => /Riparte da 25:00/.test((await sipario()).testo), 2000, 'punto nuovo prima di partire');
+        vero(true, 'vaiA prima di partire: il punto cambia (e il sipario lo dice), niente parte');
+        const n12 = (await comandi()).length;
+        await page.click('.yt-inizio');
+        await aspetta(() => haEvento('stato', 'video'), 5000, 'dall\'inizio');
+        const daCapo = (await comandi()).slice(n12).filter(c => c[0] === 'seekTo');
+        vero(daCapo.length >= 1 && daCapo.every(c => c[1] === 0) && await page.evaluate(() => window.player.tempo()) < 5, '«Guarda dall\'inizio»: seekTo 0 e via', JSON.stringify(daCapo));
+
+        console.log('\n8c. La fine della differita');
+        await crea(YT('cortoXXXXXX'), 24);
+        await aspetta(() => haEvento('stato', 'avvia'), 8000, 'corta pronta');
+        await page.evaluate(() => window.player.riproduci());
+        await aspetta(() => haEvento('stato', 'fine'), 12000, 'differita finita');
+        const finita = { s: await sipario(), t: await page.evaluate(() => window.player.tempo()), r: await page.evaluate(() => window.player.inRiproduzione()) };
+        vero(!finita.s.nascosto && /La differita è finita/.test(finita.s.testo) && finita.s.inizio && !finita.s.avvia && finita.t === 30 && finita.r === false,
+            'alla fine: «La differita è finita» con «Guarda dall\'inizio» (YouTube coperto), tempo() = durata', JSON.stringify(finita));
+        await page.click('.yt-inizio');
+        await aspetta(async () => (await sipario()).nascosto, 4000, 'riguarda');
+        await pausa(800);
+        const riguarda = { s: await sipario(), t: await page.evaluate(() => window.player.tempo()), stato: await frame().evaluate(() => window.__stato()) };
+        vero(riguarda.s.nascosto && riguarda.t < 4 && riguarda.stato === 1, '«Guarda dall\'inizio» dalla fine: riparte da 0 e resta in riproduzione (il vecchio «finito» non conta)', JSON.stringify(riguarda));
+        await page.evaluate(() => window.player.vaiA(29));
+        await aspetta(() => page.evaluate(() => window.player.stato() === 'fine'), 6000, 'di nuovo alla fine');
+        await page.evaluate(() => window.player.vaiA(10));
+        await aspetta(async () => (await sipario()).nascosto && await page.evaluate(() => window.player.stato() === 'video'), 4000, 'dalla fine a un punto prima');
+        vero(Math.abs(await page.evaluate(() => window.player.tempo()) - 10) < 3, 'dalla fine, la barra a un punto prima (10 s): riparte da li\'');
+
+        console.log('\n8d. La differita su iPhone (l\'audio vuole un tocco) e senza partenza da sola');
+        await crea(YT('mutoXXXXXXX'), 0);
+        await aspetta(() => haEvento('stato', 'avvia'), 8000, 'muto pronta');
+        await page.click('.yt-avvia');
+        await aspetta(() => haEvento('stato', 'tocca'), 5000, 'tocca differita');
+        vero(/Tocca il video/.test((await sipario()).testo) && await page.evaluate(() => document.querySelector('.yt-scudo').hidden), 'YouTube resta muto: «Tocca il video», scudo tolto');
+        const r3 = await page.locator('.yt-palco').boundingBox();
+        await page.mouse.click(r3.x + r3.width / 2, r3.y + r3.height / 2);
+        await aspetta(async () => !(await page.evaluate(() => window.player.eMuto())) && (await sipario()).nascosto, 4000, 'audio dopo il tocco');
+        vero(await page.evaluate(() => !document.querySelector('.yt-scudo').hidden && window.player.inRiproduzione()), '...un tocco e riparte con l\'audio, lo scudo torna');
+        await crea(YT('fermoXXXXXX'), 0);
+        await aspetta(() => haEvento('stato', 'avvia'), 6000, 'fermo pronta');
+        vero((await sipario()).avvia, 'un video che non parte da solo: «La differita è pronta» lo stesso');
+        await page.click('.yt-avvia');
+        await aspetta(() => haEvento('stato', 'tocca'), 6000, 'foro differita');
+        vero((await sipario()).scena === 'foro', '...e se nemmeno con il pulsante parte, il foro sul pulsante di YouTube');
         await page.evaluate(() => window.player.distruggi());
         vero(!(await page.$('.yt-palco')) && !frame(), 'distruggi(): via il palco e l\'iframe');
         vero(errori.length === 0, 'nessun errore nella pagina', errori.join(' | '));

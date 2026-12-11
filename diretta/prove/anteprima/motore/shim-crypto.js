@@ -1,7 +1,7 @@
 /* ============================================================
    ANTEPRIMA - il modulo crypto di Node, quanto basta al servizio
    ------------------------------------------------------------
-   randomInt, randomBytes, createHash('sha256') (sincrono, come in
+   randomInt, randomBytes, createHash('sha256') e createHmac('sha256') (sincroni, come in
    Node: WebCrypto e' solo asincrono, qui c'e' un SHA-256 scritto a
    mano), timingSafeEqual, randomUUID. I numeri casuali vengono da
    crypto.getRandomValues del browser.
@@ -92,6 +92,29 @@ function createHash() {
     };
 }
 
+/* createHmac('sha256', chiave): la firma dei collegamenti del sondaggio
+   dopo l'evento (lib/diretta-dopo.js), come in Node (RFC 2104). */
+function createHmac(algoritmo, chiave) {
+    let k = typeof chiave === 'string' ? Buffer.from(new TextEncoder().encode(chiave)) : Buffer.from(chiave);
+    if (k.length > 64) k = Buffer.from(sha256(k));
+    const blocco = new Uint8Array(64);
+    blocco.set(k);
+    const interno = Buffer.from(blocco.map(x => x ^ 0x36));
+    const esterno = Buffer.from(blocco.map(x => x ^ 0x5c));
+    const parti = [];
+    return {
+        update(d) {
+            parti.push(typeof d === 'string' ? new TextEncoder().encode(d) : new Uint8Array(d));
+            return this;
+        },
+        digest(codifica) {
+            const h1 = sha256(Buffer.concat([interno].concat(parti.map(p => Buffer.from(p)))));
+            const h = Buffer.from(sha256(Buffer.concat([esterno, Buffer.from(h1)])));
+            return codifica ? h.toString(codifica) : h;
+        }
+    };
+}
+
 function timingSafeEqual(a, b) {
     if (a.length !== b.length) throw new RangeError('Input buffers must have the same byte length');
     let d = 0;
@@ -101,4 +124,4 @@ function timingSafeEqual(a, b) {
 
 function randomUUID() { return globalThis.crypto.randomUUID(); }
 
-module.exports = { randomInt, randomBytes, createHash, timingSafeEqual, randomUUID, sha256 };
+module.exports = { randomInt, randomBytes, createHash, createHmac, timingSafeEqual, randomUUID, sha256 };

@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- La "v=" cambia a ogni modifica: GitHub Pages tiene i file in cache e
          senza un indirizzo nuovo il browser userebbe la copia vecchia. -->
-    <link rel="stylesheet" href="gestione.css?v=20261126b">
+    <link rel="stylesheet" href="gestione.css?v=20261210e">
 </head>
 <body data-vista="caricamento">
     <a class="salta" href="#principale">Vai al contenuto</a>
@@ -180,7 +180,8 @@
                                         <span id="ev-tipo-flusso-nota" class="opzione-riga tipo-nota">Si può scegliere quando c'è il link .m3u8 del flusso, nel riquadro «Flusso diretto (.m3u8)» qui sotto.</span></span>
                                 </label>
                                 <p id="ev-tipo-player-aiuto" class="aiuto">Vale per tutti i partecipanti. Durante la diretta puoi passare dall'uno all'altro
-                                    dalla scheda Regia: chi è collegato cambia da solo, senza ricaricare la pagina.</p>
+                                    dalla scheda Regia: chi è collegato cambia da solo, senza ricaricare la pagina. Finito il webinar, la registrazione su
+                                    YouTube si mostra in modalità differita: scheda Regia, riquadro «Webinar o differita».</p>
                             </fieldset>
 
                             <section id="blocco-azoto" class="campo-intero blocco-player" aria-labelledby="blocco-azoto-titolo">
@@ -477,6 +478,56 @@
                             </form>
                             <p id="msg-avviso" class="msg" role="status" hidden></p>
                         </div>
+
+                        <!-- modalità webinar o differita: la registrazione su YouTube, a diretta terminata
+                             (gestione.js, "WEBINAR O DIFFERITA"; il servizio: azione evento-differita). Il link
+                             resta nel documento riservato eventiDifferita: ai partecipanti arriva solo a evento
+                             terminato, in modalità differita. -->
+                        <div class="riquadro regia-differita">
+                            <h2>Webinar o differita</h2>
+                            <p class="regia-dettaglio">Che cosa vedono i partecipanti quando la diretta è terminata: in modalità webinar la pagina
+                                dice che la diretta è terminata; in modalità differita, al suo posto, la registrazione su YouTube. La vede solo chi ha
+                                le credenziali, con i nostri comandi (pausa, barra del tempo, avanti e indietro di 10 secondi), senza titolo né link di YouTube.</p>
+                            <p class="regia-dettaglio">Adesso: <strong id="regia-differita-stato" data-tono="">modalità webinar</strong></p>
+                            <form id="form-differita" novalidate>
+                                <fieldset id="regia-modalita" class="gruppo-opzioni modalita-pagina" data-iniziale="webinar">
+                                    <legend>Modalità della pagina</legend>
+                                    <label class="opzione">
+                                        <input type="radio" name="regia-modalita" id="regia-modalita-webinar" value="webinar" checked>
+                                        <span><strong>Modalità webinar</strong>
+                                            <span class="opzione-riga">L'attesa, la diretta e, alla fine, «La diretta è terminata».</span></span>
+                                    </label>
+                                    <label class="opzione">
+                                        <input type="radio" name="regia-modalita" id="regia-modalita-differita" value="differita">
+                                        <span><strong>Modalità differita</strong>
+                                            <span class="opzione-riga">Finita la diretta, al suo posto il video su YouTube del link qui sotto: ognuno lo guarda quando vuole.</span></span>
+                                    </label>
+                                </fieldset>
+                                <div class="campo link-video">
+                                    <label for="regia-differita">Link del video su YouTube <span class="facoltativo">(per la modalità differita)</span></label>
+                                    <div class="link-riga">
+                                        <input type="text" id="regia-differita" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="regia-differita-indirizzo regia-differita-aiuto" placeholder="https://youtu.be/…">
+                                        <button type="button" id="btn-prova-regia-differita" class="btn btn-secondario btn-prova-link" aria-label="Prova il video della differita">Prova il video</button>
+                                    </div>
+                                    <p id="regia-differita-indirizzo" class="link-tipo indirizzo-azoto" role="status" hidden></p>
+                                    <div id="regia-differita-esito" class="esito-prova" role="group" aria-label="Risultato della prova del video della differita" hidden></div>
+                                    <div id="regia-differita-anteprima" class="video-anteprima" hidden>
+                                        <div class="video-anteprima-cornice"></div>
+                                        <button type="button" class="btn btn-secondario btn-piccolo btn-chiudi-anteprima-video">Chiudi l'anteprima del video</button>
+                                    </div>
+                                </div>
+                                <div class="azioni">
+                                    <button type="submit" id="btn-salva-differita" class="btn btn-primario">Salva</button>
+                                </div>
+                            </form>
+                            <p id="regia-differita-aiuto" class="aiuto">Vale per l'evento scelto in alto: ogni webinar ha la sua modalità e il suo video.
+                                Su YouTube copia il link con «Condividi» e incollalo qui. Il video può essere «Non in elenco»,
+                                ma deve permettere l'incorporamento. La qualità la sceglie YouTube in base allo schermo e alla connessione, fino all'alta
+                                definizione caricata. In modalità differita il video compare dopo «Termina la diretta» (se è già terminata, subito):
+                                chi è già nella pagina lo vede comparire da solo, e ognuno riprende dal punto in cui si era fermato. Il link si può
+                                salvare anche in modalità webinar, per passare alla differita più tardi.</p>
+                            <p id="msg-differita" class="msg" role="status" hidden></p>
+                        </div>
                     </div>
                     <div class="regia-colonna">
                         <div class="riquadro regia-connessi">
@@ -691,6 +742,7 @@
                     <p id="msg-ascolti" class="msg" role="status" hidden></p>
                     <!-- le tessere: i numeri li scrive gestione.js (data-voce = la voce del riepilogo) -->
                     <ul id="ascolti-tessere" class="tessere" aria-label="I numeri della diretta">
+                        <li class="tessera tessera-adesso" data-voce="adesso"><span class="tessera-etichetta"><span class="tessera-segno" aria-hidden="true"></span>Collegati adesso</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
                         <li class="tessera" data-voce="iscritti"><span class="tessera-etichetta">Iscritti</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
                         <li class="tessera" data-voce="credenziali"><span class="tessera-etichetta">Credenziali inviate</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
                         <li class="tessera" data-voce="entrati"><span class="tessera-etichetta">Entrati</span><span class="tessera-num">–</span><span class="tessera-sotto"></span></li>
@@ -830,6 +882,7 @@
                             <label for="filtro-persone">Mostra</label>
                             <select id="filtro-persone">
                                 <option value="">Tutte</option>
+                                <option value="adesso">Collegate adesso</option>
                                 <option value="ha-visto">Hanno visto</option>
                                 <option value="entrato">Entrate senza vedere</option>
                                 <option value="mai-entrato">Mai entrate</option>
@@ -862,10 +915,35 @@
                         <span id="persone-mostrate" class="aiuto" aria-live="polite"></span>
                     </div>
                 </section>
-                <p class="solo-stampa aiuto"><strong>Persone</strong>: l'elenco completo, con i minuti di ognuno, è nel file Excel («Esporta in Excel» nella scheda Ascolti).</p>
+                <!-- f bis) SOLO IN STAMPA: chi si e' collegato alla diretta, con i dati della sua iscrizione dal modulo
+                     del sito (gestione.js, disegnaCollegatiStampa; i dati dell'iscrizione li chiede «Stampa il riepilogo»:
+                     azione 'ascolti-iscrizioni'). L'elenco completo, con i minuti di ognuno, resta nel file Excel. -->
+                <section id="riquadro-collegati-stampa" class="riquadro solo-stampa riquadro-collegati-stampa" aria-labelledby="collegati-stampa-titolo">
+                    <h2 id="collegati-stampa-titolo">Collegati alla diretta <span id="conta-collegati-stampa" class="conta"></span></h2>
+                    <p id="collegati-stampa-nota" class="riquadro-sotto"></p>
+                    <table id="tabella-collegati-stampa" class="tabella-collegati-stampa">
+                        <thead>
+                            <tr>
+                                <th scope="col">N.</th>
+                                <th scope="col">Nome e cognome</th>
+                                <th scope="col">Azienda</th>
+                                <th scope="col">Ruolo</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Telefono</th>
+                                <th scope="col">Profilo</th>
+                                <th scope="col">Settore</th>
+                                <th scope="col">Fatturato</th>
+                                <th scope="col">Interessi</th>
+                                <th scope="col">Iscritto il</th>
+                                <th scope="col">Minuti visti</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </section>
 
                 <!-- g) chi ha le credenziali ma non e' mai entrato -->
-                <section class="riquadro" aria-labelledby="ascolti-non-collegati-titolo">
+                <section id="riquadro-non-collegati" class="riquadro" aria-labelledby="ascolti-non-collegati-titolo">
                     <div class="riquadro-testa riquadro-testa-riga">
                         <div>
                             <h2 id="ascolti-non-collegati-titolo">Non si sono collegati <span id="conta-non-collegati" class="conta"></span></h2>
@@ -1319,6 +1397,55 @@
                     </form>
                 </div>
 
+                <!-- DOPO L'EVENTO: l'email con il sondaggio e la richiesta di un incontro B2B
+                     (gestione.js, caricaDopo; il servizio in email-service/lib/diretta-dopo.js).
+                     Le risposte dei partecipanti entrano nella pagina come testo (textContent). -->
+                <div class="riquadro" id="riquadro-dopo">
+                    <div class="riquadro-testa riquadro-testa-riga">
+                        <h2>Dopo l'evento: sondaggio e richieste di B2B</h2>
+                        <button type="button" id="btn-aggiorna-dopo" class="btn btn-secondario btn-piccolo">Aggiorna</button>
+                    </div>
+                    <p class="regia-dettaglio">Finito l'evento, a tutti quelli che hanno ricevuto le credenziali parte da sola un'email con due pulsanti:
+                        «Rispondi al sondaggio» (quattro voti da 1 a 5 e un commento) e «Chiedi un incontro B2B» (una videocall con i vostri professionisti,
+                        sui temi dell'evento o su altri). Chi risponde lascia i suoi dati, obbligatori: nome, cognome, email, telefono, azienda e ruolo.
+                        Ogni richiesta di B2B arriva subito per email agli indirizzi scritti qui sotto; risposte e richieste restano anche qui.</p>
+                    <form id="form-dopo" class="form-dopo" novalidate>
+                        <label class="opzione opzione-dopo">
+                            <input type="checkbox" id="dopo-attivo">
+                            <span><strong>Invia l'email dopo l'evento</strong>
+                                <span id="dopo-quando" class="prom-destinatari"></span></span>
+                        </label>
+                        <div class="griglia-promemoria">
+                            <div class="campo">
+                                <label for="dopo-minuti">Minuti dopo la fine dell'evento</label>
+                                <input type="number" id="dopo-minuti" min="0" max="1440" step="1" value="15" required inputmode="numeric" aria-describedby="dopo-minuti-aiuto">
+                            </div>
+                        </div>
+                        <p id="dopo-minuti-aiuto" class="aiuto">La fine è quando la regia preme «Termina»: se la diretta va oltre l'orario, l'email aspetta
+                            (al massimo due ore); se finisce prima, parte prima. Senza diretta, conta l'orario di fine dell'evento.</p>
+                        <label class="opzione opzione-dopo">
+                            <input type="checkbox" id="dopo-differita" checked aria-describedby="dopo-differita-aiuto">
+                            <span><strong>Annuncia la differita</strong></span>
+                        </label>
+                        <p id="dopo-differita-aiuto" class="aiuto">Nell'email: «Nei prossimi giorni metteremo a disposizione la differita», per chi non ha potuto
+                            seguire la diretta (a chi non si è collegato la frase arriva per prima).</p>
+                        <div class="campo">
+                            <label for="dopo-destinatari">Chi riceve le richieste di B2B</label>
+                            <textarea id="dopo-destinatari" rows="3" spellcheck="false" autocapitalize="none" aria-describedby="dopo-destinatari-aiuto"></textarea>
+                            <p id="dopo-destinatari-aiuto" class="aiuto">Uno o più indirizzi email (al massimo 8), uno per riga o separati da una virgola.
+                                Ricevono tutti la stessa email, con nome, email, telefono, azienda, ruolo e richiesta; «Rispondi» va direttamente a chi l'ha scritta.</p>
+                        </div>
+                        <p id="msg-form-dopo" class="msg" role="alert" hidden></p>
+                        <div class="azioni azioni-promemoria">
+                            <button type="submit" id="btn-salva-dopo" class="btn btn-primario">Salva</button>
+                            <button type="button" id="btn-prova-dopo" class="btn btn-secondario">Invia email di prova a me</button>
+                        </div>
+                        <p id="msg-dopo" class="msg" role="status" hidden></p>
+                    </form>
+                    <ol id="stato-dopo" class="elenco-programmate stato-dopo" aria-label="Email dopo l'evento"></ol>
+                    <div id="risposte-dopo" class="risposte-dopo"></div>
+                </div>
+
                 <div class="riquadro">
                     <h2>Che cosa vuol dire ogni stato</h2>
                     <dl class="legenda">
@@ -1456,11 +1583,11 @@
     <!-- le regole dei link della web TV (le stesse del player e del servizio)
          e gli stessi player della pagina dei partecipanti, per l'anteprima:
          player-webtv.js per il flusso diretto, player-azoto.js per il player Azoto -->
-    <script src="../sorgente-video.js?v=20261127c"></script>
+    <script src="../sorgente-video.js?v=20261210a"></script>
     <!-- la sigla d'apertura (la sua durata, per il punto della registrazione in Regia) -->
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20260925a"></script>
-    <script src="gestione.js?v=20261129a"></script>
+    <script src="gestione.js?v=20261210i"></script>
 </body>
 </html>

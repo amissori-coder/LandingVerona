@@ -352,10 +352,31 @@ function scriviControllo(cartella, controllo) {
     fs.writeFileSync(path.join(cartella, FILE_CONTROLLO), JSON.stringify(c));
 }
 
+/* YouTube visto dal servizio: oEmbed (la prova di un video di YouTube,
+   lib/diretta-prova-link.js, provaYouTube) risponde da qui, SOLO per i
+   video finti delle prove (identificativo che comincia con «ngb»):
+   privato... -> 401 (privato o incorporamento disattivato), nonce... ->
+   404, gli altri 200 con un titolo e un canale di prova. Un video vero
+   va per la strada vera. */
+const RE_VIDEO_PROVA = /^ngb[A-Za-z0-9_-]{8}$/;
+function idOembed(u) {
+    if (u.hostname !== 'www.youtube.com' || u.pathname !== '/oembed') return '';
+    let v = '';
+    try { v = new URL(u.searchParams.get('url') || '').searchParams.get('v') || ''; } catch (_) { v = ''; }
+    return RE_VIDEO_PROVA.test(v) ? v : '';
+}
+function rispostaOembed(id) {
+    if (/^ngbPrivato/.test(id)) return new Response('Unauthorized', { status: 401, headers: { 'content-type': 'text/plain' } });
+    if (/^ngbNonCe/.test(id)) return new Response('Not Found', { status: 404, headers: { 'content-type': 'text/plain' } });
+    return new Response(JSON.stringify({ title: 'Video di prova ' + id, author_name: 'Canale di prova', type: 'video' }),
+        { status: 200, headers: { 'content-type': 'application/json' } });
+}
+
 /* fetch e lookup per provaLink (stesse firme di quelli veri del servizio:
    fetch(url, { method, redirect, signal, headers }) -> Response,
    lookup(host, { all: true, verbatim: true }) -> [{ address, family }]).
-   Solo i nomi di prova sono finti; il resto va a fetchVero / lookupVero. */
+   Solo i nomi di prova sono finti (e oEmbed di YouTube per i video
+   finti); il resto va a fetchVero / lookupVero. */
 function servizioWebTv(cartella, vere) {
     const fetchVero = vere && vere.fetchVero;
     const lookupVero = vere && vere.lookupVero;
@@ -363,12 +384,15 @@ function servizioWebTv(cartella, vere) {
         const h = String(host || '').toLowerCase();
         if (h === 'interno.prova.test') return Promise.resolve([{ address: IP_INTERNO_FINTO, family: 4 }]);
         if (/(^|\.)prova\.test$/.test(h) || h === 'cdn.azotosolutions.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
+        // YouTube: la prova dei video finti (oEmbed, rispostaOembed) non va in rete, nemmeno per il DNS
+        if (h === 'www.youtube.com' || h === 'www.youtube-nocookie.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
         return lookupVero(host, opzioni);
     };
     const fetch = async (url, init) => {
         let u = null;
         try { u = new URL(url); } catch (_) { u = null; }
         if (init && init.signal && init.signal.aborted) throw Object.assign(new Error('interrotta'), { name: 'AbortError' });
+        if (u && idOembed(u)) return rispostaOembed(idOembed(u));
         if (u && u.hostname === 'cdn.azotosolutions.com') {
             const a = rispostaAzoto(url, leggiControllo(cartella).azoto);
             if (a.mai) {

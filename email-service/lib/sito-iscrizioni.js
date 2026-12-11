@@ -37,6 +37,17 @@
    Senza FIREBASE_SERVICE_ACCOUNT (configurato() falso) la
    riconciliazione salta, in silenzio: la diretta continua come prima.
 
+   LA STAMPA DEGLI ASCOLTI (dal 10 dicembre 2026). Il secondo, e solo
+   altro, uso: «Stampa il riepilogo» della scheda Ascolti della gestione
+   elenca chi si e' collegato alla diretta con i dati della sua
+   iscrizione (lib/diretta-ascolti.js, iscrizioniCollegati). Al momento
+   della stampa, per un gestore della diretta, si leggono SOLO le schede
+   degli indirizzi di chi si e' collegato (schedePerEmail) e ne passano
+   solo i campi della stampa (datiStampa: ruolo, telefono, profilo,
+   settore, fatturato, interessi, quando si e' iscritto, e quelli per
+   scegliere la scheda). Arrivano alla pagina del gestore e basta:
+   niente si scrive nel progetto della diretta.
+
    LE QUERY. Sempre un solo filtro, su un solo campo, ordinato per quel
    campo: basta l'indice automatico di un campo, non c'e' nessun indice
    composto da creare nel progetto dello studio. Tutto il resto
@@ -50,7 +61,10 @@
        del clic: lib/conferma-email.js). La password della diretta parte
        dopo il clic su «Conferma il tuo indirizzo email»: se in quel
        momento il servizio della diretta non risponde, la
-       riconciliazione ritrova qui il clic.
+       riconciliazione ritrova qui il clic;
+     - schedePerEmail: le schede di un elenco di indirizzi (la stampa
+       degli ascolti), `email` in un lotto di al massimo 30 (il limite di
+       Firestore per «in»); il modulo salva l'email in minuscolo.
    ============================================================ */
 'use strict';
 const admin = require('firebase-admin');
@@ -134,4 +148,43 @@ async function confermateIl(ms) {
     return snap.docs.map(campi);
 }
 
-module.exports = { configurato, schedeDal, confermateDal, confermateIl, NOME_APP, MAX_LOTTO };
+/* I campi della stampa degli ascolti (e quelli per scegliere, fra le
+   schede di una persona, quella dell'evento). ricevuto: i millisecondi. */
+function datiStampa(doc) {
+    const d = doc.data() || {};
+    const r = d.ricevuto && typeof d.ricevuto.toMillis === 'function' ? d.ricevuto.toMillis() : null;
+    return {
+        email: testo(d.email, 254).toLowerCase(),
+        pagina: testo(d.pagina, 300),
+        annullata: !!d.annullato,
+        ricevuto: Number.isFinite(r) ? r : null,
+        data: testo(d.data, 40),
+        azienda: testo(d.azienda, 200),
+        ruolo: testo(d.ruolo, 200),
+        telefono: testo(d.telefono, 60),
+        profilo: testo(d.profilo, 40),
+        settore: testo(d.settore, 40),
+        dimensione: testo(d.dimensione, 40),
+        interessi: testo(d.interessi, 400)
+    };
+}
+/* Le schede di questi indirizzi (in minuscolo, senza doppioni), al
+   massimo MAX_EMAIL, a lotti di LOTTO_EMAIL letti insieme.
+   -> [datiStampa] (una persona puo' averne piu' d'una: una per evento) */
+const LOTTO_EMAIL = 30;
+const MAX_EMAIL = 3000;
+async function schedePerEmail(indirizzi) {
+    const elenco = Array.from(new Set((Array.isArray(indirizzi) ? indirizzi : [])
+        .map(e => String(e == null ? '' : e).trim().toLowerCase()).filter(e => e && e.length <= 254))).slice(0, MAX_EMAIL);
+    const lotti = [];
+    for (let i = 0; i < elenco.length; i += LOTTO_EMAIL) lotti.push(elenco.slice(i, i + LOTTO_EMAIL));
+    const out = [];
+    for (let i = 0; i < lotti.length; i += 10) {
+        const snaps = await Promise.all(lotti.slice(i, i + 10).map(lotto =>
+            appSito().firestore().collection('iscrizioni').where('email', 'in', lotto).get()));
+        snaps.forEach(snap => snap.docs.forEach(doc => out.push(datiStampa(doc))));
+    }
+    return out;
+}
+
+module.exports = { configurato, schedeDal, confermateDal, confermateIl, schedePerEmail, NOME_APP, MAX_LOTTO, LOTTO_EMAIL, MAX_EMAIL };

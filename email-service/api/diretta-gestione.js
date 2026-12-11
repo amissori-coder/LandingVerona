@@ -47,6 +47,12 @@
      evento-video     { idEvento, azotoUrl?, videoUrl?, videoId?,
                       riservaUrl? } il cambio degli indirizzi durante
                       la diretta (solo quelli che arrivano)
+     evento-differita { idEvento, url?, attiva? } -> { evento }: il link
+                      del video della differita (solo YouTube; '' lo
+                      toglie) e la modalita' (attiva: differita, se no
+                      webinar); ai partecipanti il video arriva solo a
+                      evento terminato (lib/diretta-dati.js, LA
+                      DIFFERITA); 400 campo 'differita'
      evento-player    { idEvento, tipoPlayer: 'azoto'|'flusso' }
                       -> { evento }: la regia passa tutti a quella
                       modalita', anche in onda; serve il suo indirizzo
@@ -133,6 +139,14 @@
                       in `risultato` di lib/diretta-ascolti.js); tenuto
                       in cache 60 s a evento in corso o appena finito,
                       10 minuti altrimenti; 404 se l'evento non c'e'
+     ascolti-iscrizioni { idEvento } -> { sito, collegati, persone: [{ uid,
+                      azienda, ruolo, telefono, profilo, settore,
+                      dimensione, interessi, iscritto, data, altraPagina }] }:
+                      per «Stampa il riepilogo», i dati dell'iscrizione dal
+                      modulo del sito di chi si e' collegato (letti in sola
+                      lettura dal progetto dello studio, al momento:
+                      iscrizioniCollegati di lib/diretta-ascolti.js);
+                      sito: false senza la chiave dello studio
      evento-azzera    { idEvento, anteprima: true } -> { idEvento, stato,
                       inizio, possibile, conteggi: { presenze, accessi,
                       ascolti }, parola }: che cosa toglierebbe;
@@ -165,6 +179,20 @@
                       partecipante (nome di esempio), in testo semplice
      programmata-prova { come l'anteprima } -> la prova al gestore, con
                       la scritta EMAIL DI PROVA
+     dopo-evento      { idEvento } -> { config: { attivo, minuti,
+                      destinatari }, invio: { stato, motivo, da, a,
+                      persone, inviate, ultimoGiro }, risposte: { totale,
+                      conVoti, richieste, medie, elenco } }: l'email dopo
+                      l'evento, con il sondaggio e la richiesta di B2B
+                      (lib/diretta-dopo.js)
+     dopo-evento-salva { idEvento, attivo, minuti (0-1440), differita
+                      (annuncia la differita: si' se manca), destinatari
+                      (gli indirizzi che ricevono le richieste di B2B) }
+                      -> come dopo-evento; 400 'destinatari', 'minuti',
+                      'differita'
+     dopo-evento-prova { idEvento, differita? } -> l'email al gestore, con un nome di
+                      esempio e i pulsanti che funzionano (le risposte di
+                      prova restano a parte)
 
    Il modulo delle email si carica solo quando serve (e' un file a parte:
    se mancasse, il resto della gestione funziona lo stesso).
@@ -185,6 +213,8 @@ const TIPI_PROVA = ['credenziali', 'iscritto-anche', 'promemoria-giorno', 'prome
 const CHI_ACCODA = ['da-inviare', 'non-ricevuta', 'da-confermare', 'solo-avviso'];
 const PROVE_LINK_MINUTO = 30;
 
+// l'email dopo l'evento (sondaggio e B2B): si carica quando serve
+function dopo() { return require('../lib/diretta-dopo'); }
 function invio() {
     try {
         return require('../lib/diretta-invio');
@@ -260,6 +290,7 @@ const AZIONI = {
     'domanda-segna': async (ctx, b, g) => Q.segna(ctx, { idEvento: b.idEvento, idDomanda: b.idDomanda, risposta: b.risposta }, { email: g.email, ruolo: 'gestore' }),
     'evento-stato': async (ctx, b) => ({ evento: await D.cambiaStato(ctx, { idEvento: b.idEvento, stato: b.stato, ripresa: b.ripresa }) }),
     'evento-video': async (ctx, b) => ({ evento: await D.cambiaVideo(ctx, { idEvento: b.idEvento, azotoUrl: b.azotoUrl, videoUrl: b.videoUrl, videoId: b.videoId, riservaUrl: b.riservaUrl }) }),
+    'evento-differita': async (ctx, b) => ({ evento: await D.cambiaDifferita(ctx, { idEvento: b.idEvento, url: b.url, attiva: b.attiva }) }),
     'evento-player': async (ctx, b) => ({ evento: await D.cambiaPlayer(ctx, { idEvento: b.idEvento, tipoPlayer: b.tipoPlayer }) }),
     'evento-sorgente': async (ctx, b) => ({ evento: await D.cambiaSorgente(ctx, { idEvento: b.idEvento, sorgente: b.sorgente }) }),
     'link-firmato': async (ctx, b) => D.linkVideo(ctx, { idEvento: b.idEvento, sorgente: b.sorgente, soloInOnda: false }),
@@ -279,6 +310,7 @@ const AZIONI = {
     'da-verificare': async (ctx, b) => I.elencoDaVerificare(ctx, b.idEvento),
     'da-verificare-archivia': async (ctx, b, g) => I.archiviaDaVerificare(ctx, { idEvento: b.idEvento, id: b.id }, g.email),
     'ascolti': async (ctx, b) => A.ascolti(ctx, b.idEvento),
+    'ascolti-iscrizioni': async (ctx, b) => A.iscrizioniCollegati(ctx, b.idEvento),
 
     'email-prova': async (ctx, b, g) => {
         const idEvento = D.controllaIdEvento(b.idEvento);
@@ -298,7 +330,12 @@ const AZIONI = {
     'programmata-salva': async (ctx, b, g) => P.salva(ctx, b, g.email),
     'programmata-annulla': async (ctx, b, g) => P.annulla(ctx, b, g.email),
     'programmata-anteprima': async (ctx, b) => P.anteprima(ctx, b),
-    'programmata-prova': async (ctx, b, g) => P.prova(ctx, b, g.email)
+    'programmata-prova': async (ctx, b, g) => P.prova(ctx, b, g.email),
+
+    // l'email dopo l'evento: sondaggio e richiesta di B2B (lib/diretta-dopo.js)
+    'dopo-evento': async (ctx, b) => dopo().situazione(ctx, b.idEvento),
+    'dopo-evento-salva': async (ctx, b, g) => dopo().salva(ctx, b, g.email),
+    'dopo-evento-prova': async (ctx, b, g) => dopo().prova(ctx, b, g.email)
 };
 
 module.exports = async (req, res) => {

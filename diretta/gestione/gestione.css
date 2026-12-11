@@ -499,6 +499,12 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-
 .regia-domande-vuoto { padding: 14px; text-align: center; color: var(--tenue); background: var(--chiaro); border-radius: var(--raggio); }
 .regia-avviso textarea { min-height: 64px; }
 .regia-avviso .azioni { margin-top: 10px; }
+/* webinar o differita (gestione.js, WEBINAR O DIFFERITA) */
+.modalita-pagina { margin: 6px 0 16px; min-width: 0; }
+.modalita-pagina .opzione { padding: 10px 4px 12px; }
+.regia-differita .azioni { margin-top: 12px; }
+#regia-differita-stato[data-tono="ok"] { color: var(--verde); }
+#regia-differita-stato[data-tono="attesa"] { color: var(--ambra); }
 .video-anteprima { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 /* un'anteprima, non il video della sala: al computer non piu' larga di 720px */
 .video-anteprima-cornice {
@@ -981,6 +987,24 @@ tr.riga-nota { background: var(--blu-velo); }
     .voce-azioni .btn { flex: 1 1 140px; }
     .azioni-promemoria .btn { flex: 1 1 100%; }
 }
+/* «Dopo l'evento: sondaggio e richieste di B2B» (scheda Email) */
+.form-dopo { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+.form-dopo .opzione-dopo { border-bottom: 0; padding-bottom: 0; }
+.form-dopo textarea { min-height: 84px; }
+.stato-dopo { margin-bottom: 18px; }
+.risposte-dopo { border-top: 1px solid var(--bordo); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.risposte-dopo h3 { font-family: var(--carattere-titoli); font-size: 1.05rem; color: var(--scuro); margin-top: 6px; }
+.dopo-riepilogo { font-weight: 700; color: var(--scuro); }
+.dopo-medie { list-style: none; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.dopo-medie li { border: 1px solid var(--bordo); border-radius: 8px; padding: 10px 12px; background: var(--chiaro); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.dopo-media-voce { flex: 1 1 100%; font-size: 0.82rem; color: var(--tenue); font-weight: 600; }
+.dopo-medie strong { font-size: 1.4rem; color: var(--scuro); }
+.dopo-media-quanti { font-size: 0.8rem; color: var(--tenue); }
+.dopo-elenco { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.dopo-voce { border: 1px solid var(--bordo); border-left: 4px solid var(--accento); border-radius: 8px; padding: 10px 14px; background: #fff; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dopo-chi { font-size: 0.92rem; overflow-wrap: anywhere; }
+.dopo-dettaglio { font-size: 0.82rem; color: var(--tenue); overflow-wrap: anywhere; }
+.dopo-testo { font-size: 0.9rem; white-space: pre-line; overflow-wrap: anywhere; }
 .legenda { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .legenda > div { display: flex; gap: 12px; align-items: baseline; }
 .legenda dt { flex: 0 0 96px; }
@@ -1026,6 +1050,7 @@ tr.riga-nota { background: var(--blu-velo); }
     .regia-domande { order: 4; }
     .regia-avviso { order: 5; }
     .regia-anteprima { order: 6; }
+    .regia-differita { order: 7; }
 }
 @media (max-width: 900px) {
     .testata-riga { padding: 10px 16px; gap: 10px 14px; }
@@ -1202,8 +1227,8 @@ tr.riga-nota { background: var(--blu-velo); }
 
 /* ---------- a) le tessere del riepilogo ---------- */
 .tessere { list-style: none; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 640px) { .tessere { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .tessere { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+/* dieci tessere: due righe da cinque (da 900px), altrimenti due per riga */
+@media (min-width: 900px) { .tessere { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .tessera {
     display: flex; flex-direction: column; gap: 2px; min-width: 0;
     padding: 12px 14px 13px; border: 1px solid var(--bordo); border-radius: 10px; background: #fff;
@@ -1217,6 +1242,9 @@ tr.riga-nota { background: var(--blu-velo); }
 /* picco e minimo: lo stesso punto che li segna nel grafico */
 .tessera-segno { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: var(--grafico); }
 .tessera[data-voce="minimo"] .tessera-segno { background: var(--rosso); }
+/* chi e' collegato all'ultima fotografia (scheda Ascolti) */
+.tessera[data-voce="adesso"] .tessera-segno { background: var(--verde); }
+.adesso-collegata { display: inline-block; margin: 4px 0 0; padding: 1px 8px; border-radius: 999px; background: var(--verde-bg); color: #14532D; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
 
 /* ---------- i grafici ---------- */
 .grafico { display: flex; flex-direction: column; gap: 8px; }
@@ -1472,10 +1500,28 @@ tr.riga-nota { background: var(--blu-velo); }
     #scheda-ascolti .riquadro-testa { margin-bottom: 10px; }
     #scheda-ascolti .grafico-scorri, #scheda-ascolti .tabella-contenitore { overflow: visible; }
     #scheda-ascolti .grafico-cornice { min-width: 0; }
-    #scheda-ascolti .tessere { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+    #scheda-ascolti .tessere { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     #scheda-ascolti .tessera { padding: 8px 9px; }
     #scheda-ascolti .tessera-num { font-size: 1.25rem; }
     #scheda-ascolti .tabella th { position: static; }
+    /* chi si e' collegato, con i dati dell'iscrizione: la tabella va su piu'
+       pagine (l'intestazione si ripete), le righe non si spezzano; chi non si
+       e' collegato resta a schermo e nel file Excel, non in stampa */
+    #scheda-ascolti #riquadro-collegati-stampa { break-inside: auto; page-break-inside: auto; }
+    #riquadro-non-collegati { display: none !important; }
+    .tabella-collegati-stampa { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 7.5pt; line-height: 1.3; }
+    .tabella-collegati-stampa thead { display: table-header-group; }
+    .tabella-collegati-stampa th, .tabella-collegati-stampa td {
+        border: 1px solid #CBD5E1; padding: 3px 4px; text-align: left; vertical-align: top; overflow-wrap: break-word;
+    }
+    /* le parole restano intere; un indirizzo lungo va a capo dove serve */
+    .tabella-collegati-stampa .col-email { overflow-wrap: anywhere; }
+    .tabella-collegati-stampa thead th:nth-child(5) { width: 17%; }
+    .tabella-collegati-stampa thead th { background: #F1F5F9; font-weight: 700; }
+    .tabella-collegati-stampa tbody th { font-weight: 600; }
+    .tabella-collegati-stampa tr { break-inside: avoid; page-break-inside: avoid; }
+    .tabella-collegati-stampa .num { text-align: right; white-space: nowrap; }
+    .tabella-collegati-stampa .col-tel { white-space: nowrap; }
     #scheda-ascolti, #scheda-ascolti * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 /* sul telefono le intestazioni della tabella delle persone spariscono (le

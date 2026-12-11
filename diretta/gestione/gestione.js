@@ -105,13 +105,15 @@
            automatico (timer) e come il gestore guarda l'elenco delle persone
            (ordine, verso, quante righe, le linee del tempo aperte): restano
            uguali quando i dati si aggiornano da soli */
-        ascolti: { timer: null, inCorso: false, dati: null, ultimo: 0, ordine: 'nome', verso: 1, mostrate: 100, aperte: new Set(), nonCollegati: [] },
+        ascolti: { timer: null, inCorso: false, dati: null, ultimo: 0, ordine: 'nome', verso: 1, mostrate: 100, aperte: new Set(), nonCollegati: [], iscrizioni: null },
         // la scheda Email: l'ultima risposta di email-stato, il giro di invio
         // seguito da questa pagina e da che pulsante e' partita la coda
         posta: { conteggi: {}, coda: {}, ciclo: null, risposta: null, ultimoChi: '' },
         // le email programmate (scheda Email): l'ultimo elenco del servizio, di che
         // evento, e quale promemoria si sta modificando (null = uno nuovo)
         programmate: { dati: null, di: '', modifica: null },
+        // l'email dopo l'evento (scheda Email): l'ultima risposta del servizio e di che evento
+        dopo: { dati: null, di: '' },
         anteprimaVideo: null,
         annullaProvaVideo: null,   // chiude la prova del video in corso, se c'e'
         // la prova di ogni campo dei link (ev-video, ev-riserva, regia-video,
@@ -263,7 +265,15 @@
         return p === 'Azoto' ? 'riprova quando Azoto li ha risolti.' : 'riprova quando li hai sistemati ' + (p === 'YouTube' ? 'su YouTube.' : 'in Castr.');
     }
     // i campi del player Azoto; gli altri (ev-video, ev-riserva, regia-video, regia-riserva) sono il flusso diretto
-    const CAMPI_AZOTO = { 'ev-azoto': true, 'regia-azoto': true };
+    const CAMPI_AZOTO = { 'ev-azoto': true, 'regia-azoto': true, 'regia-differita': true };
+    /* La differita (scheda Regia): un player incorporato come gli altri,
+       ma solo un video di YouTube (il servizio lo ricontrolla:
+       diretta-dati.js, leggiDifferita). Le parole della prova parlano del
+       video, non del player. */
+    const CAMPO_DIFFERITA = 'regia-differita';
+    // la frase e' in sorgente-video.js, la stessa del servizio (diretta-dati.js)
+    const MSG_DIFFERITA_LINK = SV && typeof SV.messaggio === 'function' ? SV.messaggio({ errore: 'differita' }) : 'Per la differita serve il link di un video di YouTube.';
+    const DESCRIZIONE_DIFFERITA = 'Video YouTube per la differita: i partecipanti lo vedono con i nostri comandi (pausa, barra del tempo, avanti e indietro), senza titolo né link di YouTube.';
 
     /* «Parti dal punto» (inizioVideo, in secondi): con un video di YouTube
        il punto della registrazione da cui parte la diretta. Si scrive
@@ -326,7 +336,18 @@
         if (r.errore) return { errore: r.errore, messaggio: SV.messaggio(r) };
         return { tipo: r.tipo, valore: r.valore };
     }
-    function leggiCampo(id, testo) { return CAMPI_AZOTO[id] ? leggiAzoto(testo) : leggiFlusso(testo); }
+    /* -> null (vuoto) | { tipo: 'incorporato', valore, daCodice } | { errore, messaggio } */
+    function leggiLinkDifferita(testo) {
+        const l = leggiAzoto(testo);
+        // vuoto, il file delle regole che manca, un link di YouTube senza un video: lo dice gia' leggiAzoto
+        if (!l || l.errore === 'regole' || l.errore === 'youtube') return l;
+        if (l.errore || !(SV && typeof SV.eYouTube === 'function' && SV.eYouTube(l.valore))) return { errore: 'differita', messaggio: MSG_DIFFERITA_LINK };
+        return l;
+    }
+    function leggiCampo(id, testo) {
+        if (id === CAMPO_DIFFERITA) return leggiLinkDifferita(testo);
+        return CAMPI_AZOTO[id] ? leggiAzoto(testo) : leggiFlusso(testo);
+    }
     function tipoDi(valore) {
         if (!valore) return '';
         if (SV && typeof SV.tipoDi === 'function') return SV.tipoDi(valore) || '';
@@ -807,10 +828,12 @@
             riempiCampoLink('regia-azoto', ev.azotoUrl);
             riempiCampoLink('regia-video', ev.videoUrl);
             riempiCampoLink('regia-riserva', ev.riservaUrl);
+            riempiDifferita(ev);
             nascondiMsg('#msg-video');
             nascondiMsg('#msg-sorgente');
             nascondiMsg('#msg-azoto');
             nascondiMsg('#msg-player');
+            nascondiMsg('#msg-differita');
             nascondiMsg('#msg-iscrizioni');
             annullaCaricamento();
             if (stato.posta.ciclo) stato.posta.ciclo.attivo = false;
@@ -834,6 +857,9 @@
             // le email programmate erano dell'evento di prima: via subito, il modulo si chiude
             azzeraProgrammate();
             if (stato.scheda === 'email') caricaProgrammate().catch(e => erroreGenerico(e, '#msg-programmate'));
+            // anche l'email dopo l'evento era di quello di prima
+            azzeraDopo();
+            if (stato.scheda === 'email') caricaDopo().catch(e => erroreGenerico(e, '#msg-dopo'));
             stato.fase = null;
             aggiornaFase();
             if (stato.scheda === 'regia') { avviaConnessi(); caricaFase(); }
@@ -868,6 +894,7 @@
             seguiCampoLink('regia-azoto', ev.azotoUrl);
             seguiCampoLink('regia-video', ev.videoUrl);
             seguiCampoLink('regia-riserva', ev.riservaUrl);
+            seguiDifferita(ev);
         }
         riempiSelectEventi();
     }
@@ -1003,6 +1030,7 @@
         if (nome === 'email') {
             aggiornaStatoEmail().catch(e => erroreGenerico(e, '#msg-email'));
             caricaProgrammate().catch(e => erroreGenerico(e, '#msg-programmate'));
+            caricaDopo().catch(e => erroreGenerico(e, '#msg-dopo'));
         }
         if (nome === 'partecipanti' && stato.partecipantiDi !== stato.idEvento) caricaPartecipanti();
     }
@@ -1807,6 +1835,7 @@
         aggiornaPuntoRegia();
 
         aggiornaVideoRegia();
+        aggiornaStatoDifferita();
         $('#regia-avviso-attuale').textContent = ev && ev.avviso ? '«' + ev.avviso + '»' : 'nessuno';
         if (ev && ev.ripresa && !$('#regia-ripresa').value) $('#regia-ripresa').value = ev.ripresa;
         aggiornaPulsantiRegia();
@@ -1968,7 +1997,9 @@
             const n = stato.connessi.ultimo;
             domanda = {
                 titolo: 'Terminare la diretta per tutti' + (n != null ? ' (' + conNumero(n, 'collegato', 'collegati') + ')' : '') + '?',
-                testo: 'Il video sparisce e compare il messaggio di fine. Se serve, puoi rimandarla in onda.',
+                testo: (ev.differitaAttiva
+                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione su YouTube: modalità differita, riquadro «Webinar o differita»).'
+                    : 'Il video sparisce e compare il messaggio di fine.') + ' Se serve, puoi rimandarla in onda.',
                 ok: 'Termina la diretta', pericolo: true
             };
         } else {
@@ -1981,7 +2012,8 @@
                 if (nuovo === 'pausa') dati.ripresa = ripresa || '';
                 const r = await chiama('evento-stato', dati);
                 aggiornaEvento(r.evento);
-                const detto = { in_onda: 'La diretta è in onda.', pausa: 'Diretta in pausa.', terminato: 'Diretta terminata.', programmato: 'Evento riportato in attesa.' };
+                const detto = { in_onda: 'La diretta è in onda.', pausa: 'Diretta in pausa.', programmato: 'Evento riportato in attesa.',
+                    terminato: r.evento && r.evento.differitaInOnda ? 'Diretta terminata: i partecipanti vedono la differita.' : 'Diretta terminata.' };
                 mostraMsg('#msg-regia', detto[nuovo] || 'Stato aggiornato.', 'ok');
                 aggiornaConnessi();
                 caricaFase();
@@ -2345,7 +2377,7 @@
        Al salvataggio: 'errore' ferma, 'avviso' chiede conferma.
        Al servizio, del player Azoto, va solo l'indirizzo: mai il codice.
        ============================================================ */
-    const CAMPI_LINK = ['ev-azoto', 'ev-video', 'ev-riserva', 'regia-azoto', 'regia-video', 'regia-riserva'];
+    const CAMPI_LINK = ['ev-azoto', 'ev-video', 'ev-riserva', 'regia-azoto', 'regia-video', 'regia-riserva', CAMPO_DIFFERITA];
     const DI_RISERVA = { 'ev-riserva': true, 'regia-riserva': true };
     // una prova fatta da poco sullo stesso testo vale anche per il salvataggio
     const VALIDITA_PROVA_MS = 10 * 60 * 1000;
@@ -2390,6 +2422,14 @@
             return;
         }
         const iniziale = campo.dataset.iniziale || '';
+        if (id === CAMPO_DIFFERITA) {
+            const salvato = !!iniziale && (testo === iniziale || l.valore === iniziale);
+            mostraTipo(id, [
+                el('strong', { testo: salvato ? 'Video salvato.' : 'Video di YouTube riconosciuto.' }),
+                salvato ? '' : ' Premi «Prova il video» per controllarlo.'
+            ], 'ok');
+            return;
+        }
         if (CAMPI_AZOTO[id]) {
             const salvato = !!iniziale && (testo === iniziale || l.valore === iniziale);
             mostraTipo(id, [
@@ -2435,7 +2475,7 @@
         campo.addEventListener('input', () => {
             campo.removeAttribute('aria-invalid');
             // l'errore di «Applica i link» / «Cambia il player» parlava del link di prima: cambiato il link, sparisce
-            const msg = id === 'regia-azoto' ? '#msg-azoto' : '#msg-video';
+            const msg = id === 'regia-azoto' ? '#msg-azoto' : (id === CAMPO_DIFFERITA ? '#msg-differita' : '#msg-video');
             if (id.indexOf('regia-') === 0 && $(msg).classList.contains('msg-errore')) nascondiMsg(msg);
             // «Flusso diretto (.m3u8)» si puo' scegliere solo con un link valido: si ricontrolla a ogni tasto
             if (id === 'ev-video') aggiornaVistaTipoPlayer();
@@ -2489,6 +2529,7 @@
     async function eseguiProva(id, testo) {
         const campo = $('#' + id);
         const azoto = !!CAMPI_AZOTO[id];
+        const differita = id === CAMPO_DIFFERITA;
         const idEvento = stato.nuovo ? '' : stato.idEvento;
         // la prova vale per questo testo e questo evento: se nel frattempo cambiano, si butta
         const superata = () => campo.value.trim() !== testo || (stato.nuovo ? '' : stato.idEvento) !== idEvento;
@@ -2499,7 +2540,8 @@
         const l = leggiCampo(id, testo);
         if (!l || l.errore) {
             const motivo = l ? l.messaggio
-                : (azoto ? 'Incolla il codice o l\'indirizzo del player Azoto.' : (DI_RISERVA[id] ? 'Incolla il link di riserva.' : 'Incolla il link del flusso (.m3u8).'));
+                : (differita ? 'Incolla il link del video su YouTube.'
+                    : (azoto ? 'Incolla il codice o l\'indirizzo del player Azoto.' : (DI_RISERVA[id] ? 'Incolla il link di riserva.' : 'Incolla il link del flusso (.m3u8).')));
             campo.setAttribute('aria-invalid', 'true');
             mostraTipo(id, motivo, 'errore');
             campo.focus();
@@ -2514,11 +2556,21 @@
         };
 
         // (b) la prova del servizio: del player Azoto si manda solo l'indirizzo, mai il codice incollato
-        mostraTipo(id, azoto ? 'Prova in corso: il servizio controlla il player ' + piattaforma(l.valore) + '…' : 'Prova in corso: il servizio controlla il server della web TV…', 'info');
+        mostraTipo(id, differita ? 'Prova in corso: il servizio chiede a YouTube se il video si può incorporare…'
+            : (azoto ? 'Prova in corso: il servizio controlla il player ' + piattaforma(l.valore) + '…' : 'Prova in corso: il servizio controlla il server della web TV…'), 'info');
         const link = azoto ? l.valore : testo;
         try {
             const s = await chiama('prova-link', idEvento ? { link: link, idEvento: idEvento } : { link: link });
             leggiRispostaProva(r, s, azoto);
+            /* le frasi del servizio per YouTube parlano della diretta: la
+               descrizione del video «che sembra una diretta» qui non vale (al
+               suo posto DESCRIZIONE_DIFFERITA), e il consiglio e' per la differita */
+            if (differita) {
+                const comeDiretta = SV && typeof SV.descrizione === 'function' ? SV.descrizione('youtube') : '';
+                const perLaDifferita = t => t.replace(/Per la diretta su YouTube:/g, 'Per la differita su YouTube:');
+                r.righe = r.righe.filter(t => !comeDiretta || t !== comeDiretta).map(perLaDifferita);
+                r.problemi.forEach(p => { p.messaggio = perLaDifferita(p.messaggio); });
+            }
         } catch (e) {
             if (e && (e.stato === 401 || e.stato === 403)) { erroreGenerico(e); return annullata; }
             r.esito = 'avviso';
@@ -2543,7 +2595,7 @@
         if (r.esito !== 'errore') {
             const P = azoto ? window.NGBPlayerAzoto : window.NGBPlayer;
             if (P && typeof P.crea === 'function') {
-                mostraTipo(id, 'Prova in corso: apro l\'anteprima con il player dei partecipanti…', 'info');
+                mostraTipo(id, differita ? 'Prova in corso: apro l\'anteprima del video…' : 'Prova in corso: apro l\'anteprima con il player dei partecipanti…', 'info');
                 let a;
                 if (azoto) {
                     // l'indirizzo ricavato qui, lo stesso che si salva
@@ -2566,6 +2618,9 @@
                 }
                 else if (!a.ok) aggiungiProblema(r, { codice: 'anteprima', messaggio: 'Anteprima: ' + a.motivo });
                 else if (a.avviso) aggiungiProblema(r, { codice: 'anteprima', messaggio: a.avviso });
+                else if (differita) {
+                    r.righe.push('Anteprima: il video compare qui sotto con i comandi di YouTube (premi play per guardarlo). I partecipanti lo vedono con i nostri comandi.');
+                }
                 else if (azoto) {
                     r.righe.push(giaDetto
                         ? 'Anteprima: qui sotto quello che mostra adesso l\'indirizzo del player.'
@@ -2581,8 +2636,8 @@
         if (!(r.anteprima && r.anteprima.annullata)) stato.prove[id] = r;
         if (r.esito === 'errore') campo.setAttribute('aria-invalid', 'true');
         disegnaEsito(id, r);
-        const frase = (azoto ? 'il player' : 'il link') + ' ' + ESITI_PROVA[r.esito].frase;
-        mostraTipo(id, azoto
+        const frase = (differita ? 'il video' : (azoto ? 'il player' : 'il link')) + ' ' + ESITI_PROVA[r.esito].frase;
+        mostraTipo(id, differita ? [el('strong', { testo: 'Prova finita:' }), ' ' + frase] : azoto
             ? [el('strong', { testo: 'Prova finita:' }), ' ' + frase + ' Indirizzo del player: ', el('span', { classe: 'testo-fisso', testo: l.valore })]
             : [el('strong', { testo: 'Prova finita:' }), ' ' + frase], r.esito);
         return r;
@@ -2709,8 +2764,9 @@
         svuota(box);
         box.dataset.esito = r.esito;
         const e = ESITI_PROVA[r.esito] || ESITI_PROVA.avviso;
-        const d = r.tipo === 'incorporato' && piattaforma(r.valore) !== 'Azoto' && SV && typeof SV.messaggio === 'function'
-            ? SV.messaggio(SV.leggi(r.valore)) : descrizioneTipo(r.tipo);
+        const d = id === CAMPO_DIFFERITA ? (r.tipo ? DESCRIZIONE_DIFFERITA : '')
+            : (r.tipo === 'incorporato' && piattaforma(r.valore) !== 'Azoto' && SV && typeof SV.messaggio === 'function'
+                ? SV.messaggio(SV.leggi(r.valore)) : descrizioneTipo(r.tipo));
         const titolo = r.titolo || d || 'Prova del link';
         box.appendChild(el('p', { classe: 'esito-testa' }, [
             el('span', { classe: 'esito-bollo', testo: e.parola }),
@@ -3452,6 +3508,141 @@
     $('#btn-togli-avviso').addEventListener('click', () => {
         if (!stato.evento || !stato.evento.avviso) { mostraMsg('#msg-avviso', 'Non c\'è nessun avviso da togliere.', 'info'); return; }
         pubblicaAvviso('', $('#btn-togli-avviso'));
+    });
+
+    /* ---------- WEBINAR O DIFFERITA ----------
+       Che cosa vedono i partecipanti a diretta terminata: in modalita'
+       webinar «La diretta è terminata», in modalita' differita la
+       registrazione su YouTube (diretta.js, LA DIFFERITA). Ogni evento ha
+       la sua modalita' e il suo video. Il link e la modalita' li salva
+       l'azione evento-differita (attiva = modalita' differita), nel
+       documento riservato eventiDifferita; ai partecipanti il video
+       arriva solo a evento terminato e in modalita' differita
+       (diretta-dati.js, campiDifferita). Il campo e la modalita' seguono
+       il servizio (anche i cambi fatti da un'altra scheda), a meno che il
+       gestore li stia cambiando. */
+    const modalitaScelta = () => ($('#regia-modalita-differita').checked ? 'differita' : 'webinar');
+    function scegliModalita(m) { $('#regia-modalita-' + (m === 'differita' ? 'differita' : 'webinar')).checked = true; }
+    function riempiDifferita(ev) {
+        riempiCampoLink(CAMPO_DIFFERITA, ev && ev.differitaUrl);
+        const m = ev && ev.differitaAttiva ? 'differita' : 'webinar';
+        scegliModalita(m);
+        $('#regia-modalita').dataset.iniziale = m;
+    }
+    function seguiDifferita(ev) {
+        seguiCampoLink(CAMPO_DIFFERITA, ev.differitaUrl);
+        const g = $('#regia-modalita');
+        const nuova = ev.differitaAttiva ? 'differita' : 'webinar';
+        if (modalitaScelta() === (g.dataset.iniziale || 'webinar')) scegliModalita(nuova);
+        g.dataset.iniziale = nuova;
+    }
+    function aggiornaStatoDifferita() {
+        const ev = stato.evento;
+        const n = $('#regia-differita-stato');
+        let t = 'modalità webinar', tono = '';
+        if (ev && ev.differitaInOnda) { t = 'modalità differita: i partecipanti vedono il video'; tono = 'ok'; }
+        else if (ev && ev.differitaAttiva) { t = 'modalità differita: il video compare ai partecipanti quando termini la diretta'; tono = 'attesa'; }
+        else if (ev && ev.differitaUrl) t = 'modalità webinar (il video della differita è salvato)';
+        n.textContent = t;
+        n.dataset.tono = tono;
+    }
+    $('#regia-modalita').addEventListener('change', () => {
+        if ($('#msg-differita').classList.contains('msg-errore')) nascondiMsg('#msg-differita');
+    });
+    $('#form-differita').addEventListener('submit', async e => {
+        e.preventDefault();
+        const ev = stato.evento;
+        if (!ev) return;
+        nascondiMsg('#msg-differita');
+        const campo = $('#' + CAMPO_DIFFERITA);
+        campo.removeAttribute('aria-invalid');
+        const errore = testo => {
+            campo.setAttribute('aria-invalid', 'true');
+            mostraMsg('#msg-differita', testo, 'errore');
+            campo.focus();
+        };
+        const mostra = modalitaScelta() === 'differita';
+        const l = leggiLinkDifferita(campo.value);
+        if (l && l.errore) { errore(l.messaggio); return; }
+        if (!l && mostra) { errore('Per la modalità differita serve il link del video su YouTube.'); return; }
+        const url = l ? l.valore : '';
+        const primaUrl = ev.differitaUrl || '';
+        const primaMostra = !!ev.differitaAttiva;
+        if (url === primaUrl && mostra === primaMostra) {
+            mostraMsg('#msg-differita', !url ? 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video su YouTube.'
+                : 'È già così: niente da salvare.', 'info');
+            return;
+        }
+        await conAttesa($('#btn-salva-differita'), async () => {
+            // un video nuovo si prova prima di salvarlo (la prova fatta da poco sullo stesso testo vale)
+            let avvisi = [];
+            if (url && url !== primaUrl) {
+                mostraMsg('#msg-differita', 'Prova in corso: il video su YouTube…', 'info');
+                const p = await provaPerSalvare(CAMPO_DIFFERITA);
+                // nel frattempo si e' passati a un altro evento: non si cambia niente
+                if (stato.idEvento !== ev.id) { nascondiMsg('#msg-differita'); return; }
+                const v = verdettoProva(p, 'Video della differita');
+                if (v.fermo) {
+                    if (v.messaggio) mostraMsg('#msg-differita', v.messaggio + '. Non ho cambiato niente.', v.tono);
+                    else nascondiMsg('#msg-differita');
+                    if (v.tono === 'errore') campo.focus();
+                    return;
+                }
+                avvisi = v.avvisi;
+                nascondiMsg('#msg-differita');
+            }
+            const terminata = ev.stato === 'terminato';
+            const problemi = avvisi.length ? 'La prova ha trovato dei problemi: finché non sono risolti, i partecipanti potrebbero non vedere il video.\n' : '';
+            let domanda;
+            if (!url) {
+                domanda = {
+                    titolo: 'Togliere il video della differita?',
+                    testo: (ev.differitaInOnda ? 'Chi lo sta guardando torna alla pagina di fine diretta. ' : '') + 'Il link del video si cancella da qui'
+                        + (primaMostra ? ' e la pagina torna in modalità webinar.' : '.'),
+                    ok: 'Togli il video', pericolo: true
+                };
+            } else if (mostra && primaMostra) {
+                // gia' in modalita' differita: cambia solo il video
+                domanda = {
+                    titolo: 'Cambiare il video della differita?',
+                    testo: problemi + (terminata ? 'Chi la sta guardando passa al nuovo video, e chi entra vede quello.'
+                        : 'La diretta non è terminata: i partecipanti vedranno il nuovo video dopo «Termina la diretta».'),
+                    dettagli: avvisi,
+                    ok: avvisi.length ? 'Cambia lo stesso' : 'Cambia il video'
+                };
+            } else if (mostra) {
+                domanda = {
+                    titolo: terminata ? 'Passare alla modalità differita?' : 'Impostare la modalità differita?',
+                    testo: problemi + (terminata
+                        ? 'La diretta è terminata: chi entra nella pagina della diretta vede il video, e chi è già collegato lo vede comparire da solo.'
+                        : 'La diretta non è terminata: i partecipanti vedranno la differita dopo «Termina la diretta».'),
+                    dettagli: avvisi,
+                    ok: avvisi.length ? 'Salva lo stesso' : (terminata ? 'Passa alla differita' : 'Imposta la modalità differita')
+                };
+            } else {
+                domanda = {
+                    titolo: primaMostra ? 'Tornare alla modalità webinar?' : 'Salvare il video della differita?',
+                    testo: (ev.differitaInOnda ? 'Chi la sta guardando torna alla pagina di fine diretta. ' : '')
+                        + 'Il video resta salvato qui; i partecipanti lo vedono solo in modalità differita.',
+                    dettagli: avvisi,
+                    ok: primaMostra ? 'Torna al webinar' : 'Salva'
+                };
+            }
+            if (!(await conferma(domanda))) return;
+            try {
+                const r = await chiama('evento-differita', { idEvento: ev.id, url: url, attiva: mostra && !!url });
+                aggiornaEvento(r.evento);
+                riempiDifferita(r.evento);
+                const d = r.evento;
+                mostraMsg('#msg-differita', !d.differitaUrl ? 'Video della differita tolto: la pagina è in modalità webinar.'
+                    : d.differitaInOnda ? 'Modalità differita: i partecipanti vedono il video adesso, nella pagina della diretta.'
+                    : d.differitaAttiva ? 'Modalità differita impostata: il video compare ai partecipanti quando termini la diretta.'
+                    : 'Modalità webinar: i partecipanti non vedono la differita. Il video resta salvato qui.', 'ok');
+            } catch (err) {
+                if (err.stato === 400 && err.codice === 'differita') campo.setAttribute('aria-invalid', 'true');
+                erroreGenerico(err, '#msg-differita');
+            }
+        });
     });
 
     /* ---------- vedi come un partecipante ---------- */
@@ -5863,6 +6054,205 @@
     }
 
     /* ============================================================
+       DOPO L'EVENTO (nella scheda Email): l'email con il sondaggio e la
+       richiesta di un incontro B2B
+       ------------------------------------------------------------
+       Azioni 'dopo-evento', 'dopo-evento-salva', 'dopo-evento-prova' di
+       api/diretta-gestione (lib/diretta-dopo.js nel servizio). Il gestore
+       la accende, sceglie dopo quanti minuti dalla fine parte (15 di
+       base) e scrive chi riceve le richieste di B2B; sotto, a che punto
+       e' l'invio, le medie dei voti, le richieste di B2B (per prime) e i
+       commenti, e lo scaricamento di tutto in un file CSV per Excel.
+       Quello che scrivono i partecipanti entra SEMPRE come testo (el,
+       textContent): mai come HTML.
+       ============================================================ */
+    const VOCI_VOTO = [['complessivo', 'Nel complesso'], ['utilita', 'Utilità dei temi'], ['relatori', 'Relatori'], ['collegamento', 'Audio e video']];
+    const ARGOMENTI_B2B = { webinar: 'I temi del webinar', altri: 'Altri temi', entrambi: 'I temi del webinar e altri temi' };
+    const NOTIFICHE_B2B = { inviata: 'email partita', invio: 'email in partenza', 'da-rifare': 'email non ancora partita: si riprova da sola' };
+
+    async function caricaDopo() {
+        const id = stato.idEvento;
+        if (!id || !stato.utente || stato.nuovo) return null;
+        const r = await chiama('dopo-evento', { idEvento: id });
+        if (id !== stato.idEvento) return r;
+        const primaVolta = stato.dopo.di !== id;
+        stato.dopo.dati = r;
+        stato.dopo.di = id;
+        disegnaDopo(r, primaVolta);
+        return r;
+    }
+    function azzeraDopo() {
+        stato.dopo.dati = null;
+        stato.dopo.di = '';
+        svuota($('#stato-dopo'));
+        svuota($('#risposte-dopo'));
+        $('#dopo-quando').textContent = '';
+        nascondiMsg('#msg-dopo');
+        nascondiMsg('#msg-form-dopo');
+    }
+    function compilaDopo(c) {
+        $('#dopo-attivo').checked = !!c.attivo;
+        $('#dopo-minuti').value = String(c.minuti != null ? c.minuti : 15);
+        $('#dopo-differita').checked = c.differita !== false;
+        $('#dopo-destinatari').value = (c.destinatari || []).join('\n');
+    }
+    // "4,3" come lo scrive una persona
+    function media(n) { return n == null ? '–' : String(n).replace('.', ','); }
+
+    // «15 minuti dopo «Termina»», dai minuti salvati
+    function minutiDopoTermina() {
+        const m = Number(stato.dopo.dati && stato.dopo.dati.config && stato.dopo.dati.config.minuti) || 0;
+        return m ? conNumero(m, 'minuto', 'minuti') + ' dopo «Termina» della regia' : 'appena la regia preme «Termina»';
+    }
+
+    function disegnaDopo(r, compila) {
+        if (compila) compilaDopo(r.config || {});
+        const v = r.invio || {};
+        // la diretta sfora: si aspetta «Termina» (v.da e' l'ora piu' tarda, se la regia se ne dimentica)
+        const quando = v.attesa ? minutiDopoTermina() : Number.isFinite(v.da) ? quandoProgrammata(v.da) : '';
+        $('#dopo-quando').textContent = quando ? '· parte ' + quando : '';
+
+        const zona = $('#stato-dopo');
+        svuota(zona);
+        let dettaglio = '';
+        if (v.stato === 'spento') dettaglio = 'Non attiva: non parte.' + (Number.isFinite(v.da) ? ' Accesa e salvata, partirebbe ' + quandoProgrammata(v.da) + '.' : '');
+        else if (v.stato === 'programmata' && v.attesa) dettaglio = 'La diretta è ancora in onda: parte ' + minutiDopoTermina() + ' (al più tardi '
+            + quandoProgrammata(v.da) + '). Oggi la riceverebbero ' + conNumero(v.persone, 'persona', 'persone') + '.';
+        else if (v.stato === 'programmata') dettaglio = 'Parte ' + quandoProgrammata(v.da) + ': oggi la riceverebbero ' + conNumero(v.persone, 'persona', 'persone') + '.';
+        else if (v.stato === 'in-corso') dettaglio = v.inviate ? 'In corso: ' + conNumero(v.inviate, 'email inviata', 'email inviate') + ', ne mancano ' + v.persone + '.' : 'Parte al prossimo giro (entro 5 minuti): ' + conNumero(v.persone, 'persona', 'persone') + '.';
+        else if (v.stato === 'partito') dettaglio = 'Partita: ' + conNumero(v.inviate, 'email inviata', 'email inviate') + (v.ultimoGiro ? ' (ultimo giro ' + dataOra(v.ultimoGiro) + ')' : '') + '.';
+        else if (v.stato === 'non-partira') dettaglio = 'Non partirà: ' + (v.motivo || '') + '.';
+        zona.appendChild(voceProgrammata(v.stato || 'spento', 'Email dopo l\'evento (sondaggio e B2B)', [
+            el('p', { classe: 'voce-riga voce-dettaglio', testo: dettaglio })
+        ], [], { genere: 'dopo' }));
+
+        const ris = r.risposte || { totale: 0, richieste: 0, medie: {}, elenco: [] };
+        const z = $('#risposte-dopo');
+        svuota(z);
+        z.appendChild(el('h3', { testo: 'Le risposte' }));
+        if (!ris.totale) {
+            z.appendChild(el('p', { classe: 'aiuto', testo: 'Ancora nessuna risposta.' }));
+            return;
+        }
+        const m = ris.medie || {};
+        z.appendChild(el('p', { classe: 'dopo-riepilogo', testo: conNumero(ris.totale, 'persona ha risposto', 'persone hanno risposto')
+            + ' · ' + conNumero(ris.richieste, 'richiesta di B2B', 'richieste di B2B') }));
+        z.appendChild(el('ul', { classe: 'dopo-medie' }, VOCI_VOTO.map(x => el('li', {}, [
+            el('span', { classe: 'dopo-media-voce', testo: x[1] }),
+            el('strong', { testo: media(m[x[0]]) }),
+            el('span', { classe: 'dopo-media-quanti', testo: m[x[0] + 'Quanti'] ? ' su 5 (' + conNumero(m[x[0] + 'Quanti'], 'voto', 'voti') + ')' : '' })
+        ]))));
+        const scarica = el('button', { type: 'button', classe: 'btn btn-secondario btn-piccolo', testo: 'Scarica le risposte (CSV per Excel)' });
+        scarica.addEventListener('click', () => scaricaRisposteDopo(ris.elenco));
+        z.appendChild(el('div', { classe: 'azioni' }, [scarica]));
+
+        const conRichieste = ris.elenco.filter(x => x.richieste && x.richieste.length);
+        if (conRichieste.length) {
+            z.appendChild(el('h3', { testo: 'Richieste di incontro B2B' }));
+            const ol = el('ol', { classe: 'dopo-elenco' });
+            conRichieste.forEach(x => x.richieste.forEach(q => {
+                ol.appendChild(el('li', { classe: 'dopo-voce' }, [
+                    el('p', { classe: 'dopo-chi' }, [el('strong', { testo: ((x.nome || '') + ' ' + (x.cognome || '')).trim() || 'Partecipante' }),
+                        x.ruolo ? ' · ' + x.ruolo : '', x.azienda ? ' · ' + x.azienda : '', ' · ', el('a', { href: 'mailto:' + x.email, testo: x.email })]),
+                    el('p', { classe: 'dopo-dettaglio', testo: [ARGOMENTI_B2B[q.argomento] || '', (q.telefono || x.telefono) ? 'tel. ' + (q.telefono || x.telefono) : '',
+                        q.disponibilita ? 'quando: ' + q.disponibilita : '', q.quando ? dataOra(q.quando) : '', NOTIFICHE_B2B[q.notifica] || ''].filter(Boolean).join(' · ') }),
+                    el('p', { classe: 'dopo-testo', testo: q.testo || '' })
+                ]));
+            }));
+            z.appendChild(ol);
+        }
+        const conTesti = ris.elenco.filter(x => x.commento || x.temi);
+        if (conTesti.length) {
+            z.appendChild(el('h3', { testo: 'Commenti e temi proposti' }));
+            const ol = el('ol', { classe: 'dopo-elenco' });
+            conTesti.forEach(x => {
+                const voti = VOCI_VOTO.filter(k => x.voti && x.voti[k[0]] != null).map(k => k[1] + ' ' + x.voti[k[0]]).join(' · ');
+                ol.appendChild(el('li', { classe: 'dopo-voce' }, [
+                    el('p', { classe: 'dopo-chi' }, [el('strong', { testo: ((x.nome || '') + ' ' + (x.cognome || '')).trim() || 'Partecipante' }),
+                        voti ? ' · ' + voti : '']),
+                    x.commento ? el('p', { classe: 'dopo-testo', testo: x.commento }) : null,
+                    x.temi ? el('p', { classe: 'dopo-testo' }, [el('span', { classe: 'etichetta-voce', testo: 'Temi: ' }), x.temi]) : null
+                ]));
+            });
+            z.appendChild(ol);
+        }
+    }
+
+    // un valore per il CSV di Excel (separatore ';'): fra virgolette, con le virgolette raddoppiate;
+    // niente formule (=, +, -, @ in testa diventano testo)
+    function cellaCsv(v) {
+        let t = String(v == null ? '' : v).replace(/\r\n?/g, '\n');
+        if (/^[=+\-@\t]/.test(t)) t = '\'' + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+    }
+    function scaricaRisposteDopo(elenco) {
+        const testa = ['Nome', 'Cognome', 'Email', 'Telefono', 'Azienda', 'Ruolo', 'Email dell\'iscrizione', 'Collegato alla diretta'].concat(VOCI_VOTO.map(x => x[1]))
+            .concat(['Commento', 'Temi per un prossimo incontro', 'Richieste di B2B', 'Risposta del']);
+        const righe = [testa];
+        (elenco || []).forEach(x => {
+            const richieste = (x.richieste || []).map(q => (q.quando ? dataOra(q.quando) + ' - ' : '') + (ARGOMENTI_B2B[q.argomento] || '')
+                + (q.telefono ? ' - tel. ' + q.telefono : '') + (q.disponibilita ? ' - quando: ' + q.disponibilita : '') + ': ' + (q.testo || '')).join('\n\n');
+            righe.push([x.nome, x.cognome, x.email, x.telefono, x.azienda, x.ruolo, x.emailIscrizione, x.partecipato ? 'sì' : 'no']
+                .concat(VOCI_VOTO.map(k => (x.voti && x.voti[k[0]] != null ? x.voti[k[0]] : '')))
+                .concat([x.commento, x.temi, richieste, x.aggiornato ? dataOra(x.aggiornato) : '']));
+        });
+        const testo = '﻿' + righe.map(r => r.map(cellaCsv).join(';')).join('\r\n') + '\r\n';
+        const url = URL.createObjectURL(new Blob([testo], { type: 'text/csv;charset=utf-8' }));
+        const a = el('a', { href: url, download: 'sondaggio-' + (stato.idEvento || 'evento') + '.csv' });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    $('#btn-aggiorna-dopo').addEventListener('click', () => conAttesa($('#btn-aggiorna-dopo'), async () => {
+        nascondiMsg('#msg-dopo');
+        try { await caricaDopo(); } catch (e) { erroreGenerico(e, '#msg-dopo'); }
+    }));
+    $('#form-dopo').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = stato.idEvento;
+        if (!id) return;
+        conAttesa($('#btn-salva-dopo'), async () => {
+            nascondiMsg('#msg-form-dopo');
+            nascondiMsg('#msg-dopo');
+            const minuti = Number($('#dopo-minuti').value);
+            if (!Number.isInteger(minuti) || minuti < 0 || minuti > 1440) {
+                mostraMsg('#msg-form-dopo', 'I minuti dopo la fine vanno da 0 a 1440.', 'errore');
+                return;
+            }
+            const destinatari = $('#dopo-destinatari').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+            const attivo = $('#dopo-attivo').checked;
+            if (attivo && !destinatari.length) {
+                mostraMsg('#msg-form-dopo', 'Scrivi almeno un indirizzo a cui mandare le richieste di B2B.', 'errore');
+                $('#dopo-destinatari').focus();
+                return;
+            }
+            try {
+                const r = await chiama('dopo-evento-salva', { idEvento: id, attivo: attivo, minuti: minuti, differita: $('#dopo-differita').checked, destinatari: destinatari });
+                if (id !== stato.idEvento) return;
+                stato.dopo.dati = r;
+                stato.dopo.di = id;
+                disegnaDopo(r, true);
+                const v = r.invio || {};
+                mostraMsg('#msg-dopo', attivo
+                    ? 'Salvato: l\'email parte ' + (v.attesa ? minutiDopoTermina() : Number.isFinite(v.da) ? quandoProgrammata(v.da) : 'dopo la fine') + ', e le richieste di B2B arrivano a ' + conNumero(r.config.destinatari.length, 'indirizzo', 'indirizzi') + '.'
+                    : 'Salvato: l\'email dopo l\'evento non parte.', 'ok');
+            } catch (err) { erroreGenerico(err, '#msg-form-dopo'); }
+        });
+    });
+    $('#btn-prova-dopo').addEventListener('click', () => conAttesa($('#btn-prova-dopo'), async () => {
+        nascondiMsg('#msg-dopo');
+        const id = stato.idEvento;
+        if (!id) return;
+        try {
+            await chiama('dopo-evento-prova', { idEvento: id, differita: $('#dopo-differita').checked });
+            mostraMsg('#msg-dopo', 'Email di prova inviata a ' + (stato.utente && stato.utente.email ? stato.utente.email : 'te')
+                + ': i pulsanti funzionano, e la richiesta di B2B di prova arriva solo a te.', 'ok');
+        } catch (e) { erroreGenerico(e, '#msg-dopo'); }
+    }));
+
+    /* ============================================================
        SCHEDA ASCOLTI
        ------------------------------------------------------------
        Chi e quanti hanno guardato la diretta, minuto per minuto. I
@@ -6091,6 +6481,7 @@
         a.aperte = new Set();
         a.mostrate = PERSONE_PER_VOLTA;
         a.nonCollegati = [];
+        a.iscrizioni = null;
         navGrafico.conf = null;
         navIngressi.conf = null;
         document.querySelectorAll('#scheda-ascolti .grafico-cornice svg').forEach(n => n.remove());
@@ -6102,8 +6493,9 @@
             li.querySelector('.tessera-sotto').textContent = '';
         });
         ['#tabella-curva tbody', '#tabella-ingressi tbody', '#tabella-programma tbody', '#tabella-persone tbody',
-            '#tabella-non-collegati tbody', '#ascolti-dispositivi'].forEach(s => svuota($(s)));
-        ['#ascolti-evento', '#ascolti-aggiornato', '#ascolti-cali', '#ascolti-buchi', '#ingressi-buchi', '#conta-persone', '#conta-non-collegati', '#persone-mostrate'].forEach(s => { $(s).textContent = ''; });
+            '#tabella-non-collegati tbody', '#tabella-collegati-stampa tbody', '#ascolti-dispositivi'].forEach(s => svuota($(s)));
+        ['#ascolti-evento', '#ascolti-aggiornato', '#ascolti-cali', '#ascolti-buchi', '#ingressi-buchi', '#conta-persone', '#conta-non-collegati', '#persone-mostrate',
+            '#conta-collegati-stampa', '#collegati-stampa-nota'].forEach(s => { $(s).textContent = ''; });
         $('#btn-copia-indirizzi').disabled = true;
         nascondiMsg('#msg-ascolti');
         nascondiMsg('#msg-non-collegati');
@@ -6128,6 +6520,7 @@
         disegnaDispositivi(d);
         disegnaPersone();
         disegnaNonCollegati(d);
+        disegnaCollegatiStampa(d);
         const nota = $('#ascolti-nota');
         nota.textContent = d.nota ? String(d.nota) : '';
         nota.hidden = !d.nota;
@@ -6154,8 +6547,29 @@
         p.forEach((x, i) => { out.push(String(x[0])); out.push(el('small', { testo: ' ' + x[1] + (i < p.length - 1 ? ' ' : '') })); });
         return out;
     }
+    /* Chi e' collegato ADESSO: le persone collegate all'ultima fotografia
+       (il cron ne scatta una al minuto; la scheda si aggiorna ogni minuto).
+       Un tratto che finisce con l'ultimo minuto della curva. -> { t, n, uids } */
+    function collegatiOra(d) {
+        if (d._ora) return d._ora;
+        const curva = Array.isArray(d.curva) ? d.curva : [];
+        const ult = curva.length ? curva[curva.length - 1] : null;
+        const uids = new Set();
+        if (ult) {
+            const fine = ult.t + MINUTO_MS;
+            (d.persone || []).forEach(p => {
+                if ((Array.isArray(p.segmenti) ? p.segmenti : []).some(s => Array.isArray(s) && s[1] === fine)) uids.add(p.uid);
+            });
+        }
+        d._ora = { t: ult ? ult.t : null, n: ult ? Number(ult.n) || 0 : null, uids: uids };
+        return d._ora;
+    }
+
     function disegnaRiepilogo(d) {
         const k = d.riepilogo;
+        const ora = collegatiOra(d);
+        tessera('adesso', ora.n == null ? '–' : numeroIt(ora.n),
+            ora.t == null ? 'ancora nessun dato' : 'alle ' + oraLeggibile(ora.t) + ' · chi sono: in «Persone»');
         const iscritti = Number(k.iscritti) || 0;
         const inviate = Number(k.credenzialiInviate) || 0;
         tessera('iscritti', numeroIt(k.iscritti), 'persone dell\'evento');
@@ -6871,11 +7285,13 @@
         // quante per stato, nel menu del filtro
         const conteggi = { '': tutte.length };
         tutte.forEach(p => { conteggi[p.stato] = (conteggi[p.stato] || 0) + 1; });
+        const ora = collegatiOra(d);
+        conteggi.adesso = tutte.filter(p => ora.uids.has(p.uid)).length;
         Array.from($('#filtro-persone').options).forEach(o => {
             if (!o.dataset.testo) o.dataset.testo = o.textContent;
             o.textContent = o.dataset.testo + ' (' + numeroIt(conteggi[o.value] || 0) + ')';
         });
-        const lista = tutte.filter(p => (!filtro || p.stato === filtro)
+        const lista = tutte.filter(p => (!filtro || (filtro === 'adesso' ? ora.uids.has(p.uid) : p.stato === filtro))
             && (!q || p._cerca.indexOf(q) >= 0 || (compatta.length >= 2 && p._compatto.indexOf(compatta) >= 0)))
             .sort(confrontoPersone(a.ordine, a.verso));
         const quante = lista.length > PERSONE_TUTTE_FINO_A ? Math.min(lista.length, a.mostrate) : lista.length;
@@ -6919,7 +7335,9 @@
                 p.email ? el('span', { classe: 'persona-email' }, emailSpezzabile(p.email)) : null
             ]),
             el('td', { 'data-label': 'Azienda', testo: p.azienda || '' }),
-            el('td', { 'data-label': 'Stato' }, [el('span', { classe: 'stato-persona stato-' + (p.stato || ''), testo: STATI_PERSONA[p.stato] || p.stato || '' })]),
+            el('td', { 'data-label': 'Stato' }, [el('span', { classe: 'stato-persona stato-' + (p.stato || ''), testo: STATI_PERSONA[p.stato] || p.stato || '' }),
+                collegatiOra(d).uids.has(p.uid) ? el('br') : null,
+                collegatiOra(d).uids.has(p.uid) ? el('span', { classe: 'adesso-collegata', testo: 'Collegata adesso' }) : null]),
             el('td', { 'data-label': 'Primo ingresso', testo: quandoBreve(p.primoIngresso, rif) }),
             el('td', { 'data-label': 'Ultima presenza', testo: quandoBreve(p.ultimaPresenza, rif) }),
             el('td', { 'data-label': 'Minuti in onda', classe: 'num', testo: mai ? '–' : numeroIt(Math.round(Number(p.minutiInOnda) || 0)) }),
@@ -7004,6 +7422,73 @@
     });
 
     /* ---------- chi ha le credenziali ma non e' mai entrato ---------- */
+    /* ---------- in stampa: chi si e' collegato, con i dati della sua iscrizione ----------
+       Collegato come per l'email dopo l'evento (lib/diretta-dopo.js, presenti, e
+       iscrizioniCollegati di lib/diretta-ascolti.js): ha visto la diretta in onda, o
+       aveva la pagina aperta da mezz'ora prima dell'inizio in poi. Ruolo, telefono,
+       profilo, settore, fatturato e interessi stanno nella scheda del modulo del sito:
+       li chiede «Stampa il riepilogo» (azione 'ascolti-iscrizioni'), al momento. */
+    const PRIMA_DELL_INIZIO_MS = 30 * 60000;
+    function collegatiPerStampa(d) {
+        const inizio = d.evento && d.evento.inizio;
+        return (d.persone || []).filter(p => p.stato === 'ha-visto'
+            || (p.ultimaPresenza != null && inizio != null && p.ultimaPresenza >= inizio - PRIMA_DELL_INIZIO_MS)).sort(ordinePersone);
+    }
+    function disegnaCollegatiStampa(d) {
+        const lista = collegatiPerStampa(d);
+        const isc = stato.ascolti.iscrizioni;
+        const letti = !!isc && isc.idEvento === (d.evento.id || stato.idEvento);
+        const perUid = letti ? isc.perUid : new Map();
+        $('#conta-collegati-stampa').textContent = '(' + numeroIt(lista.length) + ')';
+        const tb = $('#tabella-collegati-stampa tbody');
+        svuota(tb);
+        let altre = 0;
+        lista.forEach((p, i) => {
+            const x = perUid.get(p.uid) || null;
+            if (x && x.altraPagina) altre++;
+            const iscritto = x ? (x.iscritto ? dataOra(x.iscritto) : (x.data || '')) + (x.altraPagina ? ' *' : '') : '';
+            tb.appendChild(el('tr', { dati: { uid: p.uid } }, [
+                el('td', { classe: 'num', testo: String(i + 1) }),
+                el('th', { scope: 'row', testo: [p.nome, p.cognome].filter(Boolean).join(' ') || '–' }),
+                el('td', { testo: p.azienda || (x && x.azienda) || '' }),
+                el('td', { testo: (x && x.ruolo) || '' }),
+                el('td', { classe: 'col-email' }, p.email ? emailSpezzabile(p.email) : []),
+                el('td', { classe: 'col-tel', testo: (x && x.telefono) || '' }),
+                el('td', { testo: (x && x.profilo) || '' }),
+                el('td', { testo: (x && x.settore) || '' }),
+                el('td', { testo: (x && x.dimensione) || '' }),
+                el('td', { testo: (x && x.interessi) || '' }),
+                el('td', { testo: iscritto }),
+                el('td', { classe: 'num', testo: numeroIt(Math.round(Number(p.minutiInOnda) || 0)) })
+            ]));
+        });
+        const nota = ['Chi ha visto la diretta in onda, o aveva la pagina aperta da mezz\'ora prima dell\'inizio in poi (come per «Grazie per aver partecipato» dell\'email dopo l\'evento).'];
+        if (!letti) nota.push('Ruolo, telefono e gli altri dati dell\'iscrizione arrivano con il pulsante «Stampa il riepilogo».');
+        else if (!isc.sito) nota.push('Ruolo, telefono e gli altri dati dell\'iscrizione non sono disponibili: il servizio non legge le iscrizioni del sito.');
+        else {
+            const senza = lista.filter(p => !perUid.has(p.uid)).length;
+            if (senza) nota.push(conNumero(senza, 'persona non ha', 'persone non hanno') + ' una scheda d\'iscrizione dal modulo del sito: per loro solo i dati della diretta.');
+            if (altre) nota.push('* Dati dell\'iscrizione a un altro evento.');
+        }
+        $('#collegati-stampa-nota').textContent = nota.join(' ');
+    }
+    // i dati dell'iscrizione dal modulo del sito, per la stampa; se non arrivano, si stampa lo stesso
+    async function caricaIscrizioniStampa(d) {
+        const id = d.evento.id || stato.idEvento;
+        try {
+            const r = await chiama('ascolti-iscrizioni', { idEvento: id });
+            const perUid = new Map();
+            (Array.isArray(r.persone) ? r.persone : []).forEach(x => { if (x && x.uid) perUid.set(String(x.uid), x); });
+            stato.ascolti.iscrizioni = { idEvento: id, sito: r.sito !== false, perUid: perUid };
+            return true;
+        } catch (e) {
+            if (e && (e.stato === 401 || e.stato === 403)) { erroreGenerico(e); return false; }
+            stato.ascolti.iscrizioni = null;
+            mostraMsg('#msg-ascolti', 'Non sono riuscito a leggere ruolo, telefono e gli altri dati dell\'iscrizione: la stampa ha solo i dati della diretta.', 'errore');
+            return true;
+        }
+    }
+
     function disegnaNonCollegati(d) {
         const lista = d.persone.filter(p => p.stato === 'mai-entrato' && p.credenziali === 'inviata').sort(ordinePersone);
         stato.ascolti.nonCollegati = lista;
@@ -7151,11 +7636,15 @@
             mostraMsg('#msg-ascolti', 'Non sono riuscito a preparare il file: riprova.', 'errore');
         }
     }));
-    $('#btn-ascolti-stampa').addEventListener('click', () => {
-        if (!stato.ascolti.dati) { mostraMsg('#msg-ascolti', 'Aspetta che arrivino i dati, poi riprova.', 'errore'); return; }
+    $('#btn-ascolti-stampa').addEventListener('click', () => conAttesa($('#btn-ascolti-stampa'), async () => {
+        const d = stato.ascolti.dati;
+        if (!d) { mostraMsg('#msg-ascolti', 'Aspetta che arrivino i dati, poi riprova.', 'errore'); return; }
         nascondiMsg('#msg-ascolti');
+        // chi si e' collegato, con i dati dell'iscrizione (letti adesso dal servizio)
+        if (!(await caricaIscrizioniStampa(d))) return;
+        disegnaCollegatiStampa(stato.ascolti.dati || d);
         window.print();
-    });
+    }));
 
     /* ============================================================
        SCHEDA ESPORTA
