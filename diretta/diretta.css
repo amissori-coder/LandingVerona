@@ -1606,8 +1606,9 @@ html.modo-youtube .riquadro-video.schermo-intero-finto { padding-bottom: 0; }
 
 /* ====================== LA DIFFERITA ======================
    A diretta terminata, se la regia la mostra (vista 'differita', diretta.js
-   LA DIFFERITA): la registrazione su YouTube (player-youtube.js in modalita'
-   differita) nel riquadro .riquadro-differita, con i NOSTRI comandi: sopra
+   LA DIFFERITA): la registrazione nel riquadro .riquadro-differita. Il video
+   di Castr ha i comandi di Castr (riquadro «semplice», qui sotto); quello di
+   YouTube (player-youtube.js in modalita' differita) i NOSTRI comandi: sopra
    la barra del tempo, sotto play e pausa, 10 secondi indietro e avanti,
    audio, volume e «Schermo intero». Le regole del riquadro della diretta e
    delle sue modalita' (html.modo-azoto, modo-youtube) qui non valgono: il
@@ -1642,8 +1643,11 @@ html.modo-youtube .riquadro-video.schermo-intero-finto { padding-bottom: 0; }
 #differita-durata { text-align: right; }
 .dif-spazio { flex: 1 1 auto; }
 .icona-salto text { fill: currentColor; stroke: none; font: 700 7.5px/1 var(--font-testo); }
-/* YouTube non risponde ai messaggi: l'iframe "semplice" ha i comandi suoi, i nostri si tolgono (resta lo schermo intero) */
+/* YouTube non risponde ai messaggi, o il video e' di Castr: l'iframe "semplice" ha i comandi suoi, i nostri si tolgono (resta lo schermo intero) */
 .riquadro-differita[data-semplice="1"] .dif-nostri { display: none !important; }
+/* i testi della vista seguono il player (diretta.js, LA DIFFERITA): Castr ha i suoi comandi e niente ripresa dal punto */
+#vista-differita[data-piattaforma="castr"] .dif-yt,
+#vista-differita:not([data-piattaforma="castr"]) .dif-castr { display: none; }
 /* a schermo intero (vero o finto): il palco prende lo spazio che resta, e
    dentro il 16:9 piu' grande (l'iframe di YouTube e' piu' alto del palco:
    in un palco non 16:9 taglierebbe il video) */

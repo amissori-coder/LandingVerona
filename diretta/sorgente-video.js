@@ -63,6 +63,14 @@
        castr.com che non e' il player (la pagina del pannello, il sito)
        e' l'errore 'castr'. Il link HLS di Castr (…/index.m3u8) e' invece
        un flusso diretto, come gli altri.                  -> 'incorporato'
+     - LA DIFFERITA (Regia, «Webinar o differita»; perDifferita): il
+       video registrato, da YouTube (il link di un video, come sopra) o
+       da CASTR: l'«Embed Link» del video salvato in «Video Hosting»
+       (https://player.castr.com/vod/…, o il suo codice «Embed»). Il
+       valore di Castr per la differita e' il player SENZA autoplay e
+       senza muted: parte quando la persona preme play, con l'audio. Il
+       player di una diretta di Castr (live_…) a diretta finita non
+       mostra la registrazione: e' l'errore 'differita-diretta'.
    Non si accettano, con il motivo: indirizzi http (il browser li
    bloccherebbe in una pagina https), indirizzi con nome utente e
    password dentro, i link RTMP/RTSP/SRT (sono per trasmettere, non
@@ -78,6 +86,15 @@
                       e' l'errore 'e-flusso');
    perFlusso(testo)-> il campo «Flusso diretto (.m3u8)»: solo 'hls' e
                       'dash' (il player di Azoto qui e' l'errore 'e-azoto');
+   perDifferita(testo) -> il campo della differita: un video di YouTube
+                      (youtube: true) o il player di un video di Castr
+                      (castr: true, senza autoplay); gli altri link sono
+                      l'errore 'differita' ('differita-castr' per un link di
+                      Castr che non e' il player, 'differita-diretta' per il
+                      player di una diretta di Castr);
+   eDifferita(url) -> true se url e' il video di una differita (un valore
+                      gia' salvato: YouTube o Castr, con la regola di
+                      perDifferita);
    eAzoto(url)     -> true se url e' l'indirizzo di un player da
                       incorporare, di Azoto, di YouTube o di Castr (un
                       indirizzo, non il codice da incollare): il nome resta
@@ -94,7 +111,7 @@
    messaggio(esito) -> la frase per il gestore (che cosa si e' riconosciuto,
                       o perche' no); messaggio({ errore: 'differita' }) e'
                       quella del link della differita (Regia, «Webinar
-                      o differita»: solo YouTube).
+                      o differita»: Castr o YouTube).
    Il valore e' quello che si salva e che il player riceve: l'indirizzo
    https normalizzato (per HLS e DASH senza il #...).
 
@@ -262,6 +279,33 @@
         return s;
     }
 
+    /* Il campo della differita: il video registrato, da YouTube o da
+       Castr (vedi LA DIFFERITA in testa al file). Un link di YouTube
+       senza un video resta l'errore 'youtube' (la sua frase e' gia'
+       precisa); un link di Castr che non e' il player e' l'errore
+       'differita-castr'; il player di una diretta di Castr (live_…) e'
+       'differita-diretta'; tutto il resto (Azoto, un flusso, il codice
+       senza iframe...) e' 'differita'. Il valore di Castr e' il player
+       senza parametri: niente autoplay ne' muted. */
+    function perDifferita(v) {
+        var s = leggi(v);
+        if (!s) return s;
+        if (s.errore === 'youtube') return s;
+        if (s.errore === 'castr') return { errore: 'differita-castr' };
+        if (s.errore || s.tipo !== 'incorporato') return { errore: 'differita' };
+        if (s.youtube === true) return s;
+        if (s.castr !== true) return { errore: 'differita' };
+        var percorso = s.valore.slice(('https://' + CASTR_PLAYER + '/').length).split('?')[0];
+        if (/^live_/i.test(percorso)) return { errore: 'differita-diretta' };
+        return { tipo: 'incorporato', valore: 'https://' + CASTR_PLAYER + '/' + percorso, castr: true };
+    }
+    // un valore gia' salvato e' il video di una differita (YouTube o Castr)?
+    function eDifferita(valore) {
+        if (typeof valore !== 'string' || valore.indexOf('<') >= 0) return false;
+        var s = perDifferita(valore);
+        return !!s && !s.errore;
+    }
+
     /* Un valore gia' salvato e' l'indirizzo di un player di Azoto? Solo
        un indirizzo (il codice da incollare non vale: il player mette il
        valore nell'iframe cosi' com'e'). */
@@ -336,8 +380,10 @@
         'non-flusso': 'Questo non è il link di un flusso diretto: serve il link che finisce con .m3u8 (HLS) o .mpd (DASH), da chiedere ad Azoto.',
         'e-flusso': 'Questo è il link di un flusso diretto: va nel campo «Flusso diretto (.m3u8)».',
         'e-azoto': 'Questo è il link di un player da incorporare (YouTube, Castr o Azoto): va nel campo «Player YouTube, Castr o Azoto».',
-        // il link della differita (Regia, «Webinar o differita»): solo un video di YouTube (il servizio: diretta-dati.js, leggiDifferita)
-        differita: 'Per la differita serve il link di un video di YouTube (per esempio https://youtu.be/…): copialo da YouTube con «Condividi».'
+        // il link della differita (Regia, «Webinar o differita»): un video di Castr o di YouTube (il servizio: diretta-dati.js, leggiDifferita)
+        differita: 'Per la differita serve il link del video: l\'«Embed Link» del video salvato su Castr (https://' + CASTR_PLAYER + '/…) oppure il link di un video di YouTube (https://youtu.be/…).',
+        'differita-castr': 'Questo link di Castr non è il player del video: in Castr, in «Video Hosting», apri il video e copia l\'«Embed Link» (https://' + CASTR_PLAYER + '/…).',
+        'differita-diretta': 'Questo è il player della diretta di Castr: a diretta finita non mostra la registrazione. In Castr apri la diretta, scheda «Live to VOD», premi «Save as VOD», poi da «Video Hosting» copia l\'«Embed Link» del video.'
     };
     function messaggio(esito) {
         if (!esito) return MESSAGGI.vuoto;
@@ -357,6 +403,8 @@
         leggi: leggi,
         perAzoto: perAzoto,
         perFlusso: perFlusso,
+        perDifferita: perDifferita,
+        eDifferita: eDifferita,
         eAzoto: eAzoto,
         eYouTube: eYouTube,
         eCastr: eCastr,

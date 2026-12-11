@@ -48,7 +48,7 @@
                       riservaUrl? } il cambio degli indirizzi durante
                       la diretta (solo quelli che arrivano)
      evento-differita { idEvento, url?, attiva? } -> { evento }: il link
-                      del video della differita (solo YouTube; '' lo
+                      del video della differita (Castr o YouTube; '' lo
                       toglie) e la modalita' (attiva: differita, se no
                       webinar); ai partecipanti il video arriva solo a
                       evento terminato (lib/diretta-dati.js, LA

@@ -2307,6 +2307,65 @@ function eventoIniziale(T) {
                 vero(v.length === 0, 'violazioni CSP: ' + v.join(' | '));
                 vero(pk.__erroriPagina.length === 0, 'errori: ' + pk.__erroriPagina.join(' | '));
             });
+
+            /* La differita da Castr: il video salvato su Castr («Live to VOD», «Video
+               Hosting»), nel player di Castr con i suoi comandi. Il valore e' quello del
+               servizio (sorgente-video.js, perDifferita): il player senza autoplay.
+               Un identificativo finto: quello vero non va mai nel codice. */
+            const VOD_PROVA = 'https://player.castr.com/vod/ngbDifferCastr1';
+            const statoDifCastr = () => pk.evaluate(() => {
+                const f = document.querySelector('#differita-player iframe');
+                // visibile davvero: anche un contenitore nascosto (la barra del tempo) lo toglie
+                const vis = el => !!el && el.getClientRects().length > 0;
+                return {
+                    vista: document.body.getAttribute('data-vista'), iframe: document.querySelectorAll('#differita-player iframe').length,
+                    src: f ? f.getAttribute('src') : '', allow: f ? f.getAttribute('allow') : '', fs: !!f && f.hasAttribute('allowfullscreen'), titolo: f ? f.getAttribute('title') : '',
+                    semplice: document.getElementById('riquadro-differita').getAttribute('data-semplice'),
+                    piattaforma: document.getElementById('vista-differita').getAttribute('data-piattaforma'),
+                    play: vis(document.getElementById('btn-differita-play')), barra: vis(document.getElementById('differita-posizione')),
+                    intero: vis(document.getElementById('btn-differita-intero')),
+                    testo: document.querySelector('#vista-differita .griglia-carte').innerText,
+                    aiuto: document.getElementById('aiuto-differita').textContent,
+                    badge: document.getElementById('stato-evento-testo').textContent,
+                    yt: !!document.querySelector('#differita-player .yt-palco'), iframeDiretta: !!document.querySelector('#video-player iframe')
+                };
+            });
+            await prova('Castr, la differita: a diretta terminata il player del video salvato su Castr, senza autoplay e con i comandi di Castr; i testi parlano dei comandi del video', async () => {
+                richiesteCastr.length = 0;
+                await evCastr.update({ stato: 'terminato', statoAggiornato: T.now(), videoId: '', differita: true, differitaId: VOD_PROVA });
+                await vistaE(pk, 'differita', 15000);
+                await aspetta(async () => (await statoDifCastr()).iframe === 1, 10000, 'l\'iframe di Castr nella differita');
+                const s = await statoDifCastr();
+                vero(s.src === VOD_PROVA && /fullscreen/.test(s.allow) && s.fs && s.titolo === 'Differita: ' + (await evCastr.get()).data().titolo
+                    && richiesteCastr.length === 1 && richiesteCastr[0] === VOD_PROVA,
+                    'l\'iframe del video di Castr, senza autoplay; il titolo accessibile «Differita: …» ' + JSON.stringify(s) + ' ' + richiesteCastr.join(', '));
+                vero(s.semplice === '1' && s.piattaforma === 'castr' && !s.play && !s.barra && s.intero && !s.yt && !s.iframeDiretta && s.badge === 'Differita',
+                    'i comandi sono quelli di Castr: niente nostri (resta «Schermo intero»), niente YouTube, niente player della diretta; nella testata «Differita» '
+                    + JSON.stringify({ semplice: s.semplice, piattaforma: s.piattaforma, play: s.play, barra: s.barra, intero: s.intero, yt: s.yt, iframeDiretta: s.iframeDiretta, badge: s.badge }));
+                vero(/premi play nel video/.test(s.testo) && /audio nei comandi del video/.test(s.testo) && !/riparte da dove/.test(s.testo) && /comandi del player di Castr/.test(s.aiuto),
+                    'i testi parlano dei comandi del video, senza la ripresa dal punto: ' + JSON.stringify(s.testo.slice(0, 260)));
+                await foto(pk, 'castr-differita');
+            });
+            await prova('Castr, la differita: «Schermo intero» e\' quello della differita; da Castr a YouTube il player cambia (i nostri comandi tornano); tolta, torna la fine; nessuna violazione della CSP, nessun errore', async () => {
+                await pk.click('#btn-differita-intero');
+                await pk.waitForSelector('#riquadro-differita[data-intero="1"]');
+                const intero = await pk.evaluate(() => document.fullscreenElement && document.fullscreenElement.id);
+                vero(intero === 'riquadro-differita', 'a schermo intero va il riquadro della differita, con il player di Castr dentro: ' + intero);
+                await pk.keyboard.press('f');
+                await pk.waitForSelector('#riquadro-differita[data-intero="0"]');
+                await F.instradaYouTube(K.context);
+                await evCastr.update({ differitaId: 'https://www.youtube-nocookie.com/embed/ngbDiffer01?autoplay=1&playsinline=1&rel=0' });
+                await aspetta(async () => { const s = await statoDifCastr(); return s.yt && /\/embed\/ngbDiffer01/.test(s.src); }, 15000, 'il player di YouTube al posto di Castr');
+                const y = await statoDifCastr();
+                vero(y.iframe === 1 && y.semplice === '0' && y.piattaforma === 'youtube' && y.play && /riparte da dove/.test(y.testo) && !/premi play nel video/.test(y.testo) && /^Scorciatoie da tastiera/.test(y.aiuto),
+                    'da Castr a YouTube: un solo iframe (quello di Castr tolto), i nostri comandi e i loro testi ' + JSON.stringify(y));
+                await evCastr.update({ differita: false, differitaId: '' });
+                await vistaE(pk, 'fine', 10000);
+                vero((await statoDifCastr()).iframe === 0, 'tolta la differita: nessun iframe');
+                const v = await pk.evaluate(() => window.__violazioniCsp || []);
+                vero(v.length === 0, 'violazioni CSP: ' + v.join(' | '));
+                vero(pk.__erroriPagina.length === 0, 'errori: ' + pk.__erroriPagina.join(' | '));
+            });
         } finally { await K.context.close(); }
 
         /* =================== CARICAMENTO DELL'SDK =================== */

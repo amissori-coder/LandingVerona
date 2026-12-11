@@ -372,11 +372,29 @@ function rispostaOembed(id) {
         { status: 200, headers: { 'content-type': 'application/json' } });
 }
 
+/* Il player di Castr visto dal servizio: SOLO i video finti delle prove
+   salvati su Castr (https://player.castr.com/vod/ngb…, il video della
+   differita) rispondono da qui, con una pagina come quella del player:
+   si lascia incorporare e dentro c'e' un link .m3u8, come nelle pagine
+   vere. Il player della diretta (live_…) e gli altri indirizzi vanno per
+   la strada vera. */
+const RE_VOD_CASTR_PROVA = /^\/vod\/(ngb[A-Za-z0-9_-]{4,40})$/;
+function idVodCastr(u) {
+    if (u.hostname !== 'player.castr.com') return '';
+    const m = RE_VOD_CASTR_PROVA.exec(u.pathname);
+    return m ? m[1] : '';
+}
+function rispostaVodCastr(id) {
+    const pagina = '<!doctype html><html><head><meta charset="utf-8"><title>Castr ' + id + '</title></head><body><div id="player"></div>'
+        + '<script>var sorgente = "https://cdn.castr.prova.test/vod/' + id + '/index.m3u8";</script></body></html>';
+    return new Response(pagina, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
 /* fetch e lookup per provaLink (stesse firme di quelli veri del servizio:
    fetch(url, { method, redirect, signal, headers }) -> Response,
    lookup(host, { all: true, verbatim: true }) -> [{ address, family }]).
-   Solo i nomi di prova sono finti (e oEmbed di YouTube per i video
-   finti); il resto va a fetchVero / lookupVero. */
+   Solo i nomi di prova sono finti (e oEmbed di YouTube e il player di
+   Castr per i video finti); il resto va a fetchVero / lookupVero. */
 function servizioWebTv(cartella, vere) {
     const fetchVero = vere && vere.fetchVero;
     const lookupVero = vere && vere.lookupVero;
@@ -386,6 +404,8 @@ function servizioWebTv(cartella, vere) {
         if (/(^|\.)prova\.test$/.test(h) || h === 'cdn.azotosolutions.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
         // YouTube: la prova dei video finti (oEmbed, rispostaOembed) non va in rete, nemmeno per il DNS
         if (h === 'www.youtube.com' || h === 'www.youtube-nocookie.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
+        // Castr: il nome del player non va in rete (i video finti rispondono da qui, gli altri dalla strada vera)
+        if (h === 'player.castr.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
         return lookupVero(host, opzioni);
     };
     const fetch = async (url, init) => {
@@ -393,6 +413,7 @@ function servizioWebTv(cartella, vere) {
         try { u = new URL(url); } catch (_) { u = null; }
         if (init && init.signal && init.signal.aborted) throw Object.assign(new Error('interrotta'), { name: 'AbortError' });
         if (u && idOembed(u)) return rispostaOembed(idOembed(u));
+        if (u && idVodCastr(u)) return rispostaVodCastr(idVodCastr(u));
         if (u && u.hostname === 'cdn.azotosolutions.com') {
             const a = rispostaAzoto(url, leggiControllo(cartella).azoto);
             if (a.mai) {

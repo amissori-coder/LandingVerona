@@ -15,6 +15,9 @@
        window.NGBPlayerAzoto = { nome: 'azoto', crea(contenitore, opzioni) }
 
    opzioni (facoltative):
+       etichetta                         il nome nel titolo accessibile dell'iframe:
+                                         'Diretta' se manca ('Differita' per la
+                                         differita da Castr, diretta.js)
        onPronto()                        l'iframe ha caricato la pagina di Azoto
                                          (evento load). Vuol dire che la pagina del
                                          player e' arrivata, NON che il video va:
@@ -62,7 +65,8 @@
      - scrolling="no": la pagina di Azoto puo' essere piu' alta di
        qualche pixel del riquadro, e comparirebbe una barra di
        scorrimento;
-     - title="Diretta: <titolo dell'evento>", per i lettori di schermo;
+     - title="Diretta: <titolo dell'evento>" (o l'etichetta data, per la
+       differita), per i lettori di schermo;
      - classe .player-azoto, senza bordo, 100% x 100% del contenitore.
    Nessun livello sopra l'iframe, MAI: bloccherebbe i comandi di Azoto,
    che in questa modalita' sono gli unici. Il riquadro 16:9 (senza bande
@@ -117,7 +121,8 @@
             if (typeof f !== 'function') return;
             try { f(dati); } catch (e) { setTimeout(function () { throw e; }); }
         }
-        function titoloAccessibile() { return 'Diretta: ' + (titolo || 'Next Generation Business'); }
+        var etichetta = typeof opzioni.etichetta === 'string' && opzioni.etichetta.trim() ? opzioni.etichetta.trim().slice(0, 40) : 'Diretta';
+        function titoloAccessibile() { return etichetta + ': ' + (titolo || 'Next Generation Business'); }
         function fermaTimer() { clearTimeout(timerPronto); timerPronto = null; }
 
         /* Toglie l'iframe: prima svuotato (about:blank: il suo audio si

@@ -267,13 +267,17 @@
     // i campi del player Azoto; gli altri (ev-video, ev-riserva, regia-video, regia-riserva) sono il flusso diretto
     const CAMPI_AZOTO = { 'ev-azoto': true, 'regia-azoto': true, 'regia-differita': true };
     /* La differita (scheda Regia): un player incorporato come gli altri,
-       ma solo un video di YouTube (il servizio lo ricontrolla:
+       ma solo il video salvato su Castr o un video di YouTube (la regola e'
+       sorgente-video.js, perDifferita; il servizio la ricontrolla:
        diretta-dati.js, leggiDifferita). Le parole della prova parlano del
        video, non del player. */
     const CAMPO_DIFFERITA = 'regia-differita';
     // la frase e' in sorgente-video.js, la stessa del servizio (diretta-dati.js)
-    const MSG_DIFFERITA_LINK = SV && typeof SV.messaggio === 'function' ? SV.messaggio({ errore: 'differita' }) : 'Per la differita serve il link di un video di YouTube.';
+    const MSG_DIFFERITA_LINK = SV && typeof SV.messaggio === 'function' ? SV.messaggio({ errore: 'differita' }) : 'Per la differita serve il link del video, da Castr o da YouTube.';
     const DESCRIZIONE_DIFFERITA = 'Video YouTube per la differita: i partecipanti lo vedono con i nostri comandi (pausa, barra del tempo, avanti e indietro), senza titolo né link di YouTube.';
+    const DESCRIZIONE_DIFFERITA_CASTR = 'Video di Castr per la differita: i partecipanti lo vedono nel player di Castr, con i suoi comandi (play, pausa, barra del tempo, audio, schermo intero). Parte quando premono play.';
+    // la descrizione giusta per il video della differita (Castr o YouTube)
+    const descrizioneDifferita = valore => (SV && typeof SV.eCastr === 'function' && SV.eCastr(valore) ? DESCRIZIONE_DIFFERITA_CASTR : DESCRIZIONE_DIFFERITA);
 
     /* «Parti dal punto» (inizioVideo, in secondi): con un video di YouTube
        il punto della registrazione da cui parte la diretta. Si scrive
@@ -336,13 +340,19 @@
         if (r.errore) return { errore: r.errore, messaggio: SV.messaggio(r) };
         return { tipo: r.tipo, valore: r.valore };
     }
-    /* -> null (vuoto) | { tipo: 'incorporato', valore, daCodice } | { errore, messaggio } */
+    /* Il video della differita: l'«Embed Link» (o il codice) del video
+       salvato su Castr, o il link di un video di YouTube.
+       -> null (vuoto) | { tipo: 'incorporato', valore, daCodice, castr } | { errore, messaggio } */
     function leggiLinkDifferita(testo) {
-        const l = leggiAzoto(testo);
-        // vuoto, il file delle regole che manca, un link di YouTube senza un video: lo dice gia' leggiAzoto
-        if (!l || l.errore === 'regole' || l.errore === 'youtube') return l;
-        if (l.errore || !(SV && typeof SV.eYouTube === 'function' && SV.eYouTube(l.valore))) return { errore: 'differita', messaggio: MSG_DIFFERITA_LINK };
-        return l;
+        const s = String(testo || '').trim();
+        if (!s) return null;
+        if (!SV || typeof SV.perDifferita !== 'function') {
+            return { errore: 'regole', messaggio: 'Non riesco a leggere il link della differita: manca il file con le regole dei link (sorgente-video.js). Ricarica la pagina.' };
+        }
+        const r = SV.perDifferita(s);
+        if (!r) return null;
+        if (r.errore) return { errore: r.errore, messaggio: SV.messaggio(r) };
+        return { tipo: 'incorporato', valore: r.valore, daCodice: /<[a-z!\/]/i.test(s), castr: r.castr === true };
     }
     function leggiCampo(id, testo) {
         if (id === CAMPO_DIFFERITA) return leggiLinkDifferita(testo);
@@ -1998,7 +2008,7 @@
             domanda = {
                 titolo: 'Terminare la diretta per tutti' + (n != null ? ' (' + conNumero(n, 'collegato', 'collegati') + ')' : '') + '?',
                 testo: (ev.differitaAttiva
-                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione su YouTube: modalità differita, riquadro «Webinar o differita»).'
+                    ? 'Il video sparisce e al suo posto compare la differita (la registrazione: modalità differita, riquadro «Webinar o differita»).'
                     : 'Il video sparisce e compare il messaggio di fine.') + ' Se serve, puoi rimandarla in onda.',
                 ok: 'Termina la diretta', pericolo: true
             };
@@ -2425,8 +2435,8 @@
         if (id === CAMPO_DIFFERITA) {
             const salvato = !!iniziale && (testo === iniziale || l.valore === iniziale);
             mostraTipo(id, [
-                el('strong', { testo: salvato ? 'Video salvato.' : 'Video di YouTube riconosciuto.' }),
-                salvato ? '' : ' Premi «Prova il video» per controllarlo.'
+                el('strong', { testo: salvato ? 'Video salvato.' : (l.castr ? 'Video di Castr riconosciuto.' : 'Video di YouTube riconosciuto.') }),
+                salvato ? '' : (l.castr && l.daCodice ? ' Preso dal codice di Castr: si salva solo l\'indirizzo del player.' : '') + ' Premi «Prova il video» per controllarlo.'
             ], 'ok');
             return;
         }
@@ -2540,7 +2550,7 @@
         const l = leggiCampo(id, testo);
         if (!l || l.errore) {
             const motivo = l ? l.messaggio
-                : (differita ? 'Incolla il link del video su YouTube.'
+                : (differita ? 'Incolla il link del video: l\'«Embed Link» di Castr o il link di YouTube.'
                     : (azoto ? 'Incolla il codice o l\'indirizzo del player Azoto.' : (DI_RISERVA[id] ? 'Incolla il link di riserva.' : 'Incolla il link del flusso (.m3u8).')));
             campo.setAttribute('aria-invalid', 'true');
             mostraTipo(id, motivo, 'errore');
@@ -2556,19 +2566,24 @@
         };
 
         // (b) la prova del servizio: del player Azoto si manda solo l'indirizzo, mai il codice incollato
-        mostraTipo(id, differita ? 'Prova in corso: il servizio chiede a YouTube se il video si può incorporare…'
+        mostraTipo(id, differita ? (l.castr ? 'Prova in corso: il servizio controlla il player di Castr…' : 'Prova in corso: il servizio chiede a YouTube se il video si può incorporare…')
             : (azoto ? 'Prova in corso: il servizio controlla il player ' + piattaforma(l.valore) + '…' : 'Prova in corso: il servizio controlla il server della web TV…'), 'info');
         const link = azoto ? l.valore : testo;
         try {
             const s = await chiama('prova-link', idEvento ? { link: link, idEvento: idEvento } : { link: link });
             leggiRispostaProva(r, s, azoto);
-            /* le frasi del servizio per YouTube parlano della diretta: la
-               descrizione del video «che sembra una diretta» qui non vale (al
-               suo posto DESCRIZIONE_DIFFERITA), e il consiglio e' per la differita */
+            /* le frasi del servizio parlano della diretta: la descrizione del
+               video «che sembra una diretta» (YouTube) o del player con la sigla
+               (Castr) qui non vale (al suo posto DESCRIZIONE_DIFFERITA o
+               DESCRIZIONE_DIFFERITA_CASTR), come il link .m3u8 trovato nella
+               pagina di Castr (e' per la diretta); il consiglio e' per la differita */
             if (differita) {
-                const comeDiretta = SV && typeof SV.descrizione === 'function' ? SV.descrizione('youtube') : '';
+                const comeDiretta = [
+                    SV && typeof SV.descrizione === 'function' ? SV.descrizione('youtube') : '',
+                    SV && typeof SV.descrizione === 'function' ? SV.descrizione('castr') : ''
+                ].filter(Boolean);
                 const perLaDifferita = t => t.replace(/Per la diretta su YouTube:/g, 'Per la differita su YouTube:');
-                r.righe = r.righe.filter(t => !comeDiretta || t !== comeDiretta).map(perLaDifferita);
+                r.righe = r.righe.filter(t => comeDiretta.indexOf(t) < 0 && !/^Nella pagina del player c'è un link \.m3u8/.test(t)).map(perLaDifferita);
                 r.problemi.forEach(p => { p.messaggio = perLaDifferita(p.messaggio); });
             }
         } catch (e) {
@@ -2599,7 +2614,7 @@
                 let a;
                 if (azoto) {
                     // l'indirizzo ricavato qui, lo stesso che si salva
-                    a = await provaAzoto(l.valore, $('#' + id + '-anteprima'), titoloAnteprima(id));
+                    a = await provaAzoto(l.valore, $('#' + id + '-anteprima'), titoloAnteprima(id), differita);
                 } else {
                     // un urlProva diverso dal link e' il link firmato dal servizio (la firma dell'evento)
                     const firmato = !!r.urlProva && r.urlProva !== r.valore;
@@ -2619,7 +2634,9 @@
                 else if (!a.ok) aggiungiProblema(r, { codice: 'anteprima', messaggio: 'Anteprima: ' + a.motivo });
                 else if (a.avviso) aggiungiProblema(r, { codice: 'anteprima', messaggio: a.avviso });
                 else if (differita) {
-                    r.righe.push('Anteprima: il video compare qui sotto con i comandi di YouTube (premi play per guardarlo). I partecipanti lo vedono con i nostri comandi.');
+                    r.righe.push(l.castr
+                        ? 'Anteprima: il video compare qui sotto nel player di Castr, come lo vedranno i partecipanti (premi play per guardarlo).'
+                        : 'Anteprima: il video compare qui sotto con i comandi di YouTube (premi play per guardarlo). I partecipanti lo vedono con i nostri comandi.');
                 }
                 else if (azoto) {
                     r.righe.push(giaDetto
@@ -2764,7 +2781,7 @@
         svuota(box);
         box.dataset.esito = r.esito;
         const e = ESITI_PROVA[r.esito] || ESITI_PROVA.avviso;
-        const d = id === CAMPO_DIFFERITA ? (r.tipo ? DESCRIZIONE_DIFFERITA : '')
+        const d = id === CAMPO_DIFFERITA ? (r.tipo ? descrizioneDifferita(r.valore) : '')
             : (r.tipo === 'incorporato' && piattaforma(r.valore) !== 'Azoto' && SV && typeof SV.messaggio === 'function'
                 ? SV.messaggio(SV.leggi(r.valore)) : descrizioneTipo(r.tipo));
         const titolo = r.titolo || d || 'Prova del link';
@@ -2940,7 +2957,8 @@
         const scritto = id && id.indexOf('ev-') === 0 ? $('#ev-titolo').value.trim() : '';
         return scritto || (stato.evento && stato.evento.titolo) || 'anteprima';
     }
-    function provaAzoto(url, box, titolo) {
+    // differita: il video salvato su Castr (la frase del player lento non parla della diretta)
+    function provaAzoto(url, box, titolo, differita) {
         const PA = window.NGBPlayerAzoto;
         if (!PA || typeof PA.crea !== 'function') return Promise.resolve({ ok: true, saltata: true });
         chiudiAnteprimaVideo();
@@ -2972,7 +2990,9 @@
                             return;
                         }
                         fine({ ok: true, avviso: piattaforma(url) === 'Castr'
-                            ? 'Il player Castr non si è caricato entro 15 secondi: se la diretta su Castr non è ancora partita è normale, altrimenti controlla con «Vedi come un partecipante».'
+                            ? (differita
+                                ? 'Il player Castr non si è caricato entro 15 secondi: controlla in Castr che il video sia in «Video Hosting» e riprova, oppure controlla con «Vedi come un partecipante».'
+                                : 'Il player Castr non si è caricato entro 15 secondi: se la diretta su Castr non è ancora partita è normale, altrimenti controlla con «Vedi come un partecipante».')
                             : 'Il player Azoto non si è caricato entro 15 secondi: se Azoto non ha ancora acceso il canale è normale, altrimenti controlla con «Vedi come un partecipante».' });
                     }
                 });
@@ -3513,7 +3533,8 @@
     /* ---------- WEBINAR O DIFFERITA ----------
        Che cosa vedono i partecipanti a diretta terminata: in modalita'
        webinar «La diretta è terminata», in modalita' differita la
-       registrazione su YouTube (diretta.js, LA DIFFERITA). Ogni evento ha
+       registrazione: il video salvato su Castr o un video di YouTube
+       (diretta.js, LA DIFFERITA). Ogni evento ha
        la sua modalita' e il suo video. Il link e la modalita' li salva
        l'azione evento-differita (attiva = modalita' differita), nel
        documento riservato eventiDifferita; ai partecipanti il video
@@ -3564,12 +3585,12 @@
         const mostra = modalitaScelta() === 'differita';
         const l = leggiLinkDifferita(campo.value);
         if (l && l.errore) { errore(l.messaggio); return; }
-        if (!l && mostra) { errore('Per la modalità differita serve il link del video su YouTube.'); return; }
+        if (!l && mostra) { errore('Per la modalità differita serve il link del video (Castr o YouTube).'); return; }
         const url = l ? l.valore : '';
         const primaUrl = ev.differitaUrl || '';
         const primaMostra = !!ev.differitaAttiva;
         if (url === primaUrl && mostra === primaMostra) {
-            mostraMsg('#msg-differita', !url ? 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video su YouTube.'
+            mostraMsg('#msg-differita', !url ? 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video (Castr o YouTube).'
                 : 'È già così: niente da salvare.', 'info');
             return;
         }
@@ -3577,7 +3598,7 @@
             // un video nuovo si prova prima di salvarlo (la prova fatta da poco sullo stesso testo vale)
             let avvisi = [];
             if (url && url !== primaUrl) {
-                mostraMsg('#msg-differita', 'Prova in corso: il video su YouTube…', 'info');
+                mostraMsg('#msg-differita', l.castr ? 'Prova in corso: il video su Castr…' : 'Prova in corso: il video su YouTube…', 'info');
                 const p = await provaPerSalvare(CAMPO_DIFFERITA);
                 // nel frattempo si e' passati a un altro evento: non si cambia niente
                 if (stato.idEvento !== ev.id) { nascondiMsg('#msg-differita'); return; }

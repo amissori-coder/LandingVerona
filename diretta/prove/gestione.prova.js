@@ -2109,14 +2109,16 @@ async function sheetJSNode() {
         vero(await $('#regia-registrazione').isHidden() && await testo('#regia-tipo-player') === 'Flusso diretto', 'con il flusso diretto in Regia non c\'è il punto della registrazione');
 
         /* ---------- 6a-bis. la differita ----------
-           A diretta terminata, la registrazione su YouTube nella pagina dei
-           partecipanti (azione evento-differita). Il link resta nel documento
-           riservato eventiDifferita; nel documento pubblico differita (sì o no)
-           e differitaId (il player youtube-nocookie) SOLO a evento terminato.
+           A diretta terminata, la registrazione nella pagina dei partecipanti
+           (azione evento-differita): un video di YouTube o il video salvato su
+           Castr. Il link resta nel documento riservato eventiDifferita; nel
+           documento pubblico differita (sì o no) e differitaId (il player
+           youtube-nocookie o quello di Castr) SOLO a evento terminato.
            I video sono finti (ngbDiffer01; ngbPrivato1 per un video che YouTube
-           non lascia vedere fuori da YouTube): nessun video vero nel codice.
-           La risposta di YouTube al servizio (oEmbed) è quella finta di
-           flusso-prova.js; l'anteprima nel browser il player finto. Prima il
+           non lascia vedere fuori da YouTube; ngbDifferCastr1 su Castr): nessun
+           video vero nel codice. La risposta di YouTube al servizio (oEmbed) e
+           il player di Castr per il servizio sono quelli finti di
+           flusso-prova.js; l'anteprima nel browser i player finti. Prima il
            servizio, sull'evento già terminato di Roma; poi la Regia, sull'evento
            in onda (che resta in onda). */
         console.log('\n-- la differita');
@@ -2124,21 +2126,27 @@ async function sheetJSNode() {
         const DIF_PLAYER = /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngbDiffer01\?/;
         const docDifferita = async id => { const d = await db.doc('eventiDifferita/' + id).get(); return d.exists ? d.data() : null; };
         const pubDi = async id => (await db.doc('eventi/' + id).get()).data();
-        const MSG_DIF_LINK = /^Per la differita serve il link di un video di YouTube \(per esempio https:\/\/youtu\.be\/…\): copialo da YouTube con «Condividi»\.$/;
+        const MSG_DIF_LINK = /^Per la differita serve il link del video: l'«Embed Link» del video salvato su Castr \(https:\/\/player\.castr\.com\/…\) oppure il link di un video di YouTube \(https:\/\/youtu\.be\/…\)\.$/;
+        // il messaggio preciso di sorgente-video.js (perDifferita)
+        const MSG_PRECISO = errore => { const t = V.messaggio({ errore: errore }); return { test: x => !!t && x === t }; };
+        // il player della DIRETTA di Castr (finto): a diretta finita non mostra la registrazione
+        const CASTR_DIRETTA = 'https://player.castr.com/live_0a1b2c3d4e5f60718293a4b5c6d7e8f9';
         const difRifiutate = [];
         for (const [dati, codice, re] of [
             [{ url: AZOTO_29 }, 'differita', MSG_DIF_LINK],
-            [{ url: 'https://www.youtube.com/@canale' }, 'differita', MSG_DIF_LINK],
+            [{ url: 'https://www.youtube.com/@canale' }, 'differita', MSG_PRECISO('youtube')],
+            [{ url: CASTR_DIRETTA }, 'differita', MSG_PRECISO('differita-diretta')],
+            [{ url: 'https://castr.com/app/vod/1' }, 'differita', MSG_PRECISO('differita-castr')],
             [{ url: 'https://cattivo.example/video.mp4' }, 'differita', MSG_DIF_LINK],
             [{ url: '<iframe src="https://cattivo.example/x"></iframe>' }, 'differita', MSG_DIF_LINK],
-            [{ attiva: true }, 'differita', /^Per la modalità differita serve il link del video su YouTube\.$/],
+            [{ attiva: true }, 'differita', /^Per la modalità differita serve il link del video \(Castr o YouTube\)\.$/],
             [{ url: DIF_LINK, attiva: 'sì' }, 'differita', /^Scegli la modalità: webinar o differita\.$/]
         ]) {
             const r = await api('diretta-gestione', Object.assign({ azione: 'evento-differita', idEvento: 'roma-2026' }, dati), tokGestore);
             if (!(r.stato === 400 && r.dati.codice === codice && re.test(r.dati.msg))) difRifiutate.push(JSON.stringify(dati) + ' -> ' + r.stato + ' ' + JSON.stringify(r.dati));
         }
         vero(difRifiutate.length === 0 && await docDifferita('roma-2026') === null && (await pubDi('roma-2026')).differita === undefined,
-            'evento-differita rifiuta (400, niente salvato) un link che non è un video di YouTube (Azoto, un canale, un file, il codice HTML), la modalità differita senza link e una modalità che non è sì o no',
+            'evento-differita rifiuta (400, niente salvato) un link che non è un video di Castr o di YouTube (Azoto, un canale di YouTube, il player della diretta di Castr, una pagina di Castr che non è il player, un file, il codice HTML), ciascuno con il suo messaggio; la modalità differita senza link e una modalità che non è sì o no',
             difRifiutate.join('\n'));
         // l'evento di Roma e' terminato: mostrata, la differita arriva subito ai partecipanti
         const difRoma = await api('diretta-gestione', { azione: 'evento-differita', idEvento: 'roma-2026', url: DIF_LINK, attiva: true }, tokGestore);
@@ -2172,13 +2180,21 @@ async function sheetJSNode() {
         vero(await testo('.regia-differita h2') === 'Webinar o differita' && await testo('#regia-differita-stato') === 'modalità webinar'
             && await $('#regia-differita').inputValue() === '' && await $('#regia-modalita-webinar').isChecked() && !(await $('#regia-modalita-differita').isChecked()),
             'Regia: il riquadro «Webinar o differita», in modalità webinar e senza video — «Adesso: ' + await testo('#regia-differita-stato') + '»');
+        const aiutoDif = await testo('#regia-differita-aiuto');
+        vero(await testo('label[for="regia-differita"]') === 'Link del video, da Castr o da YouTube (per la modalità differita)'
+            && /«Live to VOD».*«Save as VOD» entro 3 giorni.*«Video Hosting».*«Embed Link»/s.test(aiutoDif) && /\(live_…\) non va bene/.test(aiutoDif) && /«Non in elenco»/.test(aiutoDif),
+            'il campo «Link del video, da Castr o da YouTube» e, sotto, come prendere il link: da Castr («Live to VOD», «Save as VOD» entro 3 giorni, «Video Hosting», «Embed Link»; non il player della diretta) e da YouTube', aiutoDif);
         const difAzoto = await scriviLink('regia-differita', AZOTO_29);
-        vero(MSG_DIF_LINK.test(difAzoto.tipo) && difAzoto.tono === 'errore', 'un link che non è di YouTube: lo si dice subito sotto il campo — «' + difAzoto.tipo + '»');
+        vero(MSG_DIF_LINK.test(difAzoto.tipo) && difAzoto.tono === 'errore', 'un link che non è di Castr né di YouTube: lo si dice subito sotto il campo — «' + difAzoto.tipo + '»');
+        // il player della diretta di Castr: sotto il campo, come salvare il video in Castr
+        const difLive = await scriviLink('regia-differita', CASTR_DIRETTA);
+        vero(MSG_PRECISO('differita-diretta').test(difLive.tipo) && difLive.tono === 'errore' && /«Save as VOD»/.test(difLive.tipo),
+            'il player della diretta di Castr (live_…): sotto il campo che a diretta finita non mostra la registrazione, e come salvare il video in Castr — «' + difLive.tipo + '»');
         await scriviLink('regia-differita', '');
         await $('#regia-modalita-differita').check();
         await $('#btn-salva-differita').click();
         await aspetta(async () => /serve il link/.test(await testo('#msg-differita')), 5000, 'modalità differita senza link');
-        vero(await testo('#msg-differita') === 'Per la modalità differita serve il link del video su YouTube.' && await $('#regia-differita').getAttribute('aria-invalid') === 'true'
+        vero(await testo('#msg-differita') === 'Per la modalità differita serve il link del video (Castr o YouTube).' && await $('#regia-differita').getAttribute('aria-invalid') === 'true'
             && chiamate('evento-differita').length === difChiamatePrima,
             '«Modalità differita» senza link: l\'errore sul campo, senza chiamare il servizio — «' + await testo('#msg-differita') + '»');
         // un video che YouTube non lascia vedere fuori da YouTube: la prova lo dice, e salvare chiede conferma (qui si annulla)
@@ -2248,9 +2264,65 @@ async function sheetJSNode() {
         const difChiamateFine = chiamate('evento-differita').length;
         await $('#btn-salva-differita').click();
         await aspetta(async () => /^Niente da salvare/.test(await testo('#msg-differita')), 5000, 'niente da salvare');
-        vero(await testo('#msg-differita') === 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video su YouTube.'
+        vero(await testo('#msg-differita') === 'Niente da salvare: la pagina è già in modalità webinar. Per la modalità differita incolla il link del video (Castr o YouTube).'
             && chiamate('evento-differita').length === difChiamateFine,
             'già in modalità webinar e senza video: niente da salvare, nessuna chiamata — «' + await testo('#msg-differita') + '»');
+        /* Il video salvato su Castr («Video Hosting», «Embed Link»): si incolla
+           il codice, si salva solo l'indirizzo del player, senza autoplay
+           (sorgente-video.js, perDifferita). La prova del servizio va al player
+           finto di flusso-prova.js; l'anteprima nel browser a un player di
+           Castr finto (solo qui). Le frasi della prova che parlano della
+           diretta (la sigla, il video «come una diretta», il link .m3u8 per il
+           flusso diretto) qui non valgono e non si vedono. */
+        const VOD_CASTR = 'https://player.castr.com/vod/ngbDifferCastr1';
+        const CODICE_VOD = '<iframe src="' + VOD_CASTR + '?autoplay=on" width="100%" style="aspect-ratio: 16/9; min-height: 340px;" frameborder="0" scrolling="no" allow="autoplay" allowfullscreen></iframe>';
+        const RE_PLAYER_CASTR = /^https:\/\/player\.castr\.com\//;
+        const richiesteCastr = [];
+        const castrFinto = route => {
+            richiesteCastr.push(route.request().url());
+            return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body style="margin:0;background:#123;color:#fff;font:20px sans-serif">Castr finto</body></html>' });
+        };
+        await context.route(RE_PLAYER_CASTR, castrFinto);
+        try {
+            const difVod = await scriviLink('regia-differita', CODICE_VOD);
+            vero(difVod.tipo === 'Video di Castr riconosciuto. Preso dal codice di Castr: si salva solo l\'indirizzo del player. Premi «Prova il video» per controllarlo.'
+                && difVod.tono === 'ok' && difVod.tag === 0,
+                'il codice «Embed» del video salvato su Castr: «' + difVod.tipo + '» (nella riga solo testo)');
+            const pVod = await provaLink('regia-differita');
+            const iframeVod = await page.evaluate(() => Array.from(document.querySelectorAll('#regia-differita-anteprima iframe')).map(f => f.getAttribute('src')));
+            vero(pVod.esito === 'ok' && pVod.bollo === 'Si può usare' && pVod.titolo === 'Player Castr: si può incorporare nella nostra pagina'
+                && /Video di Castr per la differita: i partecipanti lo vedono nel player di Castr, con i suoi comandi/.test(pVod.testo)
+                && /Anteprima: il video compare qui sotto nel player di Castr, come lo vedranno i partecipanti/.test(pVod.testo)
+                && !/sigla|Vai in onda|come una diretta|\.m3u8|Video YouTube per la differita/.test(pVod.testo)
+                && pVod.tipo === 'Prova finita: il video si può usare.' && pVod.richiesta && pVod.richiesta.dati.link === VOD_CASTR
+                && iframeVod.length === 1 && iframeVod[0] === VOD_CASTR && richiesteCastr.length === 1 && richiesteCastr[0] === VOD_CASTR,
+                '«Prova il video» con Castr: «Si può usare», la descrizione della differita su Castr, nessuna frase della diretta (sigla, .m3u8); al servizio e nell\'anteprima solo il player, senza autoplay — «' + pVod.tipo + '»',
+                JSON.stringify({ esito: pVod.esito, titolo: pVod.titolo, testo: pVod.testo.slice(0, 500), richiesta: pVod.richiesta && pVod.richiesta.dati, iframe: iframeVod, castr: richiesteCastr }));
+            await $('#regia-modalita-differita').check();
+            const provePrimaVod = chiamate('prova-link').length;
+            await $('#btn-salva-differita').click();
+            await confermaDialogo(/^Impostare la modalità differita\? La diretta non è terminata: i partecipanti vedranno la differita dopo «Termina la diretta»\./s, 'Imposta la modalità differita');
+            await aspetta(async () => /^Modalità differita impostata/.test(await testo('#msg-differita')), 10000, 'modalità differita con il video di Castr');
+            const salvaVod = chiamate('evento-differita').pop().dati;
+            const risVod = await docDifferita(ID);
+            const pubVod = await docPubblico();
+            vero(chiamate('prova-link').length === provePrimaVod && salvaVod.url === VOD_CASTR && salvaVod.attiva === true
+                && risVod && risVod.url === VOD_CASTR && risVod.attiva === true && pubVod.differita === true && !pubVod.differitaId && !/ngbDifferCastr1/.test(JSON.stringify(pubVod))
+                && await $('#regia-differita').inputValue() === VOD_CASTR && await testo('#regia-differita-indirizzo') === 'Video salvato.'
+                && /il video compare ai partecipanti quando termini la diretta/.test(await testo('#regia-differita-stato')),
+                'salvato il video di Castr: solo l\'indirizzo del player, senza autoplay né il resto del codice (la prova appena fatta vale); per i partecipanti differita sì, nessun video finché la diretta è in onda — «' + await testo('#msg-differita') + '»',
+                JSON.stringify({ salva: salvaVod, ris: risVod, pub: { differita: pubVod.differita, differitaId: pubVod.differitaId } }));
+            // si torna com'era: modalità webinar, nessun video
+            await $('#regia-modalita-webinar').check();
+            await scriviLink('regia-differita', '');
+            await $('#btn-salva-differita').click();
+            await confermaDialogo(/^Togliere il video della differita\? Il link del video si cancella da qui e la pagina torna in modalità webinar\./s, 'Togli il video');
+            await aspetta(async () => await testo('#msg-differita') === 'Video della differita tolto: la pagina è in modalità webinar.', 10000, 'video di Castr tolto');
+            vero((await docDifferita(ID)).url === '' && (await docPubblico()).differita === false && await testo('#regia-differita-stato') === 'modalità webinar',
+                'tolto il video di Castr: di nuovo in modalità webinar, senza video');
+        } finally {
+            await context.unroute(RE_PLAYER_CASTR, castrFinto);
+        }
         vero(youtube.richieste.some(u => /\/embed\/ngbPrivato1\?/.test(u)) && youtube.richieste.some(u => /\/embed\/ngbDiffer01\?/.test(u))
             && youtube.richieste.every(u => /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngb[A-Za-z0-9_-]{8}\?/.test(u)),
             'le anteprime dal browser: solo il player finto dei video di prova (' + youtube.richieste.length + ' richieste), mai YouTube vero', youtube.richieste.join(' | '));

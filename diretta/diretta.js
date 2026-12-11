@@ -1344,13 +1344,22 @@
     /* ---------------------------------------------------------------
        LA DIFFERITA
        ---------------------------------------------------------------
-       Finita la diretta, la regia puo' mettere la registrazione: un video
-       di YouTube (gestione, Regia, «Webinar o differita»). L'evento la porta
-       solo a diretta terminata e in modalita' differita: differitaId (il
-       player di YouTube, gia' normalizzato dal servizio con
-       sorgente-video.js; il link non e' mai altrove) e differita (si'/no).
-       Con differitaId la fine diventa la vista 'differita': il player di
-       YouTube (player-youtube.js) in modalita' differita, con i NOSTRI
+       Finita la diretta, la regia puo' mettere la registrazione: il video
+       salvato su Castr o un video di YouTube (gestione, Regia, «Webinar o
+       differita»). L'evento la porta solo a diretta terminata e in
+       modalita' differita: differitaId (il player, gia' normalizzato dal
+       servizio con sorgente-video.js, perDifferita; il link non e' mai
+       altrove) e differita (si'/no). Con differitaId la fine diventa la
+       vista 'differita'.
+       CASTR: il player di Castr (player-azoto.js, come per la diretta)
+       con i SUOI comandi (play, pausa, barra, audio, schermo intero): il
+       riquadro e' «semplice» (i nostri comandi si tolgono, resta il nostro
+       «Schermo intero»), il video parte quando la persona preme play (il
+       valore e' senza autoplay), niente punto ricordato (i tempi sono di
+       Castr). Sulla vista data-piattaforma="castr": il CSS mostra i testi
+       per i comandi del video. Se in 15 secondi la pagina di Castr non
+       arriva, «La differita sta arrivando» con «Ricarica il video».
+       YOUTUBE: il player di YouTube (player-youtube.js) in modalita' differita, con i NOSTRI
        comandi (play e pausa, la barra del tempo, 10 secondi indietro e
        avanti, audio, volume, schermo intero e le scorciatoie da tastiera).
        Ognuno la guarda per conto suo: parte quando la persona preme
@@ -1369,16 +1378,25 @@
         player: null,
         url: '',
         stato: '',                // quello che dice player-youtube.js (onStato)
-        semplice: false,          // YouTube non risponde ai messaggi: i comandi sono i suoi
+        semplice: false,          // YouTube non risponde ai messaggi, o il video e' di Castr: i comandi sono i suoi
+        castr: false,             // il video e' di Castr: player-azoto.js, con i comandi di Castr
         errore: '',               // '' | 'video' (YouTube non la mostra) | 'link'
         audio: { muto: true, volume: 100 },
         timer: null,
         trascinando: false,       // la persona tiene il dito sulla barra del tempo
         ultimoSalvataggio: 0
     };
+    // le parole per i lettori di schermo (aria-describedby del riquadro): i tasti dipendono dal player
+    const AIUTO_DIFFERITA = {
+        youtube: 'Scorciatoie da tastiera, con il lettore selezionato: Spazio mette in pausa e riprende, frecce a sinistra e a destra 10 secondi indietro e avanti, F schermo intero, M attiva o disattiva l\'audio, frecce su e giù per il volume.',
+        castr: 'Play, pausa, audio e il punto del video si regolano con i comandi del player di Castr. Scorciatoia da tastiera, con il lettore selezionato: F schermo intero.'
+    };
     function conDifferita(d) {
-        const P = window.NGBPlayerYouTube;
-        return !!(d && d.stato === 'terminato' && eYouTubeUrl(String(d.differitaId || '')) && P && typeof P.crea === 'function');
+        if (!d || d.stato !== 'terminato') return false;
+        const url = String(d.differitaId || '');
+        if (!eDifferitaUrl(url)) return false;
+        const P = eCastrUrl(url) ? window.NGBPlayerAzoto : window.NGBPlayerYouTube;
+        return !!(P && typeof P.crea === 'function');
     }
     // un'impronta del video (non il link): il punto salvato vale solo per lo stesso video
     function improntaVideo(url) {
@@ -1400,7 +1418,7 @@
     // il punto in cui si e' (alla fine si dimentica: la prossima volta dall'inizio)
     function salvaPunto() {
         const p = differita.player;
-        if (!p || !differita.url || !stato.idEvento || !stato.utente) return;
+        if (!p || differita.castr || !differita.url || !stato.idEvento || !stato.utente) return;
         differita.ultimoSalvataggio = Date.now();
         if (differita.stato === 'fine') { archivio.togli(chiaveDifferita()); return; }
         // ancora da far partire: resta il punto di prima
@@ -1417,31 +1435,41 @@
         stato.timerProgramma = null;
         if (vista !== 'differita') {
             mostraVista('differita', { fuoco: primaVolta });
-            if (!primaVolta) annuncia('La differita è disponibile: premi «Guarda la differita» per vederla.');
+            if (!primaVolta) annuncia(eCastrUrl(String(d.differitaId || ''))
+                ? 'La differita è disponibile: premi play nel video per vederla.'
+                : 'La differita è disponibile: premi «Guarda la differita» per vederla.');
         }
         aggiornaDifferita(d);
     }
     function aggiornaDifferita(d) {
         const url = String(d.differitaId || '');
         const titolo = String(d.titolo || 'Diretta').trim();
-        if (!differita.player) creaDifferita();
+        const castr = eCastrUrl(url);
+        // da YouTube a Castr (o il contrario): il player di prima si toglie del tutto
+        if (differita.player && differita.castr !== castr) distruggiDifferita();
+        $('vista-differita').setAttribute('data-piattaforma', castr ? 'castr' : 'youtube');
+        testo('aiuto-differita', castr ? AIUTO_DIFFERITA.castr : AIUTO_DIFFERITA.youtube);
+        if (!differita.player) creaDifferita(castr);
         if (!differita.player) return;
         if (url === differita.url) {
             if (typeof differita.player.aggiornaTitolo === 'function') differita.player.aggiornaTitolo(titolo);
             return;
         }
-        // un video nuovo (o il primo): l'iframe si ricrea, dal punto salvato per questo video
+        // un video nuovo (o il primo): l'iframe si ricrea, dal punto salvato per questo video (con YouTube)
         if (differita.url) salvaPunto();
-        Object.assign(differita, { url: url, stato: '', semplice: false, errore: '' });
-        $('riquadro-differita').setAttribute('data-semplice', '0');
+        // con Castr i comandi sono i suoi: il riquadro e' «semplice» da subito
+        Object.assign(differita, { url: url, stato: '', semplice: castr, errore: '' });
+        $('riquadro-differita').setAttribute('data-semplice', castr ? '1' : '0');
         mostraDifferitaLenta(false);
         aggiornaSchermoDifferita();
         differita.player.carica(url, { titolo: titolo });
         aggiornaComandiDifferita();
     }
-    function creaDifferita() {
+    function creaDifferita(castr) {
+        if (castr) return creaDifferitaCastr();
         const P = window.NGBPlayerYouTube;
         if (!P || typeof P.crea !== 'function') return null;
+        differita.castr = false;
         differita.audio = { muto: true, volume: 100 };
         differita.player = P.crea($('differita-player'), {
             differita: true,
@@ -1474,12 +1502,32 @@
         differita.timer = setInterval(battitoDifferita, 500);
         return differita.player;
     }
+    /* Il video salvato su Castr: il player di Castr (player-azoto.js) con i
+       suoi comandi. Nessun battito: il tempo e la ripresa sono di Castr. */
+    function creaDifferitaCastr() {
+        const P = window.NGBPlayerAzoto;
+        if (!P || typeof P.crea !== 'function') return null;
+        differita.castr = true;
+        differita.player = P.crea($('differita-player'), {
+            etichetta: 'Differita',
+            onPronto: () => { mostraDifferitaLenta(false); },
+            onErrore: e => {
+                const c = String((e && e.codice) || '');
+                if (c === 'lento') { mostraDifferitaLenta(true); return; }
+                differita.errore = c || 'video';
+                mostraDifferitaLenta(false);
+                aggiornaSchermoDifferita();
+                aggiornaComandiDifferita();
+            }
+        });
+        return differita.player;
+    }
     function distruggiDifferita() {
         if (!differita.player && !differita.timer) return;
         salvaPunto();
         clearInterval(differita.timer);
         if (differita.player) { try { differita.player.distruggi(); } catch (e) { /* gia' distrutto */ } }
-        Object.assign(differita, { player: null, url: '', stato: '', semplice: false, errore: '', timer: null, trascinando: false });
+        Object.assign(differita, { player: null, url: '', stato: '', semplice: false, castr: false, errore: '', timer: null, trascinando: false });
         const r = $('riquadro-differita');
         if (r) r.setAttribute('data-semplice', '0');
         mostraDifferitaLenta(false);
@@ -1612,7 +1660,7 @@
         });
         r.addEventListener('change', e => {
             differita.trascinando = false;
-            if (differita.player) differita.player.vaiA(Number(e.target.value) || 0);
+            if (differita.player && !differita.semplice && !differita.errore) differita.player.vaiA(Number(e.target.value) || 0);
             aggiornaComandiDifferita();
         });
         ['pointerup', 'pointercancel', 'blur'].forEach(n => r.addEventListener(n, () => { setTimeout(() => { differita.trascinando = false; }, 0); }));
@@ -1734,6 +1782,13 @@
         const V = window.NGBSorgenteVideo;
         if (typeof url !== 'string' || !url || !V || typeof V.eCastr !== 'function') return false;
         try { return V.eCastr(url) === true; } catch (e) { return false; }
+    }
+    // l'indirizzo e' il video di una differita, di Castr o di YouTube? (sorgente-video.js, eDifferita)
+    function eDifferitaUrl(url) {
+        const V = window.NGBSorgenteVideo;
+        if (typeof url !== 'string' || !url || !V) return false;
+        if (typeof V.eDifferita !== 'function') return eYouTubeUrl(url);
+        try { return V.eDifferita(url) === true; } catch (e) { return false; }
     }
     // il player di YouTube con i NOSTRI comandi (non quello "semplice")
     function youtubeAttivo() {
