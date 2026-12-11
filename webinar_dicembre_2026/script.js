@@ -75,6 +75,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ========================
+    // DOPO IL WEBINAR
+    // Dalla fine (10 dicembre, 17.00) ci si iscrive per guardare la
+    // differita: le parti [data-webinar-prima] (orario, «in diretta»,
+    // agenda) lasciano il posto a [data-webinar-dopo]. Senza JavaScript
+    // resta la versione di prima. La password per la differita la manda il
+    // servizio della diretta dopo la conferma dell'indirizzo.
+    // ========================
+    if (Date.now() >= eventEnd) {
+        document.querySelectorAll('[data-webinar-prima]').forEach(el => { el.hidden = true; });
+        document.querySelectorAll('[data-webinar-dopo]').forEach(el => { el.hidden = false; });
+        document.body.dataset.webinar = 'concluso';
+    }
+
+    // ========================
     // ANIMAZIONI ALLO SCORRIMENTO
     // ========================
     const observer = new IntersectionObserver((entries) => {
@@ -212,7 +226,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if ($('moduloInvolucro')) $('moduloInvolucro').hidden = false;
     if ($('mailNonRicevuta')) $('mailNonRicevuta').hidden = false;
     if ($('statoIscrizioni') && $('statoIscrizioni').lastChild) { $('statoIscrizioni').lastChild.textContent = 'Iscrizioni aperte'; $('statoIscrizioni').classList.remove('stato--chiuse'); }
-    if ($('heroIscrizioni')) $('heroIscrizioni').textContent = 'Iscriviti al webinar';
+    // dopo il webinar (DOPO IL WEBINAR, qui sopra) ci si iscrive per la differita
+    const concluso = document.body.dataset.webinar === 'concluso';
+    if ($('heroIscrizioni')) $('heroIscrizioni').textContent = concluso ? 'Iscriviti per la differita' : 'Iscriviti al webinar';
     const chiama = (corpo) => fetch(SERVIZIO, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
@@ -979,7 +995,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         $('fattoOcchiello').textContent = 'Iscrizione confermata';
                         $('fattoTitolo').textContent = 'Iscrizione confermata' + (nome ? ', ' + nome : '') + '.';
                         $('fattoIntro').textContent = 'Il tuo indirizzo email è confermato e la registrazione è completa. '
-                            + 'Le credenziali per seguire la diretta arrivano per email: ti aspettiamo giovedì 10 dicembre alle 15.00.';
+                            + (concluso
+                                ? 'Le credenziali per guardare la differita arrivano per email: la guardi quando vuoi, dalla pagina della diretta.'
+                                : 'Le credenziali per seguire la diretta arrivano per email: ti aspettiamo giovedì 10 dicembre alle 15.00.');
                         segnaFatto('passoEmail', 'Indirizzo email confermato', 'La registrazione è completa.');
                         finito = true;
                         return;

@@ -480,9 +480,22 @@ function fraseSostituzione(v) {
     if (v === 'precedente') return FRASE_PRECEDENTE;
     return '';
 }
+/* Le credenziali a evento concluso (terminato, o con la fine gia'
+   passata) e con la modalita' differita attiva (eventi.differita): chi si
+   iscrive dopo (accettaIscrizioni in lib/diretta-iscrizione.js), o chi le
+   riceve di nuovo, le usa per guardare la registrazione. Stessa email,
+   con le parole della differita: niente orario ne' «Accedi alla
+   diretta». */
+function credenzialiPerDifferita(o, ev) {
+    const e = o.evento || {};
+    if (e.differita !== true) return false;
+    const adesso = Number.isFinite(Number(o.adesso)) ? Number(o.adesso) : Date.now();
+    return e.stato === 'terminato' || (Number.isFinite(ev.fine) && ev.fine < adesso);
+}
 function credenziali(opz) {
     const o = opz || {};
     const ev = datiEvento(o.evento);
+    if (credenzialiPerDifferita(o, ev)) return credenzialiDifferita(o, ev);
     const email = emailDi(o);
     const password = String(o.password || '');
     const accedi = linkAccesso(idEventoDi(o));
@@ -540,6 +553,72 @@ function credenziali(opz) {
         'La tua email: ' + email + '\nPassword: ' + password,
         fraseCopia,
         'Accedi alla diretta: ' + accedi,
+        altre.testo,
+        'Se non riesci a entrare:\n' + SE_NON_ENTRI.map(v => '- ' + v).join('\n'),
+        fraseAssistenza(a),
+        FRASE_SPAM,
+        frasePersonali
+    ].concat(piedeTesto(MOTIVO)).filter(Boolean).join('\n\n');
+    return finisci(oggetto, html, testo);
+}
+
+function credenzialiDifferita(o, ev) {
+    const email = emailDi(o);
+    const password = String(o.password || '');
+    const accedi = linkAccesso(idEventoDi(o));
+    const a = contatti(o.assistenza);
+    const altre = fraseAltreStradeDifferita(o.paginaEvento || (o.evento && o.evento.paginaEvento));
+    const oggetto = (o.prova ? '[PROVA] ' : '') + 'Le tue credenziali per la differita - ' + ev.titolo;
+    const sommario = saluto(o.nome, o.cognome) + ' ecco come guardare la differita di «' + ev.titolo + '»'
+        + (ev.giorno ? ', in diretta ' + ev.giorno : '') + ': la tua email e la password qui sotto. La guardi quando vuoi.';
+    const fraseSostituisce = fraseSostituzione(o.sostituisce);
+    const fraseCopia = 'La password va scritta così com\'è: maiuscole e minuscole contano.';
+    const frasePersonali = 'Le credenziali sono personali: ti chiediamo di non inoltrare questa email.';
+
+    const html = involucro(oggetto, 'La tua email e la password per guardare la differita.',
+        (o.prova ? fasciaProva(FRASE_PROVA) : '')
+        + testata('Le tue credenziali per la differita', sommario)
+        + corpo(
+            (fraseSostituisce ? nota(fraseSostituisce) + spazio(22) : '')
+            + box(
+                rigaBox('Evento', ev.titolo)
+                + rigaBox('In diretta il', ev.giorno)
+            )
+            + spazio(26)
+            + occhiello('Le tue credenziali')
+            + spazio(12)
+            + riquadroCredenziali(email, password)
+            + spazio(14)
+            + notaPiccola(fraseCopia)
+            + spazio(28)
+            + bottone('Guarda la differita', accedi, true)
+            + spazio(28)
+            + paragrafo(FRASE_COMANDI_DIFFERITA)
+            + spazio(16)
+            + altre.html
+            + spazio(30)
+            + occhiello('Se non riesci a entrare')
+            + spazio(8)
+            + elenco(SE_NON_ENTRI)
+            + spazio(18)
+            + assistenzaHtml(a)
+            + spazio(18)
+            + notaPiccola(FRASE_SPAM)
+            + spazio(10)
+            + notaPiccola(frasePersonali)
+        )
+        + piede(MOTIVO, annoDi(o.adesso)));
+
+    const testo = [
+        o.prova ? 'EMAIL DI PROVA: ' + FRASE_PROVA : '',
+        'LE TUE CREDENZIALI PER LA DIFFERITA',
+        sommario,
+        fraseSostituisce,
+        'Evento: ' + ev.titolo + (ev.giorno ? '\nIn diretta il: ' + ev.giorno : ''),
+        'La tua email: ' + email + '\nPassword: ' + password,
+        fraseCopia,
+        'Guarda la differita: ' + accedi,
+        FRASE_COMANDI_DIFFERITA,
         altre.testo,
         'Se non riesci a entrare:\n' + SE_NON_ENTRI.map(v => '- ' + v).join('\n'),
         fraseAssistenza(a),
@@ -726,6 +805,18 @@ function promemoria(opz) {
    per esteso nell'HTML), «Non trovi la password? Usa «Password
    dimenticata?»», l'assistenza, la frase dello Spam. MAI la password.
    ============================================================ */
+/* "La differita si raggiunge anche da...": la pagina dell'evento (se ha
+   la forma giusta) e la home del sito, dove resta finche' la si mostra. */
+function fraseAltreStradeDifferita(paginaEvento) {
+    const pag = linkPaginaEvento(paginaEvento);
+    return {
+        html: paragrafoHtml('La differita si raggiunge anche dalla '
+            + (pag ? link(pag, 'pagina dell\'evento') + ' e dalla ' : '')
+            + link(linkHome(), 'home del sito nextgenerationbusiness.it') + '.'),
+        testo: 'La differita si raggiunge anche dalla ' + (pag ? 'pagina dell\'evento e dalla ' : '') + 'home del sito nextgenerationbusiness.it.'
+    };
+}
+const FRASE_COMANDI_DIFFERITA = 'La guardi da computer, tablet o telefono: puoi metterla in pausa, tornare indietro e andare avanti.';
 const OGGETTO_DIFFERITA = 'La differita è disponibile';
 const TITOLO_DIFFERITA = 'Guarda la differita';
 function differita(opz) {
@@ -736,7 +827,6 @@ function differita(opz) {
     const accedi = linkAccesso(idEventoDi(o));
     const dimenticata = linkDimenticata(idEventoDi(o));
     const a = contatti(o.assistenza);
-    const pag = linkPaginaEvento(o.paginaEvento || (o.evento && o.evento.paginaEvento));
     const nota = righeNota(o.nota);
     const titolo = unaRiga(o.titolo).slice(0, 80) || TITOLO_DIFFERITA;
     let oggetto = (unaRiga(o.oggetto).slice(0, 120) || OGGETTO_DIFFERITA) + ' - ' + ev.titolo;
@@ -746,13 +836,8 @@ function differita(opz) {
     const frasePassword = 'Per entrare scrivi la tua email e la password che ti abbiamo mandato con le credenziali.';
     const fraseDimenticata = 'Non trovi la password? Usa «Password dimenticata?» nella pagina di accesso';
     const dopoDimenticata = ': ti mandiamo un collegamento per sceglierne una nuova.';
-    const fraseComandi = 'La guardi da computer, tablet o telefono: puoi metterla in pausa, tornare indietro e andare avanti.';
-    const altre = {
-        html: paragrafoHtml('La differita si raggiunge anche dalla '
-            + (pag ? link(pag, 'pagina dell\'evento') + ' e dalla ' : '')
-            + link(linkHome(), 'home del sito nextgenerationbusiness.it') + '.'),
-        testo: 'La differita si raggiunge anche dalla ' + (pag ? 'pagina dell\'evento e dalla ' : '') + 'home del sito nextgenerationbusiness.it.'
-    };
+    const fraseComandi = FRASE_COMANDI_DIFFERITA;
+    const altre = fraseAltreStradeDifferita(o.paginaEvento || (o.evento && o.evento.paginaEvento));
 
     const html = involucro(oggetto, sommario,
         (o.prova ? fasciaProva(FRASE_PROVA_SENZA_PASSWORD) : '')
