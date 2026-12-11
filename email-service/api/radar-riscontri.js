@@ -14,6 +14,12 @@
    sito non risponde o la posta non parte (Vercel non ritenta i lavori
    falliti).
 
+   GLI AVVISI DEL DIARIO RIMASTI INDIETRO. A ogni giro, anche quando il
+   confronto del giorno e' gia' fatto, si riprovano le mail del diario
+   dei messaggi che non erano partite (lib/radar-diario.js, ritenta):
+   "hai una nuova comunicazione" al cliente, "il cliente ha risposto"
+   a chi segue la richiesta.
+
    Protezione: come gli altri lavori programmati, solo con
    l'intestazione Authorization e il segreto CRON_SECRET, che Vercel
    mette da se'. Chiamata a mano (per provare): GET con la stessa
@@ -22,6 +28,7 @@
 
 const N = require('../lib/newsletter');
 const RISCONTRI = require('../lib/radar-riscontri');
+const DIARIO = require('../lib/radar-diario');
 
 module.exports = async (req, res) => {
     const segreto = String(process.env.CRON_SECRET || '').trim();
@@ -29,11 +36,21 @@ module.exports = async (req, res) => {
     if (!segreto || auth !== 'Bearer ' + segreto) { res.status(401).json({ ok: false, msg: 'Non autorizzato' }); return; }
     try {
         N.initAdmin();
-        const conti = await RISCONTRI.giro(N.admin.firestore());
+        const db = N.admin.firestore();
+        // prima gli avvisi del diario rimasti indietro: non dipendono dal confronto, e non devono
+        // aspettarlo. Se qui qualcosa va storto il confronto si fa lo stesso
+        let diario = null;
+        try {
+            diario = await DIARIO.ritenta(db);
+            if (diario.diari) console[diario.falliti ? 'warn' : 'log']('Radar bandi, avvisi del diario ritentati:', JSON.stringify(diario));
+        } catch (e) {
+            console.error('Radar bandi, avvisi del diario:', String((e && e.message) || e).slice(0, 200));
+        }
+        const conti = await RISCONTRI.giro(db);
         // i conti finiscono nei log di Vercel: e' li' che si guarda se il giro lavora
         if (conti.erroreSito || conti.mailFallite) console.warn('Radar bandi, riscontri:', JSON.stringify(conti));
         else if (!conti.giaFatto) console.log('Radar bandi, riscontri:', JSON.stringify(conti));
-        res.status(200).json(Object.assign({ ok: true }, conti));
+        res.status(200).json(Object.assign({ ok: true }, conti, diario ? { diario: diario } : {}));
     } catch (e) {
         console.error('Radar bandi, riscontri:', String((e && e.message) || e).slice(0, 200));
         res.status(500).json({ ok: false });

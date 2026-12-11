@@ -262,6 +262,26 @@ function firmaBandiDisiscrizioneValida(email, token) {
     return crypto.timingSafeEqual(attesa, data);
 }
 
+/* Firma del COLLEGAMENTO PERSONALE AL DIARIO di una richiesta del Radar Bandi
+   (lib/radar-diario.js): e' quello che fa entrare chi ha mandato la richiesta
+   nella pagina dei messaggi senza nome utente e senza password. Contesto suo:
+   nessun altro collegamento del sito apre un diario, e questo non apre altro.
+   Si firmano l'identificativo della richiesta e il GIRO del collegamento, un
+   numero scritto sul diario: portarlo avanti (dall'area riservata, "Rigenera
+   il collegamento") rende inservibili tutti i collegamenti spediti prima. */
+function firmaRadarDiario(idRichiesta, giro) {
+    return crypto.createHmac('sha256', segreto())
+        .update('radar-diario|' + String(idRichiesta || '') + '|' + String(Number(giro) || 0))
+        .digest('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 40);
+}
+function firmaRadarDiarioValida(idRichiesta, giro, token) {
+    if (!idRichiesta || !(Number(giro) > 0)) return false;
+    const attesa = Buffer.from(firmaRadarDiario(idRichiesta, giro));
+    const data = Buffer.from(String(token || ''));
+    if (attesa.length !== data.length) return false;
+    return crypto.timingSafeEqual(attesa, data);
+}
+
 const BASE = String(process.env.APP_BASE_URL || 'https://nextgenerationbusiness.it').replace(/\/+$/, '');
 const PAGINA_DISISCRIZIONE = BASE + '/newsletter/disiscriviti.html';
 const PAGINA_COMPLETA = BASE + '/completa_iscrizione/';
@@ -459,27 +479,38 @@ async function autorizzaRadar(idToken) {
     catch (e) { return { ok: false, stato: 401, msg: 'Sessione non valida: rientra e riprova.' }; }
     const email = String(decoded.email || '').toLowerCase();
     if (!EMAIL_RE.test(email)) return { ok: false, stato: 401, msg: 'Utente non valido' };
-    const ue = await utenteEffettivo(admin.firestore(), email);
+    const a = await accessoRadar(admin.firestore(), email);
+    if (a.ok && a.esterno) {
+        // Un esterno arriva alla password solo dalla mail d'invito: quando lo si
+        // aggiunge, le sessioni aperte prima con il suo indirizzo vengono chiuse
+        // (api/radar-bandi.js, accessoPulito). Qui si controlla che il gettone
+        // non sia uno di quelli: un gettone revocato resterebbe buono per un'ora.
+        try { await admin.auth().verifyIdToken(String(idToken), true); }
+        catch (e) { return { ok: false, stato: 401, msg: 'Sessione scaduta: rientra e riprova.' }; }
+    }
+    return a;
+}
+/* Lo stesso giudizio, dato l'INDIRIZZO con cui una persona entra: ha accesso
+   al Radar Bandi? Lo usa autorizzaRadar (dopo aver controllato il gettone) e
+   lo usa il diario dei messaggi (lib/radar-diario.js) per decidere a chi
+   mandare l'avviso di una risposta del cliente: solo a chi, in quel momento,
+   la sezione la vede ancora. Risponde come autorizzaRadar; `nome` e' il nome
+   della persona che e' entrata (per un collaboratore il suo, non quello
+   dell'utente a nome del quale lavora): e' la firma dei suoi messaggi. */
+async function accessoRadar(db, email) {
+    const ue = await utenteEffettivo(db, email);
     if (!ue.ok) {
-        const scheda = await admin.firestore().collection('utenti').doc(email).get();
+        const scheda = await db.collection('utenti').doc(email).get();
         if (!scheda.exists) {
-            const est = await RADAR_ESTERNI.attivo(admin.firestore(), email);
-            if (est) {
-                // Un esterno arriva alla password solo dalla mail d'invito: quando lo si
-                // aggiunge, le sessioni aperte prima con il suo indirizzo vengono chiuse
-                // (api/radar-bandi.js, accessoPulito). Qui si controlla che il gettone
-                // non sia uno di quelli: un gettone revocato resterebbe buono per un'ora.
-                try { await admin.auth().verifyIdToken(String(idToken), true); }
-                catch (e) { return { ok: false, stato: 401, msg: 'Sessione scaduta: rientra e riprova.' }; }
-                return { ok: true, email: email, sessione: email, collab: '', ruolo: RUOLO_RADAR_ESTERNO, admin: false, esterno: true, scheda: est };
-            }
+            const est = await RADAR_ESTERNI.attivo(db, email);
+            if (est) return { ok: true, email: email, sessione: email, nome: String(est.nome || ''), collab: '', ruolo: RUOLO_RADAR_ESTERNO, admin: false, esterno: true, scheda: est };
         }
         return { ok: false, stato: 403, msg: ue.msg || 'Utenza non abilitata.' };
     }
     // il titolare ha sempre i poteri dell'amministratore, come nell'area riservata
     const capo = eRuoloAdmin(ue.ruolo) || ue.email === PROPRIETARIO;
     if (capo || ue.dati.radar === true) {
-        return { ok: true, email: ue.email, sessione: email, collab: firmaCollaboratore(ue), ruolo: ue.ruolo, admin: capo };
+        return { ok: true, email: ue.email, sessione: email, nome: String((ue.sessione || {}).nome || ''), collab: firmaCollaboratore(ue), ruolo: ue.ruolo, admin: capo };
     }
     return {
         ok: false, stato: 403,
@@ -518,6 +549,7 @@ module.exports = {
     linkBandiConferma, linkBandiDisiscrizione, linkBandiUnClic, PAGINA_BANDI_NEWSLETTER,
     PAGINA_DISISCRIZIONE, PAGINA_COMPLETA, PAGINA_B2B, PAGINA_CONFERMA_EMAIL,
     PAGINA_NUOVO_INCONTRO, BASE,
-    EMAIL_RE, autorizza, autorizzaRadar, RUOLO_RADAR_ESTERNO, disiscritti, testo,
+    firmaRadarDiario, firmaRadarDiarioValida,
+    EMAIL_RE, autorizza, autorizzaRadar, accessoRadar, RUOLO_RADAR_ESTERNO, disiscritti, testo,
     brevoAttivo, chiamataBrevo, bloccatiBrevo
 };

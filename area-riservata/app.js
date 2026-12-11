@@ -2360,6 +2360,26 @@
         async confrontaRadarBandi() {
             return this._chiamaNewsletter('radar-bandi', { azione: 'confronta' });
         },
+        /* Il diario dei messaggi con chi ha mandato la richiesta
+           (email-service/lib/radar-diario.js). Lo usa chi vede la richiesta:
+           aprirlo segna come lette le risposte del cliente; scrivere salva il
+           messaggio e fa partire la mail che avvisa il cliente, con il
+           collegamento personale alla pagina dei messaggi (non il testo).
+           `eco` e' il contrassegno contro i doppioni: riprovare lo stesso invio
+           non scrive il messaggio due volte. Rigenerare il collegamento e'
+           dell'amministratore. I messaggi restano in memoria, come le richieste. */
+        async diarioRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario', id: id });
+        },
+        async scriviDiarioRadarBandi(id, testo, eco) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario-scrivi', id: id, testo: testo, eco: eco || '' });
+        },
+        async avvisaDiarioRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario-avvisa', id: id });
+        },
+        async rigeneraDiarioRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario-collegamento', id: id });
+        },
         /* I collaboratori esterni del Radar Bandi: solo l'amministratore (lo controlla il servizio). */
         async radarEsterni() {
             return this._chiamaNewsletter('radar-bandi', { azione: 'esterni' });
@@ -36812,6 +36832,7 @@
                 newsletter: false, newsletterEsito: '', notaInterna: '', aggiornato: 0, aggiornatoDa: '', avvisati: 2, confermato: true,
                 riservata: false, riservataDal: 0, riscontri: [], riscontriQuando: 0,
                 daSmistare: false, smistata: ora - giorni * g, daInoltrare: false, inoltrata: ora - giorni * g,
+                diario: { messaggi: 0, ultimo: 0, ultimoDa: '', ultimoCliente: 0, daLeggere: false },
                 storia: [{ quando: ora - giorni * g, stato: 'nuova', da: 'sito' }]
             }, campi);
             // i bandi riconducibili: nel servizio li trova il confronto giornaliero, qui sono esempi
@@ -36836,6 +36857,8 @@
                     note: 'Nuovo gestionale e sito per vendere online.',
                     nome: 'Marco', cognome: 'Prova', azienda: 'Studio Prova', email: 'marco@prova.it', origine: 'newsletter',
                     notaInterna: 'Sentito al telefono: aspettiamo il voucher digitalizzazione della Regione.',
+                    // ha un diario aperto (vedi _diario), con una risposta del cliente ancora da leggere
+                    diario: { messaggi: 4, ultimo: ora - 5 * 3600000, ultimoDa: 'cliente', ultimoCliente: ora - 5 * 3600000, daLeggere: true },
                     riscontriQuando: ora - 3 * 3600000, riscontri: [
                         b('mimit-voucher-cloud-cybersecurity', 'Voucher Cloud & Cybersecurity 2026', 'MIMIT · piattaforma Invitalia', 'aperto', '2026-11-10', '2027-01-20', ['digitale'], ['Digitalizzazione e cybersecurity'], 4)
                     ],
@@ -36901,7 +36924,65 @@
             x.aggiornato = Date.now(); x.aggiornatoDa = chi;
             return { ok: true, richiesta: JSON.parse(JSON.stringify(x)) };
         },
-        async elimina(id) { this._r = this._lista().filter(r => r.id !== id); return { ok: true }; },
+        async elimina(id) { this._r = this._lista().filter(r => r.id !== id); if (this._d) delete this._d[id]; return { ok: true }; },
+        /* Il diario dei messaggi: in dimostrazione resta in memoria e non parte
+           nessuna mail. Una richiesta d'esempio ne ha gia' uno, con una risposta. */
+        _d: null,
+        _diario(id) {
+            if (!this._d) {
+                const ora = Date.now(), h = 3600000;
+                this._d = {
+                    'demo-radar-0002': {
+                        aperto: true, apertoIl: ora - 4 * 86400000, apertoDa: 'demo', lettoCliente: ora - 6 * h, avvisoCliente: ora - 26 * h, clienteDaAvvisare: false,
+                        collegamentoDal: ora - 4 * 86400000, collegamentoRigenerato: false, massimo: 3000, pieno: false,
+                        messaggi: [
+                            { id: 'demo-m1', quando: ora - 4 * 86400000, da: 'studio', autore: 'demo', nome: 'Studio Demo', testo: 'Buongiorno Marco,\nabbiamo ricevuto la sua richiesta. Per il gestionale e il sito il bando più adatto è il Voucher Cloud & Cybersecurity: copre fino al 50% della spesa.\n\nHa già un preventivo del fornitore?' },
+                            { id: 'demo-m2', quando: ora - 3 * 86400000, da: 'cliente', autore: '', nome: 'Marco Prova', testo: 'Buongiorno, sì: ho il preventivo del gestionale (9.800 euro più IVA). Per il sito sto ancora aspettando.' },
+                            { id: 'demo-m3', quando: ora - 26 * h, da: 'studio', autore: 'consulente@esempio.it', nome: 'Paola Esempio', testo: 'Perfetto. Il voucher si chiede entro il 20 gennaio: le serve anche il preventivo del sito, altrimenti presentiamo solo il gestionale.' },
+                            { id: 'demo-m4', quando: ora - 5 * h, da: 'cliente', autore: '', nome: 'Marco Prova', testo: 'Il preventivo del sito arriva lunedì. Posso mandarvelo qui?' }
+                        ]
+                    }
+                };
+            }
+            if (!this._d[id]) this._d[id] = { aperto: false, apertoIl: 0, apertoDa: '', messaggi: [], lettoCliente: 0, avvisoCliente: 0, clienteDaAvvisare: false, collegamentoDal: 0, collegamentoRigenerato: false, massimo: 3000, pieno: false };
+            return this._d[id];
+        },
+        _sintesiDiario(x, d, letto) {
+            const ultimo = d.messaggi[d.messaggi.length - 1] || null;
+            const ultimoCliente = d.messaggi.reduce((t, m) => (m.da === 'cliente' && m.quando > t ? m.quando : t), 0);
+            x.diario = { messaggi: d.messaggi.length, ultimo: ultimo ? ultimo.quando : 0, ultimoDa: ultimo ? ultimo.da : '', ultimoCliente: ultimoCliente, daLeggere: letto ? false : x.diario.daLeggere };
+        },
+        async diario(id) {
+            const x = this._lista().find(r => r.id === id);
+            if (!x) return { ok: false, msg: 'Richiesta non trovata.' };
+            const d = this._diario(id);
+            this._sintesiDiario(x, d, true);
+            return { ok: true, demo: true, diario: JSON.parse(JSON.stringify(d)), richiesta: JSON.parse(JSON.stringify(x)) };
+        },
+        async scriviDiario(id, testo) {
+            const x = this._lista().find(r => r.id === id);
+            if (!x) return { ok: false, msg: 'Richiesta non trovata.' };
+            const t = String(testo || '').trim();
+            if (!t) return { ok: false, campo: 'testo', msg: 'Scrivi il messaggio.' };
+            const d = this._diario(id), ora = Date.now(), u = Auth.utenteCorrente || {};
+            if (!d.aperto) { d.aperto = true; d.apertoIl = ora; d.apertoDa = u.email || 'demo'; d.collegamentoDal = ora; }
+            d.messaggi.push({ id: 'demo-m' + ora, quando: ora, da: 'studio', autore: u.email || 'demo', nome: u.nome || 'Studio Demo', testo: t });
+            d.avvisoCliente = ora; d.clienteDaAvvisare = false;
+            this._sintesiDiario(x, d, true);
+            return { ok: true, demo: true, avviso: 'fatto', diario: JSON.parse(JSON.stringify(d)), richiesta: JSON.parse(JSON.stringify(x)) };
+        },
+        async avvisaDiario(id) {
+            const d = this._diario(id);
+            if (!d.messaggi.some(m => m.da === 'studio')) return { ok: false, msg: 'Nel diario non c\'è ancora nessun messaggio: scrivine uno, e l\'avviso parte da solo.' };
+            d.avvisoCliente = Date.now(); d.clienteDaAvvisare = false;
+            return { ok: true, demo: true, avviso: 'fatto', diario: JSON.parse(JSON.stringify(d)) };
+        },
+        async rigeneraDiario(id) {
+            const d = this._diario(id);
+            if (!d.aperto) return { ok: false, msg: 'Il diario non è ancora stato aperto: non c\'è un collegamento da rigenerare.' };
+            d.collegamentoDal = Date.now(); d.collegamentoRigenerato = true;
+            return { ok: true, demo: true, diario: JSON.parse(JSON.stringify(d)) };
+        },
         // i collaboratori esterni: in dimostrazione restano in memoria, come le richieste
         _e: null,
         _esterni() {
@@ -36935,6 +37016,10 @@
         elimina(id) { return Cloud.attivo ? Cloud.eliminaRadarBandi(id) : RadarDemo.elimina(id); },
         riserva(id, si) { return Cloud.attivo ? Cloud.riservaRadarBandi(id, si) : RadarDemo.riserva(id, si); },
         confronta() { return Cloud.attivo ? Cloud.confrontaRadarBandi() : RadarDemo.confronta(); },
+        diario(id) { return Cloud.attivo ? Cloud.diarioRadarBandi(id) : RadarDemo.diario(id); },
+        scriviDiario(id, testo, eco) { return Cloud.attivo ? Cloud.scriviDiarioRadarBandi(id, testo, eco) : RadarDemo.scriviDiario(id, testo); },
+        avvisaDiario(id) { return Cloud.attivo ? Cloud.avvisaDiarioRadarBandi(id) : RadarDemo.avvisaDiario(id); },
+        rigeneraDiario(id) { return Cloud.attivo ? Cloud.rigeneraDiarioRadarBandi(id) : RadarDemo.rigeneraDiario(id); },
         esterni() { return Cloud.attivo ? Cloud.radarEsterni() : RadarDemo.esterni(); },
         salvaEsterno(campi) { return Cloud.attivo ? Cloud.salvaRadarEsterno(campi) : RadarDemo.salvaEsterno(campi); },
         eliminaEsterno(email) { return Cloud.attivo ? Cloud.eliminaRadarEsterno(email) : RadarDemo.eliminaEsterno(email); }
@@ -36947,7 +37032,7 @@
     let _rdInFlight = false;
     let _rdLetto = 0;              // quando si e' letto (o provato a leggere) l'ultima volta
     let _rdAggiornato = 0;
-    let rdFiltro = 'tutte';        // 'tutte', uno stato, 'con-bandi', 'da-smistare' oppure 'riservate'
+    let rdFiltro = 'tutte';        // 'tutte', uno stato, 'con-bandi', 'da-leggere', 'da-smistare' oppure 'riservate'
     function caricaRadar(poi) {
         if (_rdInFlight) return;
         _rdInFlight = true; _rdLetto = Date.now();
@@ -37059,6 +37144,20 @@
         return r.daSmistare ? riserva + condividi : (r.riservata ? condividi : riserva);
     }
 
+    /* Il diario dei messaggi con chi ha mandato la richiesta. Sulla richiesta
+       arriva solo la sintesi (quanti messaggi, l'ultimo e di chi, se c'e' una
+       risposta del cliente che chi guarda non ha ancora letto): i messaggi si
+       leggono aprendo il diario. */
+    const radarDiario = r => (r && r.diario) || { messaggi: 0, ultimo: 0, ultimoDa: '', ultimoCliente: 0, daLeggere: false };
+    const radarNMessaggi = n => n === 1 ? '1 messaggio' : n + ' messaggi';
+    // il cartellino nella riga: una risposta da leggere, oppure quanti messaggi. Apre il diario
+    function radarCartellinoDiario(r) {
+        const d = radarDiario(r);
+        if (!d.messaggi) return '';
+        return '<button type="button" class="rd-con-diario' + (d.daLeggere ? ' rd-diario-attn' : '') + '" data-diario-radar="' + esc(r.id) + '" title="Apri il diario dei messaggi con il cliente">'
+            + (d.daLeggere ? 'Risposta da leggere' : 'Diario: ' + radarNMessaggi(d.messaggi)) + '</button>';
+    }
+
     function radarEsternoFuori() {
         _rdDati = null; _rdMsg = ''; _rdLetto = 0;
         Auth.esci();
@@ -37093,11 +37192,14 @@
         // da smistare: arrivate solo a chi smista, che non ha ancora deciso chi le vede
         const nDaSmistare = tutte.filter(r => r.daSmistare === true).length;
         const nConBandi = tutte.filter(r => radarBandi(r).length).length;
+        // le richieste con una risposta del cliente, nel diario, che chi guarda non ha ancora letto
+        const nDaLeggere = tutte.filter(r => radarDiario(r).daLeggere).length;
         const viste = rdFiltro === 'tutte' ? tutte
             : rdFiltro === 'riservate' ? tutte.filter(r => r.riservata === true)
                 : rdFiltro === 'da-smistare' ? tutte.filter(r => r.daSmistare === true)
                     : rdFiltro === 'con-bandi' ? tutte.filter(r => radarBandi(r).length)
-                        : tutte.filter(r => radarStato(r.stato).id === rdFiltro);
+                        : rdFiltro === 'da-leggere' ? tutte.filter(r => radarDiario(r).daLeggere)
+                            : tutte.filter(r => radarStato(r.stato).id === rdFiltro);
 
         const kpi = '<div class="kpi-griglia rd-kpi">'
             + RADAR_STATI.map(s => '<button type="button" class="kpi rd-kpi-' + s.id + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">'
@@ -37108,6 +37210,7 @@
             + '<button type="button" class="tab-btn' + (rdFiltro === 'tutte' ? ' attivo' : '') + '" data-filtro="tutte">Tutte (' + tutte.length + ')</button>'
             + RADAR_STATI.map(s => '<button type="button" class="tab-btn' + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">' + esc(s.plurale) + ' (' + conti[s.id] + ')</button>').join('')
             + '<button type="button" class="tab-btn rd-tab-bandi' + (rdFiltro === 'con-bandi' ? ' attivo' : '') + '" data-filtro="con-bandi">Con bandi riconducibili (' + nConBandi + ')</button>'
+            + '<button type="button" class="tab-btn rd-tab-diario' + (rdFiltro === 'da-leggere' ? ' attivo' : '') + (nDaLeggere ? ' rd-tab-attn' : '') + '" data-filtro="da-leggere">Risposte da leggere (' + nDaLeggere + ')</button>'
             + (puoRiservare ? '<button type="button" class="tab-btn rd-tab-smistare' + (rdFiltro === 'da-smistare' ? ' attivo' : '') + (nDaSmistare ? ' rd-tab-attn' : '') + '" data-filtro="da-smistare">Da smistare (' + nDaSmistare + ')</button>' : '')
             + (puoRiservare ? '<button type="button" class="tab-btn rd-tab-riservate' + (rdFiltro === 'riservate' ? ' attivo' : '') + '" data-filtro="riservate">Riservate a me (' + nRiservate + ')</button>' : '')
             + '</div>';
@@ -37121,6 +37224,18 @@
             + ' Decidi, per ciascuna, se <b>riservarla a te</b> o <b>condividerla</b> con chi ha accesso al Radar Bandi'
             + (altri.length ? ': quando la condividi, la mail della richiesta parte anche a ' + radarIndirizzi(altri) : '') + '.</div></div>'
             + (rdFiltro === 'da-smistare' ? '' : '<button class="btn btn-secondary" data-filtro="da-smistare">Mostra solo queste</button>') + '</div>'
+            : '';
+
+        /* Le risposte dei clienti, nel diario dei messaggi, che chi guarda non ha
+           ancora letto: in alto, con i nomi, perche' sono quelle che aspettano. */
+        const conRisposta = tutte.filter(r => radarDiario(r).daLeggere);
+        const daLeggere = nDaLeggere
+            ? '<div class="card rd-smista-avviso rd-diario-avviso" id="rd-diario-avviso"><div><strong>' + (nDaLeggere === 1 ? '1 risposta da leggere' : nDaLeggere + ' risposte da leggere') + '</strong>'
+            + '<div class="hint">' + (nDaLeggere === 1 ? 'Ha risposto nel diario dei messaggi: ' : 'Hanno risposto nel diario dei messaggi: ')
+            + conRisposta.slice(0, 4).map(r => '<b>' + esc(r.azienda || radarPersona(r) || 'una richiesta') + '</b>').join(', ') + (nDaLeggere > 4 ? ' e altri ' + (nDaLeggere - 4) : '')
+            + '. Apri il diario dalla riga per leggere e rispondere.</div></div>'
+            + (nDaLeggere === 1 ? '<button class="btn btn-secondary" data-diario-radar="' + esc(conRisposta[0].id) + '">Apri il diario</button>'
+                : (rdFiltro === 'da-leggere' ? '' : '<button class="btn btn-secondary" data-filtro="da-leggere">Mostra solo queste</button>')) + '</div>'
             : '';
 
         const dest = (_rdDati && _rdDati.destinatari) || [];
@@ -37176,7 +37291,9 @@
                 ? 'Non hai riservato nessuna richiesta.<br><span class="hint">Per riservarne una usa "Riserva a me", nella sua riga o nella sua scheda: da quel momento la vedi solo tu.</span>'
                 : rdFiltro === 'da-smistare'
                     ? 'Nessuna richiesta da smistare.<br><span class="hint">Quando ne arriva una nuova la trovi qui: la vedi solo tu finché non decidi se riservarla a te o condividerla.</span>'
-                    : rdFiltro === 'con-bandi' ? 'Nessuna richiesta ha, per ora, un bando riconducibile.' : 'Nessuna richiesta in questo stato.') + '</div>';
+                    : rdFiltro === 'con-bandi' ? 'Nessuna richiesta ha, per ora, un bando riconducibile.'
+                        : rdFiltro === 'da-leggere' ? 'Nessuna risposta da leggere.<br><span class="hint">Quando un cliente risponde nel diario dei messaggi la sua richiesta compare qui, finché non apri il diario.</span>'
+                            : 'Nessuna richiesta in questo stato.') + '</div>';
         } else {
             corpo = '<div class="card tabella-wrap" id="rd-tab"><table class="dati rd-tabella"><thead><tr>'
                 + '<th>Ricevuta il</th><th>Azienda</th><th>Referente</th><th>Investimento</th><th>Importo</th><th>Regione</th><th>Tempi</th><th>Stato</th><th></th>'
@@ -37193,7 +37310,8 @@
                     + '<td>' + esc(radarEt('regioni', r.regione)) + '</td>'
                     + '<td>' + esc(radarEt('tempi', r.tempi)) + '</td>'
                     + '<td>' + radarBadge(r.stato) + (r.notaInterna ? '<div class="hint rd-con-nota" title="' + esc(r.notaInterna) + '">con nota interna</div>' : '')
-                    + (radarBandi(r).length ? '<div class="rd-con-bandi" title="' + esc(radarBandi(r).map(b => b.titolo).join(' · ')) + '">' + radarNBandi(radarBandi(r).length) + '</div>' : '') + '</td>'
+                    + (radarBandi(r).length ? '<div class="rd-con-bandi" title="' + esc(radarBandi(r).map(b => b.titolo).join(' · ')) + '">' + radarNBandi(radarBandi(r).length) + '</div>' : '')
+                    + (radarDiario(r).messaggi ? '<div>' + radarCartellinoDiario(r) + '</div>' : '') + '</td>'
                     + '<td class="td-azioni"><button class="btn btn-sm btn-secondary" data-apri-radar="' + esc(r.id) + '">Apri</button>'
                     + (puoRiservare ? radarPulsantiSmista(r, 'btn-ghost') : '')
                     + '</td>'
@@ -37208,7 +37326,7 @@
             /* Prima le richieste, che sono il lavoro; i riquadri di servizio (da dove
                arrivano, chi vede la sezione) stanno sotto, dove non spingono giu'
                l'elenco a ogni apertura. */
-            + kpi + demo + avviso + daSmistare + schede
+            + kpi + demo + avviso + daSmistare + daLeggere + schede
             + '<div id="rd-corpo">' + corpo + '</div>'
             + '<div class="rd-servizio">' + confronto + comeArrivano + gestione + '</div>';
 
@@ -37237,6 +37355,7 @@
         }, { testo: 'Confronto...' }));
         $vista().querySelectorAll('[data-riserva-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); radarRiserva(b.dataset.riservaRadar, b.dataset.si === '1', b); }));
         $vista().querySelectorAll('[data-apri-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); modaleRadar(b.dataset.apriRadar); }));
+        $vista().querySelectorAll('[data-diario-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); modaleRadarDiario(b.dataset.diarioRadar); }));
         $vista().querySelectorAll('tr.rd-riga').forEach(tr => tr.addEventListener('click', e => {
             if (e.target.closest('a, button, input, select, textarea')) return;
             modaleRadar(tr.dataset.id);
@@ -37316,6 +37435,17 @@
                         + ' Se la riservi a te sparisce dall\'elenco degli altri e gli avvisi arrivano solo a te' + (r.daInoltrare ? '.' : '; quello che gli altri hanno già letto o ricevuto, invece, resta a loro.'))
             + '</p><div class="rd-riserva-azioni">' + radarPulsantiSmista(r, 'btn-secondary') + '</div></div></section>'
             : '';
+        /* Il diario dei messaggi: qui la sintesi e il pulsante che lo apre. */
+        const dia = radarDiario(r);
+        const sezDiario = '<section class="rd-diario-sez' + (dia.daLeggere ? ' rd-diario-sez-attn' : '') + '" id="rd-diario-sez"><h3>Diario con il cliente'
+            + (dia.messaggi ? ' <span class="rd-leggero">(' + dia.messaggi + ')</span>' : '') + '</h3><div class="rd-riserva-riga"><p class="hint">'
+            + (dia.messaggi
+                ? (dia.daLeggere ? '<b>C\'è una risposta da leggere.</b> ' : '')
+                    + radarNMessaggi(dia.messaggi) + ', l\'ultimo ' + (dia.ultimoDa === 'cliente' ? 'del cliente' : 'dello studio') + ' il ' + esc(fmtDataOra(dia.ultimo)) + '.'
+                    + (dia.ultimoDa === 'studio' ? ' Si aspetta la risposta del cliente.' : '')
+                : 'Nessun messaggio, per ora. Dal diario scrivi a ' + esc(radarPersona(r) || 'chi ha mandato la richiesta') + ': riceve una mail che lo avvisa, e legge e risponde da una pagina sua, senza nome utente e password. '
+                    + 'Le risposte arrivano qui e, per email, a chi ha scritto nel diario.')
+            + '</p><div class="rd-riserva-azioni"><button class="btn btn-sm ' + (dia.daLeggere ? 'btn-primary' : 'btn-secondary') + '" id="rd-apri-diario">' + (dia.messaggi ? 'Apri il diario' : 'Scrivi nel diario') + '</button></div></div></section>';
         const storia = (r.storia || []).slice().reverse().map(s => '<li>' + radarBadge(s.stato)
             + '<span class="rd-storia-chi">' + esc(fmtDataOra(s.quando)) + ' &middot; ' + (s.da === 'sito' ? 'ricevuta dal sito' : esc(radarChi(s.da))) + '</span></li>').join('');
 
@@ -37353,6 +37483,8 @@
             + (r.note ? '<div class="rd-note">' + esc(r.note) + '</div>' : '<p class="hint" style="margin:0;">Non ha aggiunto una descrizione.</p>')
             + '</section>'
 
+            + sezDiario
+
             + sezBandi
 
             + '<section><h3>A che punto siamo</h3>'
@@ -37374,7 +37506,7 @@
 
             + '<div class="modale-azioni">'
             + (admin ? '<button class="btn btn-ghost rd-elimina" id="rd-elimina">Elimina la richiesta</button>' : '')
-            + '<a class="btn btn-secondary" href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '">Scrivi al cliente</a>'
+            + '<a class="btn btn-secondary" href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '" title="Apre il programma di posta: quello che scrivi così non finisce nel diario">Scrivi per email</a>'
             + '<button class="btn btn-primary" id="rd-chiudi">Chiudi</button></div>'
             + '</div>', { classe: 'larga', titolo: 'Radar Bandi' });
 
@@ -37383,6 +37515,7 @@
             if (i >= 0) _rdDati.richieste[i] = nuova;
         };
         document.getElementById('rd-chiudi').addEventListener('click', chiudiModale);
+        document.getElementById('rd-apri-diario').addEventListener('click', () => modaleRadarDiario(id));
         document.querySelectorAll('#rd-chi-la-vede [data-riserva-radar]').forEach(b => b.addEventListener('click', () => radarRiserva(id, b.dataset.si === '1', b, true)));
         document.querySelectorAll('.rd-passo').forEach(b => b.addEventListener('click', () => {
             const stato = b.dataset.stato;
@@ -37420,6 +37553,182 @@
                 if (vistaCorrente === 'radar') vistaRadar();
             }, { testo: 'Elimino...' }),
             'Elimina'));
+    }
+
+    /* IL DIARIO DEI MESSAGGI di una richiesta: la conversazione scritta con chi
+       l'ha mandata. Lo apre chi vede la richiesta. Il cliente non ha un accesso:
+       a ogni messaggio riceve una mail che lo avvisa (senza il testo), con il
+       collegamento personale a una pagina del sito da cui legge e risponde. Le
+       sue risposte arrivano qui e, per email, a chi ha scritto nel diario.
+       Tutto passa dal servizio (email-service/lib/radar-diario.js): qui si
+       chiede, si scrive e si ridisegna. Aprire il diario segna come lette le
+       risposte del cliente, per chi lo apre. */
+    const _rdBozze = {};       // per richiesta: { testo, eco }, quello che si stava scrivendo finche' non parte
+    // il contrassegno di un messaggio: se l'invio si ripete (la risposta del servizio si e' persa) non viene scritto due volte
+    function radarEco() {
+        const a = new Uint8Array(12);
+        if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+        else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+        return Array.from(a).map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    function modaleRadarDiario(id) {
+        const trova = () => ((_rdDati && _rdDati.richieste) || []).find(x => x.id === id);
+        if (!trova()) { toast('Richiesta non trovata: aggiorna l\'elenco.', 'rosso'); return; }
+        const admin = Auth.eAdmin() || Auth.eProprietario();
+        const io = String((Auth.utenteCorrente && Auth.utenteCorrente.email) || '').toLowerCase();
+        const demo = !!(_rdDati && _rdDati.demo);
+        const bozza = _rdBozze[id] || (_rdBozze[id] = { testo: '', eco: '' });
+        const applica = nuova => {
+            if (!nuova || !_rdDati) return;
+            const i = _rdDati.richieste.findIndex(x => x.id === id);
+            if (i >= 0) _rdDati.richieste[i] = nuova;
+            if (vistaCorrente === 'radar') vistaRadar();
+        };
+        const testa = r => '<div class="rd-testa"><div><h2>Diario con ' + esc(r.azienda || radarPersona(r) || 'il cliente') + '</h2>'
+            + '<p class="hint" style="margin:2px 0 0;">' + esc(radarPersona(r) || 'Referente') + ' &middot; ' + esc(r.email || 'senza indirizzo email') + '</p></div>'
+            + '<div>' + radarCartellino(r) + ' ' + radarBadge(r.stato) + '</div></div>';
+        const piede = altro => '<div class="modale-azioni">' + (altro || '')
+            + '<button class="btn btn-secondary" id="rd-diario-scheda">Torna alla scheda</button>'
+            + '<button class="btn btn-primary" id="rd-diario-chiudi">Chiudi</button></div>';
+        const comuni = () => {
+            document.getElementById('rd-diario-scheda').addEventListener('click', () => modaleRadar(id));
+            document.getElementById('rd-diario-chiudi').addEventListener('click', chiudiModale);
+        };
+        const apri = html => apriModale('<div class="rd-scheda rd-diario">' + html + '</div>', { classe: 'larga', titolo: 'Radar Bandi · diario dei messaggi' });
+        // un collaboratore esterno sospeso o tolto mentre ha il diario aperto: fuori, come dall'elenco
+        const fuori = res => {
+            if (!(res && res.http === 403 && Auth.utenteCorrente && Auth.utenteCorrente.esterno === true)) return false;
+            chiudiModale(); radarEsternoFuori();
+            return true;
+        };
+
+        function disegna(d) {
+            const r = trova();
+            if (!r) { chiudiModale(); return; }
+            const messaggi = d.messaggi || [];
+            const ultimoStudio = messaggi.reduce((t, m) => (m.da === 'studio' && m.quando > t ? m.quando : t), 0);
+            const massimo = Number(d.massimo) || 3000;
+            const elenco = messaggi.length
+                ? messaggi.map(m => {
+                    const studio = m.da === 'studio';
+                    const chi = studio ? ((m.autore && String(m.autore).toLowerCase() === io) ? 'Tu' : (m.nome || m.autore || 'Studio')) : (m.nome || radarPersona(r) || 'Cliente');
+                    return '<div class="rd-msg rd-msg-' + (studio ? 'studio' : 'cliente') + '" data-da="' + (studio ? 'studio' : 'cliente') + '">'
+                        + '<div class="rd-msg-chi"' + (studio && m.autore ? ' title="' + esc(m.autore) + '"' : '') + '><b>' + esc(chi) + '</b>' + (studio ? '' : ' <span class="rd-msg-ruolo">cliente</span>')
+                        + ' &middot; ' + esc(fmtDataOra(m.quando)) + '</div><div class="rd-msg-testo">' + esc(m.testo) + '</div></div>';
+                }).join('')
+                : '<div class="rd-diario-vuoto">Nessun messaggio, per ora.<br><span class="hint">Scrivi qui sotto il primo: ' + esc(radarPersona(r) || 'il cliente') + ' riceve una mail che lo avvisa.</span></div>';
+            // a che punto e' il cliente: ha letto? L'avviso e' partito?
+            const stato = !ultimoStudio ? ''
+                : d.clienteDaAvvisare
+                    ? '<span class="rd-attn">La mail che avvisa il cliente non è partita.</span> Rimandala con «Rimanda l\'avviso»: altrimenti viene ritentata domattina.'
+                    : (d.lettoCliente >= ultimoStudio
+                        ? 'Il cliente ha aperto il diario il <b>' + esc(fmtDataOra(d.lettoCliente)) + '</b>: l\'ultimo messaggio l\'ha visto.'
+                        : 'Il cliente non ha ancora aperto l\'ultimo messaggio' + (d.avvisoCliente ? ': l\'avviso per email è partito il ' + esc(fmtDataOra(d.avvisoCliente)) + '.' : '.'));
+            const scrivi = d.pieno
+                ? '<div class="card tabella-vuota" id="rd-diario-pieno">Il diario ha raggiunto il numero massimo di messaggi: per continuare scrivi al cliente per email.</div>'
+                : '<div class="campo rd-diario-scrivi"><label for="rd-diario-testo">' + (messaggi.length ? 'Nuovo messaggio' : 'Primo messaggio') + '</label>'
+                    + '<textarea id="rd-diario-testo" rows="3" maxlength="' + massimo + '" placeholder="Scrivi il messaggio per ' + esc(radarPersona(r) || 'il cliente') + '">' + esc(bozza.testo) + '</textarea>'
+                    + '<div class="rd-diario-riga"><span class="hint" id="rd-diario-conta"></span>'
+                    + '<button class="btn btn-primary" id="rd-diario-invia">Invia al cliente</button></div></div>';
+            apri(testa(r)
+                // come funziona: aperto finche' il diario e' vuoto, poi resta a portata di clic senza togliere spazio ai messaggi
+                + '<details class="rd-diario-come"' + (messaggi.length ? '' : ' open') + '><summary>Come funziona il diario</summary><p class="hint">'
+                + esc(radarPersona(r) || 'Il cliente') + ' non ha un accesso: a ogni tuo messaggio riceve una mail che lo avvisa (il testo non c\'è), con un collegamento personale a una pagina del sito da cui legge e risponde, senza nome utente e password. '
+                + 'Le sue risposte arrivano qui e, per email, a chi ha scritto in questo diario. Quello che vi scrivete per email, fuori da qui, nel diario non entra.'
+                + ((r.riservata || r.daSmistare) ? ' La richiesta la vedi solo tu: anche il diario.' : ' Il diario lo legge e lo scrive chi ha accesso alla richiesta.') + '</p></details>'
+                + (demo ? '<div class="card tabella-vuota rd-demo">Modalità dimostrativa: i messaggi sono <strong>esempi inventati</strong>, non parte nessuna mail e quello che scrivi non viene conservato.</div>' : '')
+                + '<div class="rd-diario-messaggi" id="rd-diario-messaggi" role="log" aria-label="Messaggi">' + elenco + '</div>'
+                + (stato ? '<p class="rd-diario-stato" id="rd-diario-stato">' + stato + '</p>' : '')
+                + scrivi
+                + piede((admin && d.aperto ? '<button class="btn btn-ghost rd-elimina" id="rd-diario-rigenera" title="I collegamenti già spediti al cliente smettono di funzionare">Rigenera il collegamento</button>' : '')
+                    + '<button class="btn btn-secondary" id="rd-diario-aggiorna">Aggiorna</button>'
+                    + (ultimoStudio ? '<button class="btn btn-secondary" id="rd-diario-avvisa" title="Rimanda al cliente la mail con il collegamento al diario">Rimanda l\'avviso</button>' : '')));
+            comuni();
+            const box = document.getElementById('rd-diario-messaggi');
+            box.scrollTop = box.scrollHeight;
+            document.getElementById('rd-diario-aggiorna').addEventListener('click', e => conAttesa(e.currentTarget, carica, { testo: 'Aggiorno...' }));
+
+            const campo = document.getElementById('rd-diario-testo');
+            if (campo) {
+                const conta = () => {
+                    const resto = massimo - campo.value.length;
+                    document.getElementById('rd-diario-conta').textContent = campo.value.length ? resto + ' caratteri ancora disponibili' : 'Al massimo ' + massimo + ' caratteri. Ctrl+Invio per inviare.';
+                };
+                conta();
+                campo.addEventListener('input', () => { bozza.testo = campo.value; if (!campo.value) bozza.eco = ''; conta(); });
+                const bInvia = document.getElementById('rd-diario-invia');
+                const invia = () => {
+                    const testo = campo.value.trim();
+                    if (!testo) { toast('Scrivi il messaggio prima di inviarlo.', 'ambra'); campo.focus(); return; }
+                    // lo stesso contrassegno finche' QUESTO messaggio non e' partito
+                    if (!bozza.eco) bozza.eco = radarEco();
+                    conAttesa(bInvia, async () => {
+                        const res = await RadarServizio.scriviDiario(id, testo, bozza.eco);
+                        if (!res || !res.ok) {
+                            if (fuori(res)) return;
+                            toast('Messaggio non inviato: ' + msgRadar(res), 'rosso');
+                            if (res && res.pieno) carica();
+                            return;
+                        }
+                        bozza.testo = ''; bozza.eco = '';
+                        applica(res.richiesta);
+                        const rr = trova() || r;
+                        try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: messaggio al cliente nel diario', 'sistema', id, null, radarNomeRegistro(rr)); } catch (e) { }
+                        const aChi = radarPersona(rr) || 'Il cliente';
+                        if (res.avviso === 'non-partito') toast('Messaggio salvato, ma la mail che avvisa il cliente non è partita. Riprova con «Rimanda l\'avviso».', 'ambra');
+                        else if (res.avviso === 'senza-indirizzo') toast('Messaggio salvato, ma la richiesta non ha un indirizzo email valido: il cliente non viene avvisato.', 'ambra');
+                        else if (res.avviso === 'gia-avvisato') toast('Messaggio salvato. ' + aChi + ' ha già un avviso di pochi minuti fa e non ha ancora aperto il diario: non ne parte un altro.', 'verde');
+                        else if (res.avviso === 'doppione') toast('Il messaggio era già stato inviato.', 'verde');
+                        else toast('Messaggio inviato: ' + aChi + ' riceve una mail con il collegamento al diario.' + (demo ? ' (In dimostrazione non parte niente.)' : ''), 'verde');
+                        disegna(res.diario || d);
+                    }, { testo: 'Invio...' });
+                };
+                bInvia.addEventListener('click', invia);
+                campo.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); invia(); } });
+            }
+            const bAvv = document.getElementById('rd-diario-avvisa');
+            if (bAvv) bAvv.addEventListener('click', () => conAttesa(bAvv, async () => {
+                const res = await RadarServizio.avvisaDiario(id);
+                if (!res || !res.ok) { if (fuori(res)) return; toast(msgRadar(res), (res && res.http === 429) ? 'ambra' : 'rosso'); if (res && res.diario) disegna(res.diario); return; }
+                toast('Avviso rimandato: ' + (radarPersona(r) || 'il cliente') + ' riceve di nuovo la mail con il collegamento al diario.', 'verde');
+                disegna(res.diario || d);
+            }, { testo: 'Invio...' }));
+            const bRig = document.getElementById('rd-diario-rigenera');
+            if (bRig) bRig.addEventListener('click', () => {
+                confermaNewsletter('Rigenerare il collegamento del cliente?',
+                    'Tutti i collegamenti al diario spediti finora a ' + (radarPersona(r) || 'questo cliente') + ' smettono di funzionare: serve se la mail è finita a qualcun altro o l\'indirizzo era sbagliato. I messaggi restano. '
+                    + 'Non parte nessuna mail: il collegamento nuovo arriva al cliente con il prossimo messaggio, oppure con «Rimanda l\'avviso».',
+                    bSi => conAttesa(bSi, async () => {
+                        const res = await RadarServizio.rigeneraDiario(id);
+                        if (!res || !res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); modaleRadarDiario(id); return; }
+                        try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collegamento del diario rigenerato', 'sistema', id, null, radarNomeRegistro(trova() || r)); } catch (e) { }
+                        toast('Collegamento rigenerato: quelli spediti prima non funzionano più.', 'verde');
+                        disegna(res.diario || d);
+                    }, { testo: 'Attendi...' }),
+                    'Rigenera');
+                // "Annulla" riporta al diario, non chiude tutto
+                document.getElementById('nlc-no').addEventListener('click', () => disegna(d));
+            });
+        }
+        // legge il diario dal servizio e lo disegna; se non riesce lo dice, con il modo di riprovare
+        async function carica() {
+            const res = await RadarServizio.diario(id);
+            if (!document.querySelector('.rd-diario')) return;       // nel frattempo la finestra e' stata chiusa o cambiata
+            if (!res || !res.ok) {
+                if (fuori(res)) return;
+                const r = trova();
+                apri((r ? testa(r) : '') + '<div class="card tabella-vuota" id="rd-diario-errore">' + esc(msgRadar(res)) + '<br><span class="hint">Il diario non si è aperto: riprova.</span></div>'
+                    + piede('<button class="btn btn-secondary" id="rd-diario-riprova">Riprova</button>'));
+                comuni();
+                document.getElementById('rd-diario-riprova').addEventListener('click', e => conAttesa(e.currentTarget, carica, { testo: 'Apro...' }));
+                return;
+            }
+            applica(res.richiesta);
+            disegna(res.diario || {});
+        }
+        apri(testa(trova()) + '<div class="card tabella-vuota" id="rd-diario-attesa">Apro il diario...</div>' + piede(''));
+        comuni();
+        carica();
     }
 
     /* Chi puo' vedere la sezione, oltre all'amministratore. Due strade:

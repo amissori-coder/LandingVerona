@@ -67,4 +67,9 @@ Disallow: /nuovo_incontro/
 # reimpostazione della password (le pagine hanno anche noindex).
 Disallow: /diretta/
 
+# Radar Bandi, il diario dei messaggi: si apre dal collegamento personale
+# nella mail "hai una nuova comunicazione", e senza firma valida non
+# mostra nulla (la pagina ha anche noindex).
+Disallow: /bandi/radar/diario/
+
 Sitemap: https://nextgenerationbusiness.it/sitemap.xml

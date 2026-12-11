@@ -32,6 +32,19 @@
                collaboratore esterno. Serve all'area riservata per far
                entrare un esterno, che non ha una scheda utente da
                leggere.
+   Il diario dei messaggi con chi ha mandato la richiesta
+   (lib/radar-diario.js). Lo usa chiunque VEDA la richiesta, esterni
+   compresi; i messaggi portano il nome di chi e' entrato:
+     diario              apre il diario: i messaggi e lo stato degli
+                         avvisi. Chi lo apre ha letto le risposte;
+     diario-scrivi       scrive un messaggio al cliente (il primo apre
+                         il diario) e lo avvisa per email: nella mail
+                         c'e' il collegamento personale alla pagina dei
+                         messaggi, non il testo;
+     diario-avvisa       rimanda subito la mail con il collegamento;
+     diario-collegamento rigenera il collegamento personale (quelli
+                         spediti prima non aprono piu' niente): solo
+                         l'amministratore.
    I collaboratori esterni (lib/radar-esterni.js), solo per
    l'amministratore:
      esterni          l'elenco;
@@ -56,6 +69,7 @@ const N = require('../lib/newsletter');
 const R = require('../lib/radar-bandi');
 const ESTERNI = require('../lib/radar-esterni');
 const RISCONTRI = require('../lib/radar-riscontri');
+const DIARIO = require('../lib/radar-diario');
 
 /* L'ACCESSO DI UN ESTERNO NUOVO PARTE PULITO.
    Chiunque puo' creare un accesso (email e password) per un indirizzo
@@ -156,6 +170,20 @@ module.exports = async (req, res) => {
             if (conti.erroreSito) { res.status(502).json({ ok: false, msg: 'Non riesco a leggere i bandi dal sito in questo momento: riprova fra poco.' }); return; }
             console.log('Radar bandi, confronto a mano da ' + aut.email + ':', JSON.stringify(conti));
             res.status(200).json({ ok: true, conti: conti });
+            return;
+        }
+        if (azione === 'diario' || azione === 'diario-scrivi' || azione === 'diario-avvisa' || azione === 'diario-collegamento') {
+            // la firma dei messaggi e' di chi e' entrato: un collaboratore scrive con il suo nome
+            const chi = { email: vede, nome: String(aut.nome || '') };
+            let r;
+            if (azione === 'diario') r = await DIARIO.leggi(db, body.id, chi);
+            else if (azione === 'diario-scrivi') r = await DIARIO.scrivi(db, body.id, body.testo, chi, { eco: body.eco });
+            else if (azione === 'diario-avvisa') r = await DIARIO.avvisa(db, body.id, chi);
+            else if (!aut.admin) r = { stato: 403, corpo: { ok: false, msg: 'Solo l\'amministratore può rigenerare il collegamento del cliente.' } };
+            else r = await DIARIO.rigenera(db, body.id, chi);
+            // nei log: chi e che cosa, mai il testo dei messaggi
+            if (r.corpo.ok && azione !== 'diario') console.log('Radar bandi, diario: ' + azione + ' su ' + String(body.id).slice(0, 80) + ' da ' + vede + (r.corpo.avviso ? ' (avviso al cliente: ' + r.corpo.avviso + ')' : ''));
+            res.status(r.stato).json(r.corpo);
             return;
         }
         if (azione === 'elimina') {

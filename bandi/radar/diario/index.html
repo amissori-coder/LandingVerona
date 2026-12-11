@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Bandi: le tue comunicazioni | Next Generation Business</title>
+    <!-- Pagina personale, raggiunta dal collegamento che arriva per email a chi
+         ha mandato una richiesta al Radar Bandi: non va indicizzata e non e'
+         nella sitemap. L'indirizzo contiene la firma che apre il diario: per
+         questo la pagina non lo passa a nessun altro sito (referrer) e non
+         carica statistiche ne' risorse esterne. -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#0A2844">
+    <link rel="icon" type="image/png" href="../../../assets/favicon.png">
+    <style>
+        :root {
+            --blu-900: #0A2844;
+            --blu-700: #164068;
+            --blu-500: #2A5A85;
+            --azzurro: #8bb8d4;
+            --azzurro-bg: #EAF2F8;
+            --grigio-900: #1E293B;
+            --grigio-600: #475569;
+            --grigio-400: #94A3B8;
+            --grigio-200: #E2E8F0;
+            --grigio-100: #F1F5F9;
+            --verde: #1E7F4F;
+            --verde-bg: #E6F4EC;
+            --rosso: #B3261E;
+            --rosso-bg: #FBEAE9;
+            --ambra: #8A5A00;
+            --ambra-bg: #FFF4D6;
+        }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0; padding: 32px 16px;
+            background: var(--grigio-100);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            font-size: 15px; line-height: 1.6; color: var(--grigio-900);
+            display: flex; align-items: flex-start; justify-content: center; min-height: 100vh;
+        }
+        .scheda {
+            width: 100%; max-width: 680px; background: #fff;
+            border: 1px solid var(--grigio-200); border-radius: 10px; overflow: hidden;
+            box-shadow: 0 6px 20px rgba(10, 40, 68, .08);
+        }
+        .testa { background: var(--blu-900); padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .testa img { display: block; height: 36px; width: auto; }
+        .testa span { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--azzurro); text-align: right; }
+        .corpo { padding: 26px 28px 24px; }
+        h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; color: var(--blu-900); }
+        .sotto { margin: 0 0 4px; color: var(--grigio-600); }
+        .quale {
+            margin: 14px 0 0; padding: 10px 14px; background: var(--grigio-100); border: 1px solid var(--grigio-200);
+            border-radius: 8px; font-size: 13.5px; color: var(--grigio-600);
+        }
+        .quale strong { color: var(--blu-900); }
+
+        /* i messaggi: lo studio a sinistra, chi ha mandato la richiesta a destra */
+        .messaggi { margin: 22px 0 0; display: flex; flex-direction: column; gap: 14px; }
+        .msg { max-width: 86%; display: flex; flex-direction: column; }
+        .msg-studio { align-self: flex-start; align-items: flex-start; }
+        .msg-cliente { align-self: flex-end; align-items: flex-end; }
+        .msg-chi { margin: 0 4px 4px; font-size: 12px; color: var(--grigio-600); }
+        .msg-chi b { color: var(--blu-900); font-weight: 600; }
+        .msg-testo {
+            padding: 11px 15px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+            text-align: left;
+        }
+        .msg-studio .msg-testo { background: var(--azzurro-bg); border: 1px solid #D3E3EF; border-top-left-radius: 4px; }
+        .msg-cliente .msg-testo { background: var(--blu-700); color: #fff; border-top-right-radius: 4px; }
+        .msg-testo a { color: var(--blu-700); font-weight: 600; }
+        .msg-nuovo .msg-testo { box-shadow: 0 0 0 2px var(--azzurro); }
+
+        /* la risposta */
+        .rispondi { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--grigio-200); }
+        .rispondi label { display: block; margin: 0 0 6px; font-weight: 600; color: var(--blu-900); }
+        textarea {
+            display: block; width: 100%; min-height: 120px; resize: vertical;
+            font: inherit; color: inherit; padding: 11px 13px;
+            border: 1px solid var(--grigio-400); border-radius: 8px; background: #fff;
+        }
+        textarea:focus-visible { outline: 2px solid var(--azzurro); outline-offset: 1px; border-color: var(--blu-700); }
+        .rispondi-riga { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .conta { font-size: 12.5px; color: var(--grigio-600); }
+        .conta.quasi { color: var(--ambra); font-weight: 600; }
+        .azioni { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+        button, a.pulsante {
+            font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+            border-radius: 6px; padding: 12px 22px; border: 1px solid transparent; display: inline-block;
+        }
+        .btn-primario { background: var(--blu-700); color: #fff; }
+        .btn-primario:hover { background: var(--blu-900); }
+        .btn-secondario { background: #fff; color: var(--blu-700); border-color: var(--grigio-200); }
+        .btn-secondario:hover { border-color: var(--blu-700); }
+        .btn-piccolo { font-size: 13px; padding: 7px 12px; }
+        button:focus-visible, a.pulsante:focus-visible { outline: 2px solid var(--azzurro); outline-offset: 2px; }
+        button[disabled] { opacity: .6; cursor: default; }
+        .esito { margin-top: 14px; padding: 12px 15px; border-radius: 6px; font-size: 14.5px; }
+        .esito.ok { background: var(--verde-bg); color: var(--verde); border: 1px solid rgba(30, 127, 79, .25); }
+        .esito.ko { background: var(--rosso-bg); color: var(--rosso); border: 1px solid rgba(179, 38, 30, .25); }
+        .esito.nota { background: var(--ambra-bg); color: var(--ambra); border: 1px solid rgba(138, 90, 0, .25); }
+        .aggiorna { margin: 18px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--grigio-600); }
+        .piede {
+            padding: 16px 28px; background: var(--grigio-100); border-top: 1px solid var(--grigio-200);
+            font-size: 12.5px; line-height: 1.6; color: var(--grigio-600);
+        }
+        .piede a { color: var(--blu-700); }
+        .piede div + div { margin-top: 6px; }
+        .nascosto { display: none !important; }
+        @media (max-width: 520px) {
+            body { padding: 12px 10px; }
+            .corpo { padding: 20px 16px; }
+            .testa { padding: 16px; }
+            .piede { padding: 14px 16px; }
+            .msg { max-width: 94%; }
+            .rispondi-riga button, .azioni button, .azioni a.pulsante { flex: 1 1 100%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="scheda">
+        <div class="testa">
+            <img src="../../../assets/logo-revilaw-bianco.png" alt="Revilaw - Revisione legale">
+            <span>Radar Bandi</span>
+        </div>
+        <div class="corpo">
+            <h1 id="titolo">Un attimo</h1>
+            <div class="sotto" id="spiegazione">Stiamo aprendo le tue comunicazioni.</div>
+            <div class="quale nascosto" id="quale"></div>
+
+            <div class="messaggi nascosto" id="messaggi" role="log" aria-live="polite" aria-label="Messaggi"></div>
+            <div class="aggiorna nascosto" id="aggiorna">
+                <span id="aggiornato"></span>
+                <button type="button" class="btn-secondario btn-piccolo" id="btnAggiorna">Aggiorna</button>
+            </div>
+
+            <form class="rispondi nascosto" id="rispondi" novalidate>
+                <label for="testo">La tua risposta</label>
+                <textarea id="testo" name="testo" maxlength="3000" placeholder="Scrivi qui il tuo messaggio"></textarea>
+                <div class="rispondi-riga">
+                    <span class="conta" id="conta"></span>
+                    <button type="submit" class="btn-primario" id="btnInvia">Invia la risposta</button>
+                </div>
+            </form>
+            <div class="esito nota nascosto" id="pieno">Questa conversazione ha raggiunto il numero massimo di messaggi. Per continuare scrivi a <a href="mailto:info@nextgenerationbusiness.it">info@nextgenerationbusiness.it</a>.</div>
+
+            <div class="azioni" id="azioni"></div>
+            <div class="esito nascosto" id="esito" role="status"></div>
+        </div>
+        <div class="piede">
+            <div id="avvertenza" class="nascosto">Questa pagina è personale: chi ha il collegamento può leggere i messaggi e rispondere al posto tuo. Non inoltrare la mail che lo contiene.</div>
+            <div>Next Generation Business &middot; Revilaw S.p.A. &middot; Via XX Settembre 9, 37129 Verona &middot;
+            <a href="../../" rel="noopener noreferrer">Vai ai bandi</a></div>
+        </div>
+    </div>
+
+    <script>
+    /* IL DIARIO DEI MESSAGGI, DALLA PARTE DI CHI HA MANDATO LA RICHIESTA
+       (email-service/lib/radar-diario.js, api/radar-diario.js).
+
+       Ci si arriva dal collegamento personale della mail "hai una nuova
+       comunicazione": ?r=<richiesta>&t=<firma>. Non c'e' un accesso con nome
+       utente e password: apre il diario la firma, e basta.
+
+       - LEGGERE: la pagina chiede i messaggi con una POST, appena si apre.
+         Non basta visitare l'indirizzo: gli antispam aziendali aprono i
+         collegamenti delle mail ma non eseguono lo script, e cosi' non
+         risulta "letto" un messaggio che la persona non ha visto.
+       - RISPONDERE: la risposta finisce nel diario, e chi segue la
+         richiesta viene avvisato per email. Ogni risposta porta un
+         contrassegno (`eco`): se la conferma del servizio si perde e si
+         preme di nuovo "Invia", il messaggio non viene scritto due volte.
+       - IL COLLEGAMENTO NON APRE PIU': da qui si chiede di riceverlo di
+         nuovo. Parte solo all'indirizzo email scritto sulla richiesta. */
+    (function () {
+        'use strict';
+        var SERVIZIO = 'https://revilaw-email.vercel.app/api/radar-diario';
+        var INFO = 'info@nextgenerationbusiness.it';
+        var SCADENZA_MS = 15000;
+        var OGNI_MS = 45000;          // mentre la pagina e' aperta e visibile, si rilegge da sola
+        var $ = function (id) { return document.getElementById(id); };
+        var mostra = function (id, si) { $(id).classList.toggle('nascosto', !si); };
+
+        // richiesta e firma: nell'indirizzo, dopo il punto interrogativo (o dopo il cancelletto)
+        var q = new URLSearchParams(location.search);
+        if (!q.get('r') && location.hash.length > 1) q = new URLSearchParams(location.hash.slice(1));
+        var richiesta = (q.get('r') || '').trim(), firma = (q.get('t') || '').trim();
+        var richiestaValida = /^[A-Za-z0-9-]{12,80}$/.test(richiesta);
+
+        var campo = $('testo'), btnInvia = $('btnInvia');
+        var massimo = 3000;
+        var visti = {};               // i messaggi gia' disegnati, per riconoscere i nuovi
+        var primaLettura = true;
+        var inCorso = false;          // una lettura o un invio alla volta
+        var eco = '';                 // il contrassegno della risposta che si sta scrivendo
+        var timer = null;
+
+        // la bozza resta in questa scheda del browser: ricaricando la pagina non si perde
+        var CHIAVE_BOZZA = 'radarDiario.bozza.' + richiesta;
+        function bozza(v) {
+            try {
+                if (v === undefined) return sessionStorage.getItem(CHIAVE_BOZZA) || '';
+                if (v) sessionStorage.setItem(CHIAVE_BOZZA, v); else sessionStorage.removeItem(CHIAVE_BOZZA);
+            } catch (e) { /* senza memoria della scheda: si lavora lo stesso */ }
+            return '';
+        }
+
+        function stato(titolo, testo) { $('titolo').textContent = titolo; $('spiegazione').textContent = testo || ''; mostra('spiegazione', !!testo); }
+        function esito(testo, tipo) {
+            var el = $('esito');
+            el.textContent = testo || '';
+            el.className = 'esito' + (testo ? ' ' + (tipo || 'ko') : ' nascosto');
+        }
+        function azioni(voci) {
+            var box = $('azioni');
+            box.textContent = '';
+            (voci || []).forEach(function (v) {
+                var el = document.createElement(v.href ? 'a' : 'button');
+                el.className = (v.href ? 'pulsante ' : '') + (v.primario ? 'btn-primario' : 'btn-secondario');
+                el.textContent = v.testo;
+                if (v.href) { el.href = v.href; el.rel = 'noopener noreferrer'; }
+                else { el.type = 'button'; if (v.id) el.id = v.id; el.addEventListener('click', function () { v.fai(el); }); }
+                box.appendChild(el);
+            });
+        }
+        function soloAvviso() {
+            ['quale', 'messaggi', 'aggiorna', 'rispondi', 'pieno', 'avvertenza'].forEach(function (id) { mostra(id, false); });
+            if (timer) { clearInterval(timer); timer = null; }
+        }
+
+        function invia(corpo) {
+            var ctrl = ('AbortController' in window) ? new AbortController() : null;
+            var scade = setTimeout(function () { if (ctrl) ctrl.abort(); }, SCADENZA_MS);
+            return fetch(SERVIZIO, {
+                method: 'POST',
+                // text/plain: niente richiesta di verifica preliminare del browser
+                headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+                body: JSON.stringify(corpo),
+                // l'indirizzo di questa pagina contiene la firma: non lo si manda a nessuno
+                referrerPolicy: 'no-referrer',
+                cache: 'no-store',
+                signal: ctrl ? ctrl.signal : undefined
+            }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (j) { j._stato = r.status; return j; });
+            }).finally(function () { clearTimeout(scade); });
+        }
+
+        function quando(ms) {
+            var d = new Date(Number(ms) || 0);
+            var oggi = new Date();
+            var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            if (d.toDateString() === oggi.toDateString()) return 'oggi alle ' + ora;
+            return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' alle ' + ora;
+        }
+        /* Il testo di un messaggio, com'e' scritto. Nei messaggi dello studio gli
+           indirizzi web (solo http e https) diventano collegamenti: sono testi
+           nostri. Tutto il resto resta testo: niente HTML. */
+        function riempi(el, testo, conCollegamenti) {
+            el.textContent = '';
+            if (!conCollegamenti) { el.textContent = testo; return; }
+            var re = /https?:\/\/[^\s<>"']+/g, da = 0, m;
+            while ((m = re.exec(testo))) {
+                var url = m[0].replace(/[.,;:!?)\]]+$/, '');
+                el.appendChild(document.createTextNode(testo.slice(da, m.index)));
+                var a = document.createElement('a');
+                a.href = url; a.textContent = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                el.appendChild(a);
+                da = m.index + url.length;
+                re.lastIndex = da;
+            }
+            el.appendChild(document.createTextNode(testo.slice(da)));
+        }
+        function disegna(d) {
+            var r = d.richiesta || {};
+            stato(r.nome ? 'Buongiorno ' + r.nome : 'Le tue comunicazioni', 'Qui trovi i messaggi che ti abbiamo scritto a proposito della tua richiesta al Radar Bandi, e puoi rispondere.');
+            var quale = $('quale');
+            quale.textContent = '';
+            var forte = document.createElement('strong');
+            forte.textContent = 'La tua richiesta';
+            quale.appendChild(forte);
+            var pezzi = [];
+            if (r.quando) pezzi.push('del ' + new Date(r.quando).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }));
+            if (r.azienda) pezzi.push(r.azienda);
+            if (r.ambiti && r.ambiti.length) pezzi.push(r.ambiti.join(', '));
+            quale.appendChild(document.createTextNode(pezzi.length ? ' ' + pezzi.join(' · ') : ''));
+            mostra('quale', true);
+
+            var box = $('messaggi'), nuovi = 0, ultimoNuovo = null;
+            (d.messaggi || []).forEach(function (m) {
+                if (visti[m.id]) return;
+                visti[m.id] = true;
+                var mio = m.da === 'cliente';
+                var riga = document.createElement('div');
+                riga.className = 'msg ' + (mio ? 'msg-cliente' : 'msg-studio');
+                riga.setAttribute('data-da', mio ? 'cliente' : 'studio');
+                var chi = document.createElement('div');
+                chi.className = 'msg-chi';
+                var nome = document.createElement('b');
+                nome.textContent = mio ? 'Tu' : (m.nome || 'Radar Bandi');
+                chi.appendChild(nome);
+                chi.appendChild(document.createTextNode(' · ' + quando(m.quando)));
+                var testo = document.createElement('div');
+                testo.className = 'msg-testo';
+                riempi(testo, String(m.testo || ''), !mio);
+                riga.appendChild(chi); riga.appendChild(testo);
+                box.appendChild(riga);
+                if (!primaLettura && !mio) { riga.classList.add('msg-nuovo'); nuovi++; ultimoNuovo = riga; }
+            });
+            mostra('messaggi', true);
+            mostra('aggiorna', true);
+            mostra('avvertenza', true);
+            $('aggiornato').textContent = 'Aggiornato ' + quando(Date.now());
+
+            massimo = Number(d.massimo) || massimo;
+            campo.maxLength = massimo;
+            mostra('rispondi', !d.pieno);
+            mostra('pieno', !!d.pieno);
+            conta();
+            azioni([]);
+            if (nuovi) {
+                esito(nuovi === 1 ? 'È arrivato un nuovo messaggio.' : 'Sono arrivati ' + nuovi + ' nuovi messaggi.', 'ok');
+                if (ultimoNuovo && ultimoNuovo.scrollIntoView) ultimoNuovo.scrollIntoView({ block: 'nearest' });
+            }
+            primaLettura = false;
+        }
+        function conta() {
+            var n = campo.value.length, resto = massimo - n;
+            var el = $('conta');
+            el.textContent = n ? (resto < 0 ? 'Troppo lungo di ' + (-resto) + ' caratteri' : resto + ' caratteri ancora disponibili') : 'Al massimo ' + massimo + ' caratteri';
+            el.classList.toggle('quasi', resto < 200);
+        }
+
+        // ---------- il collegamento non apre ----------
+        function nonValido() {
+            soloAvviso();
+            stato('Questo collegamento non è più valido', 'Può succedere se il collegamento è stato rinnovato, se è passato molto tempo o se la richiesta è stata chiusa. I messaggi restano al sicuro: per rientrare serve un collegamento nuovo.');
+            esito('');
+            if (!richiestaValida) { azioni([{ testo: 'Vai ai bandi', href: '../../', primario: true }]); return; }
+            azioni([{ testo: 'Mandami di nuovo il collegamento', primario: true, id: 'btnCollegamento', fai: chiediCollegamento }]);
+        }
+        function chiediCollegamento(bottone) {
+            bottone.disabled = true;
+            esito('');
+            invia({ azione: 'collegamento', r: richiesta }).then(function (r) {
+                if (r._stato === 429) { bottone.disabled = false; esito('Troppe richieste in poco tempo: aspetta qualche minuto e riprova.'); return; }
+                if (!r.ok) throw new Error('servizio');
+                azioni([]);
+                stato('Controlla la posta', 'Se la richiesta è ancora attiva, abbiamo mandato un collegamento nuovo all\'indirizzo email con cui l\'hai inviata. Arriva in pochi minuti: guarda anche nella cartella Spam o Posta indesiderata. Se non arriva, scrivici a ' + INFO + '.');
+            }).catch(function () {
+                bottone.disabled = false;
+                esito('Non riusciamo a raggiungere il servizio. Riprova fra qualche secondo.');
+            });
+        }
+
+        // ---------- leggere ----------
+        function leggi(daSolo) {
+            if (inCorso) return;
+            inCorso = true;
+            if (!daSolo) $('btnAggiorna').disabled = true;
+            invia({ azione: 'leggi', r: richiesta, t: firma }).then(function (r) {
+                if (r.ok && r.diario) { if (!daSolo) esito(''); disegna(r.diario); }
+                else if (r._stato === 403) nonValido();
+                else if (r._stato === 429) { if (primaLettura) { soloAvviso(); stato('Troppe richieste', 'Aspetta qualche minuto e ricarica la pagina.'); } }
+                else throw new Error('servizio');
+            }).catch(function () {
+                // una rilettura automatica che non riesce non disturba: si riprova al giro dopo
+                if (daSolo && !primaLettura) return;
+                if (primaLettura) {
+                    stato('Connessione assente', 'Non riusciamo a raggiungere il servizio. Riprova fra qualche secondo: il collegamento resta valido.');
+                    azioni([{ testo: 'Riprova', primario: true, fai: function () { stato('Un attimo', 'Stiamo aprendo le tue comunicazioni.'); azioni([]); leggi(false); } }]);
+                } else {
+                    esito('Non riusciamo ad aggiornare i messaggi in questo momento. Riprova fra qualche secondo.');
+                }
+            }).finally(function () { inCorso = false; $('btnAggiorna').disabled = false; });
+        }
+
+        // ---------- rispondere ----------
+        function nuovoEco() {
+            var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = '';
+            var caso = new Uint8Array(18);
+            if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(caso);
+            else for (var i = 0; i < caso.length; i++) caso[i] = Math.floor(Math.random() * 256);
+            for (var j = 0; j < caso.length; j++) s += a[caso[j] % a.length];
+            return s;
+        }
+        function rispondi(ev) {
+            ev.preventDefault();
+            var testo = campo.value.replace(/\s+$/, '');
+            if (!testo.trim()) { esito('Scrivi il messaggio prima di inviarlo.'); campo.focus(); return; }
+            if (testo.length > massimo) { esito('Il messaggio è troppo lungo: al massimo ' + massimo + ' caratteri.'); campo.focus(); return; }
+            if (inCorso) return;
+            inCorso = true;
+            // lo stesso contrassegno finche' QUESTO messaggio non e' arrivato: riprovare non lo raddoppia
+            if (!eco) eco = nuovoEco();
+            btnInvia.disabled = true; btnInvia.textContent = 'Invio...';
+            esito('');
+            invia({ azione: 'scrivi', r: richiesta, t: firma, testo: testo, eco: eco }).then(function (r) {
+                if (r.ok && r.diario) {
+                    eco = ''; campo.value = ''; bozza('');
+                    disegna(r.diario);
+                    esito('Messaggio inviato. Quando ti rispondiamo ti avvisiamo per email.', 'ok');
+                    var ultimo = $('messaggi').lastElementChild;
+                    if (ultimo && ultimo.scrollIntoView) ultimo.scrollIntoView({ block: 'nearest' });
+                } else if (r._stato === 403) {
+                    bozza(testo);
+                    nonValido();
+                    esito('Il messaggio non è stato inviato: il testo che hai scritto resta in questa pagina finché non la chiudi.', 'nota');
+                } else if (r._stato === 400 || r._stato === 409 || r._stato === 429) {
+                    esito(r.msg || 'Il messaggio non è stato inviato.');
+                    if (r.pieno) { mostra('rispondi', false); mostra('pieno', true); }
+                } else throw new Error('servizio');
+            }).catch(function () {
+                esito('Non riusciamo a raggiungere il servizio: il messaggio non è stato inviato. Il testo è ancora qui sopra: riprova fra qualche secondo.');
+            }).finally(function () {
+                inCorso = false;
+                btnInvia.disabled = false; btnInvia.textContent = 'Invia la risposta';
+            });
+        }
+
+        // ---------- avvio ----------
+        if (!richiesta || !firma) {
+            soloAvviso();
+            stato('Collegamento non completo', 'Questo collegamento non è completo: apri di nuovo la mail che ti abbiamo mandato e tocca il pulsante «Leggi e rispondi».');
+            azioni([{ testo: 'Vai ai bandi', href: '../../', primario: true }]);
+            return;
+        }
+        campo.value = bozza();
+        campo.addEventListener('input', function () { conta(); bozza(campo.value); if (!campo.value) eco = ''; });
+        $('rispondi').addEventListener('submit', rispondi);
+        $('btnAggiorna').addEventListener('click', function () { leggi(false); });
+        leggi(false);
+        // la pagina aperta si rilegge da sola: quando torna in vista, e ogni tanto finche' lo resta
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && !primaLettura) leggi(true); });
+        timer = setInterval(function () { if (!document.hidden && !primaLettura && $('messaggi').className.indexOf('nascosto') < 0) leggi(true); }, OGNI_MS);
+    })();
+    </script>
+</body>
+</html>
