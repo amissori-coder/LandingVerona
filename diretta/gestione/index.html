@@ -9,11 +9,12 @@
          un'azienda contenessero del codice, il browser si rifiuterebbe di
          eseguirlo. frame-src ammette SOLO i player da incorporare, per la loro
          anteprima: YouTube (https://www.youtube-nocookie.com), Castr
-         (https://player.castr.com) e Azoto (https://cdn.azotosolutions.com); media-src e connect-src aperti agli indirizzi https
+         (https://player.castr.com), Mux (https://player.mux.com, solo per la
+         differita) e Azoto (https://cdn.azotosolutions.com); media-src e connect-src aperti agli indirizzi https
          servono all'anteprima del flusso diretto (il flusso HLS/DASH letto
          dal player, la prova del link dal browser: il server del flusso di
          Azoto non si conosce ancora), worker-src blob: a hls.js. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://player.castr.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://player.castr.com https://player.mux.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
     <title>Gestione della diretta | Next Generation Business</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0A2844">
@@ -181,7 +182,7 @@
                                 </label>
                                 <p id="ev-tipo-player-aiuto" class="aiuto">Vale per tutti i partecipanti. Durante la diretta puoi passare dall'uno all'altro
                                     dalla scheda Regia: chi è collegato cambia da solo, senza ricaricare la pagina. Finito il webinar, la registrazione (su
-                                    Castr o su YouTube) si mostra in modalità differita: scheda Regia, riquadro «Webinar o differita».</p>
+                                    Mux, su Castr o su YouTube) si mostra in modalità differita: scheda Regia, riquadro «Webinar o differita».</p>
                             </fieldset>
 
                             <section id="blocco-azoto" class="campo-intero blocco-player" aria-labelledby="blocco-azoto-titolo">
@@ -487,8 +488,8 @@
                             <h2>Webinar o differita</h2>
                             <p class="regia-dettaglio">Che cosa vedono i partecipanti quando la diretta è terminata: in modalità webinar la pagina
                                 dice che la diretta è terminata; in modalità differita, al suo posto, la registrazione. La vede solo chi ha le credenziali:
-                                il video salvato su Castr nel player di Castr, con i suoi comandi; un video di YouTube con i nostri comandi (pausa, barra
-                                del tempo, avanti e indietro di 10 secondi), senza titolo né link di YouTube.</p>
+                                il video su Mux o salvato su Castr nel loro player, con i suoi comandi; un video di YouTube con i nostri comandi (pausa,
+                                barra del tempo, avanti e indietro di 10 secondi), senza titolo né link di YouTube.</p>
                             <p class="regia-dettaglio">Adesso: <strong id="regia-differita-stato" data-tono="">modalità webinar</strong></p>
                             <form id="form-differita" novalidate>
                                 <fieldset id="regia-modalita" class="gruppo-opzioni modalita-pagina" data-iniziale="webinar">
@@ -505,9 +506,9 @@
                                     </label>
                                 </fieldset>
                                 <div class="campo link-video">
-                                    <label for="regia-differita">Link del video, da Castr o da YouTube <span class="facoltativo">(per la modalità differita)</span></label>
+                                    <label for="regia-differita">Link del video, da Mux, da Castr o da YouTube <span class="facoltativo">(per la modalità differita)</span></label>
                                     <div class="link-riga">
-                                        <input type="text" id="regia-differita" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="regia-differita-indirizzo regia-differita-aiuto" placeholder="https://player.castr.com/vod/… oppure https://youtu.be/…">
+                                        <input type="text" id="regia-differita" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="regia-differita-indirizzo regia-differita-aiuto" placeholder="https://player.mux.com/… oppure https://youtu.be/…">
                                         <button type="button" id="btn-prova-regia-differita" class="btn btn-secondario btn-prova-link" aria-label="Prova il video della differita">Prova il video</button>
                                     </div>
                                     <p id="regia-differita-indirizzo" class="link-tipo indirizzo-azoto" role="status" hidden></p>
@@ -522,7 +523,10 @@
                                 </div>
                             </form>
                             <p id="regia-differita-aiuto" class="aiuto">Vale per l'evento scelto in alto: ogni webinar ha la sua modalità e il suo video.
-                                <strong>Da Castr</strong> (consigliato: si vede anche in incognito, senza controlli di YouTube): finita la diretta, in Castr apri
+                                <strong>Da Mux</strong> (consigliato: ha un piano gratuito, e il video si vede anche in incognito, senza i controlli di YouTube):
+                                in Mux carica il file del video con la riproduzione pubblica («public») e aspetta che sia pronto («Ready»); poi apri il video,
+                                copia il link del player (https://player.mux.com/…) o il codice «embed» e incollalo qui.
+                                <strong>Da Castr</strong>: finita la diretta, in Castr apri
                                 la diretta, scheda «Live to VOD», e premi «Save as VOD» entro 3 giorni (dopo la registrazione temporanea si cancella); il video
                                 passa in «Video Hosting», dove resta: da lì copia l'«Embed Link» (o il codice «Embed») e incollalo qui. Il link del player della
                                 diretta (live_…) non va bene: a diretta finita non mostra la registrazione. <strong>Da YouTube</strong>: copia il link con
@@ -1587,11 +1591,11 @@
     <!-- le regole dei link della web TV (le stesse del player e del servizio)
          e gli stessi player della pagina dei partecipanti, per l'anteprima:
          player-webtv.js per il flusso diretto, player-azoto.js per il player Azoto -->
-    <script src="../sorgente-video.js?v=20261210b"></script>
+    <script src="../sorgente-video.js?v=20261211a"></script>
     <!-- la sigla d'apertura (la sua durata, per il punto della registrazione in Regia) -->
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
-    <script src="../player-azoto.js?v=20261210a"></script>
-    <script src="gestione.js?v=20261210j"></script>
+    <script src="../player-azoto.js?v=20261211a"></script>
+    <script src="gestione.js?v=20261211a"></script>
 </body>
 </html>

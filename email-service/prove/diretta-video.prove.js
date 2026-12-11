@@ -335,13 +335,39 @@ vero(!/ripiego/i.test(sito.replace(/\/\*[\s\S]*?\*\//g, '')), 'il player di Azot
 vero(V.messaggio(V.leggi(HLS)) === V.descrizione('hls') && V.messaggio(V.leggi(AZOTO)) === V.descrizione('incorporato'), 'messaggio di un link valido: la sua descrizione');
 vero(JSON.stringify(V.TIPI) === '["hls","dash","incorporato"]', 'i tipi: hls, dash, incorporato');
 
-/* ---------- la differita: perDifferita, un video di Castr o di YouTube (identificativi finti) ---------- */
+/* ---------- la differita: perDifferita, un video di Mux, di Castr o di YouTube (identificativi finti) ---------- */
 const VOD_CASTR = 'https://player.castr.com/vod/ngbDifferCastr1';
 const CODICE_VOD = '<iframe src="' + VOD_CASTR + '" width="100%" style="aspect-ratio: 16/9; min-height: 340px;" frameborder="0" scrolling="no" allow="autoplay" allowfullscreen webkitallowfullscreen></iframe>';
 for (const l of [VOD_CASTR, CODICE_VOD, VOD_CASTR + '?autoplay=on&muted=on', '  ' + VOD_CASTR + '/  ']) {
     const r = V.perDifferita(l);
     vero(r && r.tipo === 'incorporato' && r.castr === true && r.valore === VOD_CASTR && !r.youtube,
         'perDifferita: ' + JSON.stringify(l).slice(0, 60) + ' -> il player del video di Castr, senza autoplay ne\' muted ' + JSON.stringify(r));
+}
+const VOD_MUX = 'https://player.mux.com/ngbDifferMux01';
+const CODICE_MUX = '<iframe src="' + VOD_MUX + '?metadata-video-title=Prova&amp;video-title=Prova" style="width: 100%; border: none; aspect-ratio: 16/9;" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;" allowfullscreen></iframe>';
+for (const l of [VOD_MUX, CODICE_MUX, VOD_MUX + '?autoplay=true&muted=true', 'https://stream.mux.com/ngbDifferMux01.m3u8', '  ' + VOD_MUX + '/  ', 'https://PLAYER.MUX.COM/ngbDifferMux01']) {
+    const r = V.perDifferita(l);
+    vero(r && r.tipo === 'incorporato' && r.mux === true && r.valore === VOD_MUX && !r.castr && !r.youtube,
+        'perDifferita: ' + JSON.stringify(l).slice(0, 60) + ' -> il player del video di Mux, senza parametri ' + JSON.stringify(r));
+}
+{
+    const muxNo = [
+        ['https://dashboard.mux.com/organizations/x/environments/y/video/assets/z', 'differita-mux'], ['https://www.mux.com/', 'differita-mux'],
+        ['https://player.mux.com/', 'differita-mux'], ['https://player.mux.com/abc', 'differita-mux'], ['https://player.mux.com/ngbDifferMux01/altro', 'differita-mux'],
+        ['https://player.mux.com:8443/ngbDifferMux01', 'differita-mux'], ['https://stream.mux.com/ngbDifferMux01', 'differita-mux'], ['https://player.mux.com/ngbDiffer-Mux01', 'differita-mux'],
+        ['http://player.mux.com/ngbDifferMux01', 'differita'], ['https://player.mux.com.ladro.it/ngbDifferMux01', 'differita'], ['https://ladromux.com/ngbDifferMux01', 'differita'],
+        ['https://utente:segreto@player.mux.com/ngbDifferMux01', 'differita']
+    ].filter(([l, e]) => { const r = V.perDifferita(l); return !(r && r.errore === e); }).map(([l]) => l.slice(0, 60));
+    vero(muxNo.length === 0, 'perDifferita: Mux ma non il player di un video (la dashboard, il sito, senza video, un percorso in piu\', un\'altra porta) -> differita-mux; http, un nome che contiene mux.com, le credenziali -> differita', muxNo.join(' | '));
+    vero(V.leggi(VOD_MUX).errore === 'non-azoto' && V.perAzoto(VOD_MUX).errore === 'non-azoto' && V.perAzoto(CODICE_MUX).errore === 'non-azoto' && !V.eAzoto(VOD_MUX)
+        && V.leggi('https://stream.mux.com/ngbDifferMux01.m3u8').tipo === 'hls',
+        'Mux non vale per la diretta: il campo del player lo rifiuta (non-azoto), eAzoto no; il link del flusso, nel campo del flusso, e\' un HLS come gli altri');
+    vero(V.eMux(VOD_MUX) && V.eMux(VOD_MUX + '?x=1') && !V.eMux(CODICE_MUX) && !V.eMux('https://stream.mux.com/ngbDifferMux01.m3u8') && !V.eMux(VOD_CASTR) && !V.eMux('')
+        && !V.eMux(null) && V.eDifferita(VOD_MUX) && !V.eDifferita('https://stream.mux.com/ngbDifferMux01.m3u8') && !V.eCastr(VOD_MUX) && !V.eYouTube(VOD_MUX),
+        'eMux: solo l\'indirizzo del player di Mux (non il codice, non il link del flusso); eDifferita lo stesso');
+    vero(V.messaggio(V.perDifferita(VOD_MUX)) === V.descrizione('mux') && /^Video di Mux: /.test(V.descrizione('mux'))
+        && /^Questo link di Mux non è il player di un video: .*https:\/\/player\.mux\.com\/…/.test(V.messaggio({ errore: 'differita-mux' })) && V.MUX_PLAYER === 'player.mux.com',
+        'Mux: la descrizione e la frase del link sbagliato');
 }
 {
     const yt = V.perDifferita('https://youtu.be/ngbDiffer01?si=prova');
@@ -357,10 +383,10 @@ for (const l of [VOD_CASTR, CODICE_VOD, VOD_CASTR + '?autoplay=on&muted=on', '  
     vero(sbagliati.length === 0 && V.perDifferita('') === null && V.perDifferita(null) === null,
         'perDifferita: il player della diretta di Castr (live_) -> differita-diretta; Castr ma non il player -> differita-castr; un canale YouTube -> youtube; Azoto, un flusso, un altro sito, javascript:, il codice senza iframe, http -> differita; vuoto -> null',
         sbagliati.join(' | '));
-    vero(/^Per la differita serve il link del video: l'«Embed Link» del video salvato su Castr \(https:\/\/player\.castr\.com\/…\) oppure il link di un video di YouTube/.test(V.messaggio({ errore: 'differita' }))
+    vero(/^Per la differita serve il link del video: il player di Mux \(https:\/\/player\.mux\.com\/…\), l'«Embed Link» del video salvato su Castr \(https:\/\/player\.castr\.com\/…\) oppure il link di un video di YouTube/.test(V.messaggio({ errore: 'differita' }))
         && /a diretta finita non mostra la registrazione.*«Live to VOD».*«Save as VOD».*«Video Hosting».*«Embed Link»/.test(V.messaggio({ errore: 'differita-diretta' }))
         && /non è il player del video.*«Video Hosting».*«Embed Link»/.test(V.messaggio({ errore: 'differita-castr' })),
-        'perDifferita: le frasi (Castr o YouTube; per il player della diretta, come prendere il video salvato)');
+        'perDifferita: le frasi (Mux, Castr o YouTube; per il player della diretta, come prendere il video salvato)');
     vero(V.eDifferita(VOD_CASTR) && V.eDifferita(yt.valore) && !V.eDifferita(VALORE_CASTR) && !V.eDifferita(AZOTO) && !V.eDifferita(CODICE_VOD)
         && !V.eDifferita('') && !V.eDifferita(null) && !V.eDifferita({ toString: () => VOD_CASTR }) && V.eCastr(VOD_CASTR) && V.eAzoto(VOD_CASTR) && !V.eYouTube(VOD_CASTR),
         'eDifferita: il video salvato di Castr o di YouTube; no al player della diretta di Castr, ad Azoto, al codice, a niente; il video di Castr e\' un player da incorporare');
@@ -752,26 +778,30 @@ const EVENTO = { id: 'roma-2026', titolo: 'Evento di Roma', luogo: 'Roma', data:
         const DIF_PLAYER = V.leggi(DIF).valore;
         vero(D.leggiDifferita('') === '' && D.leggiDifferita(null) === '' && D.leggiDifferita(DIF) === DIF_PLAYER && D.leggiDifferita(DIF_PLAYER) === DIF_PLAYER
             && /^https:\/\/www\.youtube-nocookie\.com\/embed\/ngbDiffer01\?/.test(DIF_PLAYER)
-            && D.leggiDifferita(VOD_CASTR) === VOD_CASTR && D.leggiDifferita(CODICE_VOD) === VOD_CASTR && D.leggiDifferita(VOD_CASTR + '?autoplay=on') === VOD_CASTR,
-            'leggiDifferita: vuoto -> "" (la toglie); un link di YouTube -> il player youtube-nocookie; il video di Castr (link o codice «Embed») -> il suo player, senza autoplay');
+            && D.leggiDifferita(VOD_CASTR) === VOD_CASTR && D.leggiDifferita(CODICE_VOD) === VOD_CASTR && D.leggiDifferita(VOD_CASTR + '?autoplay=on') === VOD_CASTR
+            && D.leggiDifferita(VOD_MUX) === VOD_MUX && D.leggiDifferita(CODICE_MUX) === VOD_MUX && D.leggiDifferita('https://stream.mux.com/ngbDifferMux01.m3u8') === VOD_MUX,
+            'leggiDifferita: vuoto -> "" (la toglie); un link di YouTube -> il player youtube-nocookie; il video di Castr (link o codice «Embed») -> il suo player, senza autoplay; il video di Mux (player, codice o link del flusso) -> il suo player, senza parametri');
         const difNo = [];
         for (const [x, frase] of [[AZOTO, D.MSG_DIFFERITA_LINK], [CODICE_AZOTO, D.MSG_DIFFERITA_LINK], [HLS, D.MSG_DIFFERITA_LINK], ['javascript:alert(1)', D.MSG_DIFFERITA_LINK],
             ['<iframe src="https://cattivo.example/x"></iframe>', D.MSG_DIFFERITA_LINK], [PLAYER_CASTR, V.messaggio({ errore: 'differita-diretta' })],
-            ['https://castr.com/app/vod/1', V.messaggio({ errore: 'differita-castr' })], ['https://www.youtube.com/@canale', V.messaggio({ errore: 'youtube' })]]) {
+            ['https://castr.com/app/vod/1', V.messaggio({ errore: 'differita-castr' })], ['https://www.youtube.com/@canale', V.messaggio({ errore: 'youtube' })],
+            ['https://dashboard.mux.com/organizations/x', V.messaggio({ errore: 'differita-mux' })]]) {
             const y = await errore(() => Promise.resolve().then(() => D.leggiDifferita(x)));
             if (!(y && y.stato === 400 && y.codice === 'differita' && y.message === frase)) difNo.push(String(x).slice(0, 50));
         }
-        vero(difNo.length === 0 && D.MSG_DIFFERITA_LINK === V.messaggio({ errore: 'differita' }) && /^Per la differita serve il link del video: l'«Embed Link» del video salvato su Castr/.test(D.MSG_DIFFERITA_LINK)
-            && D.MSG_DIFFERITA_SENZA_LINK === 'Per la modalità differita serve il link del video (Castr o YouTube).',
-            'leggiDifferita: Azoto (anche il codice), un flusso, javascript:, il codice di un altro sito -> 400 con la frase di sorgente-video.js; il player della diretta di Castr, un link di Castr che non e\' il player, un canale di YouTube -> 400 con la loro frase', difNo.join(' | '));
+        vero(difNo.length === 0 && D.MSG_DIFFERITA_LINK === V.messaggio({ errore: 'differita' }) && /^Per la differita serve il link del video: il player di Mux/.test(D.MSG_DIFFERITA_LINK)
+            && D.MSG_DIFFERITA_SENZA_LINK === 'Per la modalità differita serve il link del video (Mux, Castr o YouTube).',
+            'leggiDifferita: Azoto (anche il codice), un flusso, javascript:, il codice di un altro sito -> 400 con la frase di sorgente-video.js; il player della diretta di Castr, un link di Castr che non e\' il player, un canale di YouTube, un link di Mux che non e\' il player -> 400 con la loro frase', difNo.join(' | '));
         vero(JSON.stringify(D.campiDifferita({}, { url: DIF_PLAYER, attiva: true }, 'in_onda')) === '{"differita":true}'
             && JSON.stringify(D.campiDifferita({ differita: true }, { url: DIF_PLAYER, attiva: true }, 'terminato')) === JSON.stringify({ differitaId: DIF_PLAYER })
             && JSON.stringify(D.campiDifferita({ differita: true, differitaId: DIF_PLAYER }, { url: DIF_PLAYER, attiva: true }, 'terminato')) === '{}'
             && JSON.stringify(D.campiDifferita({ differita: true, differitaId: DIF_PLAYER }, { url: DIF_PLAYER, attiva: false }, 'terminato')) === '{"differita":false,"differitaId":""}'
             && JSON.stringify(D.campiDifferita({}, { url: AZOTO, attiva: true }, 'terminato')) === '{}'
             && JSON.stringify(D.campiDifferita({}, { url: VALORE_CASTR, attiva: true }, 'terminato')) === '{}'
-            && JSON.stringify(D.campiDifferita({}, { url: VOD_CASTR, attiva: true }, 'terminato')) === JSON.stringify({ differita: true, differitaId: VOD_CASTR }),
-            'campiDifferita: solo i campi che cambiano; differitaId solo a evento terminato e mostrata; un link salvato che non e\' un video di Castr o di YouTube (Azoto, il player della diretta di Castr) non vale');
+            && JSON.stringify(D.campiDifferita({}, { url: VOD_CASTR, attiva: true }, 'terminato')) === JSON.stringify({ differita: true, differitaId: VOD_CASTR })
+            && JSON.stringify(D.campiDifferita({}, { url: VOD_MUX, attiva: true }, 'terminato')) === JSON.stringify({ differita: true, differitaId: VOD_MUX })
+            && JSON.stringify(D.campiDifferita({}, { url: 'https://stream.mux.com/ngbDifferMux01.m3u8', attiva: true }, 'terminato')) === '{}',
+            'campiDifferita: solo i campi che cambiano; differitaId solo a evento terminato e mostrata; un link salvato che non e\' un video di Mux, di Castr o di YouTube (Azoto, il player della diretta di Castr, il flusso di Mux) non vale');
         const memDif = memoria();
         await D.salvaEvento(memDif.ctx, Object.assign({ nuovo: true }, EVENTO, { id: 'dif-2026' }));
         const pubDif = () => memDif.dati['eventi/dif-2026'];

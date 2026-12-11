@@ -1345,20 +1345,22 @@
        LA DIFFERITA
        ---------------------------------------------------------------
        Finita la diretta, la regia puo' mettere la registrazione: il video
-       salvato su Castr o un video di YouTube (gestione, Regia, «Webinar o
-       differita»). L'evento la porta solo a diretta terminata e in
+       su Mux, il video salvato su Castr o un video di YouTube (gestione,
+       Regia, «Webinar o differita»). L'evento la porta solo a diretta terminata e in
        modalita' differita: differitaId (il player, gia' normalizzato dal
        servizio con sorgente-video.js, perDifferita; il link non e' mai
        altrove) e differita (si'/no). Con differitaId la fine diventa la
        vista 'differita'.
-       CASTR: il player di Castr (player-azoto.js, come per la diretta)
-       con i SUOI comandi (play, pausa, barra, audio, schermo intero): il
-       riquadro e' «semplice» (i nostri comandi si tolgono, resta il nostro
-       «Schermo intero»), il video parte quando la persona preme play (il
-       valore e' senza autoplay), niente punto ricordato (i tempi sono di
-       Castr). Sulla vista data-piattaforma="castr": il CSS mostra i testi
-       per i comandi del video. Se in 15 secondi la pagina di Castr non
-       arriva, «La differita sta arrivando» con «Ricarica il video».
+       MUX E CASTR: il player della piattaforma (player-azoto.js, come per
+       la diretta; con l'opzione differita, che fa valere anche il player
+       di Mux) con i SUOI comandi (play, pausa, barra, audio, schermo
+       intero): il riquadro e' «semplice» (i nostri comandi si tolgono,
+       resta il nostro «Schermo intero»), il video parte quando la persona
+       preme play (il valore e' senza autoplay), niente punto ricordato (i
+       tempi sono del player). Sulla vista data-piattaforma="mux" o
+       "castr": il CSS mostra i testi .dif-suoi, per i comandi del video.
+       Se in 15 secondi la pagina del player non arriva, «La differita sta
+       arrivando» con «Ricarica il video».
        YOUTUBE: il player di YouTube (player-youtube.js) in modalita' differita, con i NOSTRI
        comandi (play e pausa, la barra del tempo, 10 secondi indietro e
        avanti, audio, volume, schermo intero e le scorciatoie da tastiera).
@@ -1378,8 +1380,8 @@
         player: null,
         url: '',
         stato: '',                // quello che dice player-youtube.js (onStato)
-        semplice: false,          // YouTube non risponde ai messaggi, o il video e' di Castr: i comandi sono i suoi
-        castr: false,             // il video e' di Castr: player-azoto.js, con i comandi di Castr
+        semplice: false,          // YouTube non risponde ai messaggi, o il video e' di Mux o di Castr: i comandi sono i suoi
+        suoi: false,              // il video e' di Mux o di Castr: player-azoto.js, con i comandi del suo player
         errore: '',               // '' | 'video' (YouTube non la mostra) | 'link'
         audio: { muto: true, volume: 100 },
         timer: null,
@@ -1389,13 +1391,13 @@
     // le parole per i lettori di schermo (aria-describedby del riquadro): i tasti dipendono dal player
     const AIUTO_DIFFERITA = {
         youtube: 'Scorciatoie da tastiera, con il lettore selezionato: Spazio mette in pausa e riprende, frecce a sinistra e a destra 10 secondi indietro e avanti, F schermo intero, M attiva o disattiva l\'audio, frecce su e giù per il volume.',
-        castr: 'Play, pausa, audio e il punto del video si regolano con i comandi del player di Castr. Scorciatoia da tastiera, con il lettore selezionato: F schermo intero.'
+        suoi: 'Play, pausa, audio e il punto del video si regolano con i comandi del player del video. Scorciatoia da tastiera, con il lettore selezionato: F schermo intero.'
     };
     function conDifferita(d) {
         if (!d || d.stato !== 'terminato') return false;
         const url = String(d.differitaId || '');
         if (!eDifferitaUrl(url)) return false;
-        const P = eCastrUrl(url) ? window.NGBPlayerAzoto : window.NGBPlayerYouTube;
+        const P = piattaformaDifferita(url) === 'youtube' ? window.NGBPlayerYouTube : window.NGBPlayerAzoto;
         return !!(P && typeof P.crea === 'function');
     }
     // un'impronta del video (non il link): il punto salvato vale solo per lo stesso video
@@ -1418,7 +1420,7 @@
     // il punto in cui si e' (alla fine si dimentica: la prossima volta dall'inizio)
     function salvaPunto() {
         const p = differita.player;
-        if (!p || differita.castr || !differita.url || !stato.idEvento || !stato.utente) return;
+        if (!p || differita.suoi || !differita.url || !stato.idEvento || !stato.utente) return;
         differita.ultimoSalvataggio = Date.now();
         if (differita.stato === 'fine') { archivio.togli(chiaveDifferita()); return; }
         // ancora da far partire: resta il punto di prima
@@ -1435,7 +1437,7 @@
         stato.timerProgramma = null;
         if (vista !== 'differita') {
             mostraVista('differita', { fuoco: primaVolta });
-            if (!primaVolta) annuncia(eCastrUrl(String(d.differitaId || ''))
+            if (!primaVolta) annuncia(piattaformaDifferita(String(d.differitaId || '')) !== 'youtube'
                 ? 'La differita è disponibile: premi play nel video per vederla.'
                 : 'La differita è disponibile: premi «Guarda la differita» per vederla.');
         }
@@ -1444,12 +1446,14 @@
     function aggiornaDifferita(d) {
         const url = String(d.differitaId || '');
         const titolo = String(d.titolo || 'Diretta').trim();
-        const castr = eCastrUrl(url);
-        // da YouTube a Castr (o il contrario): il player di prima si toglie del tutto
-        if (differita.player && differita.castr !== castr) distruggiDifferita();
-        $('vista-differita').setAttribute('data-piattaforma', castr ? 'castr' : 'youtube');
-        testo('aiuto-differita', castr ? AIUTO_DIFFERITA.castr : AIUTO_DIFFERITA.youtube);
-        if (!differita.player) creaDifferita(castr);
+        const piattaforma = piattaformaDifferita(url);
+        const suoi = piattaforma !== 'youtube';
+        // da YouTube a Mux o Castr (o il contrario): il player di prima si toglie del tutto
+        // (da Castr a Mux resta lo stesso: carica() fa l'iframe nuovo)
+        if (differita.player && differita.suoi !== suoi) distruggiDifferita();
+        $('vista-differita').setAttribute('data-piattaforma', piattaforma);
+        testo('aiuto-differita', suoi ? AIUTO_DIFFERITA.suoi : AIUTO_DIFFERITA.youtube);
+        if (!differita.player) creaDifferita(suoi);
         if (!differita.player) return;
         if (url === differita.url) {
             if (typeof differita.player.aggiornaTitolo === 'function') differita.player.aggiornaTitolo(titolo);
@@ -1457,19 +1461,19 @@
         }
         // un video nuovo (o il primo): l'iframe si ricrea, dal punto salvato per questo video (con YouTube)
         if (differita.url) salvaPunto();
-        // con Castr i comandi sono i suoi: il riquadro e' «semplice» da subito
-        Object.assign(differita, { url: url, stato: '', semplice: castr, errore: '' });
-        $('riquadro-differita').setAttribute('data-semplice', castr ? '1' : '0');
+        // con Mux e Castr i comandi sono i suoi: il riquadro e' «semplice» da subito
+        Object.assign(differita, { url: url, stato: '', semplice: suoi, errore: '' });
+        $('riquadro-differita').setAttribute('data-semplice', suoi ? '1' : '0');
         mostraDifferitaLenta(false);
         aggiornaSchermoDifferita();
         differita.player.carica(url, { titolo: titolo });
         aggiornaComandiDifferita();
     }
-    function creaDifferita(castr) {
-        if (castr) return creaDifferitaCastr();
+    function creaDifferita(suoi) {
+        if (suoi) return creaDifferitaSuoPlayer();
         const P = window.NGBPlayerYouTube;
         if (!P || typeof P.crea !== 'function') return null;
-        differita.castr = false;
+        differita.suoi = false;
         differita.audio = { muto: true, volume: 100 };
         differita.player = P.crea($('differita-player'), {
             differita: true,
@@ -1502,14 +1506,16 @@
         differita.timer = setInterval(battitoDifferita, 500);
         return differita.player;
     }
-    /* Il video salvato su Castr: il player di Castr (player-azoto.js) con i
-       suoi comandi. Nessun battito: il tempo e la ripresa sono di Castr. */
-    function creaDifferitaCastr() {
+    /* Il video su Mux o salvato su Castr: il loro player (player-azoto.js,
+       con l'opzione differita: vale anche il player di Mux) con i suoi
+       comandi. Nessun battito: il tempo e la ripresa sono del player. */
+    function creaDifferitaSuoPlayer() {
         const P = window.NGBPlayerAzoto;
         if (!P || typeof P.crea !== 'function') return null;
-        differita.castr = true;
+        differita.suoi = true;
         differita.player = P.crea($('differita-player'), {
             etichetta: 'Differita',
+            differita: true,
             onPronto: () => { mostraDifferitaLenta(false); },
             onErrore: e => {
                 const c = String((e && e.codice) || '');
@@ -1527,7 +1533,7 @@
         salvaPunto();
         clearInterval(differita.timer);
         if (differita.player) { try { differita.player.distruggi(); } catch (e) { /* gia' distrutto */ } }
-        Object.assign(differita, { player: null, url: '', stato: '', semplice: false, castr: false, errore: '', timer: null, trascinando: false });
+        Object.assign(differita, { player: null, url: '', stato: '', semplice: false, suoi: false, errore: '', timer: null, trascinando: false });
         const r = $('riquadro-differita');
         if (r) r.setAttribute('data-semplice', '0');
         mostraDifferitaLenta(false);
@@ -1783,7 +1789,19 @@
         if (typeof url !== 'string' || !url || !V || typeof V.eCastr !== 'function') return false;
         try { return V.eCastr(url) === true; } catch (e) { return false; }
     }
-    // l'indirizzo e' il video di una differita, di Castr o di YouTube? (sorgente-video.js, eDifferita)
+    // l'indirizzo e' il player di Mux? (solo per la differita; la regola e' quella di sorgente-video.js)
+    function eMuxUrl(url) {
+        const V = window.NGBSorgenteVideo;
+        if (typeof url !== 'string' || !url || !V || typeof V.eMux !== 'function') return false;
+        try { return V.eMux(url) === true; } catch (e) { return false; }
+    }
+    // la differita con quale player: 'mux' e 'castr' (il loro, con i suoi comandi) o 'youtube' (i nostri comandi)
+    function piattaformaDifferita(url) {
+        if (eMuxUrl(url)) return 'mux';
+        if (eCastrUrl(url)) return 'castr';
+        return 'youtube';
+    }
+    // l'indirizzo e' il video di una differita, di Mux, di Castr o di YouTube? (sorgente-video.js, eDifferita)
     function eDifferitaUrl(url) {
         const V = window.NGBSorgenteVideo;
         if (typeof url !== 'string' || !url || !V) return false;

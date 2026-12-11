@@ -390,11 +390,28 @@ function rispostaVodCastr(id) {
     return new Response(pagina, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
+/* Il player di Mux visto dal servizio: SOLO i video finti delle prove
+   (https://player.mux.com/ngb…, il video della differita) rispondono da
+   qui, con una pagina come quella del player: si lascia incorporare e
+   dentro c'e' il link .m3u8 del video (il servizio non lo propone: e'
+   di Mux). Gli altri indirizzi vanno per la strada vera. */
+const RE_VIDEO_MUX_PROVA = /^\/(ngb[A-Za-z0-9]{4,40})$/;
+function idVideoMux(u) {
+    if (u.hostname !== 'player.mux.com') return '';
+    const m = RE_VIDEO_MUX_PROVA.exec(u.pathname);
+    return m ? m[1] : '';
+}
+function rispostaVideoMux(id) {
+    const pagina = '<!doctype html><html><head><meta charset="utf-8"><title>Mux ' + id + '</title></head><body><div id="player"></div>'
+        + '<script>var sorgente = "https://stream.mux.prova.test/' + id + '.m3u8";</script></body></html>';
+    return new Response(pagina, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
 /* fetch e lookup per provaLink (stesse firme di quelli veri del servizio:
    fetch(url, { method, redirect, signal, headers }) -> Response,
    lookup(host, { all: true, verbatim: true }) -> [{ address, family }]).
-   Solo i nomi di prova sono finti (e oEmbed di YouTube e il player di
-   Castr per i video finti); il resto va a fetchVero / lookupVero. */
+   Solo i nomi di prova sono finti (e oEmbed di YouTube e i player di
+   Castr e di Mux per i video finti); il resto va a fetchVero / lookupVero. */
 function servizioWebTv(cartella, vere) {
     const fetchVero = vere && vere.fetchVero;
     const lookupVero = vere && vere.lookupVero;
@@ -406,6 +423,8 @@ function servizioWebTv(cartella, vere) {
         if (h === 'www.youtube.com' || h === 'www.youtube-nocookie.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
         // Castr: il nome del player non va in rete (i video finti rispondono da qui, gli altri dalla strada vera)
         if (h === 'player.castr.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
+        // Mux: lo stesso, per il player dei video della differita
+        if (h === 'player.mux.com') return Promise.resolve([{ address: IP_PUBBLICO_FINTO, family: 4 }]);
         return lookupVero(host, opzioni);
     };
     const fetch = async (url, init) => {
@@ -414,6 +433,7 @@ function servizioWebTv(cartella, vere) {
         if (init && init.signal && init.signal.aborted) throw Object.assign(new Error('interrotta'), { name: 'AbortError' });
         if (u && idOembed(u)) return rispostaOembed(idOembed(u));
         if (u && idVodCastr(u)) return rispostaVodCastr(idVodCastr(u));
+        if (u && idVideoMux(u)) return rispostaVideoMux(idVideoMux(u));
         if (u && u.hostname === 'cdn.azotosolutions.com') {
             const a = rispostaAzoto(url, leggiControllo(cartella).azoto);
             if (a.mai) {
