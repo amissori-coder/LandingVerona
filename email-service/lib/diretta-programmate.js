@@ -47,6 +47,23 @@
    l'ha ricevuto l'ha ricevuto, gli altri no (il giro in corso lo
    ricontrolla prima di ogni gruppo).
 
+   L'AVVISO DELLA DIFFERITA (genere 'differita', dall'11 dicembre
+   2026): lo stesso documento con genere: 'differita' (senza genere e'
+   un promemoria). Dice che la registrazione e' disponibile, nella
+   pagina della diretta (lib/diretta-mail.js, differita: il pulsante
+   «Guarda la differita», MAI la password). Si programma solo con la
+   modalita' differita scelta e il video salvato (scheda Regia,
+   «Webinar o differita»: `differita` del documento pubblico), anche a
+   evento terminato o finito, da adesso a 60 giorni. Parte dall'ora
+   scelta, ma solo a diretta TERMINATA e con la differita attiva
+   (`differitaId` del documento pubblico, che c'e' solo allora): prima
+   aspetta («in attesa»), al massimo 30 giorni dall'ora scelta, poi non
+   parte piu'. A chi: 'tutti' (chi ha le credenziali) o 'assenti' (chi
+   non ha seguito la diretta: nessuna presenza, la stessa regola
+   dell'email dopo l'evento, lib/diretta-dopo.js). Stesse regole per il
+   resto: una volta sola per persona, tetto del giorno, modificare e
+   annullare prima che parta, poi solo fermare.
+
    Nei log solo numeri: niente indirizzi, niente testi.
    ============================================================ */
 'use strict';
@@ -56,6 +73,10 @@ const M = require('./diretta-mail');
 
 const RACCOLTA = 'programmate';
 const DESTINATARI = ['tutti', 'mai-entrati'];
+// l'avviso della differita: a tutti o a chi non ha seguito la diretta
+const DESTINATARI_DIFFERITA = ['tutti', 'assenti'];
+const GIORNI_DIFFERITA = 60;          // l'avviso si programma fino a 60 giorni da adesso
+const ATTESA_DIFFERITA_GIORNI = 30;   // e aspetta la differita al massimo 30 giorni dall'ora scelta
 const MAX_OGGETTO = 120;
 const MAX_TITOLO = 80;
 const MAX_NOTA = 500;
@@ -69,6 +90,10 @@ const ESEMPIO = { nome: 'Mario', cognome: 'Rossi', email: 'mario.rossi@esempio.i
 
 // lib/diretta-invio.js si carica quando serve (lui carica questo file nel giro del cron)
 function invio() { return require('./diretta-invio'); }
+// chi ha seguito la diretta: la regola dell'email dopo l'evento
+function dopo() { return require('./diretta-dopo'); }
+// 'differita' (l'avviso della differita) o 'promemoria' (senza genere)
+function genereDi(v) { return v === 'differita' ? 'differita' : 'promemoria'; }
 const tipoDi = id => 'x' + id;
 function percento() { return Math.max(1, Math.min(100, C.intero('DIRETTA_PROMEMORIA_PERCENTO', 70))) / 100; }
 function millis(v) {
@@ -95,7 +120,7 @@ function nota(v) {
    collegamenti (il collegamento alla diretta c'e' gia' nell'email, e un
    collegamento scritto a mano in un'email della diretta e' proprio quello
    che un truffatore vorrebbe poter mettere). -> { oggetto, titolo, nota } */
-function testi(b) {
+function testi(b, genere) {
     const o = b || {};
     const oggetto = riga(o.oggetto, MAX_OGGETTO + 1);
     const titolo = riga(o.titolo, MAX_TITOLO + 1);
@@ -109,7 +134,8 @@ function testi(b) {
     const tuttoIlTesto = [o.oggetto, o.titolo, o.nota].map(x => String(x == null ? '' : x)).join('\n');
     if (/<\s*\/?\s*[a-z!]/i.test(tuttoIlTesto)) throw C.errore(400, 'Nell\'email niente HTML: scrivi solo testo.', 'nota');
     if (/(https?:\/\/|www\.|javascript:|mailto:|data:)/i.test(tuttoIlTesto)) {
-        throw C.errore(400, 'Nell\'email niente collegamenti scritti a mano: il pulsante «Accedi alla diretta» e l\'indirizzo della pagina ci sono già.', 'nota');
+        throw C.errore(400, 'Nell\'email niente collegamenti scritti a mano: il pulsante «' + (genere === 'differita' ? 'Guarda la differita' : 'Accedi alla diretta')
+            + '» e l\'indirizzo della pagina ci sono già.', 'nota');
     }
     return { oggetto: oggetto, titolo: titolo, nota: n };
 }
@@ -137,6 +163,29 @@ function orarioDi(ctx, b, evento) {
     return quando;
 }
 
+/* L'ora dell'avviso della differita: non nel passato, al massimo
+   GIORNI_DIFFERITA da adesso (puo' essere dopo la fine dell'evento).
+   -> millisecondi */
+function orarioDifferita(ctx, b) {
+    const quando = istante(b);
+    if (!Number.isFinite(quando)) throw C.errore(400, 'Scegli il giorno e l\'ora di partenza.', 'quando');
+    if (quando < ctx.adesso() - MARGINE_PASSATO_MS) throw C.errore(400, 'L\'ora di partenza è già passata: scegline una da adesso in poi.', 'quando');
+    if (quando > ctx.adesso() + GIORNI_DIFFERITA * 24 * 60 * MINUTO) throw C.errore(400, 'L\'ora di partenza è troppo lontana: al massimo ' + GIORNI_DIFFERITA + ' giorni da oggi.', 'quando');
+    return quando;
+}
+// l'avviso della differita si programma solo con la modalita' differita scelta e il video salvato
+async function eventoConDifferita(ctx, idEvento) {
+    const ev = await invio().leggiEvento(ctx, idEvento);
+    if (ev.differita !== true) {
+        throw C.errore(409, 'Prima scegli la modalità differita e salva il video: scheda Regia, riquadro «Webinar o differita».', 'differita');
+    }
+    return ev;
+}
+// pronta per i partecipanti: diretta terminata e differita attiva (il link c'e' nel documento pubblico solo allora)
+function differitaPronta(ev) {
+    return !!ev && ev.stato === 'terminato' && typeof ev.differitaId === 'string' && ev.differitaId !== '';
+}
+
 async function eventoAperto(ctx, idEvento) {
     const ev = await invio().leggiEvento(ctx, idEvento);
     if (ev.stato === 'terminato') throw C.errore(409, 'L\'evento è terminato: non si programmano più email.', 'terminato');
@@ -149,17 +198,26 @@ async function eventoAperto(ctx, idEvento) {
 
 /* Le condizioni in piu' di un promemoria programmato (quelle di sempre
    le controlla vuolePromemoria di lib/diretta-invio.js): le credenziali
-   partite PRIMA dell'ora di partenza, e con 'mai-entrati' nessun accesso. */
-function filtroPer(p) {
+   partite PRIMA dell'ora di partenza, con 'mai-entrati' nessun accesso,
+   con 'assenti' (avviso della differita) nessuna presenza alla diretta.
+   `chiCera`: il Set degli uid di chi ha seguito la diretta. */
+function filtroPer(p, chiCera) {
     const quando = millis(p.quando);
     const idEvento = p.idEvento;
-    return d => {
+    return (d, uid) => {
         const v = invio().voce(d, idEvento);
         const inviata = millis(v.inviata);
         if (!Number.isFinite(inviata) || !(inviata <= quando)) return false;
         if (p.destinatari === 'mai-entrati' && d.ultimoAccesso) return false;
+        if (p.destinatari === 'assenti' && (!uid || (chiCera && chiCera.has(String(uid))))) return false;
         return true;
     };
+}
+// chi ha seguito la diretta, se l'evento e' cominciato (prima: nessuno)
+async function chiCeraDi(ctx, idEvento, ev) {
+    const inizio = millis(ev && ev.inizio);
+    if (!Number.isFinite(inizio) || ctx.adesso() < inizio) return new Set();
+    return dopo().presenti(ctx, idEvento, ev);
 }
 // i profili con le credenziali «inviata» dell'evento, con i soli campi che servono ai conti
 async function conCredenziali(ctx, idEvento) {
@@ -168,12 +226,13 @@ async function conCredenziali(ctx, idEvento) {
         'stato', 'authCreato', 'email', 'emailNorm', 'eventi', 'ultimoAccesso',
         new ctx.FieldPath('invii', idEvento, 'stato'), new ctx.FieldPath('invii', idEvento, 'inviata'), new ctx.FieldPath('promemoria', idEvento)
     ).get();
-    return snap.docs.map(d => d.data());
+    // l'uid accanto ai dati (non enumerabile: i dati restano quelli del profilo)
+    return snap.docs.map(d => Object.defineProperty(d.data(), '__uid', { value: d.id }));
 }
-function contaPer(profili, idEvento, p) {
+function contaPer(profili, idEvento, p, chiCera) {
     const I = invio();
-    const f = filtroPer(p);
-    return profili.filter(d => I.vuolePromemoria(d, idEvento, tipoDi(p.id), f)).length;
+    const f = filtroPer(p, chiCera);
+    return profili.filter(d => I.vuolePromemoria(d, idEvento, tipoDi(p.id), f, d.__uid)).length;
 }
 
 /* ---------- il documento, com'e' per la gestione ---------- */
@@ -183,6 +242,16 @@ function statoDi(p, evento, ora) {
     if (p.stato === 'fermata') return { stato: 'fermata' };
     if (p.stato === 'partita' || p.finito) return { stato: 'partita' };
     if (!evento) return { stato: 'non-partira', motivo: 'l\'evento non c\'è più' };
+    if (genereDi(p.genere) === 'differita') {
+        const quando = millis(p.quando);
+        if (ora < quando) return { stato: 'programmata' };
+        // mai cominciato e passata l'attesa massima: non parte piu', anche se la differita torna
+        if (!p.cominciato && ora >= quando + ATTESA_DIFFERITA_GIORNI * 24 * 60 * MINUTO) {
+            return { stato: 'non-partira', motivo: 'la differita non è stata pronta entro ' + ATTESA_DIFFERITA_GIORNI + ' giorni dall\'ora scelta' };
+        }
+        if (differitaPronta(evento)) return { stato: 'in-corso', motivo: p.cominciato ? '' : 'parte al prossimo giro (entro 5 minuti)' };
+        return { stato: 'in-attesa', motivo: evento.stato !== 'terminato' ? 'parte quando la diretta è terminata' : 'parte quando la modalità differita è attiva, con il video' };
+    }
     if (evento.stato === 'terminato') return { stato: 'non-partira', motivo: p.cominciato ? 'interrotto: l\'evento è terminato' : 'l\'evento è terminato' };
     const fine = millis(evento.fine);
     if (Number.isFinite(fine) && ora >= fine) return { stato: 'non-partira', motivo: 'l\'evento è finito' };
@@ -194,9 +263,10 @@ function json(doc, evento, ora, persone) {
     const p = doc.data();
     const s = statoDi(p, evento, ora);
     return {
-        id: doc.id, quando: millis(p.quando), destinatari: p.destinatari, oggetto: p.oggetto || '', titolo: p.titolo || '', nota: p.nota || '',
-        stato: s.stato, motivo: s.motivo || '', modificabile: p.stato === 'programmata' && !p.cominciato && s.stato === 'programmata',
-        fermabile: p.stato === 'programmata' && s.stato === 'in-corso',
+        id: doc.id, genere: genereDi(p.genere), quando: millis(p.quando), destinatari: p.destinatari, oggetto: p.oggetto || '', titolo: p.titolo || '', nota: p.nota || '',
+        stato: s.stato, motivo: s.motivo || '',
+        modificabile: p.stato === 'programmata' && !p.cominciato && (s.stato === 'programmata' || s.stato === 'in-attesa'),
+        fermabile: p.stato === 'programmata' && (s.stato === 'in-corso' || (s.stato === 'in-attesa' && !!p.cominciato)),
         persone: persone == null ? null : persone,
         inviate: Number(p.inviate) || 0, respinte: Number(p.respinte) || 0, errori: Number(p.errori) || 0, incerti: Number(p.incerti) || 0,
         cominciato: Number(p.cominciato) || null, ultimoGiro: Number(p.ultimoGiro) || null,
@@ -211,21 +281,27 @@ function json(doc, evento, ora, persone) {
    -> { adesso, automatici: [{ tipo, attivo, da, a, stato, motivo,
         persone, inviate, ultimoGiro }], coda: { inCoda, limiteRaggiunto },
         iscrizioniAutomatiche, programmate: [...json], tettoGiorno,
-        inviateOggi, percentoProgrammate }
+        inviateOggi, percentoProgrammate, personeTutti,
+        personeMaiEntrati, personeAssenti, differita (la modalita'
+        differita scelta, con il video), differitaPronta (diretta
+        terminata e differita attiva), eventoChiuso (terminato o finito:
+        i promemoria non si programmano piu') }
    Costa una lettura dei profili con le credenziali «inviata» (i soli
-   campi dei conti) e poche altre.
+   campi dei conti), a evento cominciato una delle presenze (solo uid,
+   secondi e ultimo segnale) e poche altre.
    ============================================================ */
 async function elenco(ctx, idEvento) {
     const id = D.controllaIdEvento(idEvento);
     const I = invio();
     const ev = await I.leggiEvento(ctx, id);
     const ora = ctx.adesso();
-    const [codaSnap, risSnap, progSnap, profili, inCoda] = await Promise.all([
+    const [codaSnap, risSnap, progSnap, profili, inCoda, chiCera] = await Promise.all([
         ctx.db.collection('code').doc(id).get(),
         ctx.db.collection('eventiRiservati').doc(id).get(),
         ctx.db.collection(RACCOLTA).where('idEvento', '==', id).get(),
         conCredenziali(ctx, id),
-        I.conStato(ctx, id, 'in coda').count().get().then(s => s.data().count)
+        I.conStato(ctx, id, 'in coda').count().get().then(s => s.data().count),
+        chiCeraDi(ctx, id, ev)
     ]);
     const cd = codaSnap.exists ? codaSnap.data() : {};
     const fatti = cd.promemoria || {};
@@ -252,7 +328,7 @@ async function elenco(ctx, idEvento) {
     const programmate = progSnap.docs.map(doc => {
         const p = Object.assign({ id: doc.id }, doc.data());
         const s = statoDi(p, ev, ora).stato;
-        const persone = s === 'programmata' || s === 'in-corso' ? contaPer(profili, id, p) : null;
+        const persone = s === 'programmata' || s === 'in-corso' || s === 'in-attesa' ? contaPer(profili, id, p, chiCera) : null;
         return json(doc, ev, ora, persone);
     }).sort((a, b) => a.quando - b.quando);
     const tetto = I.maxGiorno();
@@ -261,35 +337,45 @@ async function elenco(ctx, idEvento) {
         const c = await ctx.db.collection('contatori').doc(I.chiaveGiorno(ctx)).get();
         inviateOggi = c.exists ? Number(c.data().inviate) || 0 : 0;
     }
+    const lontano = ora + 365 * 24 * 60 * MINUTO;
+    const fine = millis(ev.fine);
     return {
         adesso: ora, automatici: automatici,
         coda: { inCoda: inCoda, limiteRaggiunto: !!tetto && inviateOggi >= tetto },
         iscrizioniAutomatiche: !!(risSnap.exists && risSnap.data().iscrizioniAutomatiche === true),
         programmate: programmate,
         tettoGiorno: tetto || 0, inviateOggi: inviateOggi, percentoProgrammate: Math.round(percento() * 100),
-        // chi riceverebbe un promemoria nuovo, adesso: per la conferma della pagina
-        personeTutti: contaPer(profili, id, { id: '-', idEvento: id, quando: ora + 365 * 24 * 60 * MINUTO, destinatari: 'tutti' }),
-        personeMaiEntrati: contaPer(profili, id, { id: '-', idEvento: id, quando: ora + 365 * 24 * 60 * MINUTO, destinatari: 'mai-entrati' })
+        // chi riceverebbe un promemoria (o un avviso della differita) nuovo, adesso: per la conferma della pagina
+        personeTutti: contaPer(profili, id, { id: '-', idEvento: id, quando: lontano, destinatari: 'tutti' }),
+        personeMaiEntrati: contaPer(profili, id, { id: '-', idEvento: id, quando: lontano, destinatari: 'mai-entrati' }),
+        personeAssenti: contaPer(profili, id, { id: '-', idEvento: id, quando: lontano, destinatari: 'assenti' }, chiCera),
+        differita: ev.differita === true,
+        differitaPronta: differitaPronta(ev),
+        eventoChiuso: ev.stato === 'terminato' || (Number.isFinite(fine) && fine <= ora)
     };
 }
 
 /* ============================================================
    PROGRAMMA O MODIFICA (azione 'programmata-salva')
-   { idEvento, id? (per modificare), data, ora, destinatari, oggetto,
-     titolo, nota } -> { programmata (json), persone }
+   { idEvento, id? (per modificare), genere? ('differita': l'avviso
+     della differita), data, ora, destinatari, oggetto, titolo, nota }
+   -> { programmata (json), persone }
    ============================================================ */
 async function salva(ctx, b, chi) {
     const idEvento = D.controllaIdEvento(b && b.idEvento);
-    const ev = await eventoAperto(ctx, idEvento);
-    const t = testi(b);
-    const quando = orarioDi(ctx, b, ev);
+    const genere = genereDi(b && b.genere);
+    const differita = genere === 'differita';
+    const ev = differita ? await eventoConDifferita(ctx, idEvento) : await eventoAperto(ctx, idEvento);
+    const t = testi(b, genere);
+    const quando = differita ? orarioDifferita(ctx, b) : orarioDi(ctx, b, ev);
     const destinatari = String((b && b.destinatari) || 'tutti');
-    if (DESTINATARI.indexOf(destinatari) < 0) throw C.errore(400, 'Destinatari non validi.', 'destinatari');
+    if ((differita ? DESTINATARI_DIFFERITA : DESTINATARI).indexOf(destinatari) < 0) throw C.errore(400, 'Destinatari non validi.', 'destinatari');
     const ora = ctx.adesso();
     const campi = {
         idEvento: idEvento, quando: ctx.Timestamp.fromMillis(quando), destinatari: destinatari,
         oggetto: t.oggetto, titolo: t.titolo, nota: t.nota
     };
+    if (differita) campi.genere = 'differita';
     const esistente = b && b.id != null && b.id !== '';
     let rif;
     if (esistente) {
@@ -297,7 +383,7 @@ async function salva(ctx, b, chi) {
         rif = ctx.db.collection(RACCOLTA).doc(String(b.id));
         await D.transazione(ctx, async tx => {
             const s = await tx.get(rif);
-            if (!s.exists || s.data().idEvento !== idEvento) throw C.errore(404, 'Promemoria non trovato: aggiorna l\'elenco.', 'id');
+            if (!s.exists || s.data().idEvento !== idEvento || genereDi(s.data().genere) !== genere) throw C.errore(404, 'Promemoria non trovato: aggiorna l\'elenco.', 'id');
             const p = s.data();
             if (p.stato !== 'programmata') throw C.errore(409, 'Questo promemoria è già ' + (p.stato === 'annullata' ? 'annullato' : p.stato === 'fermata' ? 'fermato' : 'partito') + ': non si modifica più.', 'stato');
             if (p.cominciato) throw C.errore(409, 'Questo promemoria è già cominciato a partire: si può solo fermare.', 'cominciato');
@@ -315,9 +401,9 @@ async function salva(ctx, b, chi) {
         }));
     }
     const doc = await rif.get();
-    const profili = await conCredenziali(ctx, idEvento);
-    const persone = contaPer(profili, idEvento, Object.assign({ id: doc.id }, doc.data()));
-    console.log('[diretta-programmate] ' + JSON.stringify({ idEvento: idEvento, azione: esistente ? 'modificata' : 'programmata', persone: persone }));
+    const [profili, chiCera] = await Promise.all([conCredenziali(ctx, idEvento), differita ? chiCeraDi(ctx, idEvento, ev) : null]);
+    const persone = contaPer(profili, idEvento, Object.assign({ id: doc.id }, doc.data()), chiCera);
+    console.log('[diretta-programmate] ' + JSON.stringify({ idEvento: idEvento, genere: genere, azione: esistente ? 'modificata' : 'programmata', persone: persone }));
     return { programmata: json(doc, ev, ctx.adesso(), persone), persone: persone };
 }
 
@@ -370,20 +456,25 @@ function quandoProva(ctx, b, ev) {
 async function anteprima(ctx, b) {
     const idEvento = D.controllaIdEvento(b && b.idEvento);
     const ev = await invio().leggiEvento(ctx, idEvento);
-    const t = testi(b);
-    const m = M.promemoria({
-        tipo: 'extra', oggetto: t.oggetto, titolo: t.titolo, nota: t.nota, evento: ev, idEvento: idEvento,
+    const genere = genereDi(b && b.genere);
+    const t = testi(b, genere);
+    const base = {
+        oggetto: t.oggetto, titolo: t.titolo, nota: t.nota, evento: ev, idEvento: idEvento,
         nome: ESEMPIO.nome, cognome: ESEMPIO.cognome, email: ESEMPIO.email, paginaEvento: ev.paginaEvento,
-        assistenza: C.assistenza(), adesso: quandoProva(ctx, b, ev)
-    });
+        assistenza: C.assistenza()
+    };
+    const m = genere === 'differita'
+        ? M.differita(Object.assign({ adesso: ctx.adesso() }, base))
+        : M.promemoria(Object.assign({ tipo: 'extra', adesso: quandoProva(ctx, b, ev) }, base));
     return { oggetto: m.oggetto, testo: testoPerAnteprima(m.testo) };
 }
 async function prova(ctx, b, emailGestore) {
     const idEvento = D.controllaIdEvento(b && b.idEvento);
     const ev = await invio().leggiEvento(ctx, idEvento);
-    const t = testi(b);
+    const genere = genereDi(b && b.genere);
+    const t = testi(b, genere);
     return invio().inviaProva(ctx, {
-        a: emailGestore, idEvento: idEvento, tipo: 'promemoria-extra',
+        a: emailGestore, idEvento: idEvento, tipo: genere === 'differita' ? 'avviso-differita' : 'promemoria-extra',
         oggetto: t.oggetto, titolo: t.titolo, nota: t.nota, quando: quandoProva(ctx, b, ev)
     });
 }
@@ -391,7 +482,9 @@ async function prova(ctx, b, emailGestore) {
 /* ============================================================
    IL GIRO DEL CRON (da giroCron di lib/diretta-invio.js, dopo i
    promemoria automatici). `eventiDocs`: gli eventi non ancora finiti
-   (gia' letti dal cron). -> [ esiti di giroPromemoria, con programmata ]
+   (gia' letti dal cron). L'avviso della differita riguarda eventi gia'
+   finiti: il suo evento si legge qui, una volta per giro.
+   -> [ esiti di giroPromemoria, con programmata ]
    ============================================================ */
 async function giroProgrammate(ctx, eventiDocs, statoCode, scadenza) {
     const I = invio();
@@ -399,13 +492,30 @@ async function giroProgrammate(ctx, eventiDocs, statoCode, scadenza) {
     const snap = await ctx.db.collection(RACCOLTA).where('stato', '==', 'programmata').get();
     if (snap.empty) return out;
     const eventi = new Map(eventiDocs.map(d => [d.id, Object.assign({ id: d.id }, d.data())]));
+    const finiti = new Map();
+    const eventoFinito = async id => {
+        if (!finiti.has(id)) finiti.set(id, await I.leggiEvento(ctx, id).catch(() => null));
+        return finiti.get(id);
+    };
     const ora = ctx.adesso();
     for (const doc of snap.docs) {
         if (Date.now() >= scadenza) break;
         const p = Object.assign({ id: doc.id }, doc.data());
         if (p.finito || !(millis(p.quando) <= ora)) continue;
-        const ev = eventi.get(p.idEvento);
-        if (!ev || ev.stato === 'terminato') continue;
+        const differita = genereDi(p.genere) === 'differita';
+        let ev, chiCera = null;
+        if (differita) {
+            // a diretta terminata e con la differita attiva; prima aspetta, al massimo ATTESA_DIFFERITA_GIORNI
+            ev = await eventoFinito(p.idEvento);
+            if (!differitaPronta(ev)) continue;
+            if (statoDi(p, ev, ora).stato !== 'in-corso') continue;
+            if (p.destinatari === 'assenti') {
+                try { chiCera = await chiCeraDi(ctx, p.idEvento, ev); } catch (e) { console.error('[diretta-programmate] presenze non lette: ' + D.perLog(e)); continue; }
+            }
+        } else {
+            ev = eventi.get(p.idEvento);
+            if (!ev || ev.stato === 'terminato') continue;
+        }
         const tipo = tipoDi(doc.id);
         // il primo giro lo segna, in una transazione: da qui non si modifica ne' si annulla piu' (si ferma)
         const ok = await D.transazione(ctx, async tx => {
@@ -416,11 +526,18 @@ async function giroProgrammate(ctx, eventiDocs, statoCode, scadenza) {
         });
         if (!ok) continue;
         const extra = {
-            filtro: filtroPer(p),
+            filtro: filtroPer(p, chiCera),
             frazione: percento(),
-            mail: base => M.promemoria(Object.assign({}, base, { tipo: 'extra', oggetto: p.oggetto, titolo: p.titolo, nota: p.nota })),
-            // prima di ogni gruppo: e' ancora da mandare? (fermata dal gestore nel frattempo)
-            attivo: async () => { const s = await doc.ref.get(); return s.exists && s.data().stato === 'programmata'; },
+            mail: differita
+                ? base => M.differita(Object.assign({}, base, { oggetto: p.oggetto, titolo: p.titolo, nota: p.nota }))
+                : base => M.promemoria(Object.assign({}, base, { tipo: 'extra', oggetto: p.oggetto, titolo: p.titolo, nota: p.nota })),
+            // prima di ogni gruppo: e' ancora da mandare? (fermata dal gestore nel frattempo; per la
+            // differita anche: la diretta e' ancora terminata, con la differita attiva?)
+            attivo: async () => {
+                const s = await doc.ref.get();
+                if (!s.exists || s.data().stato !== 'programmata') return false;
+                return !differita || differitaPronta(await I.leggiEvento(ctx, p.idEvento).catch(() => null));
+            },
             dopo: async r => {
                 const agg = {
                     inviate: ctx.FieldValue.increment(r.inviate || 0), respinte: ctx.FieldValue.increment(r.respinte || 0),
@@ -457,5 +574,5 @@ async function giroProgrammate(ctx, eventiDocs, statoCode, scadenza) {
 module.exports = {
     elenco, salva, annulla, anteprima, prova, giroProgrammate,
     // per le prove
-    testi, filtroPer, statoDi, tipoDi, RACCOLTA, MAX_ATTIVE, MAX_NOTA
+    testi, filtroPer, statoDi, tipoDi, differitaPronta, RACCOLTA, MAX_ATTIVE, MAX_NOTA, GIORNI_DIFFERITA, ATTESA_DIFFERITA_GIORNI
 };

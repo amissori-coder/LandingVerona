@@ -44,6 +44,16 @@
       accesso, 403 per un partecipante, 200 per il gestore (elenco,
       anteprima, programma, annulla), 400 con l'HTML nella nota.
    I. I log: solo numeri (niente indirizzi, niente testi del gestore).
+   J. L'avviso della differita (genere 'differita'): si programma solo
+      con la modalita' differita scelta (409 'differita'), anche a evento
+      finito, fino a 60 giorni; destinatari 'tutti' o 'assenti' (chi non
+      ha seguito la diretta, dalle presenze); finche' la diretta non e'
+      terminata con la differita attiva resta «in attesa» e non parte;
+      poi parte una volta per persona, con «Guarda la differita», il
+      collegamento dell'evento, la nota, MAI la password; spenta la
+      differita torna in attesa; dopo 30 giorni non parte piu';
+      anteprima e prova al gestore; un promemoria resta vietato a evento
+      terminato; non si modifica come un promemoria (404).
    Stampa "N verdi, M rossi" (anche in risultati/programmate.json).
    ============================================================ */
 'use strict';
@@ -67,6 +77,7 @@ const GESTORE = { email: 'gestore@prova.it', password: 'Gestore-della-prova-1' }
 const EV = 'napoli-2026';
 const EV_T = 'roma-2026';     // sara' terminato
 const EV_API = 'api-2026';    // con l'orologio vero, per le azioni della gestione
+const EV_D = 'webinar-2026';  // l'avviso della differita
 
 /* ---------- l'ambiente, PRIMA di caricare il servizio ---------- */
 Object.assign(process.env, {
@@ -539,12 +550,128 @@ async function prova() {
     vero(r.codice === 200 && r.corpo.programmata.stato === 'annullata' && r.corpo.programmata.annullatoDa === GESTORE.email, 'annullare: 200, annullata dal gestore');
 
     /* ============================================================
+       J. L'AVVISO DELLA DIFFERITA
+       ============================================================ */
+    titolo('J. L\'avviso della differita');
+    portaOra(roma('2026-10-03', '08:00'));
+    await creaEvento(EV_D, 'Webinar di prova', '2026-10-03', { giornoPrima: false, oraPrima: false }, roma('2026-10-03', '15:00'), roma('2026-10-03', '17:00'));
+    const PD = {};
+    for (const n of ['Ugo', 'Vera', 'Zeno', 'Walter']) PD[n] = await persona(EV_D, n, 'inviata');
+    PD.Yuri = await persona(EV_D, 'Yuri', 'da confermare');
+    const baseD = { idEvento: EV_D, genere: 'differita', destinatari: 'tutti', oggetto: 'La differita è disponibile', titolo: 'Guarda la differita',
+        nota: 'Grazie a tutti & a presto.\nLa registrazione resta online per un mese.' };
+    e = await errore(P.salva(ctx, Object.assign({}, baseD, { data: '2026-10-03', ora: '18:00' }), G));
+    vero(e && e.stato === 409 && e.codice === 'differita' && /modalità differita/.test(e.message), 'senza la modalità differita: 409 differita, con la strada (scheda Regia)', e && e.message);
+    el = await P.elenco(ctx, EV_D);
+    vero(el.differita === false && el.differitaPronta === false && el.eventoChiuso === false, 'l\'elenco: differita no, non pronta, evento non chiuso');
+    await ctx.db.collection('eventi').doc(EV_D).update({ differita: true });
+    e = await errore(P.salva(ctx, Object.assign({}, baseD, { data: '2026-10-03', ora: '18:00', destinatari: 'mai-entrati' }), G));
+    vero(e && e.stato === 400 && e.codice === 'destinatari', 'l\'avviso della differita con «mai entrati»: 400 destinatari');
+    e = await errore(P.salva(ctx, Object.assign({}, baseD, { data: '2026-12-03', ora: '18:00' }), G));
+    vero(e && e.stato === 400 && e.codice === 'quando' && /60 giorni/.test(e.message), 'oltre 60 giorni da adesso: 400 quando', e && e.message);
+    e = await errore(P.salva(ctx, Object.assign({}, baseD, { data: '2026-10-03', ora: '07:00' }), G));
+    vero(e && e.codice === 'quando', 'nel passato: 400 quando');
+    e = await errore(P.salva(ctx, Object.assign({}, baseD, { data: '2026-10-03', ora: '18:00', nota: 'Guarda su https://truffa.example' }), G));
+    vero(e && e.codice === 'nota' && /Guarda la differita/.test(e.message), 'un collegamento scritto a mano: 400 nota (il messaggio parla di «Guarda la differita»)', e && e.message);
+    // dopo la fine dell'evento si programma (un promemoria no)
+    const d1 = (await P.salva(ctx, Object.assign({}, baseD, { data: '2026-10-03', ora: '18:00' }), G)).programmata;
+    vero(d1.genere === 'differita' && d1.stato === 'programmata' && d1.persone === 4 && d1.modificabile,
+        'programmato alle 18.00, dopo la fine dell\'evento: genere differita, 4 persone, modificabile', JSON.stringify(d1));
+    vero((await programmata(d1.id)).genere === 'differita', 'nel documento: genere differita');
+    e = await errore(P.salva(ctx, Object.assign({}, base, { id: d1.id, idEvento: EV_D, data: '2026-10-03', ora: '12:00' }), G));
+    vero(e && e.stato === 404, 'modificarlo come se fosse un promemoria: 404');
+    // le presenze: Ugo con dei minuti, Vera con un segnale da poco prima dell'inizio; Zeno e Walter mai
+    await ctx.db.collection('presenze').doc(EV_D + '_' + PD.Ugo.uid).set({ idEvento: EV_D, uid: PD.Ugo.uid, secondi: 900, ultimo: ctx.Timestamp.fromMillis(roma('2026-10-03', '16:00')) });
+    await ctx.db.collection('presenze').doc(EV_D + '_' + PD.Vera.uid).set({ idEvento: EV_D, uid: PD.Vera.uid, secondi: 0, ultimo: ctx.Timestamp.fromMillis(roma('2026-10-03', '14:50')) });
+    await ctx.db.collection('presenze').doc(EV_D + '_' + PD.Walter.uid).set({ idEvento: EV_D, uid: PD.Walter.uid, secondi: 0, ultimo: ctx.Timestamp.fromMillis(roma('2026-10-02', '10:00')) });
+    portaOra(roma('2026-10-03', '15:30'));
+    const d2 = (await P.salva(ctx, Object.assign({}, baseD, { oggetto: 'Non c\'eri? Ecco la differita', data: '2026-10-03', ora: '18:00', destinatari: 'assenti' }), G)).programmata;
+    vero(d2.persone === 2, 'a chi non ha seguito la diretta: 2 persone (Zeno; Walter, con un segnale solo del giorno prima)', String(d2.persone));
+    el = await P.elenco(ctx, EV_D);
+    vero(el.personeAssenti === 2 && el.personeTutti === 4 && el.differita === true && !el.differitaPronta,
+        'l\'elenco: 4 in tutto, 2 assenti, differita scelta ma non ancora pronta', JSON.stringify({ a: el.personeAssenti, t: el.personeTutti }));
+    // all'ora scelta, ma la diretta non e' terminata: in attesa, non parte
+    portaOra(roma('2026-10-03', '18:05'));
+    cron = await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(!cron.promemoria.some(r => r.programmata === d1.id || r.programmata === d2.id) && dellaProgrammata(d1.id).length === 0 && dellaProgrammata(d2.id).length === 0,
+        'alle 18.05, diretta non terminata: non parte niente');
+    el = await P.elenco(ctx, EV_D);
+    let vd1 = el.programmate.find(x => x.id === d1.id);
+    vero(vd1.stato === 'in-attesa' && /terminata/.test(vd1.motivo) && vd1.modificabile && !vd1.fermabile && vd1.persone === 4 && el.eventoChiuso === true,
+        'l\'elenco: «in attesa», parte quando la diretta è terminata; si modifica e si annulla ancora; evento chiuso', JSON.stringify(vd1));
+    e = await errore(P.salva(ctx, Object.assign({}, base, { idEvento: EV_D, data: '2026-10-03', ora: '19:00' }), G));
+    vero(e && e.stato === 409, 'un promemoria della diretta, a evento finito: 409 (l\'avviso della differita invece si)');
+    // terminata, ma in modalita' webinar: il documento pubblico non ha il link
+    await ctx.db.collection('eventi').doc(EV_D).update({ stato: 'terminato', differitaId: '' });
+    el = await P.elenco(ctx, EV_D);
+    vd1 = el.programmate.find(x => x.id === d1.id);
+    vero(vd1.stato === 'in-attesa' && /modalità differita/.test(vd1.motivo), 'terminata ma senza la differita attiva: in attesa della modalità differita', JSON.stringify(vd1));
+    cron = await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(dellaProgrammata(d1.id).length === 0, 'e non parte');
+    // terminata con la differita attiva: parte, una volta per persona
+    await ctx.db.collection('eventi').doc(EV_D).update({ differitaId: 'https://player.mux.com/ngbDifferMux01' });
+    el = await P.elenco(ctx, EV_D);
+    vero(el.differitaPronta === true && el.programmate.find(x => x.id === d1.id).stato === 'in-corso', 'pronta: «in corso», parte al prossimo giro');
+    const [cd1, cd2] = await Promise.all([I.giroCron(ctx, { budgetMs: 60000 }), I.giroCron(ctx, { budgetMs: 60000 })]);
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    const postaD1 = dellaProgrammata(d1.id), postaD2 = dellaProgrammata(d2.id);
+    const perD1 = {};
+    postaD1.forEach(m => { perD1[uidDi(m)] = (perD1[uidDi(m)] || 0) + 1; });
+    vero(postaD1.length === 4 && ['Ugo', 'Vera', 'Zeno', 'Walter'].every(n => perD1[PD[n].uid] === 1) && !perD1[PD.Yuri.uid],
+        'a tutti: 4 email, una per persona, nessuna a chi è «da confermare»', JSON.stringify(perD1) + ' ' + cd1.promemoria.length + '/' + cd2.promemoria.length);
+    vero(postaD2.length === 2 && postaD2.every(m => uidDi(m) === PD.Zeno.uid || uidDi(m) === PD.Walter.uid),
+        'a chi non ha seguito la diretta: 2 email, a Zeno e a Walter (non a Ugo ne\' a Vera)', JSON.stringify(postaD2.map(uidDi)));
+    const md = postaD1.find(m => uidDi(m) === PD.Zeno.uid);
+    vero(md.oggetto === 'La differita è disponibile - Webinar di prova' && md.a === PD.Zeno.email, 'l\'oggetto, con il nome dell\'evento, all\'indirizzo della persona', md.oggetto);
+    vero(md.testo.indexOf('GUARDA LA DIFFERITA') >= 0 && md.testo.indexOf('Gentile Zeno Prova, è disponibile la registrazione di «Webinar di prova», in diretta sabato 3 ottobre 2026: la guardi quando vuoi') >= 0
+        && md.testo.indexOf('Grazie a tutti & a presto.\nLa registrazione resta online per un mese.') >= 0,
+        'il titolo, il saluto con «è disponibile la registrazione di ...», la nota riga per riga', md.testo.slice(0, 600));
+    vero(/Guarda la differita: \S+\/diretta\/\?e=webinar-2026/.test(md.testo) && /href="[^"]*\/diretta\/\?e=webinar-2026"/.test(md.html) && md.html.indexOf('>Guarda la differita</a>') >= 0
+        && md.html.indexOf('Accedi alla diretta') < 0,
+        'il pulsante «Guarda la differita» con il collegamento dell\'evento (nessun «Accedi alla diretta»)');
+    vero(/Password dimenticata\?/.test(md.testo) && /La tua email: zeno\.webinar@programmate\.prova/.test(md.testo) && !/Password:\s*\S/.test(md.testo)
+        && md.testo.indexOf('ngbDifferMux01') < 0 && md.html.indexOf('ngbDifferMux01') < 0 && md.html.indexOf('player.mux.com') < 0,
+        '«Password dimenticata?», la sua email; mai la password, mai il link del video');
+    vero(md.html.indexOf('Grazie a tutti &amp; a presto.') >= 0, 'nell\'HTML la nota e\' testo');
+    let dd1 = await programmata(d1.id);
+    vero(dd1.stato === 'partita' && dd1.inviate === 4 && dd1.cominciato > 0, 'il registro: partita, 4 inviate', JSON.stringify(dd1));
+    cron = await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(dellaProgrammata(d1.id).length === 4 && dellaProgrammata(d2.id).length === 2, 'il giro dopo non rispedisce');
+    // spenta la differita: un altro avviso aspetta; dopo 30 giorni non parte piu'
+    const d3 = (await P.salva(ctx, Object.assign({}, baseD, { oggetto: 'Terzo avviso', data: '2026-10-03', ora: '18:30' }), G)).programmata;
+    await ctx.db.collection('eventi').doc(EV_D).update({ differitaId: '' });
+    portaOra(roma('2026-10-03', '18:35'));
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    el = await P.elenco(ctx, EV_D);
+    vero(dellaProgrammata(d3.id).length === 0 && el.programmate.find(x => x.id === d3.id).stato === 'in-attesa', 'differita spenta: il terzo avviso aspetta');
+    portaOra(roma('2026-11-02', '18:31'));
+    el = await P.elenco(ctx, EV_D);
+    const vd3 = el.programmate.find(x => x.id === d3.id);
+    vero(vd3.stato === 'non-partira' && /30 giorni/.test(vd3.motivo) && !vd3.modificabile, 'dopo 30 giorni: «non partirà», la differita non è stata pronta', JSON.stringify(vd3));
+    await ctx.db.collection('eventi').doc(EV_D).update({ differitaId: 'https://player.mux.com/ngbDifferMux01' });
+    await I.giroCron(ctx, { budgetMs: 60000 });
+    vero(dellaProgrammata(d3.id).length === 0, 'e anche se la differita torna, non parte piu\'');
+    // anteprima e prova al gestore
+    portaOra(roma('2026-10-04', '10:00'));
+    const antD = await P.anteprima(ctx, Object.assign({}, baseD));
+    vero(antD.oggetto === 'La differita è disponibile - Webinar di prova' && /\n\[ Guarda la differita \]\n/.test(antD.testo) && !/https?:\/\//.test(antD.testo)
+        && antD.testo.indexOf('Gentile Mario Rossi,') >= 0 && /Password dimenticata\?/.test(antD.testo),
+        'l\'anteprima: «[ Guarda la differita ]», il nome di esempio, nessun collegamento per esteso', antD.testo.slice(0, 400));
+    const primaD = leggiPosta().length;
+    const pvD = await P.prova(ctx, Object.assign({}, baseD), GESTORE.email);
+    const mpD = leggiPosta().slice(primaD);
+    vero(pvD.ok && mpD.length === 1 && mpD[0].a === GESTORE.email && /^\[PROVA\] La differita è disponibile - /.test(mpD[0].oggetto)
+        && /^EMAIL DI PROVA/.test(mpD[0].testo) && mpD[0].tipo === 'prova-avviso-differita',
+        'la prova arriva solo al gestore: [PROVA], «EMAIL DI PROVA», tipo avviso-differita', JSON.stringify(mpD.map(m => [m.a, m.oggetto, m.tipo])));
+    numeri.differita = { tutti: postaD1.length, assenti: postaD2.length };
+
+    /* ============================================================
        I. I LOG
        ============================================================ */
     titolo('I. I log');
     const logProg = righeLog.filter(x => /diretta-programmate/.test(x));
     vero(logProg.length >= 5, 'il servizio registra programmati, modifiche, annullati e giri (' + logProg.length + ' righe)');
-    const conTesti = righeLog.filter(x => /@|benvenuti|Il link della diretta|Secondo paragrafo|Non sei ancora entrato/.test(x) && /diretta-programmate/.test(x));
+    const conTesti = righeLog.filter(x => /@|benvenuti|Il link della diretta|Secondo paragrafo|Non sei ancora entrato|Grazie a tutti|Ecco la differita|ngbDifferMux01/.test(x) && /diretta-programmate/.test(x));
     vero(conTesti.length === 0, 'nei log dei promemoria programmati niente indirizzi e niente testi del gestore', conTesti.slice(0, 3).join('\n'));
     const conNota = righeLog.filter(x => /benvenuti|Secondo paragrafo/.test(x));
     vero(conNota.length === 0, 'in nessun log del servizio c\'e\' la nota', conNota.slice(0, 3).join('\n'));

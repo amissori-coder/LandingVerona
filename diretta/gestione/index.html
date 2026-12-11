@@ -534,6 +534,8 @@
                                 può trovare il controllo «non sei un bot» di YouTube. In modalità differita il video compare dopo «Termina la diretta» (se è già
                                 terminata, subito): chi è già nella pagina lo vede comparire da solo. Il link si può salvare anche in modalità webinar, per passare
                                 alla differita più tardi.</p>
+                            <p class="aiuto">Per dire ai partecipanti che la differita è disponibile: scheda Email, riquadro «Email programmate»,
+                                «Avvisa che la differita è disponibile».</p>
                             <p id="msg-differita" class="msg" role="status" hidden></p>
                         </div>
                     </div>
@@ -1342,11 +1344,15 @@
                     <p id="msg-programmate" class="msg" role="status" hidden></p>
                     <div class="azioni">
                         <button type="button" id="btn-nuovo-promemoria" class="btn btn-primario" aria-expanded="false" aria-controls="form-promemoria">Programma un promemoria</button>
+                        <!-- L'avviso della differita: lo stesso modulo, con il genere 'differita'
+                             (lib/diretta-programmate.js). Parte solo a diretta terminata e con la
+                             modalita' differita attiva (scheda Regia, «Webinar o differita»). -->
+                        <button type="button" id="btn-avviso-differita" class="btn btn-primario" aria-expanded="false" aria-controls="form-promemoria">Avvisa che la differita è disponibile</button>
                     </div>
 
-                    <form id="form-promemoria" class="form-promemoria" novalidate hidden aria-labelledby="titolo-form-promemoria">
+                    <form id="form-promemoria" class="form-promemoria" novalidate hidden aria-labelledby="titolo-form-promemoria" data-genere="promemoria">
                         <h3 id="titolo-form-promemoria">Programma un promemoria</h3>
-                        <p class="aiuto">Ricorda come collegarsi: l'evento con data e orario, l'email con cui entrare, il pulsante «Accedi alla diretta»
+                        <p id="prom-aiuto" class="aiuto">Ricorda come collegarsi: l'evento con data e orario, l'email con cui entrare, il pulsante «Accedi alla diretta»
                             con l'indirizzo per esteso, e «Non trovi la password? Usa «Password dimenticata?»». Mai la password.</p>
                         <div class="griglia-promemoria">
                             <div class="campo">
@@ -1365,10 +1371,15 @@
                                 <span><strong>Tutti quelli che hanno ricevuto le credenziali</strong>
                                     <span id="prom-conta-tutti" class="prom-destinatari"></span></span>
                             </label>
-                            <label class="opzione">
+                            <label class="opzione" id="prom-opzione-mai">
                                 <input type="radio" name="prom-destinatari" id="prom-dest-mai" value="mai-entrati">
                                 <span><strong>Solo chi non è ancora mai entrato</strong>
                                     <span id="prom-conta-mai" class="prom-destinatari"></span></span>
+                            </label>
+                            <label class="opzione" id="prom-opzione-assenti" hidden>
+                                <input type="radio" name="prom-destinatari" id="prom-dest-assenti" value="assenti">
+                                <span><strong>Solo chi non ha seguito la diretta</strong>
+                                    <span id="prom-conta-assenti" class="prom-destinatari"></span></span>
                             </label>
                             <p class="aiuto">Non lo ricevono: chi è «da confermare» o non ha ancora le credenziali (non ha una password), chi ha l'account
                                 disattivato o è stato tolto dall'evento, e chi riceve le credenziali dopo l'ora di partenza.</p>
@@ -1596,6 +1607,6 @@
     <script src="../sigla.js?v=20261127b"></script>
     <script src="../player-webtv.js?v=20260925a"></script>
     <script src="../player-azoto.js?v=20261211a"></script>
-    <script src="gestione.js?v=20261211b"></script>
+    <script src="gestione.js?v=20261211c"></script>
 </body>
 </html>

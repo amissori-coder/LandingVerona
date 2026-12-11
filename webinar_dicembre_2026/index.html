@@ -59,7 +59,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
     <link rel="stylesheet" href="/assets/testo.css?v=1">
     <link rel="stylesheet" href="/assets/stampa.css?v=1" media="print">
     <script src="/assets/stampa.js?v=3" defer></script>
@@ -203,8 +203,13 @@
          (lettura solo il giorno del webinar): l'indicatore rosso IN DIRETTA
          (.indicatore-live) mentre si e' in onda, "In pausa"
          (.indicatore-pausa) durante una pausa e, dopo la fine, il testo "Il
-         webinar si e' concluso" ([data-diretta-conclusa]) al posto
-         dell'invito e del pulsante ([data-diretta-aperta]). La sezione e le
+         webinar si e' concluso: la differita e' disponibile", con il pulsante
+         «Guarda la differita» ([data-diretta-conclusa]), al posto
+         dell'invito e del pulsante della diretta ([data-diretta-aperta]).
+         La differita si guarda dalla stessa pagina della diretta, con le
+         stesse credenziali; la sceglie la Gestione (Regia, «Webinar o
+         differita»). La scheda del webinar nella home porta qui (#diretta)
+         finche' resta nel gruppo «In differita». La sezione e le
          due voci "Diretta" del menu partono nascoste (hidden) e le mostra
          diretta-stato.js solo nella finestra del webinar (da 14 giorni prima:
          dal 26 novembre, EVENTO.mostraDaGiorni)
@@ -219,14 +224,14 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>
                         Diretta online &middot; 10 dicembre 2026
                     </span>
-                    <h2 class="diretta-titolo" id="direttaTitolo"><span data-diretta-aperta>Segui il webinar in diretta</span><span data-diretta-conclusa hidden>Il webinar si &egrave; concluso</span></h2>
+                    <h2 class="diretta-titolo" id="direttaTitolo"><span data-diretta-aperta>Segui il webinar in diretta</span><span data-diretta-conclusa hidden>La differita &egrave; disponibile</span></h2>
                     <div data-diretta-aperta>
                         <p>Gioved&igrave; 10 dicembre, dalle 15.00 alle 17.00, il webinar si segue online, in diretta, da computer, tablet o telefono.</p>
                         <p>Gli <strong>iscritti</strong> entrano con la <strong>propria email</strong> e la <strong>password ricevuta via email</strong>. Il giorno del webinar premi &laquo;Accedi alla diretta&raquo; e inseriscile: la pagina resta collegata anche se la chiudi e la riapri.</p>
                     </div>
                     <div data-diretta-conclusa hidden>
-                        <p>Grazie a tutti quelli che hanno seguito il webinar di gioved&igrave; 10 dicembre.</p>
-                        <p>Per informazioni scrivi a <a href="mailto:info@nextgenerationbusiness.it">info@nextgenerationbusiness.it</a>.</p>
+                        <p>Il webinar di gioved&igrave; 10 dicembre si &egrave; concluso: grazie a tutti quelli che l&rsquo;hanno seguito. La registrazione si guarda quando vuoi, da computer, tablet o telefono, e puoi metterla in pausa, tornare indietro e andare avanti.</p>
+                        <p>&Egrave; riservata agli <strong>iscritti</strong>: si entra con la <strong>propria email</strong> e la <strong>password ricevuta via email</strong>, le stesse della diretta. Premi &laquo;Guarda la differita&raquo; e inseriscile.</p>
                     </div>
                 </div>
                 <div class="diretta-azione" data-diretta-aperta>
@@ -240,6 +245,16 @@
                         <li>Non trovi l&rsquo;email con la password? Controlla nella cartella Spam o Promozioni e segna il mittente come sicuro, oppure scrivi a <a href="mailto:info@nextgenerationbusiness.it">info@nextgenerationbusiness.it</a></li>
                         <li>Password dimenticata? La reimposti dalla pagina di accesso.</li>
                         <li>Non ti sei ancora iscritto? <a href="#iscrizioni">Iscriviti al webinar</a></li>
+                    </ul>
+                </div>
+                <div class="diretta-azione" data-diretta-conclusa hidden>
+                    <a href="/diretta/?e=webinar-2026-12-10" class="btn-diretta" id="btnDifferita">
+                        <span class="btn-diretta-testo">Guarda la differita</span>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </a>
+                    <ul class="diretta-note">
+                        <li>Non trovi l&rsquo;email con la password? Controlla nella cartella Spam o Promozioni, oppure scrivi a <a href="mailto:info@nextgenerationbusiness.it">info@nextgenerationbusiness.it</a></li>
+                        <li>Password dimenticata? La reimposti dalla pagina di accesso.</li>
                     </ul>
                 </div>
             </div>

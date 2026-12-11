@@ -982,6 +982,36 @@ ul {
     color: var(--navy);
 }
 
+/* ---- Differita disponibile (script.js: data-event-replay-until) ----
+   Dal giorno dopo l'evento la scheda sta nel gruppo «In differita»:
+   badge e collegamento rossi come l'indicatore della diretta, e la nota
+   su chi puo' guardarla, che negli altri stati non si vede. */
+.event-replay-note {
+    display: none;
+}
+
+.event-replay .event-badge {
+    background: rgba(200, 32, 63, 0.08);
+    border-color: rgba(200, 32, 63, 0.32);
+    color: #A3182F;
+}
+
+.event-replay .event-badge-dot {
+    background: #C8203F;
+}
+
+.event-replay .event-replay-note {
+    display: block;
+    margin: -4px 0 14px;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.event-replay .event-link {
+    color: #A3182F;
+}
+
 /* ============================================
    CONTENUTI — rail column on light background
    Filter nav (compact vertical) + content TOC menu

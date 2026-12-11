@@ -1083,6 +1083,45 @@ programmi e lo confermi. Passa tutto dal servizio (solo i gestori); la raccolta
 `programmate` di Firestore è chiusa ai browser, anche al gestore; nei log solo
 numeri, mai indirizzi o testi.
 
+**L'avviso della differita** (dall'11 dicembre 2026). Accanto a «Programma un
+promemoria», il pulsante **«Avvisa che la differita è disponibile»**: un'email
+che dice che la registrazione c'è e si guarda dalla pagina della diretta.
+Funziona come un promemoria in più, con queste differenze:
+
+- si programma **solo con la modalità differita scelta e il video salvato**
+  (scheda *Regia*, «Webinar o differita», §6.11): senza, il pulsante dice di
+  farlo prima. Si programma anche a evento terminato o finito (è proprio il
+  suo momento), **da adesso a 60 giorni**; il modulo propone l'ora fra 5
+  minuti;
+- **a chi**: «Tutti quelli che hanno ricevuto le credenziali» oppure **«Solo
+  chi non ha seguito la diretta»** (nessuna presenza registrata: la stessa
+  regola dell'email dopo l'evento, §6.10); accanto, quante persone oggi.
+  Esclusi come sempre «da confermare», senza credenziali, disattivati, tolti
+  dall'evento;
+- **oggetto e titolo** già scritti: «La differita è disponibile» (nell'email
+  «La differita è disponibile - nome dell'evento») e «Guarda la differita»;
+  la nota facoltativa con le stesse regole;
+- l'email: «è disponibile la registrazione di «evento», in diretta *giorno*:
+  la guardi quando vuoi», l'email con cui si entra, il pulsante **«Guarda la
+  differita»** (la pagina della diretta dell'evento), «Password
+  dimenticata?», i comandi (pausa, indietro, avanti), che la differita si
+  trova anche dalla pagina dell'evento e dalla home, l'assistenza, la frase
+  dello Spam. **Mai la password**;
+- **parte dall'ora scelta, ma solo a diretta terminata e con la differita
+  attiva**: prima resta **«in attesa»** (con il motivo: «parte quando la
+  diretta è terminata» o «parte quando la modalità differita è attiva, con il
+  video»), al massimo 30 giorni dall'ora scelta, poi **non partirà**. Se a
+  metà invio si torna alla modalità webinar, il giro si ferma; chi non l'ha
+  ancora ricevuta la riceve quando la differita torna.
+
+Il resto è uguale: anteprima, «Invia email di prova a me», la conferma con
+l'ora e il numero, una volta sola per persona, il tetto al 70 %, modifica e
+«Annulla l'avviso» finché non parte, poi solo «Ferma». Nell'elenco: «Avviso
+della differita: «oggetto»». Dopo la fine dell'evento «Programma un
+promemoria» non serve più e lo dice, rimandando qui. Il codice:
+`lib/diretta-programmate.js` (genere `differita`) e `lib/diretta-mail.js`
+(`differita`).
+
 ### 6.10 L'email dopo l'evento: sondaggio e richieste di B2B (scheda *Email*)
 
 Nella scheda *Email*, il riquadro **«Dopo l'evento: sondaggio e richieste di
@@ -1194,6 +1233,24 @@ fine diretta e il video resta salvato; svuotando il campo il link si cancella
 (e la pagina torna in modalità webinar). Con un altro link, restando in
 modalità differita, chi guarda passa al nuovo video. La riga «Adesso:» dice a
 che punto è. La scheda *Evento* rimanda qui, sotto «Tipo di player».
+
+**Dirlo ai partecipanti.** Salvata la differita: nella scheda *Email*,
+**«Avvisa che la differita è disponibile»** (§6.9), a tutti o solo a chi non
+ha seguito la diretta. Sul sito, per il webinar del 10 dicembre: nella pagina
+del webinar, dopo la fine, la sezione `#diretta` dice **«La differita è
+disponibile»**, a chi è riservata (email e password della diretta) e ha il
+pulsante **«Guarda la differita»** verso `/diretta/?e=webinar-2026-12-10`
+(`[data-diretta-conclusa]`, acceso da `assets/diretta-stato.js`); in home la
+scheda del webinar, dal giorno dopo, sta nel gruppo **«In differita»** in
+cima agli eventi, con «Differita disponibile», la nota su chi la può guardare
+e «Guarda la differita» verso quella sezione, **fino al 31 gennaio 2027**
+compreso; poi passa da sola fra gli eventi passati. La data è
+`data-event-replay-until` della scheda in `index.html` (con
+`data-event-badge-replay`, `data-event-link-replay`,
+`data-event-href-replay`; il gruppo `.events-group--differita` parte vuoto e
+nascosto, lo riempie `script.js`): per un altro evento con la differita
+bastano quegli attributi sulla sua scheda. Se la differita si toglie prima,
+togli anche `data-event-replay-until` (o anticipane la data).
 
 **Che cosa vedono i partecipanti.** Il video nel nostro riquadro; nella
 testata il bollino «Differita».
