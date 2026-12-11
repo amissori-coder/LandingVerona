@@ -238,7 +238,7 @@ module.exports = async (req, res) => {
                 }
             }
             if (!inviati) { res.status(502).json({ ok: false, msg: 'Nessuna mail inviata (errore del server di posta).', falliti: falliti.slice(0, 100) }); return; }
-            res.status(200).json({ ok: true, inviati: inviati, falliti: falliti.slice(0, 100) });
+            res.status(200).json({ ok: true, inviati: inviati, falliti: falliti.slice(0, 100), modo: 'personale' });
             return;
         }
 
@@ -276,7 +276,9 @@ module.exports = async (req, res) => {
         }
         const inviatiN = emails.length - falliti.length;
         if (!inviatiN) { res.status(502).json({ ok: false, msg: 'Nessuna mail inviata (errore del server di posta).', falliti: falliti.slice(0, 100) }); return; }
-        res.status(200).json({ ok: true, inviati: inviatiN, falliti: falliti.slice(0, 100) });
+        // "modo" dice in una parola com'e' partita (personale, singola, visibile, nascosta):
+        // l'area riservata lo scrive nello storico, per i dettagli dell'invio
+        res.status(200).json({ ok: true, inviati: inviatiN, falliti: falliti.slice(0, 100), modo: emails.length === 1 ? 'singola' : (visibili ? 'visibile' : 'nascosta') });
     } catch (e) {
         console.error('Invio comunicazione non riuscito:', e);
         res.status(500).json({ ok: false, msg: 'Invio non riuscito. Riprova.' });

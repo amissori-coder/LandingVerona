@@ -113,6 +113,7 @@ await prova('1) Senza la scelta: copia nascosta, come sempre', async () => {
     const r = await chiama(CHI, { destinatari: TEAM });
     const m = posta[0] || {};
     esigi(r.http === 200 && r.ok === true && r.inviati === 3, 'risposta: inviati 3', r);
+    esigi(r.modo === 'nascosta', 'e dice com\'e\' partita: in copia nascosta (finisce nei dettagli dell\'invio)', r);
     esigi(posta.length === 1, 'un invio solo');
     esigi(m.to === CHI && (m.bcc || []).length === 3 && !m.cc, 'chi scrive nel campo "A", i tre in copia nascosta', forma(m));
 });
@@ -122,6 +123,7 @@ await prova('2) Un\'unica mail a tutti: indirizzi in chiaro, chi scrive in copia
     const r = await chiama(CHI, { destinatari: TEAM, destinatariVisibili: true });
     const m = posta[0] || {};
     esigi(r.http === 200 && r.ok === true && r.inviati === 3, 'risposta: inviati 3 (la copia a chi scrive non si conta)', r);
+    esigi(r.modo === 'visibile', 'e dice com\'e\' partita: destinatari visibili', r);
     esigi(posta.length === 1, 'un invio solo');
     esigi(Array.isArray(m.to) && m.to.length === 3 && TEAM.every(x => m.to.includes(x)), 'i tre indirizzi sono nel campo "A", visibili', forma(m));
     esigi(!m.bcc, 'nessuno in copia nascosta', forma(m));
@@ -139,9 +141,10 @@ await prova('3) Un\'unica mail a tutti, chi scrive e\' gia\' fra i destinatari',
 
 await prova('4) Un\'unica mail a tutti con un destinatario solo', async () => {
     azzera();
-    await chiama(CHI, { destinatari: ['luca@studio.it'], destinatariVisibili: true });
+    const r = await chiama(CHI, { destinatari: ['luca@studio.it'], destinatariVisibili: true });
     const m = posta[0] || {};
     esigi(posta.length === 1 && m.to === 'luca@studio.it' && !m.cc && !m.bcc, 'una mail a lui, senza copie: la scelta non cambia niente', forma(m));
+    esigi(r.modo === 'singola', 'e la risposta lo dice: una mail al solo destinatario', r);
 });
 
 await prova('5) Un\'unica mail a tutti + variabili personali: respinta, e non parte niente', async () => {
@@ -166,6 +169,7 @@ await prova('7) Variabili personali senza la scelta: una mail a testa, come semp
     azzera();
     const r = await chiama(CHI, { destinatari: TEAM.map(e => ({ email: e, nome: 'Nome' })), testo: 'Ciao {nome}' });
     esigi(r.http === 200 && r.inviati === 3 && posta.length === 3, 'tre mail (' + posta.length + ')', r);
+    esigi(r.modo === 'personale', 'e la risposta dice che e\' partita una mail a testa', r);
     esigi(posta.every(m => typeof m.to === 'string' && !m.cc && !m.bcc), 'ognuna a un indirizzo solo');
 });
 
@@ -193,6 +197,7 @@ await prova('10) Revisore: la scelta non vale, i suoi riepiloghi partono come pr
     const m = posta[0] || {};
     esigi(r.http === 200 && posta.length === 1, 'la mail agli equity partner parte', r);
     esigi(m.to === 'mario@studio.it' && (m.bcc || []).length === 2 && !m.cc, 'ma in copia nascosta: gli indirizzi non si aprono', forma(m));
+    esigi(r.modo === 'nascosta', 'e la risposta dice "copia nascosta", non quello che aveva chiesto', r);
     // e con le variabili non viene respinto per via della scelta (che per lui non esiste)
     azzera();
     const r2 = await chiama('mario@studio.it', { destinatari: ['elena@studio.it', 'piero@studio.it'], destinatariVisibili: true, testo: 'Ciao {nome}' });

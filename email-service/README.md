@@ -607,8 +607,12 @@ Oltre a `invia-email`, il progetto include due funzioni per la sezione
   comunicazione salvata la scelta è il campo `destinatariVisibili`, che il
   cron qui sotto rispetta negli invii programmati; lì, se un record avesse sia
   la scelta sia le variabili personali, vincono le variabili (una mail a
-  testa), perché non c'è nessuno a cui rispondere di no. Prove:
-  `node prove/invia-comunicazione.prove.js` (niente da installare).
+  testa), perché non c'è nessuno a cui rispondere di no. La risposta, oltre a
+  `inviati` e `falliti`, dice in `modo` com'è partita: `personale` (una mail a
+  testa), `singola` (un destinatario solo), `visibile` (unica mail, indirizzi
+  in chiaro) o `nascosta` (BCC). L'area riservata lo scrive nello storico
+  dell'invio e lo mostra nella finestra "Dettagli" degli Invii effettuati.
+  Prove: `node prove/invia-comunicazione.prove.js` (niente da installare).
 - `GET /api/cron-comunicazioni` — invii **programmati/periodici**. Vercel la
   richiama **una volta al giorno** (vedi `vercel.json`): invia le comunicazioni
   in stato "programmata" la cui data è arrivata e aggiorna la pianificazione.
@@ -841,6 +845,21 @@ Le regole che ne governano i casi storti, tutte verificate:
   destinatari in chiaro** (`destinatariVisibili` sulla comunicazione): cambia
   solo dove stanno gli indirizzi, nel campo "A" invece che in copia nascosta,
   con chi l'ha preparata in copia.
+
+**Che cosa resta di un invio programmato.** Ogni invio aggiunge una voce allo
+storico della comunicazione (`invii`): data, numero, falliti e, per la
+finestra "Dettagli" dell'area riservata, anche `modo` (com'e' partita, con gli
+stessi valori di `invia-comunicazione`) e `periodo` (quello messo al posto di
+`{periodo}`). Il testo NON si ripete: e' quello della comunicazione, e se
+qualcuno la modifica e' l'area riservata a mettere da parte la versione
+vecchia. L'elenco dei destinatari (`destinatari`) si scrive solo quando la
+comunicazione va a **gruppi**, perche' quelli si risolvono a ogni invio e
+l'elenco in archivio e' di quando e' stata scritta; se i destinatari sono
+fissi, sono gia' sulla comunicazione. Tutte le comunicazioni stanno in un
+documento solo, che non puo' superare 1 MiB: per questo ogni elenco ha un
+tetto (`MAX_FOTO_DESTINATARI`, 500 indirizzi) e resta solo sugli ultimi
+`ELENCHI_TENUTI` (6) invii programmati di ogni comunicazione. I piu' vecchi lo
+perdono, tenendo data, numero, modo e periodo, e l'area riservata lo dice.
 
 Tutto questo e' verificato da `prove/cron-comunicazioni.prove.js`, che si
 lancia con `node prove/cron-comunicazioni.prove.js` e non richiede di

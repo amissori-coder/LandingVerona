@@ -231,7 +231,6 @@ async function inviaUna(trans, com, destinatari, avanz) {
        "fatto, zero mail nuove" e il chiamante puo' finalmente far avanzare la
        programmazione invece di rispedire a tutti. */
     const dd = tutti.filter(d => !avanz.serviti.has(AV.impronta(d.email)));
-    if (!dd.length) return { inviati: 0, falliti: [], restanti: false };
     const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER;
     const fromName = (process.env.SMTP_FROM_NAME || 'Revilaw S.p.A.');
     const from = '"' + fromName + '" <' + fromEmail + '>';
@@ -249,13 +248,26 @@ async function inviaUna(trans, com, destinatari, avanz) {
     const corpoText = txt => isHtml ? htmlToText(txt) : txt;
     const sostBody = (s, d) => isHtml ? applicaVariabiliHtml(s, d) : applicaVariabili(s, d);
 
+    /* LA FOTO DELL'INVIO, per la finestra "Dettagli" dell'area riservata: com'e'
+       partita, per quale periodo, a chi. Si decide sull'elenco INTERO e non su
+       quel che resta da servire in questo giro: un invio ripreso a meta' e' pur
+       sempre lo stesso invio. Torna al chiamante con ogni esito, anche quando qui
+       non c'e' piu' niente da spedire, perche' lo storico lo scrive lui. */
+    const personale = haVariabili(oggBase) || haVariabili(testoBase);
+    const foto = {
+        modo: personale ? 'personale' : (tutti.length === 1 ? 'singola' : (com.destinatariVisibili === true ? 'visibile' : 'nascosta')),
+        periodo: periodo,
+        destinatari: tutti.map(d => d.email)
+    };
+    if (!dd.length) return Object.assign({ inviati: 0, falliti: [], restanti: false }, foto);
+
     // testo/oggetto con variabili -> una mail personalizzata per destinatario; altrimenti BCC
     // (o, se chi l'ha preparata lo ha scelto, un'unica mail con i destinatari in chiaro).
     /* Le variabili VINCONO sulla scelta "un'unica mail a tutti". L'area riservata
        non lascia programmare le due cose insieme, ma un record vecchio o toccato a
        mano potrebbe averle: qui non c'e' nessuno a cui dire di no, e fra le due
        strade si prende quella che non mostra a nessuno i dati di un altro. */
-    if (haVariabili(oggBase) || haVariabili(testoBase)) {
+    if (personale) {
         let inviati = 0, tentati = 0, restanti = false;
         const falliti = [];
         let impronte = [], delta = { inviati: 0, falliti: [] };
@@ -300,7 +312,7 @@ async function inviaUna(trans, com, destinatari, avanz) {
         await scarica();
         // tutto quello che si e' provato e' fallito: e' un guasto, non un invio
         if (tentati && !inviati && !restanti) throw new Error('nessuna mail inviata');
-        return { inviati: inviati, falliti: falliti, restanti: restanti };
+        return Object.assign({ inviati: inviati, falliti: falliti, restanti: restanti }, foto);
     }
     const emails = dd.map(d => d.email);
     const setEmails = new Set(emails);
@@ -337,7 +349,29 @@ async function inviaUna(trans, com, destinatari, avanz) {
        qui e lo storico non fa ripartire l'intero lotto. I rifiutati vanno
        segnati con gli altri, per la stessa ragione del ramo qui sopra. */
     await avanz.segna(emails.map(e => AV.impronta(e)), { inviati: inviati, falliti: falliti });
-    return { inviati: inviati, falliti: falliti, restanti: false };
+    return Object.assign({ inviati: inviati, falliti: falliti, restanti: false }, foto);
+}
+
+/* L'ELENCO DEI DESTINATARI NELLO STORICO HA UN TETTO. Tutte le comunicazioni
+   stanno in un documento solo, che non puo' superare 1 MiB: una ricorrente a
+   centocinquanta persone che si porta dietro l'elenco di ogni invio lo
+   riempirebbe in pochi mesi. Ogni invio ne tiene al massimo
+   MAX_FOTO_DESTINATARI, e l'elenco resta solo sugli ultimi ELENCHI_TENUTI
+   invii programmati della comunicazione: i piu' vecchi lo perdono (data,
+   numero ed esito restano), e l'area riservata lo dice. */
+const MAX_FOTO_DESTINATARI = 500;
+const ELENCHI_TENUTI = 6;
+function sfoltisciElenchi(invii) {
+    const conElenco = (invii || []).filter(v => v && v.da === 'programmato' && Array.isArray(v.destinatari))
+        .sort((a, b) => (b.il || 0) - (a.il || 0));
+    if (conElenco.length <= ELENCHI_TENUTI) return invii;
+    const daSvuotare = new Set(conElenco.slice(ELENCHI_TENUTI));
+    return invii.map(v => {
+        if (!daSvuotare.has(v)) return v;
+        const senza = Object.assign({}, v);
+        delete senza.destinatari;
+        return senza;
+    });
 }
 
 // Applica una patch a UNA sola comunicazione, fondendo per CAMPO sul record piu
@@ -358,7 +392,7 @@ async function applicaPatch(rif, id, patch) {
                 const chiave = v => (v && v.il || 0) + '|' + (v && v.da || '') + '|' + (v && v.n || '');
                 const visti = new Set(), uniti = [];
                 (c.invii || []).concat([patch.voce]).forEach(v => { const k = chiave(v); if (!visti.has(k)) { visti.add(k); uniti.push(v); } });
-                m.invii = uniti;
+                m.invii = sfoltisciElenchi(uniti);
             }
             return m;
         });
@@ -469,6 +503,14 @@ module.exports = async (req, res) => {
                     if (esito.inviati) inviate++;
                     const voce = { il: ora, n: n, da: 'programmato' };
                     if (falliti.length) { voce.falliti = falliti.length; voce.dettaglioFalliti = falliti.slice(0, 100); }
+                    /* Per i dettagli dell'invio: come e' partita e per quale periodo. Il
+                       testo NON si ripete (e' quello della comunicazione: se cambia, ci
+                       pensa l'area riservata a metterlo da parte). L'elenco si scrive solo
+                       quando la comunicazione va a GRUPPI, che si risolvono a ogni invio:
+                       altrimenti e' quello fisso della comunicazione, gia' in archivio. */
+                    if (esito.modo) voce.modo = esito.modo;
+                    if (esito.periodo) voce.periodo = esito.periodo;
+                    if ((com.gruppi || []).length && Array.isArray(esito.destinatari)) voce.destinatari = esito.destinatari.slice(0, MAX_FOTO_DESTINATARI);
                     const inviata = { da: 'programmato', il: ora, n: n };
                     if (falliti.length) { inviata.falliti = falliti.length; inviata.dettaglioFalliti = falliti.slice(0, 100); }
                     const patch = (next == null)

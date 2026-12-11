@@ -404,6 +404,90 @@ await prova('16) Senza la scelta resta la copia nascosta di sempre', async () =>
     esigi(posta.length === 1 && m.to === 'a.missori@emvas.tax' && (m.bcc || []).length === 3 && !m.cc, 'un invio, tre indirizzi in copia nascosta');
 });
 
+/* ---- Lo storico, per la finestra "Dettagli" dell'area riservata ----
+   Ogni invio dice com'e' partito e per quale periodo; l'elenco dei destinatari
+   lo porta solo quando la comunicazione va a gruppi, e solo sugli ultimi invii. */
+const TRE_PERSONE = [
+    { id: 'p1', nome: 'Rossi', nomeProprio: 'Mario', email: 'mario@studio.it', attivo: true },
+    { id: 'p2', nome: 'Bianchi', nomeProprio: 'Anna', email: 'Anna@studio.it', attivo: true },
+    { id: 'p3', nome: 'Verdi', nomeProprio: 'Elena', email: 'elena@studio.it', attivo: true },
+    { id: 'p4', nome: 'Neri', nomeProprio: 'Ugo', email: 'ugo@studio.it', attivo: false }
+];
+const ultimaVoce = id => { const c = leggicomunicazione(id); return (c.invii || [])[(c.invii || []).length - 1] || {}; };
+
+await prova('17) Lo storico dice com\'e\' partito ogni invio, senza ripetere testo ed elenco', async () => {
+    const casi = [
+        ['personale', { destinatariManuali: destinatari(4) }],                                                        // oggetto 'Ciao {nome}'
+        ['visibile', { oggetto: 'Riunione', destinatariManuali: destinatari(3), destinatariVisibili: true }],
+        ['nascosta', { oggetto: 'Avviso', destinatariManuali: destinatari(3) }],
+        ['singola', { oggetto: 'Solo per te', destinatariManuali: ['solo@esempio.it'], destinatariVisibili: true }]
+    ];
+    for (const [atteso, campi] of casi) {
+        azzera(); passo(1000);
+        metticomunicazione(comBase(campi));
+        await giro();
+        const v = ultimaVoce('c1');
+        esigi(v.modo === atteso && v.da === 'programmato', 'invio "' + atteso + '": la voce lo dice (' + v.modo + ')');
+        if (atteso === 'nascosta') {
+            esigi(!('destinatari' in v) && !('testo' in v) && !('oggetto' in v), 'e non ripete ne\' il testo ne\' l\'elenco: sono quelli della comunicazione');
+            esigi(!('periodo' in v), 'niente periodo: non e\' una ricorrente');
+        }
+    }
+});
+
+await prova('18) Comunicazione a gruppi, ricorrente: la voce porta l\'elenco di QUELL\'invio e il periodo', async () => {
+    azzera(); passo(1000);
+    metticomunicazione(comBase({
+        oggetto: 'Punto del {periodo}', gruppi: ['team'], destinatariManuali: ['Esterno@esempio.it'], destinatari: ['vecchio@esempio.it'],
+        programmazione: { attiva: true, frequenza: 'mensile', prossimoInvio: Date.parse('2026-09-03T00:00:00Z') }
+    }));
+    dati.set('archivio/persone', { json: JSON.stringify(TRE_PERSONE) });
+    await giro();
+    const c = leggicomunicazione('c1'), v = ultimaVoce('c1');
+    esigi(posta.length === 1 && posta[0].subject === 'Punto del settembre 2026', 'parte con il periodo nell\'oggetto (' + (posta[0] || {}).subject + ')');
+    esigi(JSON.stringify((v.destinatari || []).slice().sort()) === JSON.stringify(['anna@studio.it', 'elena@studio.it', 'esterno@esempio.it', 'mario@studio.it']),
+          'la voce ha i quattro indirizzi a cui e\' andata: il gruppo di oggi piu\' l\'indirizzo a mano (' + (v.destinatari || []).join(', ') + ')');
+    esigi(!(v.destinatari || []).includes('ugo@studio.it') && !(v.destinatari || []).includes('vecchio@esempio.it'), 'non chi non e\' piu\' attivo, ne\' l\'elenco di quando e\' stata scritta');
+    esigi(v.periodo === 'settembre 2026' && v.modo === 'nascosta' && v.n === 4, 'con il periodo, il modo e il numero');
+    esigi(c.stato === 'programmata' && c.programmazione.prossimoInvio > Date.parse('2026-09-03T00:00:00Z'), 'e la ricorrente passa al mese dopo');
+});
+
+await prova('19) Storico non scritto al primo giro: il giro dopo scrive la voce completa, senza rispedire', async () => {
+    azzera(); passo(1000);
+    metticomunicazione(comBase({ oggetto: 'Avviso al team', gruppi: ['team'], destinatariManuali: [] }));
+    dati.set('archivio/persone', { json: JSON.stringify(TRE_PERSONE) });
+    guasti.set('archivio/comunicazioni', 1);
+    await giro();
+    esigi(posta.length === 1 && !(leggicomunicazione('c1').invii || []).length, 'la mail parte, lo storico no');
+    posta.length = 0;
+    await giro();
+    const v = ultimaVoce('c1');
+    esigi(posta.length === 0, 'il giro dopo non rispedisce niente');
+    esigi(v.modo === 'nascosta' && (v.destinatari || []).length === 3 && v.n === 3, 'ma la voce c\'e\' tutta: modo, elenco e numero (' + v.modo + ', ' + (v.destinatari || []).length + ')');
+});
+
+await prova('20) L\'elenco resta solo sugli ultimi 6 invii programmati: i piu\' vecchi lo perdono', async () => {
+    azzera(); passo(1000);
+    const giorno = 86400000, t0 = Date.parse('2026-07-01T00:30:00Z');
+    const vecchi = Array.from({ length: 7 }, (_, i) => ({ il: t0 + i * 7 * giorno, n: 2, da: 'programmato', modo: 'nascosta', periodo: 'settimana ' + (i + 1), destinatari: ['a@esempio.it', 'b@esempio.it'] }));
+    const aMano = { il: t0 - giorno, n: 1, da: 'chi@studio.it', modo: 'singola', destinatari: ['uno@esempio.it'] };
+    metticomunicazione(comBase({
+        oggetto: 'Promemoria', gruppi: ['team'], destinatariManuali: [], invii: [aMano].concat(vecchi),
+        programmazione: { attiva: true, frequenza: 'settimanale', prossimoInvio: Date.parse('2026-09-03T00:00:00Z') }
+    }));
+    dati.set('archivio/persone', { json: JSON.stringify(TRE_PERSONE) });
+    await giro();
+    const invii = leggicomunicazione('c1').invii || [];
+    const prog = invii.filter(v => v.da === 'programmato').sort((a, b) => a.il - b.il);
+    esigi(prog.length === 8, 'otto invii programmati nello storico: nessuno sparisce (' + prog.length + ')');
+    esigi(prog.filter(v => Array.isArray(v.destinatari)).length === 6, 'sei hanno ancora l\'elenco');
+    esigi(!('destinatari' in prog[0]) && !('destinatari' in prog[1]), 'i due piu\' vecchi l\'hanno perso');
+    esigi(prog[0].n === 2 && prog[0].modo === 'nascosta' && prog[0].periodo === 'settimana 1', 'ma data, numero, modo e periodo restano');
+    esigi((prog[7].destinatari || []).length === 3, 'l\'ultimo, appena partito, ha il suo');
+    const m = invii.find(v => v.da !== 'programmato') || {};
+    esigi(JSON.stringify(m.destinatari) === '["uno@esempio.it"]', 'l\'invio fatto a mano non si tocca');
+});
+
 const e = esito();
 console.log('\n' + '-'.repeat(58));
 console.log(e.ok + ' verifiche verdi, ' + e.ko + ' fallite');
