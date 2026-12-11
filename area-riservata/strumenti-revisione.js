@@ -2591,7 +2591,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "Il documento Revilaw per i clienti su inventario e valutazione delle rimanenze.",
    "file": "strumenti-revisione/allegati/allegato-3-focus-sulla-revisione-delle-rimanenze-di-magazzino.pdf",
    "tipo": "pdf",
-   "kb": 639
+   "kb": 698
   },
   "allegato-4-valorizzazione-dell-inventario-di-magazzino-cliente": {
    "nome": "Allegato 4: valorizzazione dell'inventario di magazzino (cliente)",
