@@ -2370,9 +2370,12 @@ function eventoIniziale(T) {
                 vero(s.semplice === '1' && s.piattaforma === 'mux' && !s.play && !s.barra && s.intero && !s.yt && !s.iframeDiretta && s.badge === 'Differita',
                     'i comandi sono quelli di Mux: niente nostri (resta «Schermo intero»), niente YouTube, niente player della diretta '
                     + JSON.stringify({ semplice: s.semplice, piattaforma: s.piattaforma, play: s.play, barra: s.barra, intero: s.intero, yt: s.yt, iframeDiretta: s.iframeDiretta, badge: s.badge }));
+                // il titolo dell'evento di prova nomina Castr: si guarda il resto
+                const titoloEv = (await evCastr.get()).data().titolo;
+                const senzaTitolo = s.testo.split(titoloEv).join('');
                 vero(/premi play nel video/.test(s.testo) && /audio nei comandi del video/.test(s.testo) && !/riparte da dove/.test(s.testo) && /comandi del player del video/.test(s.aiuto)
-                    && !/Mux|Castr/.test(s.testo + ' ' + s.aiuto),
-                    'i testi parlano dei comandi del video (senza il nome della piattaforma): ' + JSON.stringify(s.testo.slice(0, 260)));
+                    && !/Mux|Castr/.test(senzaTitolo + ' ' + s.aiuto),
+                    'i testi parlano dei comandi del video (senza il nome della piattaforma): ' + JSON.stringify(senzaTitolo.slice(0, 260)));
                 await foto(pk, 'mux-differita');
             });
             await prova('il player incorporato accetta Mux solo con l\'opzione differita: per la diretta, niente iframe ed errore «link»', async () => {
