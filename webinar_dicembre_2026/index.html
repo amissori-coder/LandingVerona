@@ -59,7 +59,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=4">
     <link rel="stylesheet" href="/assets/testo.css?v=1">
     <link rel="stylesheet" href="/assets/stampa.css?v=1" media="print">
     <script src="/assets/stampa.js?v=3" defer></script>
@@ -232,6 +232,7 @@
                     <div data-diretta-conclusa hidden>
                         <p>Il webinar di gioved&igrave; 10 dicembre si &egrave; concluso: grazie a tutti quelli che l&rsquo;hanno seguito. La registrazione si guarda quando vuoi, da computer, tablet o telefono, e puoi metterla in pausa, tornare indietro e andare avanti.</p>
                         <p>&Egrave; riservata agli <strong>iscritti</strong>: si entra con la <strong>propria email</strong> e la <strong>password ricevuta via email</strong>, le stesse della diretta. Premi &laquo;Guarda la differita&raquo; e inseriscile.</p>
+                        <p>Non eri iscritto? <a href="#iscrizioni">Iscriviti qui sotto</a>: &egrave; gratuito, e dopo la conferma dell&rsquo;indirizzo ricevi la password per email.</p>
                     </div>
                 </div>
                 <div class="diretta-azione" data-diretta-aperta>
@@ -255,6 +256,7 @@
                     <ul class="diretta-note">
                         <li>Non trovi l&rsquo;email con la password? Controlla nella cartella Spam o Promozioni, oppure scrivi a <a href="mailto:info@nextgenerationbusiness.it">info@nextgenerationbusiness.it</a></li>
                         <li>Password dimenticata? La reimposti dalla pagina di accesso.</li>
+                        <li>Non ti sei ancora iscritto? <a href="#iscrizioni" id="differitaIscriviti">Iscriviti per guardare la differita</a></li>
                     </ul>
                 </div>
             </div>
@@ -491,12 +493,20 @@
     <section class="sezione sezione-blu" id="iscrizioni">
         <div class="wrap iscrizioni">
             <span class="stato stato--chiuse" id="statoIscrizioni"><span class="stato-punto" aria-hidden="true"></span>Iscrizioni in apertura</span>
-            <h2 class="titolo">Iscriviti al webinar</h2>
-            <p class="iscrizioni-testo">Hai ricevuto l'invito per email: la partecipazione &egrave; gratuita e ci si iscrive da qui, in due minuti. Se l'invito riporta un <strong>codice di accesso</strong>, scrivilo nel campo dedicato: lega l'iscrizione alla tua azienda e vale per due persone. Come ai nostri convegni servono due conferme: il <strong>cellulare</strong>, con un codice che arriva per SMS mentre compili, e l'<strong>indirizzo email</strong>, dal pulsante nella mail che ti mandiamo subito dopo. Le credenziali per seguire la diretta arrivano per email: la tua email e una password personale.</p>
+            <!-- PRIMA E DOPO IL WEBINAR: [data-webinar-prima] si vede fino alla
+                 fine (10 dicembre, 17.00), [data-webinar-dopo] da allora; li
+                 scambia script.js (DOPO IL WEBINAR). Dopo, ci si iscrive per
+                 guardare la differita: le credenziali le manda il servizio
+                 della diretta, dopo la conferma dell'indirizzo, finche' la
+                 modalita' differita e' attiva (diretta/README.md). -->
+            <h2 class="titolo"><span data-webinar-prima>Iscriviti al webinar</span><span data-webinar-dopo hidden>Iscriviti per guardare la differita</span></h2>
+            <p class="iscrizioni-testo" data-webinar-dopo hidden>Il webinar del 10 dicembre si &egrave; concluso e la registrazione &egrave; riservata agli iscritti: la partecipazione &egrave; gratuita e ci si iscrive da qui, in due minuti. Se hai ricevuto un <strong>codice di accesso</strong>, scrivilo nel campo dedicato: lega l'iscrizione alla tua azienda e vale per due persone. Come ai nostri convegni servono due conferme: il <strong>cellulare</strong>, con un codice che arriva per SMS mentre compili, e l'<strong>indirizzo email</strong>, dal pulsante nella mail che ti mandiamo subito dopo. Confermato l'indirizzo, le credenziali per guardare la differita arrivano per email: la tua email e una password personale.</p>
+            <p class="iscrizioni-testo" data-webinar-prima>Hai ricevuto l'invito per email: la partecipazione &egrave; gratuita e ci si iscrive da qui, in due minuti. Se l'invito riporta un <strong>codice di accesso</strong>, scrivilo nel campo dedicato: lega l'iscrizione alla tua azienda e vale per due persone. Come ai nostri convegni servono due conferme: il <strong>cellulare</strong>, con un codice che arriva per SMS mentre compili, e l'<strong>indirizzo email</strong>, dal pulsante nella mail che ti mandiamo subito dopo. Le credenziali per seguire la diretta arrivano per email: la tua email e una password personale.</p>
 
             <div class="presenza">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/><path d="m10 8 4 2-4 2z"/></svg>
-                <p><strong>Evento online, in diretta sul sito.</strong> Da computer, tablet o telefono, senza installare nulla.</p>
+                <p data-webinar-prima><strong>Evento online, in diretta sul sito.</strong> Da computer, tablet o telefono, senza installare nulla.</p>
+                <p data-webinar-dopo hidden><strong>La differita, online sul sito.</strong> La guardi quando vuoi, da computer, tablet o telefono, senza installare nulla.</p>
             </div>
 
             <ol class="passi" aria-label="Come ci si iscrive">
@@ -718,7 +728,7 @@
 
                     <span class="etichetta fatto-occhiello" id="fattoOcchiello">Richiesta di iscrizione ricevuta</span>
                     <h3 class="fatto-titolo" id="fattoTitolo">Grazie<span id="fattoNome"></span>, manca un ultimo passo.</h3>
-                    <p class="fatto-intro" id="fattoIntro" role="status">La tua richiesta &egrave; registrata e il numero di cellulare &egrave; verificato. Per completare l'iscrizione conferma il tuo indirizzo email dal pulsante nella mail che ti abbiamo appena inviato. Le credenziali per seguire la diretta arrivano per email.</p>
+                    <p class="fatto-intro" id="fattoIntro" role="status">La tua richiesta &egrave; registrata e il numero di cellulare &egrave; verificato. Per completare l'iscrizione conferma il tuo indirizzo email dal pulsante nella mail che ti abbiamo appena inviato. <span data-webinar-prima>Le credenziali per seguire la diretta arrivano per email.</span><span data-webinar-dopo hidden>Dopo la conferma, le credenziali per guardare la differita arrivano per email.</span></p>
 
                     <ol class="fatto-passi">
                         <li class="fatto-passo fatto-passo--ok">
@@ -747,20 +757,20 @@
                         </li>
                         <li class="fatto-passo" id="passoCredenziali">
                             <span class="fatto-segno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-                            <div><strong>Le credenziali per la diretta</strong><span id="passoCredenzialiTesto">Arrivano per email: l'email con cui ti sei iscritto e una password personale. Non le trovi? Controlla nella cartella Spam o Promozioni.</span></div>
+                            <div><strong><span data-webinar-prima>Le credenziali per la diretta</span><span data-webinar-dopo hidden>Le credenziali per la differita</span></strong><span id="passoCredenzialiTesto">Arrivano per email: l'email con cui ti sei iscritto e una password personale. Non le trovi? Controlla nella cartella Spam o Promozioni.</span></div>
                         </li>
                     </ol>
 
                     <dl class="fatto-riepilogo">
                         <div><dt>Intestatario</dt><dd id="fattoChi">&nbsp;</dd></div>
                         <div><dt>Azienda</dt><dd id="fattoAzienda">&nbsp;</dd></div>
-                        <div><dt>Data</dt><dd>Gioved&igrave; 10 dicembre 2026</dd></div>
-                        <div><dt>Orario</dt><dd>Dalle 15.00 alle 17.00</dd></div>
-                        <div><dt>Dove</dt><dd>Online, sulla pagina della diretta di nextgenerationbusiness.it</dd></div>
-                        <div><dt>Partecipazione</dt><dd>Online, gratuita</dd></div>
+                        <div><dt><span data-webinar-prima>Data</span><span data-webinar-dopo hidden>In diretta il</span></dt><dd>Gioved&igrave; 10 dicembre 2026</dd></div>
+                        <div data-webinar-prima><dt>Orario</dt><dd>Dalle 15.00 alle 17.00</dd></div>
+                        <div data-webinar-prima><dt>Dove</dt><dd>Online, sulla pagina della diretta di nextgenerationbusiness.it</dd></div>
+                        <div><dt>Partecipazione</dt><dd><span data-webinar-prima>Online, gratuita</span><span data-webinar-dopo hidden>Online, in differita, gratuita</span></dd></div>
                     </dl>
 
-                    <div class="fatto-azioni">
+                    <div class="fatto-azioni" data-webinar-prima>
                         <a class="btn btn-scuro" id="fattoGoogle" href="#" target="_blank" rel="noopener">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                             Aggiungi a Google Calendar
@@ -865,6 +875,6 @@
     <!-- Stato della diretta (voce di menu, pillola, fascia "Segui il webinar"):
          un file solo per tutto il sito, con le date del webinar dentro. -->
     <script src="/assets/diretta-stato.js?v=20261129a" defer></script>
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
 </body>
 </html>

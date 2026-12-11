@@ -32,7 +32,10 @@
      - la conferma d'ufficio dell'amministratore ('pregresso') NON fa
        partire niente: conta solo il clic della persona;
      - al momento del clic l'interruttore spento, l'evento terminato o
-       finito, la scheda annullata, la sala: niente. Chi resta 'da
+       finito SENZA la differita attiva, la scheda annullata, la sala:
+       niente. Con la differita attiva (eventi.differita) l'evento
+       concluso prende ancora le iscrizioni: le credenziali servono a
+       guardare la registrazione (accettaIscrizioni). Chi resta 'da
        confermare' lo vede il gestore (scheda Email: «non hanno ancora
        confermato l'indirizzo», con «Invia anche a loro»);
      - chi era stato caricato dal file e aspettava ancora le credenziali
@@ -66,7 +69,8 @@
        le parole dell'etichetta (quella prima del " - "), e le parole
        devono essere almeno due.
    Conta solo un evento con l'interruttore acceso, non terminato e non
-   ancora finito; se ne corrispondono due, nessuno (e lo dice il log: la
+   ancora finito, oppure concluso con la differita attiva; se ne
+   corrispondono due, nessuno (e lo dice il log: la
    gestione non lascia accendere l'interruttore su due eventi con la
    stessa pagina).
 
@@ -270,8 +274,22 @@ function pagineDelModulo(d) {
     return pagina ? [pagina] : [];
 }
 
+/* Un evento della diretta prende ancora le iscrizioni dal modulo? Si'
+   finche' non e' terminato o finito; dopo, solo con la modalita'
+   differita attiva (eventi.differita, vedi LA DIFFERITA in
+   lib/diretta-dati.js): chi si iscrive a evento concluso riceve le
+   credenziali per guardare la registrazione. `d`: il documento pubblico
+   eventi/{id}. */
+function accettaIscrizioni(d, ora) {
+    const e = d || {};
+    const fine = D.ms(e.fine);
+    const chiuso = e.stato === 'terminato' || (fine != null && fine < ora);
+    return !chiuso || e.differita === true;
+}
+
 /* L'evento della diretta di questo modulo: uno solo, con l'interruttore
-   acceso, non terminato e non gia' finito. -> { id, dati, riservati }
+   acceso, non terminato e non gia' finito, oppure concluso ma con la
+   differita attiva (accettaIscrizioni). -> { id, dati, riservati }
    oppure null */
 async function eventoDelModulo(ctx, pagine) {
     const accesi = await ctx.db.collection('eventiRiservati').where('iscrizioniAutomatiche', '==', true).get();
@@ -282,8 +300,7 @@ async function eventoDelModulo(ctx, pagine) {
     snaps.forEach((s, i) => {
         if (!s.exists) return;
         const d = s.data();
-        const fine = D.ms(d.fine);
-        if (d.stato === 'terminato' || (fine != null && fine < ora)) return;
+        if (!accettaIscrizioni(d, ora)) return;
         if (pagine.some(p => paginaCorrisponde(p, d.paginaEvento))) buoni.push({ id: s.id, dati: d, riservati: accesi.docs[i].data() });
     });
     if (buoni.length > 1) {
@@ -862,7 +879,7 @@ function dalModulo(dati, opz) { return gancio('iscrizione dal modulo', dati, opz
 function daConferma(dati, opz) { return gancio('conferma dell\'indirizzo', dati, opz, true); }
 
 module.exports = {
-    iscriviDaModulo, dalModulo, daConferma, paginaCorrisponde, pagineDelModulo, eventoDelModulo, configurata, parole,
+    iscriviDaModulo, dalModulo, daConferma, paginaCorrisponde, pagineDelModulo, eventoDelModulo, accettaIscrizioni, configurata, parole,
     ritiraDaModulo, riattivaDaModulo, dalSito, eventoDellaPagina,
     segnaDaVerificare, elencoDaVerificare, archiviaDaVerificare, idDaVerificare,
     MOTIVI_DA_VERIFICARE, MOTIVO_TRATTENUTA, TETTO_DA_VERIFICARE_ORA, DA_CONFERMARE

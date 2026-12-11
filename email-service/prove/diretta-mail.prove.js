@@ -423,6 +423,48 @@ vero(!/<script|<b>123/.test(assistenzaCattiva.html) && assistenzaCattiva.html.in
         'un codice che non e\' un identificativo valido non vale niente');
 }
 
+/* ---------- le credenziali per la differita ----------
+   A evento concluso (terminato, o con la fine passata) e con la modalita'
+   differita attiva (eventi.differita), chi si iscrive dopo riceve le
+   credenziali per guardare la registrazione: stesse credenziali, parole
+   della differita, niente orario ne' «Accedi alla diretta». */
+{
+    const DOPO = C.istanteRoma('2026-10-03', '10:00');
+    const conclusa = Object.assign({}, EVENTO_FIRESTORE, { stato: 'terminato', differita: true });
+    const dif = M.credenziali({ evento: conclusa, nome: 'Mario', cognome: 'Rossi', email: EMAIL, password: 'Esempio7Kq', paginaEvento: '/napoli_ottobre_2026/', assistenza: ASSISTENZA, adesso: DOPO });
+    comuni('credenziali per la differita', dif);
+    vero(dif.oggetto === 'Le tue credenziali per la differita - Next Generation Business 2026 · Napoli', 'differita: oggetto «Le tue credenziali per la differita - <titolo>» (' + dif.oggetto + ')');
+    vero(/Le tue credenziali per la differita/.test(dif.html) && /^LE TUE CREDENZIALI PER LA DIFFERITA/m.test(dif.testo), 'differita: il titolo dice differita (HTML e testo)');
+    vero(dif.testo.indexOf('Gentile Mario Rossi, ecco come guardare la differita di «Next Generation Business 2026 · Napoli», in diretta venerdì 2 ottobre 2026: la tua email e la password qui sotto. La guardi quando vuoi.') >= 0,
+        'differita: la frase d\'apertura (guardare la differita, in diretta il giorno, quando vuoi)');
+    vero(inMonospace(dif.html, 'Esempio7Kq') && /La tua email: mario\.rossi@esempio\.it\nPassword: Esempio7Kq/.test(dif.testo), 'differita: la password c\'e\', nel riquadro e nel testo');
+    vero(/>Guarda la differita<\/a>/.test(dif.html) && dif.html.indexOf(ACCEDI_HTML) >= 0 && dif.testo.indexOf('Guarda la differita: ' + ACCEDI_TESTO) >= 0,
+        'differita: pulsante «Guarda la differita» verso /diretta/?e=napoli-2026 (e la sua riga nel testo)');
+    vero(!/Accedi alla diretta|nella diretta di|In diretta da|dalle 9\.00|ora italiana|Quando:/.test(dif.html + dif.testo),
+        'differita: niente «Accedi alla diretta», orario, luogo della diretta');
+    vero(/In diretta il</.test(dif.html) && /In diretta il: venerdì 2 ottobre 2026/.test(dif.testo), 'differita: il giorno della diretta nel riquadro');
+    vero(dif.testo.indexOf('La differita si raggiunge anche dalla pagina dell\'evento e dalla home del sito nextgenerationbusiness.it.') >= 0
+        && /pausa, tornare indietro e andare avanti/.test(dif.testo), 'differita: le altre strade e i comandi del video');
+    vero(/Se non riesci a entrare/.test(dif.html) && /Password dimenticata\?/.test(dif.html), 'differita: «Se non riesci a entrare» con «Password dimenticata?»');
+    vero(/^\[PROVA\] Le tue credenziali per la differita/.test(M.credenziali({ evento: conclusa, email: EMAIL, password: 'X', assistenza: ASSISTENZA, adesso: DOPO, prova: true }).oggetto),
+        'differita: anche l\'email di prova si riconosce');
+    const sost = M.credenziali({ evento: conclusa, email: EMAIL, password: 'X', assistenza: ASSISTENZA, adesso: DOPO, sostituisce: 'evento' });
+    vero(sost.testo.indexOf('Questa email sostituisce le precedenti') >= 0, 'differita: la nota «sostituisce» resta');
+    // finita ma non ancora «terminata» dalla regia: conta l'ora di fine
+    vero(/per la differita/.test(M.credenziali({ evento: Object.assign({}, EVENTO, { stato: 'in_onda', differita: true }), email: EMAIL, password: 'X', assistenza: ASSISTENZA, adesso: DOPO }).oggetto),
+        'differita: a fine passata vale anche se la regia non ha ancora terminato');
+    // senza differita attiva, o prima della fine: le credenziali di sempre
+    const casi = [
+        ['terminato senza differita', { stato: 'terminato' }, DOPO],
+        ['differita impostata ma evento non ancora finito', { stato: 'programmato', differita: true }, C.istanteRoma('2026-10-01', '10:00')],
+        ['differita «true» come testo', { stato: 'terminato', differita: 'true' }, DOPO]
+    ];
+    casi.forEach(c => {
+        const m = M.credenziali({ evento: Object.assign({}, EVENTO, c[1]), email: EMAIL, password: 'X', assistenza: ASSISTENZA, adesso: c[2] });
+        vero(/^Le tue credenziali per la diretta - /.test(m.oggetto) && />Accedi alla diretta<\/a>/.test(m.html), c[0] + ': le credenziali per la diretta, come sempre');
+    });
+}
+
 /* ---------- l'indirizzo del sito da APP_BASE_URL (le prove locali) ---------- */
 process.env.APP_BASE_URL = 'http://127.0.0.1:8090/';
 const locale = M.credenziali({ evento: EVENTO, email: EMAIL, password: 'Esempio7Kq', paginaEvento: '/napoli_ottobre_2026/', assistenza: ASSISTENZA });

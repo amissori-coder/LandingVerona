@@ -39,6 +39,9 @@
        "Promemoria:" davanti all'oggetto quando e' il promemoria;
      - lo stato che legge la pagina ('inviata', 'errore', 'in-attesa')
        vale per l'indirizzo di adesso, non per uno corretto dopo;
+     - dopo la fine del webinar (che ha la differita) chi si iscrive online
+       lo fa per guardare la registrazione: le mail del sito lo dicono,
+       senza orario, agenda ne' file .ics;
      - il webinar del 10 dicembre 2026: in attesa come Milano, la mail
        con il pulsante vestita da webinar, dopo il clic il solo file del
        calendario (niente PDF: e' online), e ogni esito di rimandaConferma
@@ -504,6 +507,47 @@ const token = () => NL.firmaConfermaEmail(ID);
             'rimandata: "inviata", con l\'indirizzo e la pagina, e la mail e\' quella del webinar');
         const rx = await CONF.rimandaConferma(db, 'manca');
         esigi(rx.esito === 'assente' && !('pagina' in rx), 'una scheda che non c\'e\': "assente", senza pagina');
+    });
+
+    await prova('Il webinar dopo la fine: chi si iscrive lo fa per la differita (mail del sito senza orario ne\' agenda)', async () => {
+        azzera();
+        const W = 'Webinar 10 Dicembre 2026 - Iscrizione';
+        const web = { pagina: W, email: 'dopo@x.it', nome: 'Dario', cognome: 'Dopo', azienda: 'Dopo srl', data: '11/12/2026 10:00:00', modalita: 'online' };
+        const prima = orologio;
+        const d = CONF.dettagliEvento(W);
+        esigi(d.differita === true && CONF.dettagliEvento('Milano 26 Febbraio 2027 - Iscrizione').differita === false && CONF.dettagliEvento(PAGINA).differita === false,
+            'il webinar ha la differita; Milano e Napoli no');
+        esigi(!CONF.concluso(d) && !CONF.inDifferita(d, true), 'prima della fine (26 settembre): non concluso, niente differita');
+        esigi(CONF.concluso(d, Date.parse('2026-12-10T17:00:00+01:00')) && !CONF.concluso(d, Date.parse('2026-12-10T16:59:00+01:00')), 'concluso dalle 17.00 del 10 dicembre');
+        orologio = Date.parse('2026-12-11T10:00:00+01:00');
+        try {
+            esigi(CONF.inDifferita(d, true) && !CONF.inDifferita(d, false) && !CONF.inDifferita(CONF.dettagliEvento('Milano 26 Febbraio 2027 - Iscrizione'), true),
+                'l\'11 dicembre: online al webinar = differita (non in sala, non a Milano)');
+            // la mail con il pulsante
+            const m = CONF.mailDiConferma('wd', web);
+            esigi(/^Richiesta di conferma - /.test(m.subject) && m.text.indexOf('la password per guardare la differita arriva con un\'email a parte, dopo la conferma (se non è già arrivata)') >= 0
+                && /Partecipazione: Online, in differita/.test(m.text) && /guarderai la differita/.test(m.html) && /Buona visione\./.test(m.html),
+                'la richiesta di conferma parla della differita (password dopo la conferma, «Online, in differita», «Buona visione.»)');
+            esigi(!/prima dell(’|')evento|prima dell&#39;evento|entrerai nella diretta|Ci colleghiamo insieme/.test(m.html + m.text), '...e niente «prima dell\'evento», «entrerai nella diretta», «Ci colleghiamo insieme»');
+            // gli allegati: niente .ics a evento concluso
+            esigi(CONF.allegatiInvito('wd', web).length === 0, 'dopo la fine nessun file .ics (e nessun PDF)');
+            // la conferma: la diretta e' avvisata, l'invito parla della differita, senza agenda
+            dati.set('iscrizioni/wd', Object.assign({}, web));
+            const r = await CONF.conferma(db, { d: 'wd', t: NL.firmaConfermaEmail('wd') });
+            esigi(r.corpo.ok && r.corpo.online === true && r.corpo.differita === true && r.corpo.invito === true, 'confermata: online, differita, invito partito');
+            esigi(avvisiDiretta.length === 1 && avvisiDiretta[0].email === 'dopo@x.it', 'la diretta e\' avvisata (e\' lei che manda la password per la differita)');
+            const inv = posta[0] || {};
+            esigi(inv.subject === 'Indirizzo confermato - Next Generation Business, Webinar 10 Dicembre 2026' && (inv.attachments || []).length === 0
+                && /la tua iscrizione per guardare la differita di Webinar 10 Dicembre 2026 è registrata/.test(inv.text)
+                && /La differita si guarda con questo indirizzo email e con la password che riceverai con un'email a parte \(se non è già arrivata\)/.test(inv.text)
+                && /In diretta il: Giovedì 10 dicembre 2026/.test(inv.text) && /Partecipazione: Online, in differita/.test(inv.text),
+                'l\'indirizzo confermato: per la differita, senza allegati', inv.subject);
+            esigi(!/calendario|Google Calendar|Outlook|Orario:|Dove:|arriverà prima|Ci colleghiamo insieme/.test(inv.text) && !/Aggiungi la giornata al calendario/.test(inv.html),
+                '...senza agenda, orario, luogo ne\' «arriverà prima dell\'evento»');
+            // in sala, dopo la fine (un evento con la sala e la differita non c'e', ma la regola e' quella): niente differita
+            const inSala = MNGB.invitoIngresso({ nome: 'X', pagina: W, evento: d, modalita: 'presenza', differita: true }, 'https://x');
+            esigi(!/differita/.test(inSala.testo), 'la differita vale solo per chi segue online');
+        } finally { orologio = prima; }
     });
 
     await prova('Lo stato della mail vale per l\'indirizzo di adesso', async () => {

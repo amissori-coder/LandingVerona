@@ -95,11 +95,13 @@ const DETTAGLI_EVENTO = [
       inizio: '2027-02-26T08:30:00+01:00', fine: '2027-02-26T18:00:00+01:00',
       url: 'https://nextgenerationbusiness.it/milano_febbraio_2027/' },
     /* Il webinar: solo online, nessun indirizzo. `online: true` lo dice a chi
-       scrive le mail (il sollecito parla di webinar, non di convegno). */
+       scrive le mail (il sollecito parla di webinar, non di convegno).
+       `differita: true`: dopo la fine si guarda registrato, e chi si iscrive
+       online lo fa per la differita (vedi inDifferita). */
     { se: /webinar/i, quando: 'Giovedì 10 dicembre 2026', orario: 'Dalle 15.00 alle 17.00', luogo: 'Online, in diretta sul sito', indirizzo: '',
       tema: 'Come migliorare il merito creditizio. Il ruolo del bilancio, della revisione legale e degli adeguati assetti',
       programma: 'Webinar in diretta: il merito creditizio e la revisione legale',
-      online: true,
+      online: true, differita: true,
       inizio: '2026-12-10T15:00:00+01:00', fine: '2026-12-10T17:00:00+01:00',
       url: 'https://nextgenerationbusiness.it/webinar_dicembre_2026/' }
 ];
@@ -107,8 +109,22 @@ function dettagliEvento(pagina) {
     const d = DETTAGLI_EVENTO.find(x => x.se.test(String(pagina || '')));
     return d ? {
         quando: d.quando, orario: d.orario, luogo: d.luogo, indirizzo: d.indirizzo, tema: d.tema, programma: d.programma,
-        inizio: d.inizio, fine: d.fine, url: d.url, online: d.online === true
+        inizio: d.inizio, fine: d.fine, url: d.url, online: d.online === true, differita: d.differita === true
     } : {};
+}
+/* L'evento e' gia' finito? (la sua `fine`, con il fuso). Dopo, la giornata
+   in agenda non serve piu': niente collegamenti ne' file .ics. */
+function concluso(evento, adesso) {
+    const fine = Date.parse(String((evento && evento.fine) || ''));
+    return Number.isFinite(fine) && (adesso != null ? adesso : Date.now()) >= fine;
+}
+/* Chi si iscrive online a un evento con la differita, dopo la sua fine, lo
+   fa per guardare la registrazione: le mail del sito lo dicono (mail-ngb.js,
+   `differita`), senza orario ne' «prima dell'evento». La password la manda
+   il servizio della diretta (lib/diretta-iscrizione.js, accettaIscrizioni:
+   con la modalita' differita attiva). */
+function inDifferita(evento, online, adesso) {
+    return !!online && !!evento && evento.differita === true && concluso(evento, adesso);
 }
 /* Il trasporto, con i TEMPI MASSIMI. Senza, nodemailer aspetta due minuti
    la connessione e dieci un server che non risponde: molto oltre il limite
@@ -164,7 +180,7 @@ function allegatiInvito(idDoc, scheda) {
             contentType: 'application/pdf'
         });
     }
-    if (CAL.valido(perAgenda)) {
+    if (CAL.valido(perAgenda) && !concluso(evento)) {
         fuori.push({
             filename: 'Next-Generation-Business-' + ev.titolo.split(' ')[0] + '.ics',
             content: CAL.ics(perAgenda, 'ngb-' + String(idDoc).replace(/[^A-Za-z0-9-]/g, '').slice(0, 60)),
@@ -184,7 +200,8 @@ async function spedisciInvito(idDoc, scheda, opz) {
         nome: testo(scheda.nome, 120), cognome: testo(scheda.cognome, 120),
         azienda: testo(scheda.azienda, 200), ruolo: testo(scheda.ruolo, 200),
         pagina: scheda.pagina, evento: Object.assign({ titolo: MNGB.nomeEvento(scheda.pagina) }, evento),
-        modalita: online ? 'online' : 'presenza'
+        modalita: online ? 'online' : 'presenza',
+        differita: inDifferita(evento, online)
     };
     /* La giornata in agenda, quando l'evento ha inizio e fine: i due
        collegamenti vanno nella mail, il file .ics in allegato (Apple Calendar
@@ -194,7 +211,7 @@ async function spedisciInvito(idDoc, scheda, opz) {
         luogo: evento.luogo, indirizzo: evento.indirizzo, inizio: evento.inizio, fine: evento.fine, url: evento.url,
         descrizione: [evento.tema, evento.programma].filter(Boolean).join('. ')
     };
-    const agenda = CAL.valido(perAgenda) ? { google: CAL.linkGoogle(perAgenda), outlook: CAL.linkOutlook(perAgenda) } : null;
+    const agenda = CAL.valido(perAgenda) && !concluso(evento) ? { google: CAL.linkGoogle(perAgenda), outlook: CAL.linkOutlook(perAgenda) } : null;
     const m = MNGB.invitoIngresso(Object.assign({}, dati, { agenda: agenda }), NL.linkCompleta(idDoc));
     const messaggio = { from: mittente(), to: String(scheda.email), subject: m.oggetto, text: m.testo, html: m.html, attachments: allegatiInvito(idDoc, scheda) };
     if (opz && opz.bcc) messaggio.bcc = opz.bcc;
@@ -294,7 +311,8 @@ async function conferma(db, body, opz) {
     try {
         await rif.set({ mailInvito: { quando: Date.now(), ok: invito.ok === true, errore: testo(invito.errore, 200), a: String(scheda.email || '').trim().toLowerCase() } }, { merge: true });
     } catch (e) { /* informazione, non condizione */ }
-    return { stato: 200, corpo: { ok: true, gia: false, quando: quando, nome: nome, evento: evento, invito: invito.ok === true, online: online } };
+    // `differita`: la pagina /conferma_email/ parla della differita, non della diretta (inDifferita)
+    return { stato: 200, corpo: { ok: true, gia: false, quando: quando, nome: nome, evento: evento, invito: invito.ok === true, online: online, differita: inDifferita(dettagliEvento(scheda.pagina), online) } };
 }
 
 /* ---------- azione "conferma-email-pregresso" (area riservata, amministratore) ----------
@@ -431,6 +449,7 @@ function mailDiConferma(idDoc, scheda) {
     const m = MNGB.confermaSito({
         nome: scheda.nome, cognome: scheda.cognome, email: scheda.email, azienda: scheda.azienda,
         pagina: scheda.pagina, data: scheda.data, modalita: scheda.modalita || '',
+        differita: inDifferita(dettagliEvento(scheda.pagina), String(scheda.modalita || '').toLowerCase() === 'online'),
         listaAttesa: scheda.listaAttesa === true,
         // sponsor o relatore (dalla pagina riservata a loro): la mail dice come partecipa
         ruoloEvento: String(scheda.ruoloEvento || '')
@@ -697,7 +716,7 @@ async function rimandaConferma(db, idDoc, opz) {
 module.exports = {
     conferma, pregresso, confermaPerSpostamento, invitoDopoSpostamento, invitoPartito,
     allegatiInvito, prenotaInvito, segnaInvito,
-    mailDiConferma, spedisciInvito, dettagliEvento, confermata, inAttesaDiConferma, dalModuloDelSito, RL_MAX,
+    mailDiConferma, spedisciInvito, dettagliEvento, concluso, inDifferita, confermata, inAttesaDiConferma, dalModuloDelSito, RL_MAX,
     trasporto, mittente, rispondiA,
     spedisciConferma, rimandaConferma, attesaRimanda, statoMail, mailPerIndirizzo, invioPerIndirizzo, transitorio, segnaCambiamento,
     RIMANDA_PAUSA_MS, RIMANDA_MAX_GIORNO, INVIO_IN_CORSO_MS
