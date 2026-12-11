@@ -38494,7 +38494,17 @@
                 + (motivo ? '<span class="badge rosso">fallito</span><span class="inv-dett-motivo">' + esc(motivo) + '</span>' : '')
                 + '</li>';
         }).join('');
-        const bloccoDest = '<div class="riepilogo-blocco"><h4>Destinatari (' + dest.length + ')</h4>' + notaElenco
+        /* Gli indirizzi si copiano per incollarli nel campo dei destinatari di una mail
+           nuova, scritta fuori da qui: separati da punto e virgola, che e' la forma che
+           i programmi di posta accettano tutti (Outlook non prende la virgola). Se
+           qualcuno non l'ha ricevuta, si possono copiare anche solo quelli. */
+        const indirizzi = dest.map(d => d.email);
+        const indirizziFalliti = dest.filter(d => motivi[d.email]).map(d => d.email);
+        const pulsantiCopia = !indirizzi.length ? ''
+            : '<span class="inv-dett-copie">'
+            + (indirizziFalliti.length && indirizziFalliti.length < indirizzi.length ? '<button type="button" class="btn btn-sm btn-secondary" id="inv-dett-copia-falliti">Copia solo i falliti (' + indirizziFalliti.length + ')</button>' : '')
+            + '<button type="button" class="btn btn-sm btn-secondary" id="inv-dett-copia">Copia gli indirizzi</button></span>';
+        const bloccoDest = '<div class="riepilogo-blocco"><div class="inv-dett-testa"><h4>Destinatari (' + dest.length + ')</h4>' + pulsantiCopia + '</div>' + notaElenco
             + (dest.length ? '<ul class="inv-dett-dest">' + righeDest + '</ul>' : '<p class="hint" style="margin:0;">Nessun destinatario in archivio per questo invio.</p>')
             + ((nFalliti && !Object.keys(motivi).length) ? '<p class="hint" style="margin:8px 0 0;">Il numero dei falliti è registrato, ma non a quali destinatari si riferisce.</p>' : '')
             + '</div>';
@@ -38535,6 +38545,28 @@
         };
         if (chi) chi.addEventListener('change', mostra);
         mostra();
+        const copia = lista => {
+            const testo = lista.join('; ');
+            const fatto = () => toast(lista.length === 1
+                ? '1 indirizzo copiato: incollalo fra i destinatari della nuova email.'
+                : lista.length + ' indirizzi copiati: incollali fra i destinatari della nuova email.', 'verde');
+            // senza gli appunti del browser (pagina non sicura, permesso negato) si ripiega
+            // sulla copia di una casella di testo; se nemmeno quella va, il testo si mostra
+            const classica = () => {
+                const t = document.createElement('textarea');
+                t.value = testo; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+                document.body.appendChild(t); t.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+                t.remove();
+                if (ok) fatto(); else window.prompt('Copia gli indirizzi:', testo);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(testo).then(fatto).catch(classica);
+            else classica();
+        };
+        const bCopia = document.getElementById('inv-dett-copia'), bCopiaFalliti = document.getElementById('inv-dett-copia-falliti');
+        if (bCopia) bCopia.addEventListener('click', () => copia(indirizzi));
+        if (bCopiaFalliti) bCopiaFalliti.addEventListener('click', () => copia(indirizziFalliti));
         document.getElementById('inv-dett-chiudi').addEventListener('click', chiudiModale);
         const bApri = document.getElementById('inv-dett-apri'), bDuplica = document.getElementById('inv-dett-duplica');
         if (bApri) bApri.addEventListener('click', () => { chiudiModale(); modaleComunicazione(c.id); });
