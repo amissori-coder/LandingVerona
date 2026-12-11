@@ -766,7 +766,7 @@ d'ambiente non ne parte nessuno.
 | `/api/riepilogo-iscrizioni` | `0 22,23 * * *` | il riepilogo serale delle iscrizioni agli organizzatori (lavora solo a mezzanotte di Milano) |
 | `/api/conferme-email` | `*/10 * * * *` — ogni dieci minuti | rispedisce la mail di conferma dell'iscrizione a chi non l'ha avuta (mai partita, o rifiutata dal server di posta) e manda UN promemoria, mail e SMS (dalle 8 alle 21), a chi dopo un giorno non ha ancora confermato; fino alla fine dell'evento, un giro alla volta. Vedi "Il giro automatico delle mail di conferma" |
 | `/api/newsletter-bandi` | `4,19,34,49 * * * *` — ogni quarto d'ora | legge i bandi pubblicati sul sito e, quando ce ne sono di nuovi, li manda agli iscritti alla newsletter dei bandi (un'ora dopo l'ultimo bando nuovo, dalle 8 alle 20 ora di Roma), riprendendo un invio lasciato a meta'. Vedi "Newsletter dei bandi" |
-| `/api/radar-riscontri` | `23 6,8,10 * * *` — tre volte nella mattina (ora UTC) | Radar Bandi: confronta le richieste aperte con i bandi pubblicati sul sito e avvisa per email quando un bando e' riconducibile a una richiesta (ai referenti dei bandi per le richieste condivise; per quelle riservate o ancora da smistare, solo a chi smista). Il confronto lo fa il primo giro che riesce, gli altri trovano il giorno gia' chiuso. Vedi "Il confronto giornaliero con i bandi" |
+| `/api/radar-riscontri` | `23 6,8,10 * * *` — tre volte nella mattina (ora UTC) | Radar Bandi: confronta le richieste aperte con i bandi pubblicati sul sito e avvisa per email quando un bando e' riconducibile a una richiesta (ai referenti dei bandi per le richieste condivise; per quelle riservate o ancora da smistare, solo a chi smista). Il confronto lo fa il primo giro che riesce, gli altri trovano il giorno gia' chiuso. A ogni giro riprova anche gli avvisi del diario dei messaggi che non erano partiti. Vedi "Il confronto giornaliero con i bandi" e "Il diario dei messaggi" |
 | `/api/promemoria-seconda-persona` | `8,28,48 7-18 * * 1-5` — ogni venti minuti, giorni feriali | "l'invito vale per due persone": UNA mail, solo testo, a chi si e' iscritto con il codice riservato arrivato per PEC quando e' l'unica persona della sua azienda (lavora solo lun-ven, 9-19 ora di Milano). Vedi "L'invito vale per due persone" |
 | `/api/circolarizzazioni` | `*/5 * * * *` — ogni cinque minuti | circolarizzazioni via PEC: legge la casella dedicata (ricevute e risposte), poi spedisce le lettere in coda e i solleciti arrivati alla data, e fa le pulizie. Vedi "Circolarizzazioni via PEC" |
 
@@ -2232,6 +2232,10 @@ Il servizio e' `/api/radar-bandi`, con il token dell'utente:
 | `esterni` | l'elenco dei collaboratori esterni. **Solo l'amministratore** |
 | `esterno-salva` | con `email`, e `nome`, `societa`, `attivo`: aggiunge un esterno o ne cambia i dati e lo stato (attivo o sospeso). **Solo l'amministratore** |
 | `esterno-elimina` | con `email`: toglie un esterno. **Solo l'amministratore** |
+| `diario` | con `id`: il diario dei messaggi di una richiesta che chi chiama vede (i messaggi, quando il cliente l'ha aperto, com'e' andato l'avviso). Chi lo apre ha letto: la risposta del cliente non e' piu' "da leggere" per lui |
+| `diario-scrivi` | con `id`, `testo` e un contrassegno `eco`: scrive un messaggio al cliente (il primo apre il diario) e lo avvisa per email. La risposta porta `avviso`: `fatto`, `gia-avvisato`, `non-partito`, `senza-indirizzo` o `doppione` |
+| `diario-avvisa` | con `id`: rimanda subito al cliente la mail con il collegamento al diario. Non piu' di una ogni due minuti (429) |
+| `diario-collegamento` | con `id`: rigenera il collegamento personale del cliente; quelli spediti prima non aprono piu' niente. **Solo l'amministratore** |
 
 **Chi puo' entrare.** L'amministratore (e il titolare), piu' gli utenti che
 hanno il contrassegno `radar: true` sulla propria scheda (`utenti/<email>`): lo
@@ -2386,9 +2390,105 @@ un bando. La porta del lavoro programmato risponde solo con `CRON_SECRET`.
 
 Le richieste **non** passano dall'archivio condiviso dell'area ne' restano nel
 browser: l'area le chiede al servizio ogni volta. Le raccolte `radarBandi`,
-`radarBandiLimiti` e `radarEsterni` le scrive solo l'account di servizio (le
-regole di Firestore non le aprono a nessuno) e il backup notturno le copia con
-tutte le altre.
+`radarBandiLimiti`, `radarEsterni` e `radarDiari` le scrive solo l'account di
+servizio (le regole di Firestore non le aprono a nessuno) e il backup notturno
+le copia con tutte le altre.
+
+### Il diario dei messaggi (`/api/radar-bandi` e `/api/radar-diario`)
+
+Per ogni richiesta chi la segue puo' aprire un **diario**: una conversazione
+scritta con la persona che l'ha mandata, che resta agli atti accanto alla
+richiesta. Tutto sta in `lib/radar-diario.js`.
+
+**Chi scrive dallo studio.** Chiunque **veda** la richiesta nell'area (la
+stessa regola dell'elenco, `visibile()`): chi smista finche' e' da smistare o
+riservata a lui; se e' condivisa, gli amministratori, gli utenti abilitati e i
+collaboratori esterni. Ogni messaggio porta il nome e l'indirizzo di chi l'ha
+scritto, quello con cui e' entrato. Il cliente legge **solo il nome**: mai
+l'indirizzo, mai la societa' di un collaboratore esterno.
+
+**Chi ha mandato la richiesta non ha un accesso.** Entra da un collegamento
+personale che gli arriva per email:
+
+    https://nextgenerationbusiness.it/bandi/radar/diario/?r=<richiesta>&t=<firma>
+
+La pagina (`bandi/radar/diario/index.html`, fuori dai motori di ricerca e da
+`robots.txt`) non chiede nome utente ne' password: mostra i messaggi e il campo
+per rispondere, e si rilegge da sola finche' resta aperta. La firma
+(`firmaRadarDiario` in `lib/newsletter.js`) lega l'identificativo della
+richiesta al **giro** del collegamento, un numero scritto sul diario:
+
+- **non scade**: il cliente puo' tornare sulla mail anche dopo settimane;
+- **si rigenera** dall'area (`diario-collegamento`, solo l'amministratore): il
+  giro avanza e i collegamenti spediti prima non aprono piu' niente. Serve se
+  la mail e' finita a qualcun altro. Rigenerare **non** spedisce niente (se
+  l'indirizzo e' sbagliato non deve partire verso quell'indirizzo): il
+  collegamento nuovo arriva con il messaggio successivo, con *Rimanda
+  l'avviso*, o quando il cliente lo chiede dalla pagina;
+- **dalla pagina si puo' chiedere di riceverlo di nuovo**: parte solo
+  all'indirizzo scritto sulla richiesta, al massimo tre volte al giorno e a
+  dieci minuti l'una dall'altra, e la risposta e' sempre la stessa (non dice se
+  la richiesta esiste);
+- un collegamento che non apre risponde **sempre allo stesso modo** (403,
+  `motivo: 'collegamento'`), che la firma sia sbagliata, il collegamento
+  rigenerato o la richiesta cancellata.
+
+Nell'area il collegamento **non compare mai**, nemmeno nelle risposte del
+servizio: e' del cliente, e chi lo ha puo' scrivere al posto suo.
+
+**Le mail sono due avvisi**, mai il veicolo della conversazione:
+
+| A chi | Oggetto | Che cosa porta |
+|---|---|---|
+| al cliente | `Radar Bandi: hai una nuova comunicazione - Next Generation Business` | il pulsante *Leggi e rispondi* e il nome di chi ha scritto. Il **testo del messaggio non c'e'**: si legge solo dalla pagina, cosi' un indirizzo scritto male o una mail inoltrata non portano in giro quello che lo studio ha scritto. Chi risponde alla mail scrive a chi smista le richieste (e la mail avverte che quelle risposte non entrano nel diario) |
+| allo studio | `Radar Bandi - <azienda>: risposta nel diario` | il testo della risposta. Va a **chi ha scritto in quel diario**, purche' la richiesta la veda ancora e abbia ancora accesso alla sezione: ciascuno con una mail sua, gli indirizzi non girano. Se non resta nessuno, a chi smista. Rispondendo alla mail si scrive direttamente al cliente, fuori dal diario |
+
+Per non riempire le caselle, a ciascun lato **non parte un secondo avviso** se
+il primo e' di meno di dieci minuti fa e nel frattempo non ha aperto il
+diario: i messaggi li trova tutti insieme.
+
+**L'ordine conta**, come per le richieste: prima il messaggio si scrive in
+archivio, poi parte l'avviso. Se la posta non parte il messaggio c'e' lo
+stesso: resta segnato che l'avviso manca, l'area lo dice e offre *Rimanda
+l'avviso*, e lo ritenta `/api/radar-riscontri` a ogni giro del mattino (fino a
+nove tentativi, poi resta da rimandare a mano).
+
+**L'archivio.** Raccolta `radarDiari`, **un documento per richiesta** con lo
+stesso identificativo: i messaggi (`da: 'studio' | 'cliente'`, chi, quando, il
+testo), il giro del collegamento, quando il cliente ha aperto la pagina, fin
+dove ha letto ciascuno dello studio, lo stato degli avvisi e i contatori dei
+freni. Ogni scrittura e' una transazione che riscrive il documento insieme alla
+**sintesi** sulla richiesta (campo `diario` di `radarBandi`: quanti messaggi,
+l'ultimo e di chi), che e' quello che serve all'elenco dell'area per dire
+*Risposta da leggere* a chi non ha ancora aperto il diario. Eliminando una
+richiesta se ne va prima il suo diario.
+
+**I freni.**
+
+- un messaggio: al massimo 3.000 caratteri; un diario: 120 messaggi (e 600 KB),
+  poi risponde 409 e invita a proseguire per email;
+- il cliente: 30 risposte al giorno per diario (429);
+- la porta pubblica `/api/radar-diario` accetta solo POST e limita le chiamate
+  per indirizzo IP (ogni dieci minuti: 90 letture, 15 messaggi, 6 richieste del
+  collegamento);
+- **lo stesso messaggio due volte**: chi scrive manda un contrassegno (`eco`)
+  scelto dalla pagina; se la risposta del servizio si perde e la pagina
+  riprova, il messaggio non viene scritto una seconda volta;
+- nei registri del servizio finisce chi ha scritto e su quale richiesta, mai il
+  testo ne' la firma del collegamento.
+
+`/api/radar-diario` (pubblica, corpo JSON spedito come `text/plain`):
+
+| `azione` | Che cosa fa |
+|---|---|
+| `leggi` | con `r` e `t`: i messaggi e, della richiesta, quel tanto che serve a riconoscerla (data, impresa, ambiti). Segna quando il cliente ha aperto il diario |
+| `scrivi` | con `r`, `t`, `testo` e `eco`: la risposta del cliente; parte l'avviso a chi segue la richiesta |
+| `collegamento` | con `r`: "mandami di nuovo il collegamento". Risponde sempre `{ ok: true }` |
+
+**Quello che NON fa.** Le risposte date per email (alla mail di avviso) **non**
+entrano nel diario: arrivano nella casella di chi smista, o del cliente. Il
+diario non porta allegati. E i messaggi non si modificano ne' si cancellano uno
+per uno: se ne va tutto il diario insieme alla richiesta.
 
 ### La newsletter che presenta il servizio
 
@@ -2401,7 +2501,11 @@ dal compositore. Il parametro `origine` finisce sulla richiesta, cosi' si sa
 quante arrivano dalla newsletter e quante dal sito.
 
 - **Le prove**: `node prove/radar-bandi.prove.js` (anche lo smistamento, le
-  richieste riservate e il confronto giornaliero con i bandi).
+  richieste riservate e il confronto giornaliero con i bandi) e
+  `node prove/radar-diario.prove.js` (il diario dei messaggi: chi scrive, il
+  collegamento personale, le mail, i freni, gli avvisi ritentati). Il giro
+  completo nel browser, dalla scheda dell'area alla pagina del cliente e
+  ritorno, e' in `scripts/regole/prova-radar.cjs`.
 
 ## Download dell'ebook per gli iscritti (`/api/scarica-ebook`)
 

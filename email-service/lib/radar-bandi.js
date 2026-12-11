@@ -66,6 +66,14 @@
    I BANDI RICONDUCIBILI (`riscontri`) li scrive, una volta al giorno,
    lib/radar-riscontri.js: qui si leggono soltanto, per l'area riservata.
 
+   IL DIARIO DEI MESSAGGI con chi ha mandato la richiesta sta in
+   lib/radar-diario.js (collezione `radarDiari`, un documento per
+   richiesta). Qui ne resta la sintesi, sul campo `diario` della
+   richiesta (quanti messaggi, l'ultimo, chi ha letto fin dove): serve
+   all'elenco dell'area riservata per dire "c'e' una risposta da
+   leggere" senza caricare i messaggi. Cancellando una richiesta si
+   cancella anche il suo diario.
+
    LA NEWSLETTER DEI BANDI. Nel questionario c'e' un riquadro a parte,
    con un consenso suo, facoltativo e mai gia' spuntato: il testo della
    casella e' lo stesso del modulo di /bandi/ (stessa versione del
@@ -94,6 +102,8 @@ const { PROPRIETARIO } = require('./utente-effettivo');
 
 const COLL = 'radarBandi';
 const COLL_LIMITI = 'radarBandiLimiti';
+// i diari dei messaggi con chi ha mandato la richiesta (lib/radar-diario.js): stesso identificativo della richiesta
+const COLL_DIARI = 'radarDiari';
 const SITO = 'https://nextgenerationbusiness.it';
 const PAGINA = SITO + '/bandi/radar/';
 const AREA = SITO + '/area-riservata/';
@@ -675,7 +685,25 @@ function riscontriPerArea(v) {
         perche: Array.isArray(x.perche) ? x.perche.map(String).slice(0, 6) : [], dal: Number(x.dal) || 0
     }));
 }
-function perArea(id, v) {
+/* La sintesi del diario dei messaggi (lib/radar-diario.js) per chi guarda:
+   quanti messaggi, l'ultimo e di chi, e se c'e' una risposta del cliente che
+   `chi` non ha ancora letto. I messaggi non stanno qui: si leggono aprendo
+   il diario. */
+function diarioPerArea(d, chi) {
+    d = d || {};
+    const io = String(chi || '').toLowerCase();
+    const mia = (Array.isArray(d.letture) ? d.letture : []).find(x => x && String(x.chi || '').toLowerCase() === io);
+    const ultimoCliente = Number(d.ultimoCliente) || 0;
+    return {
+        messaggi: Number(d.messaggi) || 0, ultimo: Number(d.ultimo) || 0,
+        ultimoDa: d.ultimoDa === 'cliente' ? 'cliente' : (d.ultimoDa === 'studio' ? 'studio' : ''),
+        ultimoCliente: ultimoCliente,
+        daLeggere: ultimoCliente > 0 && ultimoCliente > (Number(mia && mia.quando) || 0)
+    };
+}
+/* `chi` e' l'indirizzo con cui si e' entrati: serve solo a dire se nel diario
+   c'e' qualcosa che non ha ancora letto. */
+function perArea(id, v, chi) {
     v = v || {};
     return {
         id: id,
@@ -706,7 +734,9 @@ function perArea(id, v) {
         // daInoltrare: agli altri referenti la mail della richiesta non e' ancora arrivata (parte quando la si condivide)
         daInoltrare: v.altriAvvisati === false, inoltrata: Number(v.inoltrata) || 0,
         // i bandi pubblicati riconducibili a questa richiesta (lib/radar-riscontri.js)
-        riscontri: riscontriPerArea(v.riscontri), riscontriQuando: Number(v.riscontriQuando) || 0
+        riscontri: riscontriPerArea(v.riscontri), riscontriQuando: Number(v.riscontriQuando) || 0,
+        // il diario dei messaggi con chi ha mandato la richiesta: qui solo la sintesi
+        diario: diarioPerArea(v.diario, chi)
     };
 }
 /* Le richieste che `chi` puo' vedere, dalla piu' recente, con i conti per
@@ -714,7 +744,7 @@ function perArea(id, v) {
 async function elenco(db, chi) {
     const snap = await db.collection(COLL).orderBy('quando', 'desc').limit(MAX_ELENCO).get();
     const richieste = [];
-    snap.forEach(d => { const v = d.data(); if (visibile(v, chi)) richieste.push(perArea(d.id, v)); });
+    snap.forEach(d => { const v = d.data(); if (visibile(v, chi)) richieste.push(perArea(d.id, v, chi)); });
     const conti = {};
     Object.keys(STATI).forEach(k => { conti[k] = 0; });
     richieste.forEach(r => { conti[r.stato] = (conti[r.stato] || 0) + 1; });
@@ -764,16 +794,21 @@ async function aggiorna(db, id, cambi, chi, vede) {
         return Object.assign({}, v, patch);
     });
     if (!esito) return { stato: 404, corpo: { ok: false, msg: 'Richiesta non trovata: forse è stata cancellata.' } };
-    return { stato: 200, corpo: { ok: true, richiesta: perArea(String(id), esito) } };
+    return { stato: 200, corpo: { ok: true, richiesta: perArea(String(id), esito, vede) } };
 }
 /* Toglie una richiesta dall'archivio (una prova, un doppione, una persona che
    chiede la cancellazione dei suoi dati). Solo l'amministratore: lo decide
-   api/radar-bandi.js. */
+   api/radar-bandi.js. Con la richiesta se ne va il suo diario dei messaggi:
+   da quel momento il collegamento personale del cliente non apre piu' niente. */
 async function elimina(db, id, vede) {
     if (!idValido(id)) return { stato: 400, corpo: { ok: false, msg: 'Richiesta non valida.' } };
     const rif = db.collection(COLL).doc(String(id));
     const s = await rif.get();
     if (!s.exists || !visibile(s.data(), vede)) return { stato: 404, corpo: { ok: false, msg: 'Richiesta non trovata: forse è già stata cancellata.' } };
+    // PRIMA il diario, POI la richiesta: se il primo passo fallisce non si e' cancellato
+    // niente e si riprova; al contrario resterebbe un diario (con i suoi messaggi) senza
+    // piu' la richiesta da cui lo si raggiunge per cancellarlo
+    await db.collection(COLL_DIARI).doc(String(id)).delete();
     await rif.delete();
     return { stato: 200, corpo: { ok: true } };
 }
@@ -807,12 +842,14 @@ async function riserva(db, id, si, chi) {
         inoltro = await inoltra(rif, esito);
         if (inoltro !== 'non-partito') { esito.altriAvvisati = true; if (inoltro === 'fatto') esito.inoltrata = Date.now(); }
     }
-    return { stato: 200, corpo: { ok: true, richiesta: perArea(String(id), esito), inoltro: inoltro } };
+    return { stato: 200, corpo: { ok: true, richiesta: perArea(String(id), esito, io), inoltro: inoltro } };
 }
 
 module.exports = {
     ricevi, elenco, aggiorna, elimina, riserva, visibile, smistatore, altriDestinatari, inoltra, mailInterna, mailRicevuta, etichette, partitaIva,
     AMBITI, IMPORTI, TEMPI, DIMENSIONI, REGIONI, CONTATTI, STATI,
     RICAVI, POLIZZE, FORME, ANZIANITA, DEMINIMIS, DURC, CERTIFICAZIONI, PROFILI,
-    COLL, COLL_LIMITI, PAGINA, MAX_NOTE, MAX_AL_GIORNO
+    COLL, COLL_LIMITI, COLL_DIARI, SITO, PAGINA, AREA, MAX_NOTE, MAX_AL_GIORNO,
+    // per il diario dei messaggi (lib/radar-diario.js)
+    perArea, idValido, testoLungo, esc, motivo, trasporto, mittente, quandoLeggibile, giornoItaliano, nomeDaSalutare
 };

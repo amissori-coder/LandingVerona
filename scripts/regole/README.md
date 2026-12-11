@@ -35,7 +35,8 @@ delle regole: `.github/workflows/prova-regole.yml`.
    (`radarEsterni`), ma non e' un utente dell'area: il database non gli da' e
    non gli lascia scrivere **niente**, nemmeno la sua stessa riga. Le richieste
    gliele porge il servizio (`email-service/api/radar-bandi.js`). E le raccolte
-   del Radar Bandi dal browser non le legge e non le scrive nessuno,
+   del Radar Bandi (le richieste, l'elenco degli esterni, i diari dei messaggi
+   con i clienti) dal browser non le legge e non le scrive nessuno,
    amministratore compreso.
 4. **Tutti gli altri.** Ogni operazione di ogni ruolo deve dare l'esito scritto
    in `attesi.json`: e' una fotografia di 1.062 esiti. Se una modifica alle
@@ -109,13 +110,29 @@ respinto. Segue una richiesta per tutta la sua strada:
   elimina e non gestisce gli accessi; una richiesta che l'amministratore
   riserva a se' non la vede. Sospeso, alla prima lettura torna alla
   schermata di accesso e non rientra; riattivato rientra; tolto, e' fuori;
+- il **diario dei messaggi**: l'amministratore scrive al cliente dalla scheda
+  della richiesta, e al cliente parte una mail che lo avvisa, senza il testo
+  del messaggio e senza l'indirizzo di chi ha scritto. Il cliente apre il
+  collegamento della mail sulla pagina vera (`/bandi/radar/diario/`) **senza
+  accesso**, legge e risponde: la risposta arriva per email a chi ha scritto e
+  nell'area la richiesta e' segnata "Risposta da leggere" finche' non si apre
+  il diario. Un collaboratore esterno scrive anche lui (il cliente ne legge il
+  nome, non l'indirizzo ne' la societa'), e da li' le risposte arrivano a tutti
+  e due, ciascuno con una mail sua. La collega abilitata lo legge; chi non e'
+  abilitato no. Una richiesta riservata la segue solo chi l'ha riservata,
+  diario e avvisi compresi. Un collegamento sbagliato non apre e non dice
+  perche'; l'amministratore lo rigenera (quello vecchio smette di aprire, il
+  cliente se ne fa mandare uno nuovo dalla pagina, e solo al suo indirizzo);
+  lo stesso messaggio spedito due volte resta una volta sola; dal database i
+  diari non li legge nessuno; eliminata la richiesta, se ne va anche il diario;
 - i freni del servizio: campo nascosto, modulo troppo veloce, gettone sbagliato
   o mancante, consenso mancante, tre richieste al giorno per indirizzo, troppe
   richieste ravvicinate dalla stessa rete.
 
 Con `SCATTI=/una/cartella npm run prova-radar` la prova salva anche le schermate
 dei collaboratori esterni (la finestra degli accessi e quello che vede
-l'esterno): servono a guardarle, non a verificarle.
+l'esterno) e del diario dei messaggi (nell'area e sulla pagina del cliente):
+servono a guardarle, non a verificarle.
 
 ## Quando si cambiano le regole
 

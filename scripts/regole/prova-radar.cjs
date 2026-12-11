@@ -52,9 +52,22 @@
       non scrive niente, le altre porte del servizio gli dicono di
       no, e non gestisce gli accessi. Una richiesta riservata non la
       vede. Sospeso o tolto, e' fuori.
-   8. L'amministratore vede il lavoro di tutti ed elimina la
-      richiesta.
-   9. I freni del servizio: robot, gettone sbagliato, consenso
+   8. Il diario dei messaggi. L'amministratore scrive al cliente dalla
+      scheda della richiesta: al cliente arriva una mail che lo avvisa
+      (senza il testo), con il collegamento personale. Il cliente lo
+      apre SENZA ACCESSO, legge e risponde dalla pagina: la risposta
+      arriva per email a chi ha scritto, e nell'area la richiesta e'
+      segnata "Risposta da leggere". Un collaboratore esterno scrive
+      anche lui (il cliente ne legge il nome, non l'indirizzo ne' la
+      societa') e da li' in poi le risposte arrivano a tutti e due,
+      ciascuno con una mail sua. Una richiesta riservata la segue solo
+      chi l'ha riservata, diario compreso. Il collegamento si puo'
+      rigenerare (quello vecchio smette di aprire, il cliente se ne fa
+      mandare uno nuovo dalla pagina) e dal database i diari non li
+      legge nessuno.
+   9. L'amministratore vede il lavoro di tutti ed elimina la
+      richiesta: con lei se ne va il diario.
+  10. I freni del servizio: robot, gettone sbagliato, consenso
       mancante, troppe richieste dallo stesso indirizzo.
    ============================================================ */
 'use strict';
@@ -240,6 +253,9 @@ const diretto = (p, cosa, arg) => p.evaluate(async ([cosa, arg]) => {
         if (cosa === 'scrivi-esterno') { await F.setDoc(F.doc(db, 'radarEsterni', arg), { attivo: true, nome: 'Da solo' }, { merge: true }); return 'scritto'; }
         if (cosa === 'crea-utente') { await F.setDoc(F.doc(db, 'utenti', arg), { attivo: true, ruolo: 'admin', nome: 'Da solo', radar: true }); return 'scritto'; }
         if (cosa === 'scrivi-archivio') { await F.setDoc(F.doc(db, 'archivio', arg), { json: '[]', da: 'esterno' }); return 'scritto'; }
+        if (cosa === 'leggi-diari') { const s = await F.getDocs(F.collection(db, 'radarDiari')); return 'letto: ' + s.size + ' diari'; }
+        if (cosa === 'leggi-diario') { const s = await F.getDocFromServer(F.doc(db, 'radarDiari', arg)); return 'letto' + (s.exists() ? '' : ' (vuoto)'); }
+        if (cosa === 'scrivi-diario') { await F.setDoc(F.doc(db, 'radarDiari', arg), { giro: 99 }, { merge: true }); return 'scritto'; }
         return '?';
     } catch (e) { return String(e.code || e.message); }
 }, [cosa, arg]);
@@ -867,7 +883,238 @@ async function compila(p) {
     verifica('...e il servizio non lo riconosce più, anche se l\'accesso (email e password) esiste ancora', r.http === 403 && !!(await admin.auth().getUserByEmail(MARCO).catch(() => null)), r);
     await ctxMarco.close();
 
-    console.log('\n== 8. L\'amministratore vede il lavoro di tutti e poi elimina ==');
+    console.log('\n== 8. Il diario dei messaggi con chi ha mandato la richiesta ==');
+    const SARA = 'sara@consulenti.example';
+    const diari = async () => (await db.collection('radarDiari').get()).docs.map(d => Object.assign({ id: d.id }, d.data()));
+    const collegamentoDiario = m => ((/href="([^"]*\/bandi\/radar\/diario\/\?r=[^"]+)"/.exec(String((m || {}).html || '')) || [])[1] || '').replace(/&amp;/g, '&');
+    const messaggiArea = p => p.$$eval('#rd-diario-messaggi .rd-msg', t => t.map(x => ({ da: x.dataset.da, chi: x.querySelector('.rd-msg-chi').textContent.trim(), testo: x.querySelector('.rd-msg-testo').textContent })));
+    const messaggiPagina = p => p.$$eval('#messaggi .msg', t => t.map(x => ({ da: x.dataset.da, chi: x.querySelector('.msg-chi b').textContent.trim(), testo: x.querySelector('.msg-testo').textContent })));
+    const quantiInArea = (p, n) => p.waitForFunction(q => document.querySelectorAll('#rd-diario-messaggi .rd-msg').length === q, n, { timeout: 15000 }).then(() => true, () => false);
+    const quantiInPagina = (p, n) => p.waitForFunction(q => document.querySelectorAll('#messaggi .msg').length === q, n, { timeout: 15000 }).then(() => true, () => false);
+    const cartellino = p => p.$eval(rigaRichiesta + ' [data-diario-radar]', b => b.textContent.trim() + (b.classList.contains('rd-diario-attn') ? ' !' : '')).catch(() => '');
+    const dallaPagina = async corpo => {
+        const x = await fetchVero(SERVIZIO + 'radar-diario', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'x-forwarded-for': '203.0.113.77' }, body: JSON.stringify(corpo) });
+        return Object.assign({ http: x.status }, await x.json().catch(() => ({})));
+    };
+    const PRIMO = 'Buongiorno, per il fotovoltaico ha già un preventivo? Ci serve per capire quale bando è adatto.';
+    const RISPOSTA = 'Sì, ho il preventivo: 180.000 euro più IVA.\nLo posso mandare quando volete.';
+    const SECONDO = 'Bene. Il bando regionale apre a gennaio: le scrivo qui appena esce.';
+
+    // l'amministratore apre il diario dalla scheda della richiesta
+    await pa.keyboard.press('Escape');
+    await apriRadar(pa);
+    await pa.click('#rd-aggiorna');
+    await pa.waitForSelector(rigaRichiesta, { timeout: 15000 });
+    verifica('all\'inizio non c\'è nessun diario: in elenco nessun cartellino, e "Risposte da leggere (0)"', (await diari()).length === 0 && await pa.locator('[data-diario-radar]').count() === 0
+        && /Risposte da leggere \(0\)/.test(await pa.textContent('.rd-schede')), await pa.textContent('.rd-schede'));
+    await pa.click(rigaRichiesta);
+    await pa.waitForSelector('#rd-diario-sez', { timeout: 10000 });
+    let sezDiario = await pa.textContent('#rd-diario-sez');
+    verifica('nella scheda c\'è "Diario con il cliente", che spiega come funziona', /Nessun messaggio, per ora/.test(sezDiario) && /riceve una mail che lo avvisa/.test(sezDiario) && /senza nome utente e password/.test(sezDiario) && /Scrivi nel diario/.test(sezDiario), sezDiario);
+    await pa.click('#rd-apri-diario');
+    await pa.waitForSelector('#rd-diario-testo', { timeout: 15000 });
+    verifica('aprire un diario vuoto non scrive niente in archivio', (await diari()).length === 0 && /Nessun messaggio, per ora/.test(await pa.textContent('#rd-diario-messaggi'))
+        && await pa.locator('#rd-diario-avvisa').count() === 0 && await pa.locator('#rd-diario-rigenera').count() === 0);
+    posta.length = 0; versoIlServizio.length = 0;
+    await viaGliAvvisi(pa);
+    await pa.fill('#rd-diario-testo', PRIMO);
+    await pa.click('#rd-diario-invia');
+    let avvDiario = await messaggio(pa, 'Messaggio inviato');
+    await quantiInArea(pa, 1);
+    let dia = (await diari())[0] || { messaggi: [] };
+    verifica('l\'amministratore scrive il primo messaggio: il diario è in archivio, con chi l\'ha scritto', (await diari()).length === 1 && dia.id === idRichiesta && dia.messaggi.length === 1 && dia.messaggi[0].da === 'studio'
+        && dia.messaggi[0].autore === 'admin@studio.it' && dia.messaggi[0].nome === 'Admin Di Prova' && dia.messaggi[0].testo === PRIMO && dia.giro === 1 && dia.apertoDa === 'admin@studio.it', dia);
+    verifica('...e sulla richiesta resta la sintesi: un messaggio, l\'ultimo dello studio', ((await richieste())[0].diario || {}).messaggi === 1 && (await richieste())[0].diario.ultimoDa === 'studio' && (await richieste())[0].stato === 'evasa', (await richieste())[0].diario);
+    verifica('...l\'area lo dice: "Lucia Bianchi riceve una mail con il collegamento al diario"', /Messaggio inviato: Lucia Bianchi riceve una mail con il collegamento al diario/.test(avvDiario), avvDiario);
+    await finche(async () => posta.length >= 1, 8000);
+    const mailDiario = posta[0] || {};
+    const linkDiario = collegamentoDiario(mailDiario);
+    verifica('al cliente parte UNA mail: "hai una nuova comunicazione", con il collegamento personale', posta.length === 1 && aChi(mailDiario) === CLIENTE && /^Radar Bandi: hai una nuova comunicazione/.test(String(mailDiario.subject))
+        && linkDiario.startsWith(SITO_VERO + '/bandi/radar/diario/?r=' + idRichiesta + '&t=') && /Leggi e rispondi/.test(String(mailDiario.html)), posta.map(m => [aChi(m), m.subject]));
+    verifica('...che dice chi ha scritto, ma NON porta il testo del messaggio, né l\'indirizzo di chi l\'ha scritto', /Te l'ha scritta Admin Di Prova\./.test(String(mailDiario.text)) && !/preventivo|fotovoltaico/.test(String(mailDiario.html) + String(mailDiario.text))
+        && !(String(mailDiario.html) + String(mailDiario.text)).includes('admin@studio.it') && /senza nome utente e senza password/.test(String(mailDiario.text)) && /Non inoltrare questa mail/.test(String(mailDiario.text)), String(mailDiario.text));
+    verifica('...e chi risponde alla mail, invece che dalla pagina, scrive a chi smista le richieste', String(mailDiario.replyTo || '').toLowerCase() === SMISTA, mailDiario.replyTo);
+    let statoDiario = await pa.textContent('#rd-diario-stato').catch(() => '');
+    verifica('nel diario, sotto il messaggio: il cliente non l\'ha ancora aperto, l\'avviso è partito', /non ha ancora aperto l'ultimo messaggio: l'avviso per email è partito il /.test(statoDiario) && /^Tu/.test((await messaggiArea(pa))[0].chi), statoDiario);
+    r = await chiama('radar-bandi', 'admin@studio.it', { azione: 'diario', id: idRichiesta });
+    verifica('il collegamento del cliente nell\'area non c\'è: né a video, né in quello che risponde il servizio', r.http === 200 && r.diario.messaggi.length === 1 && !/diario\/\?r=|"giro"/.test(JSON.stringify(r))
+        && !JSON.stringify(r).includes(linkDiario.split('&t=')[1]) && !(await pa.textContent('.rd-diario')).includes('/bandi/radar/diario/'), Object.keys(r.diario || {}));
+    await finche(async () => (await registro()).some(v => v.azione === 'Radar Bandi: messaggio al cliente nel diario'), 10000);
+    const vociDiario = (await registro()).filter(v => /nel diario$/.test(String(v.azione)));
+    verifica('nel registro delle attività resta che ha scritto, non che cosa', vociDiario.length === 1 && vociDiario[0].rif === idRichiesta && !JSON.stringify(vociDiario).includes('preventivo'), vociDiario);
+    await scatto(pa, 'diario-area-primo');
+
+    // il cliente: apre il collegamento della mail. Nessun accesso, nessuna password
+    const ctxLucia = await contesto(browser);
+    const pl = await pagina(ctxLucia);
+    await pl.goto(inLocale(linkDiario));
+    await quantiInPagina(pl, 1);
+    let inPagina = await messaggiPagina(pl);
+    verifica('il cliente apre il collegamento ed è dentro, senza nome utente e password: legge il messaggio, con il nome di chi l\'ha scritto', inPagina.length === 1 && inPagina[0].da === 'studio' && inPagina[0].chi === 'Admin Di Prova' && inPagina[0].testo === PRIMO
+        && /Buongiorno Lucia/.test(await pl.textContent('#titolo')) && await pl.locator('input[type="password"]').count() === 0, [inPagina, await pl.textContent('#titolo')]);
+    verifica('...riconosce la sua richiesta, e della pagina fanno parte solo i messaggi: nessun indirizzo dello studio', /Officine Bianchi Srl/.test(await pl.textContent('#quale')) && !(await pl.content()).includes('admin@studio.it') && !(await pl.content()).includes('@studio.it'), await pl.textContent('#quale'));
+    verifica('...la pagina parla con il servizio vero, alla porta del diario, senza richiesta preliminare', versoIlServizio.some(v => v.porta === 'radar-diario' && /^text\/plain/.test(v.tipo)), versoIlServizio);
+    verifica('...e in archivio resta quando l\'ha aperto', await finche(async () => ((await diari())[0] || {}).lettoCliente > 0, 8000));
+    posta.length = 0;
+    await pl.fill('#testo', RISPOSTA);
+    await pl.click('#btnInvia');
+    await quantiInPagina(pl, 2);
+    inPagina = await messaggiPagina(pl);
+    verifica('risponde dalla pagina: il suo messaggio compare sotto, firmato "Tu"', inPagina.length === 2 && inPagina[1].da === 'cliente' && inPagina[1].chi === 'Tu' && inPagina[1].testo === RISPOSTA
+        && /Messaggio inviato/.test(await pl.textContent('#esito')) && await pl.inputValue('#testo') === '', [inPagina, await pl.textContent('#esito')]);
+    dia = (await diari())[0];
+    verifica('...è nel diario, a nome suo', dia.messaggi.length === 2 && dia.messaggi[1].da === 'cliente' && dia.messaggi[1].testo === RISPOSTA && dia.messaggi[1].nome === 'Lucia Bianchi' && dia.messaggi[1].autore === '', dia.messaggi[1]);
+    await finche(async () => posta.length >= 1, 8000);
+    const mailRisposta = posta[0] || {};
+    verifica('a chi ha scritto parte la mail "risposta nel diario", con il testo della risposta', posta.length === 1 && aChi(mailRisposta) === 'admin@studio.it' && String(mailRisposta.subject) === 'Radar Bandi - Officine Bianchi Srl: risposta nel diario'
+        && /Sì, ho il preventivo: 180\.000 euro più IVA\./.test(String(mailRisposta.html)) && /Lucia Bianchi \(Officine Bianchi Srl\) ha risposto/.test(String(mailRisposta.text)), posta.map(m => [aChi(m), m.subject]));
+    verifica('...senza il collegamento personale del cliente; rispondendo alla mail si scrive a lui', !/diario\/\?r=/.test(String(mailRisposta.html) + String(mailRisposta.text)) && String(mailRisposta.replyTo || '').toLowerCase() === CLIENTE
+        && /area-riservata/.test(String(mailRisposta.html)), mailRisposta.replyTo);
+    await scatto(pl, 'diario-cliente');
+
+    // nell'area: la risposta e' da leggere
+    await pa.click('#rd-diario-chiudi');
+    await pa.click('#rd-aggiorna');
+    await pa.waitForFunction(s => { const b = document.querySelector(s + ' [data-diario-radar]'); return b && /Risposta da leggere/.test(b.textContent); }, rigaRichiesta, { timeout: 15000 }).catch(() => { });
+    verifica('nell\'elenco dell\'area la richiesta ha il cartellino "Risposta da leggere", e il filtro conta "Risposte da leggere (1)"', (await cartellino(pa)) === 'Risposta da leggere !' && /Risposte da leggere \(1\)/.test(await pa.textContent('.rd-schede'))
+        && await pa.locator('.rd-schede .rd-tab-diario.rd-tab-attn').count() === 1, [await cartellino(pa), await pa.textContent('.rd-schede')]);
+    await scatto(pa, 'diario-area-elenco');
+    await pa.click(rigaRichiesta + ' [data-diario-radar]');
+    await quantiInArea(pa, 2);
+    let inArea = await messaggiArea(pa);
+    statoDiario = await pa.textContent('#rd-diario-stato').catch(() => '');
+    verifica('il cartellino apre il diario: i due messaggi, il suo e quello di Lucia Bianchi', inArea.length === 2 && inArea[0].da === 'studio' && /^Tu/.test(inArea[0].chi) && inArea[1].da === 'cliente' && /^Lucia Bianchi\s*cliente/.test(inArea[1].chi) && inArea[1].testo === RISPOSTA, inArea);
+    verifica('...con scritto quando il cliente ha aperto il diario', /Il cliente ha aperto il diario il /.test(statoDiario), statoDiario);
+    await pa.waitForFunction(s => { const b = document.querySelector(s + ' [data-diario-radar]'); return b && /Diario: 2 messaggi/.test(b.textContent); }, rigaRichiesta, { timeout: 10000 }).catch(() => { });
+    verifica('aperto il diario, la risposta non è più da leggere: "Diario: 2 messaggi" e "Risposte da leggere (0)"', (await cartellino(pa)) === 'Diario: 2 messaggi' && /Risposte da leggere \(0\)/.test(await pa.textContent('.rd-schede')), [await cartellino(pa), await pa.textContent('.rd-schede')]);
+    await scatto(pa, 'diario-area');
+
+    // gli altri: la collega abilitata lo legge, chi non e' abilitato no
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'elenco' });
+    verifica('per la collega abilitata, che non l\'ha ancora aperto, la risposta è da leggere', r.http === 200 && r.richieste.length === 1 && r.richieste[0].diario.messaggi === 2 && r.richieste[0].diario.daLeggere === true
+        && r.richieste[0].diario.letture === undefined, (r.richieste || []).map(x => x.diario));
+    r = await chiama('radar-bandi', 'anna@studio.it', { azione: 'diario', id: idRichiesta });
+    verifica('...lo apre e legge i due messaggi; da lì per lei è letto', r.http === 200 && r.diario.messaggi.length === 2 && r.richiesta.diario.daLeggere === false
+        && (await chiama('radar-bandi', 'anna@studio.it', { azione: 'elenco' })).richieste[0].diario.daLeggere === false, r.richiesta && r.richiesta.diario);
+    const senzaDiritto = [(await chiama('radar-bandi', 'elena@studio.it', { azione: 'diario', id: idRichiesta })).http, (await chiama('radar-bandi', 'elena@studio.it', { azione: 'diario-scrivi', id: idRichiesta, testo: 'Da sola' })).http,
+        (await chiama('radar-bandi', '', { azione: 'diario', id: idRichiesta })).http, (await chiama('radar-bandi', 'anna@studio.it', { azione: 'diario-collegamento', id: idRichiesta })).http];
+    verifica('chi non è abilitato, o non ha un accesso, il diario non lo legge e non lo scrive; il collegamento lo rigenera solo l\'amministratore', senzaDiritto.join() === '403,403,401,403' && (await diari())[0].messaggi.length === 2 && (await diari())[0].giro === 1, senzaDiritto);
+
+    // un collaboratore esterno: lo aggiunge l'amministratore (la mail e la password scelta
+    // dal collegamento sono provate al punto 7: qui la password gliela si da' direttamente)
+    posta.length = 0;
+    r = await chiama('radar-bandi', 'admin@studio.it', { azione: 'esterno-salva', email: SARA, nome: 'Sara Consulente', societa: 'Consulenti Associati' });
+    await admin.auth().updateUser((await admin.auth().getUserByEmail(SARA)).uid, { password: PW });
+    await new Promise(ok => setTimeout(ok, 1500));   // le sessioni valgono "da questo secondo in poi"
+    const ctxSara = await contesto(browser);
+    const ps = await pagina(ctxSara);
+    await entra(ps, SARA);
+    await ps.waitForSelector(rigaRichiesta, { timeout: 15000 });
+    verifica('il collaboratore esterno entra e vede la richiesta con "Risposta da leggere": lui il diario non l\'ha ancora aperto', r.http === 200 && (await menu(ps)).join(',') === 'radar' && (await cartellino(ps)) === 'Risposta da leggere !', [r.http, await cartellino(ps)]);
+    await ps.click(rigaRichiesta + ' [data-diario-radar]');
+    await quantiInArea(ps, 2);
+    inArea = await messaggiArea(ps);
+    verifica('...apre il diario e legge tutti e due i messaggi, con il nome di chi ha scritto', inArea.length === 2 && /^Admin Di Prova/.test(inArea[0].chi) && /^Lucia Bianchi/.test(inArea[1].chi), inArea);
+    verifica('...può scrivere e rimandare l\'avviso, non rigenerare il collegamento', await ps.locator('#rd-diario-invia').count() === 1 && await ps.locator('#rd-diario-avvisa').count() === 1 && await ps.locator('#rd-diario-rigenera').count() === 0);
+    posta.length = 0;
+    await viaGliAvvisi(ps);
+    await ps.fill('#rd-diario-testo', SECONDO);
+    await ps.keyboard.press('Control+Enter');
+    avvDiario = await messaggio(ps, 'Messaggio inviato');
+    await quantiInArea(ps, 3);
+    dia = (await diari())[0];
+    verifica('scrive anche lui (con Ctrl+Invio): il messaggio è nel diario con il suo nome e il suo indirizzo', dia.messaggi.length === 3 && dia.messaggi[2].da === 'studio' && dia.messaggi[2].autore === SARA && dia.messaggi[2].nome === 'Sara Consulente' && dia.messaggi[2].testo === SECONDO
+        && /Messaggio inviato/.test(avvDiario), dia.messaggi[2]);
+    await finche(async () => posta.length >= 1, 8000);
+    verifica('...al cliente, che il diario l\'aveva aperto, parte un nuovo avviso: dice il nome dell\'esterno, non la società né l\'indirizzo', posta.length === 1 && aChi(posta[0]) === CLIENTE && /Te l'ha scritta Sara Consulente\./.test(String(posta[0].text))
+        && !/Consulenti Associati|consulenti\.example|Il bando regionale/.test(String(posta[0].html) + String(posta[0].text)) && collegamentoDiario(posta[0]) === linkDiario, posta.map(m => [aChi(m), m.subject]));
+    r = await chiama('radar-bandi', SARA, { azione: 'diario-collegamento', id: idRichiesta });
+    verifica('...il collegamento del cliente non lo rigenera nemmeno chiamando il servizio da sé', r.http === 403 && (await diari())[0].giro === 1, r);
+    const dalDatabase = [await diretto(ps, 'leggi-diari'), await diretto(ps, 'leggi-diario', idRichiesta), await diretto(ps, 'scrivi-diario', idRichiesta), await diretto(pa, 'leggi-diari'), await diretto(pa, 'leggi-diario', idRichiesta), await diretto(pa, 'scrivi-diario', idRichiesta)];
+    verifica('dal database i diari non li legge e non li scrive nessuno, né l\'esterno né l\'amministratore: passano solo dal servizio', dalDatabase.every(x => x === 'permission-denied') && (await diari())[0].giro === 1, dalDatabase);
+
+    // il cliente, con la pagina ancora aperta: aggiorna e risponde di nuovo
+    await pl.click('#btnAggiorna');
+    await quantiInPagina(pl, 3);
+    inPagina = await messaggiPagina(pl);
+    const tuttaLaPagina = await pl.content();
+    verifica('il cliente aggiorna la pagina e trova il messaggio nuovo, firmato "Sara Consulente"', inPagina.length === 3 && inPagina[2].da === 'studio' && inPagina[2].chi === 'Sara Consulente' && inPagina[2].testo === SECONDO
+        && /È arrivato un nuovo messaggio/.test(await pl.textContent('#esito')), [inPagina.map(x => x.chi), await pl.textContent('#esito')]);
+    verifica('...la società e l\'indirizzo del collaboratore, e gli indirizzi dello studio, sulla pagina non ci sono', !/Consulenti Associati|consulenti\.example|@studio\.it/.test(tuttaLaPagina));
+    posta.length = 0;
+    await pl.fill('#testo', 'Grazie, aspetto vostre notizie.');
+    await pl.click('#btnInvia');
+    await quantiInPagina(pl, 4);
+    await finche(async () => posta.length >= 2, 8000);
+    verifica('risponde ancora: la mail parte a chi ha scritto nel diario, l\'amministratore e l\'esterno, ciascuno con la sua (gli indirizzi non girano)', posta.length === 2 && posta.map(aChi).sort().join() === ['admin@studio.it', SARA].sort().join()
+        && posta.every(m => [].concat(m.to || []).length === 1 && !m.cc && !m.bcc && /risposta nel diario$/.test(String(m.subject)) && /Grazie, aspetto vostre notizie\./.test(String(m.html))), posta.map(m => [m.to, m.cc, m.bcc, m.subject]));
+    verifica('...e non alla collega, che il diario l\'ha solo letto', !posta.some(m => aChi(m).includes('anna@studio.it')));
+
+    // una richiesta riservata la segue solo chi l'ha riservata: anche il diario
+    await chiama('radar-bandi', 'admin@studio.it', { azione: 'diario', id: idRichiesta });      // l'amministratore ha letto: il prossimo avviso non e' "di troppo"
+    await chiama('radar-bandi', 'admin@studio.it', { azione: 'riserva', id: idRichiesta, riservata: true });
+    const riservato = [(await chiama('radar-bandi', SARA, { azione: 'diario', id: idRichiesta })).http, (await chiama('radar-bandi', SARA, { azione: 'diario-scrivi', id: idRichiesta, testo: 'Ci sono anch\'io' })).http,
+        (await chiama('radar-bandi', SARA, { azione: 'diario-avvisa', id: idRichiesta })).http, (await chiama('radar-bandi', 'anna@studio.it', { azione: 'diario', id: idRichiesta })).http];
+    verifica('riservata la richiesta, l\'esterno e la collega il diario non lo aprono più e non ci scrivono', riservato.join() === '404,404,404,404' && (await diari())[0].messaggi.length === 4, riservato);
+    posta.length = 0;
+    r = await dallaPagina({ azione: 'scrivi', r: idRichiesta, t: linkDiario.split('&t=')[1], testo: 'Una cosa ancora: il capannone è in affitto.', eco: 'contrassegno-di-prova-1' });
+    await finche(async () => posta.length >= 1, 8000);
+    verifica('...e la risposta del cliente arriva per email solo a chi l\'ha riservata, non all\'esterno che pure aveva scritto', r.http === 200 && r.ok === true && posta.length === 1 && aChi(posta[0]) === 'admin@studio.it', posta.map(m => [aChi(m), m.subject]));
+    r = await dallaPagina({ azione: 'scrivi', r: idRichiesta, t: linkDiario.split('&t=')[1], testo: 'Una cosa ancora: il capannone è in affitto.', eco: 'contrassegno-di-prova-1' });
+    verifica('lo stesso messaggio spedito due volte (la risposta del servizio si era persa) nel diario resta una volta sola', r.http === 200 && r.diario.messaggi.length === 5 && (await diari())[0].messaggi.length === 5 && posta.length === 1, [r.http, (await diari())[0].messaggi.length]);
+    await chiama('radar-bandi', 'admin@studio.it', { azione: 'riserva', id: idRichiesta, riservata: false });
+    r = await chiama('radar-bandi', SARA, { azione: 'diario', id: idRichiesta });
+    verifica('condivisa di nuovo, l\'esterno riapre il diario e trova tutto', r.http === 200 && r.diario.messaggi.length === 5, { http: r.http });
+
+    // il collegamento: uno sbagliato non apre, e non dice perche'
+    const sbagliati = [await dallaPagina({ azione: 'leggi', r: idRichiesta, t: 'A'.repeat(40) }), await dallaPagina({ azione: 'leggi', r: 'richiesta-che-non-esiste-0001', t: linkDiario.split('&t=')[1] }),
+        await dallaPagina({ azione: 'scrivi', r: idRichiesta, t: 'A'.repeat(40), testo: 'Entro lo stesso' }), await dallaPagina({ azione: 'leggi', r: idRichiesta })];
+    verifica('una firma sbagliata, una richiesta che non esiste, una firma mancante: la stessa risposta, senza messaggi', sbagliati.every(x => x.http === 403 && x.motivo === 'collegamento' && !x.diario) && new Set(sbagliati.map(x => x.msg)).size === 1
+        && (await diari())[0].messaggi.length === 5, sbagliati.map(x => [x.http, x.motivo]));
+    // l'amministratore lo rigenera: quello spedito finora non apre piu'
+    await pa.click('#rd-diario-aggiorna');
+    await quantiInArea(pa, 5);
+    posta.length = 0;
+    await viaGliAvvisi(pa);
+    await pa.click('#rd-diario-rigenera');
+    await pa.waitForSelector('#nlc-si', { timeout: 10000 });
+    const testoConferma = await pa.textContent('.modale');
+    await pa.click('#nlc-si');
+    avvDiario = await messaggio(pa, 'Collegamento rigenerato');
+    await quantiInArea(pa, 5);
+    verifica('l\'amministratore rigenera il collegamento, dopo una conferma che spiega che cosa succede; non parte nessuna mail', /smettono di funzionare/.test(testoConferma) && /Non parte nessuna mail/.test(testoConferma) && /Collegamento rigenerato/.test(avvDiario)
+        && (await diari())[0].giro === 2 && (await diari())[0].giroDa === 'admin@studio.it' && (await diari())[0].messaggi.length === 5 && posta.length === 0, [avvDiario, (await diari())[0].giro, posta.length]);
+    await pl.click('#btnAggiorna');
+    const nonPiuValido = await pl.waitForFunction(() => /non è più valido/.test((document.getElementById('titolo') || {}).textContent || ''), null, { timeout: 15000 }).then(() => true, () => false);
+    verifica('il cliente, con il collegamento vecchio, non vede più i messaggi: la pagina gli offre di farsene mandare uno nuovo', nonPiuValido && !(await pl.isVisible('#messaggi')) && !(await pl.isVisible('#rispondi')) && await pl.locator('#btnCollegamento').count() === 1, await pl.textContent('#titolo'));
+    await scatto(pl, 'diario-cliente-non-valido');
+    await pl.click('#btnCollegamento');
+    await pl.waitForFunction(() => /Controlla la posta/.test((document.getElementById('titolo') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => { });
+    await finche(async () => posta.length >= 1, 8000);
+    const linkNuovo = collegamentoDiario(posta[0]);
+    verifica('lo chiede dalla pagina: il collegamento nuovo parte all\'indirizzo della richiesta, e solo lì', /Controlla la posta/.test(await pl.textContent('#titolo')) && posta.length === 1 && aChi(posta[0]) === CLIENTE
+        && /^Radar Bandi: il collegamento al tuo diario/.test(String(posta[0].subject)) && !!linkNuovo && linkNuovo !== linkDiario && linkNuovo.startsWith(SITO_VERO + '/bandi/radar/diario/?r=' + idRichiesta + '&t='), posta.map(m => [aChi(m), m.subject]));
+    r = await dallaPagina({ azione: 'collegamento', r: idRichiesta });
+    const aCaso = await dallaPagina({ azione: 'collegamento', r: 'richiesta-che-non-esiste-0001' });
+    verifica('...chiederlo di nuovo subito, o per una richiesta che non esiste, dà la stessa risposta gentile e non fa partire altro', r.http === 200 && r.ok === true && aCaso.http === 200 && aCaso.ok === true
+        && JSON.stringify(r) === JSON.stringify(aCaso) && posta.length === 1, [r, aCaso, posta.length]);
+    await pl.goto(inLocale(linkNuovo));
+    await quantiInPagina(pl, 5);
+    verifica('con il collegamento nuovo il cliente rientra e ritrova tutti i messaggi', (await messaggiPagina(pl)).length === 5 && await pl.isVisible('#rispondi'));
+    await viaGliAvvisi(pa);
+    await pa.click('#rd-diario-avvisa');
+    avvDiario = await messaggio(pa, 'aspetta un paio di minuti');
+    verifica('"Rimanda l\'avviso" subito dopo una mail appena partita: il servizio non la rimanda, e l\'area lo dice', /aspetta un paio di minuti/.test(avvDiario) && posta.length === 1, [avvDiario, posta.length]);
+    await ctxLucia.close();
+
+    // l'esterno esce di scena: tolto, il diario non lo apre piu'
+    await chiama('radar-bandi', 'admin@studio.it', { azione: 'esterno-elimina', email: SARA });
+    r = await chiama('radar-bandi', SARA, { azione: 'diario', id: idRichiesta });
+    verifica('tolto dagli esterni, il collaboratore il diario non lo apre più; i suoi messaggi restano', r.http === 403 && (await diari())[0].messaggi.filter(m => m.autore === SARA).length === 1 && (await esterni()).length === 0, r);
+    await ctxSara.close();
+    await pa.click('#rd-diario-chiudi');
+
+    console.log('\n== 9. L\'amministratore vede il lavoro di tutti e poi elimina ==');
     await pa.keyboard.press('Escape');
     await apriRadar(pa);
     await pa.click('#rd-aggiorna');
@@ -883,9 +1130,11 @@ async function compila(p) {
     await pa.waitForSelector('#nlc-si', { timeout: 10000 });
     await pa.click('#nlc-si');
     verifica('l\'amministratore elimina la richiesta, dopo la conferma: in archivio non c\'è più', await finche(async () => (await richieste()).length === 0, 10000), (await richieste()).length);
+    r = await dallaPagina({ azione: 'leggi', r: idRichiesta, t: linkNuovo.split('&t=')[1] });
+    verifica('...e con lei se ne va il diario: in archivio non resta, e il collegamento del cliente non apre più niente', (await diari()).length === 0 && r.http === 403 && r.motivo === 'collegamento' && !r.diario, [(await diari()).length, r.http]);
     await ctxAdmin.close();
 
-    console.log('\n== 9. I freni del servizio ==');
+    console.log('\n== 10. I freni del servizio ==');
     const buona = (email, piu) => Object.assign({
         azione: 'bandi-radar', ambiti: ['digitale'], importo: 'fino-50', tempi: 'oltre-12', regione: 'lazio', dimensione: 'micro', settore: 'Servizi', note: 'Gestionale nuovo.',
         ricavi: 'fino-100', polizza: 'non-so',
