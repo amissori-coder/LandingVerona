@@ -3305,8 +3305,9 @@
     ========================================================= */
     const Modelli = {
         /* Ogni mandato ha due versioni: quella di sempre (spese vive a pie' di lista) e
-           quella con il rimborso delle spese entro un limite annuo, che ha un modello a
-           parte (chiave + "Spese"). L'ordine e' quello in cui compaiono in Dati e backup. */
+           quella con il rimborso delle spese entro un limite annuo. La seconda l'area la
+           ricava da se' dal modello di sempre (mandato-spese.js); chi vuole puo' caricare
+           un modello suo (chiave + "Spese"). L'ordine e' quello di Dati e backup. */
         TIPI: {
             triennale: 'Revisione legale triennale',
             triennaleSpese: 'Revisione legale triennale con rimborso spese limitato',
@@ -3319,16 +3320,22 @@
         chiave(base, limitato) { return limitato ? base + 'Spese' : base; },
         // il nome del campo del PDF in cui l'area scrive il limite annuo del rimborso spese
         CAMPO_TETTO: 'RimborsoSpese',
-        /* I modelli della seconda versione: sono il modello di sempre con la clausola delle
-           spese riscritta e, al posto dell'importo, un campo di testo che l'area compila. */
-        NOTE: {
-            triennaleSpese: 'Seconda versione del mandato triennale: serve per gli incarichi con il rimborso delle spese entro un limite annuo. È il modello triennale con la clausola delle spese vive riscritta (per esempio: «... che verranno addebitate alla Società nella stessa misura in cui sono sostenute, entro il limite massimo di euro ______ per ciascun esercizio») e, al posto dell\'importo, un campo di testo di nome RimborsoSpese, che l\'area compila con il limite indicato sull\'incarico. Tutti gli altri campi restano quelli del modello triennale.',
-            volontariaSpese: 'Seconda versione del mandato della revisione volontaria: serve per gli incarichi con il rimborso delle spese entro un limite annuo. È il modello della volontaria con la clausola delle spese vive riscritta e, al posto dell\'importo, un campo di testo di nome RimborsoSpese, che l\'area compila con il limite indicato sull\'incarico. Tutti gli altri campi restano quelli del modello della volontaria.'
-        },
-        // modelli di cui si puo' fare a meno: senza, il mandato lo compone l'area (vedi generaPdfMandatoEts)
+        /* Modelli di cui si puo' fare a meno. Quelli della seconda versione ("Spese"): senza,
+           l'area scrive il limite nella clausola delle spese del modello di sempre (vedi
+           modelloConLimiteSpese). Quelli degli ETS: senza, il mandato lo compone l'area
+           (vedi generaPdfMandatoEts). */
         FACOLTATIVI: {
-            triennaleEtsSpese: 'Facoltativo. Senza un modello caricato l\'area compone da sé anche la seconda versione del mandato per gli Enti del Terzo Settore, con la clausola del rimborso delle spese entro il limite annuo indicato sull\'incarico. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale e, per il limite, un campo di testo di nome RimborsoSpese.',
-            triennaleEts:'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) con la stessa impaginazione del triennale, e prende dal modello triennale qui sopra le due pagine di presentazione e gli allegati. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale, e il paragrafo sul Modello 231 resta quello scritto nel PDF (la risposta data nel wizard non lo cambia).'
+            triennaleSpese: 'Facoltativo: non serve caricarlo. Per gli incarichi con il rimborso delle spese entro un limite annuo l\'area ricava da sé la seconda versione dal modello triennale qui sopra: nella clausola delle spese vive, al posto di «... nella stessa misura in cui sono sostenute.», scrive «... sostenute, entro il limite massimo di euro (limite) per ciascun esercizio.», con il limite indicato sull\'incarico. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi del modello triennale e, al posto dell\'importo del limite, un campo di testo di nome RimborsoSpese.',
+            triennaleEts:'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) con la stessa impaginazione del triennale, e prende dal modello triennale qui sopra le due pagine di presentazione e gli allegati. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale, e il paragrafo sul Modello 231 resta quello scritto nel PDF (la risposta data nel wizard non lo cambia).',
+            triennaleEtsSpese: 'Facoltativo: non serve caricarlo. Senza, l\'area scrive da sé la clausola del rimborso delle spese entro il limite annuo indicato sull\'incarico: nel mandato che compone lei oppure, se qui sopra è caricato un tuo modello ETS, in quello. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale e, per il limite, un campo di testo di nome RimborsoSpese.',
+            volontariaSpese: 'Facoltativo: non serve caricarlo. Per gli incarichi con il rimborso delle spese entro un limite annuo l\'area ricava da sé la seconda versione dal modello della volontaria qui sopra, scrivendo il limite nella clausola delle spese vive («... sostenute, entro il limite massimo di euro (limite) per ciascun esercizio.»). Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi del modello della volontaria e, al posto dell\'importo del limite, un campo di testo di nome RimborsoSpese.'
+        },
+        // che cosa succede quando il modello facoltativo non e' caricato (Dati e backup)
+        SENZA: {
+            triennaleSpese: 'Nessun modello caricato: il limite lo scrive l\'area nel modello triennale.',
+            triennaleEts: 'Nessun modello caricato: il mandato lo compone l\'area.',
+            triennaleEtsSpese: 'Nessun modello caricato: la clausola del limite la scrive l\'area.',
+            volontariaSpese: 'Nessun modello caricato: il limite lo scrive l\'area nel modello della volontaria.'
         },
         _cache: {},
 
@@ -45308,7 +45315,7 @@
                 <h2>Modelli PDF delle lettere di incarico</h2>
                 ${Cloud.attivo
                     ? `<p class="descrizione" style="margin-bottom:12px;">Carica qui i PDF originali con i campi modulo: vengono archiviati su Firestore (visibili solo agli utenti abilitati) e usati dal pulsante "Scarica PDF ufficiale" della lettera. L'app compila i dati dell'incarico rendendoli definitivi (non modificabili) e lascia compilabili solo i campi riservati al cliente.</p>
-                       <p class="descrizione" style="margin-bottom:12px;">Ogni mandato ha <strong>due versioni</strong>: quella di sempre, in cui le spese vive si addebitano senza limite, e quella con il <strong>rimborso delle spese entro un limite annuo</strong>, che ha un modello a parte e si usa per gli incarichi su cui il limite è indicato (wizard, passo Fatturazione).</p>
+                       <p class="descrizione" style="margin-bottom:12px;">Ogni mandato ha <strong>due versioni</strong>: quella di sempre, in cui le spese vive si addebitano senza limite, e quella con il <strong>rimborso delle spese entro un limite annuo</strong>, che si usa per gli incarichi su cui il limite è indicato (wizard, passo Fatturazione). Per la seconda versione <strong>non serve caricare nulla</strong>: l'area la ricava dal modello di sempre, scrivendo il limite nella clausola delle spese vive. I modelli «con rimborso spese limitato» sono facoltativi.</p>
                        <div id="modelli-stato" class="tabella-vuota">Caricamento stato modelli...</div>`
                     : '<p class="descrizione">Disponibile con l\'accesso al cloud condiviso.</p>'}
             </div>` : ''}
@@ -45591,8 +45598,8 @@
                 <h4>${esc(Modelli.TIPI[tipo])}</h4>
                 <p class="descrizione" style="margin-bottom:8px;">${meta
                     ? 'Caricato: ' + esc(meta.nome) + ' (' + Math.round((meta.dimensione || 0) / 1024) + ' KB)'
-                    : (Modelli.FACOLTATIVI[tipo] ? 'Nessun modello caricato: il mandato lo compone l\'area.' : 'Non ancora caricato.')}</p>
-                ${(Modelli.FACOLTATIVI[tipo] || Modelli.NOTE[tipo]) ? '<p class="hint" style="margin-bottom:8px;">' + esc(Modelli.FACOLTATIVI[tipo] || Modelli.NOTE[tipo]) + '</p>' : ''}
+                    : esc(Modelli.SENZA[tipo] || 'Non ancora caricato.')}</p>
+                ${Modelli.FACOLTATIVI[tipo] ? '<p class="hint" style="margin-bottom:8px;">' + esc(Modelli.FACOLTATIVI[tipo]) + '</p>' : ''}
                 <div class="campo" style="margin-bottom:8px;"><input type="file" id="m-file-${tipo}" accept="application/pdf"></div>
                 <button class="btn btn-sm btn-primary" data-carica="${tipo}">${meta ? 'Sostituisci modello' : 'Carica modello'}</button>
             </div>`);
@@ -45842,6 +45849,31 @@
         });
     }
 
+    /* Il modulo che ricava la seconda versione di un mandato dal modello di sempre
+       (mandato-spese.js): scrive il limite annuo nella clausola delle spese vive. Si
+       scarica solo quando serve. */
+    function caricaMandatoSpese() {
+        if (window.RV_MANDATO_SPESE) return Promise.resolve(window.RV_MANDATO_SPESE);
+        return new Promise((ok, ko) => {
+            const s = document.createElement('script');
+            s.src = 'mandato-spese.js?v=20261212a';
+            s.onload = () => window.RV_MANDATO_SPESE ? ok(window.RV_MANDATO_SPESE) : ko(new Error('La seconda versione del mandato non si è caricata: ricarica la pagina.'));
+            s.onerror = () => ko(new Error('Seconda versione del mandato non raggiungibile: verifica la connessione.'));
+            document.head.appendChild(s);
+        });
+    }
+
+    /* Seconda versione di un mandato SENZA un modello dedicato: dal modello di sempre (i
+       suoi byte) si ricava quello con il limite annuo gia' scritto nella clausola delle
+       spese vive. Se nel modello la clausola non si trova o il limite non ci sta, l'errore
+       ha clausolaSpese = true e dice perche'. */
+    async function modelloConLimiteSpese(modello, tetto) {
+        const PDFLib = await caricaPdfLib();
+        await rbCaricaPdfJs();
+        const spese = await caricaMandatoSpese();
+        return (await spese.scriviLimite(PDFLib, window.pdfjsLib, modello, { importo: tettoTesto(tetto) })).bytes;
+    }
+
     // ore e corrispettivi della tabella della lettera: a) bilancio, b) verifiche
     // periodiche e, nella triennale, c) dichiarazioni fiscali (60/30/10; 70/30 senza c)
     function ripartoLettera(d, conFiscali) {
@@ -45922,23 +45954,50 @@
         if (!inc) throw new Error('Incarico non trovato.');
         const tipo = inc.tipo === 'volontaria' ? 'volontaria' : 'triennale';
         /* Ogni mandato ha due versioni. Con un limite annuo al rimborso delle spese vive
-           esce la seconda, che ha un modello suo (stessi campi, piu' quello del limite):
-           il modello di sempre non va bene, perche' la sua clausola dice che le spese si
-           addebitano senza limite. */
+           esce la seconda: il modello di sempre cosi' com'e' non va bene, perche' la sua
+           clausola dice che le spese si addebitano senza limite. Se lo studio ha caricato
+           un modello suo per la seconda versione si compila quello (stessi campi, piu'
+           quello del limite); altrimenti la seconda versione si ricava dal modello di
+           sempre, scrivendo il limite nella clausola (limiteScritto). */
         const tetto = tettoSpese(inc);
-        let modello = null, chiaveModello = '';
+        let modello = null, chiaveModello = '', limiteScritto = false;
         if (eEts(inc)) {
             // Ente del Terzo Settore: se lo studio ha caricato un suo modello ETS si compila
             // quello (ha gli stessi campi del triennale); altrimenti il mandato lo compone l'area
             chiaveModello = Modelli.chiave('triennaleEts', tetto > 0);
             modello = await Modelli.leggi(chiaveModello);
+            if (!modello && tetto) {
+                const base = await Modelli.leggi('triennaleEts');
+                if (base) {
+                    try { modello = await modelloConLimiteSpese(base, tetto); limiteScritto = true; chiaveModello = 'triennaleEts'; }
+                    catch (e) {
+                        if (!e.clausolaSpese) throw e;
+                        // nel modello ETS dello studio il limite non si riesce a scrivere: lo compone l'area
+                        console.warn('Limite del rimborso spese non scritto nel modello ETS dello studio:', e.message);
+                        if (!(opzioni && opzioni.restituisciBytes)) {
+                            toast('Nel modello "' + Modelli.TIPI.triennaleEts + '" non sono riuscito a scrivere il limite del rimborso spese (' + e.message + '): questo mandato lo ha composto l\'area.', 'ambra');
+                        }
+                    }
+                }
+            }
             if (!modello) return consegnaPdfIncarico(inc, await generaPdfMandatoEts(inc, opzioni), opzioni);
         } else {
             chiaveModello = Modelli.chiave(tipo, tetto > 0);
             modello = await Modelli.leggi(chiaveModello);
+            if (!modello && tetto) {
+                const base = await Modelli.leggi(tipo);
+                if (base) {
+                    try { modello = await modelloConLimiteSpese(base, tetto); limiteScritto = true; chiaveModello = tipo; }
+                    catch (e) {
+                        if (!e.clausolaSpese) throw e;
+                        throw new Error('Non sono riuscito a scrivere il limite del rimborso spese nel modello "' + Modelli.TIPI[tipo] + '": ' + e.message
+                            + '. Carica in Dati e backup > Modelli PDF il modello "' + Modelli.TIPI[Modelli.chiave(tipo, true)]
+                            + '": è il modello di sempre con la clausola delle spese riscritta e, al posto dell\'importo del limite, un campo di testo di nome ' + Modelli.CAMPO_TETTO + '.');
+                    }
+                }
+            }
             if (!modello) {
-                throw new Error('Modello "' + Modelli.TIPI[chiaveModello] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.'
-                    + (tetto ? ' Questo incarico ha il rimborso spese con un limite annuo, quindi il mandato esce nella seconda versione, che ha un modello a parte.' : ''));
+                throw new Error('Modello "' + Modelli.TIPI[tipo] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.');
             }
         }
         const PDFLib = await caricaPdfLib();
@@ -46001,10 +46060,11 @@
                automatica qui sotto; la firma si compila nel blocco firma */
         }
 
-        /* Seconda versione del mandato: il limite annuo del rimborso spese va nel campo
-           che il modello gli riserva nella clausola delle spese. Se il campo non c'e' il
-           PDF non esce: un mandato con l'importo in bianco non deve partire. */
-        if (tetto) {
+        /* Seconda versione del mandato su un modello dedicato: il limite annuo del rimborso
+           spese va nel campo che il modello gli riserva nella clausola delle spese. Se il
+           campo non c'e' il PDF non esce: un mandato con l'importo in bianco non deve
+           partire. (Nel modello ricavato da quello di sempre il limite e' gia' scritto.) */
+        if (tetto && !limiteScritto) {
             const campiTetto = campiRimborsoSpese(PDFLib, form);
             if (!campiTetto.length) {
                 throw new Error('Nel modello "' + Modelli.TIPI[chiaveModello] + '" manca il campo per il limite del rimborso spese: '
