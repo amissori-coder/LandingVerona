@@ -29,3 +29,8 @@ scripts/regole/node_modules/
 scripts/regole/package-lock.json
 firestore-debug.log
 firebase-debug.log
+
+# Copertina LinkedIn: la versione a densità doppia e la prova degli ingombri
+# si rifanno con lo script, non serve versionarle.
+scripts/linkedin/*@2x.png
+scripts/linkedin/*-prova.png

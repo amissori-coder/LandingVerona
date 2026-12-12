@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Copertina LinkedIn · Revilaw S.p.A.</title>
+<!--
+  Copertina del profilo LinkedIn, 1584 x 396 punti (il formato chiesto da
+  LinkedIn per l'immagine di sfondo del profilo personale).
+
+  L'immagine si ricava fotografando questa pagina:
+      node scripts/linkedin/genera-copertina.cjs
+
+  L'edificio a sinistra non è una fotografia: è disegnato qui sotto, in
+  prospettiva, dallo script in fondo alla pagina. Così l'immagine resta nitida
+  a qualsiasi misura e non dipende dai diritti di una foto d'archivio.
+
+  Zone da lasciare libere: in basso a sinistra LinkedIn sovrappone la foto del
+  profilo (fino a circa 460 punti da sinistra, dai 170 punti in giù); per
+  questo logo, nome e motto stanno tutti a destra.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #0A2844; }
+  .copertina {
+    position: relative; width: 1584px; height: 396px; overflow: hidden;
+    font-family: Montserrat, 'Segoe UI', Arial, sans-serif; color: #fff;
+    /* il cielo: i blu Revilaw, più chiari in basso al centro */
+    background:
+      radial-gradient(72% 135% at 66% 108%, #214E7C 0%, #1A446E 34%, #13355B 68%, #0D2A4A 100%);
+  }
+  #edificio { position: absolute; left: 0; top: 0; width: 1584px; height: 396px; }
+
+  /* fascia del motto: sfuma da sinistra, piena verso destra */
+  .fascia {
+    position: absolute; left: 900px; right: 0; top: 247px; height: 62px;
+    background: linear-gradient(90deg, rgba(10, 24, 40, 0) 0%, rgba(10, 24, 40, .46) 26%, rgba(10, 24, 40, .7) 100%);
+  }
+  .motto {
+    position: absolute; left: 1041px; top: 247px; height: 62px; line-height: 62px;
+    font-size: 16.5px; font-weight: 700; letter-spacing: .215em; white-space: nowrap;
+  }
+  .marchio { position: absolute; left: 1037px; top: 38px; width: 118px; height: auto; display: block; }
+  .nome {
+    position: absolute; left: 1041px; top: 146px; line-height: 1;
+    font-size: 26px; font-weight: 800; letter-spacing: .005em; white-space: nowrap;
+  }
+  .profilo {
+    position: absolute; left: 1041px; top: 182px; line-height: 1;
+    font-size: 20px; font-weight: 500; letter-spacing: .005em; white-space: nowrap;
+    color: rgba(255, 255, 255, .84);
+  }
+  .aquila { position: absolute; right: 30px; bottom: 15px; height: 56px; width: auto; opacity: .92; }
+</style>
+</head>
+<body>
+<div class="copertina" id="copertina">
+  <canvas id="edificio"></canvas>
+
+  <div class="fascia"></div>
+
+  <svg class="marchio" viewBox="0 0 75 60" fill="#fff" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Revilaw">
+    <path d="M6.05731 59.9803C-6.07627 52.8293 3.16241 27.5512 6.79337 17.0991C6.34677 17.2654 7.90997 61.0613 6.05731 59.9803Z"/>
+    <path d="M21.6398 59.4647C21.5902 58.9159 21.4496 42.1776 21.7391 41.7285C24.1294 41.7369 28.9432 41.7535 31.3335 41.7701C33.4344 45.645 35.9984 50.3098 38.0165 54.1348C34.6254 55.8061 28.4717 57.6354 25.031 58.8993C23.8896 59.0573 21.7225 60.3544 21.6398 59.4647Z"/>
+    <path d="M50.9028 48.073C49.7531 45.8778 46.9989 41.6454 45.9899 39.0261C55.6174 37.4047 60.2078 25.4475 57.255 15.91C55.576 10.4802 49.6291 6.23955 52.8465 7.47015C85.5503 17.124 77.8833 36.8227 50.9028 48.073Z"/>
+    <path d="M21.7228 30.5031C21.3836 31.4926 21.6565 17.2737 21.5987 14.5464C21.6896 14.4549 21.8881 14.2553 21.9791 14.1638C30.1013 14.6295 39.2242 12.8085 42.0943 17.1075C44.2447 19.5521 43.8726 26.6283 41.4574 28.6406C40.6799 29.5552 38.9016 30.1955 37.2309 30.6196C34.5842 30.5447 20.7385 30.8524 21.7228 30.5031Z"/>
+    <path d="M15.8089 3.25436C15.387 3.06309 15.354 3.17955 15.6269 2.75544C21.3256 -2.33337 33.3517 0.718284 38.6783 3.22112C38.4384 3.57867 33.5998 3.2876 27.2807 3.3874C17.2398 3.3874 16.1066 3.37082 15.8089 3.25436Z"/>
+  </svg>
+  <div class="nome">REVILAW S.p.A.</div>
+  <div class="profilo">@revisionelegale</div>
+
+  <div class="motto">OLTRE LA VERIFICA, VERSO IL VALORE.</div>
+
+  <img class="aquila" src="aquila-bianca.png" alt="Confindustria">
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// L'edificio. Due facciate che si incontrano in uno spigolo: quella frontale,
+// a lesene chiare e nastri di finestre, e quella di fianco, a grandi riquadri
+// incassati, che fugge verso destra. La linea del tetto del fianco taglia in
+// diagonale il cielo, come nella copertina precedente.
+//
+// Le misure sono in "metri" di fantasia; la macchina fotografica è una camera
+// stenopeica con l'orizzonte molto sotto il bordo (come una foto ritagliata in
+// alto), così le verticali restano verticali.
+// ---------------------------------------------------------------------------
+(function () {
+  'use strict';
+  var W = 1584, H = 396;
+  var tela = document.getElementById('edificio');
+  var SS = 2 * (window.devicePixelRatio || 1);          // sovracampionamento
+  tela.width = W * SS; tela.height = H * SS;
+  var g = tela.getContext('2d');
+  g.scale(SS, SS);
+
+  // numeri a caso ma sempre uguali: l'immagine deve uscire identica ogni volta
+  var seme = 20261212;
+  function caso() { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296; }
+
+  // camera
+  var CX = 698, CY = 900, F = 1200;
+  function px(p) { return [CX + F * p[0] / p[2], CY - F * p[1] / p[2]]; }
+
+  var rad = Math.PI / 180;
+  var SPIGOLO = [-3.9, 0, 60];
+  var TETTO = 51;
+
+  function facciata(u, n) {
+    var cam = [-SPIGOLO[0], 0, -SPIGOLO[2]];
+    return {
+      u: u, n: n,
+      camA: cam[0] * u[0] + cam[2] * u[2],            // dove sta la camera lungo la facciata
+      p: function (a, b, w) {                          // a lungo la facciata, b in alto, w in fuori
+        return px([SPIGOLO[0] + a * u[0] + (w || 0) * n[0], b, SPIGOLO[2] + a * u[2] + (w || 0) * n[2]]);
+      }
+    };
+  }
+  var c1 = Math.cos(20 * rad), s1 = Math.sin(20 * rad);
+  var c2 = Math.cos(70 * rad), s2 = Math.sin(70 * rad);
+  var FRONTE = facciata([-c1, 0, -s1], [s1, 0, -c1]);   // dallo spigolo verso sinistra
+  var FIANCO = facciata([c2, 0, s2], [s2, 0, -c2]);     // dallo spigolo verso il fondo
+
+  function traccia(pt) {
+    g.beginPath();
+    g.moveTo(pt[0][0], pt[0][1]);
+    for (var i = 1; i < pt.length; i++) g.lineTo(pt[i][0], pt[i][1]);
+    g.closePath();
+  }
+  function pieno(pt, colore) { traccia(pt); g.fillStyle = colore; g.fill(); }
+  // rettangolo sul piano della facciata (a0..a1, b0..b1) alla profondità w
+  function rett(fc, a0, a1, b0, b1, w) {
+    return [fc.p(a0, b0, w), fc.p(a1, b0, w), fc.p(a1, b1, w), fc.p(a0, b1, w)];
+  }
+  function sfumatura(pA, pB, fermate) {
+    var s = g.createLinearGradient(pA[0], pA[1], pB[0], pB[1]);
+    for (var i = 0; i < fermate.length; i++) s.addColorStop(fermate[i][0], fermate[i][1]);
+    return s;
+  }
+  function mescola(c, d, t) {                           // fra due colori [r,g,b]
+    return 'rgb(' + Math.round(c[0] + (d[0] - c[0]) * t) + ',' + Math.round(c[1] + (d[1] - c[1]) * t) + ',' + Math.round(c[2] + (d[2] - c[2]) * t) + ')';
+  }
+  function linea(pA, pB, colore, spessore) {
+    g.beginPath(); g.moveTo(pA[0], pA[1]); g.lineTo(pB[0], pB[1]);
+    g.strokeStyle = colore; g.lineWidth = spessore; g.stroke();
+  }
+
+  // un vetro: tenda chiara in alto, cielo riflesso sotto
+  function vetro(fc, a0, a1, b0, b1, w, tenda, luce) {
+    var alto = b1 - b0, bt = b1 - alto * tenda;
+    var su = fc.p((a0 + a1) / 2, bt, w), giu = fc.p((a0 + a1) / 2, b0, w);
+    pieno(rett(fc, a0, a1, b0, bt, w), sfumatura(su, giu, [
+      [0, mescola([38, 84, 136], [62, 118, 178], luce)],
+      [1, mescola([20, 52, 92], [34, 78, 130], luce)]
+    ]));
+    if (tenda > 0.02) {
+      var cima = fc.p((a0 + a1) / 2, b1, w);
+      pieno(rett(fc, a0, a1, bt, b1, w), sfumatura(cima, su, [
+        [0, mescola([176, 188, 203], [205, 214, 225], luce)],
+        [1, mescola([196, 206, 219], [222, 229, 237], luce)]
+      ]));
+    }
+  }
+
+  // ------------------------------------------------------------ il fianco
+  (function () {
+    var fc = FIANCO, LUNGO = 96, FONDO = 1.55;
+    var pA = fc.p(0, TETTO, 0), pB = fc.p(70, TETTO, 0);
+    // il telaio in cemento chiaro, un po' più azzurro man mano che si allontana
+    pieno(rett(fc, 0, LUNGO, 0, TETTO, 0), sfumatura(fc.p(0, 30, 0), fc.p(60, 30, 0), [
+      [0, '#E7ECF2'], [0.5, '#DCE3EB'], [1, '#C9D3DF']
+    ]));
+    // giunti dei pannelli
+    var m, r;
+    for (m = 1; m < 12; m++) linea(fc.p(m * 8 + 0.3, 0, 0), fc.p(m * 8 + 0.3, TETTO, 0), 'rgba(52,72,98,.20)', 0.7);
+    for (r = 0; r < 8; r++) linea(fc.p(0, TETTO - 0.45 - 7.2 * r, 0), fc.p(LUNGO, TETTO - 0.45 - 7.2 * r, 0), 'rgba(52,72,98,.16)', 0.7);
+
+    for (m = 0; m < 12; m++) {
+      for (r = 0; r < 7; r++) {
+        var a0 = 1.3 + 8 * m, a1 = a0 + 6.2;
+        var b1 = TETTO - 1.15 - 7.2 * r, b0 = b1 - 5.8;
+        g.save();
+        traccia(rett(fc, a0, a1, b0, b1, 0)); g.clip();
+        // la vetrata in fondo al riquadro
+        pieno(rett(fc, a0 - 1, a1 + 1, b0 - 1, b1 + 1, -FONDO), '#0C1828');
+        var colonne = 3, righe = 3, la = (a1 - a0) / colonne, hb = (b1 - b0) / righe;
+        for (var i = 0; i < colonne; i++) for (var j = 0; j < righe; j++) {
+          vetro(fc, a0 + i * la + 0.11, a0 + (i + 1) * la - 0.11, b0 + j * hb + 0.10, b0 + (j + 1) * hb - 0.10, -FONDO,
+            caso() < 0.22 ? 0 : 0.20 + caso() * 0.22, 0.25 + caso() * 0.5);
+        }
+        // ombre sulla vetrata: dell'architrave in alto, della spalla vicina a lato
+        var oA = fc.p(a0, b1 - FONDO * 1.25, -FONDO), oB = fc.p(a0, b1 - FONDO * 1.25 - 0.5, -FONDO);
+        pieno(rett(fc, a0 - 1, a1 + 1, b1 - FONDO * 1.25, b1 + 1, -FONDO), 'rgba(6,14,26,.52)');
+        pieno(rett(fc, a0 - 1, a1 + 1, b1 - FONDO * 1.25 - 0.5, b1 - FONDO * 1.25, -FONDO),
+          sfumatura(oA, [oA[0], oB[1]], [[0, 'rgba(6,14,26,.52)'], [1, 'rgba(6,14,26,0)']]));
+        pieno(rett(fc, a0 - 1, a0 + 0.7, b0 - 1, b1 - FONDO * 1.25, -FONDO), 'rgba(6,14,26,.40)');
+        // la spalla lontana, in luce radente con l'ombra dell'architrave
+        pieno([fc.p(a1, b0, 0), fc.p(a1, b0, -FONDO), fc.p(a1, b1, -FONDO), fc.p(a1, b1, 0)],
+          sfumatura(fc.p(a1, b0, 0), fc.p(a1, b0, -FONDO), [[0, '#CBD4DE'], [1, '#B4BFCC']]));
+        pieno([fc.p(a1, b1, 0), fc.p(a1, b1, -FONDO), fc.p(a1, b1 - FONDO * 1.25, -FONDO)], '#7C8999');
+        // il cielino
+        pieno([fc.p(a0, b1, 0), fc.p(a1, b1, 0), fc.p(a1, b1, -FONDO), fc.p(a0, b1, -FONDO)],
+          sfumatura(fc.p(a0, b1, 0), fc.p(a0, b1, -FONDO), [[0, '#5C6A7E'], [1, '#3C4A60']]));
+        g.restore();
+        // filo d'ombra sotto l'architrave e lungo la spalla vicina
+        linea(fc.p(a0, b1, 0), fc.p(a1, b1, 0), 'rgba(20,34,54,.55)', 0.8);
+        linea(fc.p(a0, b0, 0), fc.p(a0, b1, 0), 'rgba(20,34,54,.35)', 0.7);
+        linea(fc.p(a0, b0, 0), fc.p(a1, b0, 0), 'rgba(255,255,255,.55)', 0.7);
+      }
+    }
+    // la copertina del tetto
+    pieno([fc.p(0, TETTO - 0.42, 0), fc.p(LUNGO, TETTO - 0.42, 0), fc.p(LUNGO, TETTO, 0), fc.p(0, TETTO, 0)], '#F3F6F9');
+    linea(fc.p(0, TETTO - 0.42, 0), fc.p(LUNGO, TETTO - 0.42, 0), 'rgba(40,58,84,.35)', 0.7);
+  })();
+
+  // ------------------------------------------------------------ la fronte
+  (function () {
+    var fc = FRONTE, LUNGO = 52, FONDO = 0.95, PASSO = 3.9, VANO = 2.6, PIANO = 1.8;
+    pieno(rett(fc, 0, LUNGO, 0, TETTO, 0), sfumatura(fc.p(0, 30, 0), fc.p(30, 30, 0), [
+      [0, '#E9EDF2'], [0.55, '#DFE5EC'], [1, '#D2DAE4']
+    ]));
+    var k, r;
+    // giunti orizzontali dei pannelli, uno ogni due file di finestre
+    for (r = 0; r < 16; r++) linea(fc.p(0, TETTO - 1.2 - 3.6 * r, 0), fc.p(LUNGO, TETTO - 1.2 - 3.6 * r, 0), 'rgba(52,72,98,.18)', 0.7);
+
+    for (k = 0; k < 13; k++) {
+      var a0 = 1.5 + PASSO * k, a1 = a0 + VANO;
+      var bSu = TETTO - 1.2;
+      g.save();
+      traccia(rett(fc, a0, a1, 0, bSu, 0)); g.clip();
+      pieno(rett(fc, a0 - 1, a1 + 1, 0, bSu + 1, -FONDO), '#0B1726');
+      for (r = 0; r < 20; r++) {
+        var b1 = bSu - PIANO * r, b0 = b1 - PIANO;
+        if (b0 < 14) break;
+        for (var i = 0; i < 2; i++) {
+          var x0 = a0 + 0.13 + i * 1.235, x1 = x0 + 1.105;
+          vetro(fc, x0, x1, b0 + 0.10, b1 - 0.06, -FONDO,
+            caso() < 0.10 ? 0.05 : 0.30 + caso() * 0.12, 0.2 + caso() * 0.6);
+        }
+      }
+      // ombra della lesena di destra sul fondo del vano (il sole viene da destra)
+      pieno(rett(fc, a0 - 1, a0 + 0.78, 0, bSu + 1, -FONDO), 'rgba(6,14,26,.66)');
+      var mA = fc.p(a0 + 0.78, 40, -FONDO), mB = fc.p(a0 + 1.0, 40, -FONDO);
+      pieno(rett(fc, a0 + 0.78, a0 + 1.0, 0, bSu + 1, -FONDO),
+        sfumatura(mA, [mB[0], mA[1]], [[0, 'rgba(6,14,26,.66)'], [1, 'rgba(6,14,26,0)']]));
+      // le spalle del vano: quella in ombra e quella al sole
+      if (fc.camA > a0) pieno([fc.p(a0, 0, 0), fc.p(a0, 0, -FONDO), fc.p(a0, bSu, -FONDO), fc.p(a0, bSu, 0)], '#22324A');
+      if (fc.camA < a1) pieno([fc.p(a1, 0, 0), fc.p(a1, 0, -FONDO), fc.p(a1, bSu, -FONDO), fc.p(a1, bSu, 0)], '#F4F7FA');
+      g.restore();
+      // spigoli delle lesene: filo scuro verso l'ombra, filo di luce verso il sole
+      linea(fc.p(a0, 0, 0), fc.p(a0, bSu, 0), 'rgba(14,26,44,.55)', 0.8);
+      linea(fc.p(a1, 0, 0), fc.p(a1, bSu, 0), 'rgba(255,255,255,.75)', 0.9);
+    }
+    for (k = -1; k < 13; k++) {
+      var l0 = k < 0 ? 0 : 1.5 + PASSO * k + VANO, l1 = 1.5 + PASSO * (k + 1);
+      var lA = fc.p(l0, 40, 0), lB = fc.p(l1, 40, 0);
+      pieno(rett(fc, l0, l1, 0, TETTO, 0), sfumatura(lA, [lB[0], lA[1]], [
+        [0, 'rgba(255,255,255,.16)'], [0.5, 'rgba(255,255,255,0)'], [1, 'rgba(20,40,66,.10)']
+      ]));
+    }
+    // lo spigolo fra le due facciate
+    linea(fc.p(0, 0, 0), fc.p(0, TETTO, 0), 'rgba(255,255,255,.9)', 1.1);
+  })();
+
+  // ------------------------------------------------------------ il tono
+  // tutto quel che segue tocca solo i punti dove c'è l'edificio
+  g.globalCompositeOperation = 'source-atop';
+  // una velatura blu, perché cemento e cielo parlino la stessa lingua
+  g.fillStyle = 'rgba(22,64,104,.13)'; g.fillRect(0, 0, W, H);
+  // più scuro verso sinistra e verso il basso, dove va la foto del profilo
+  g.fillStyle = sfumatura([0, 0], [640, 0], [[0, 'rgba(8,26,48,.32)'], [0.55, 'rgba(8,26,48,.08)'], [1, 'rgba(8,26,48,0)']]);
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = sfumatura([0, 150], [0, 396], [[0, 'rgba(8,26,48,0)'], [1, 'rgba(8,26,48,.30)']]);
+  g.fillRect(0, 0, W, H);
+  // il fianco sfuma appena nel cielo man mano che si allontana
+  g.fillStyle = sfumatura([640, 0], [900, 0], [[0, 'rgba(26,68,110,0)'], [1, 'rgba(26,68,110,.30)']]);
+  g.fillRect(620, 0, W, H);
+  // una grana leggera, come quella del cemento visto da lontano
+  var grana = document.createElement('canvas'); grana.width = grana.height = 256;
+  var gg = grana.getContext('2d'), dati = gg.createImageData(256, 256);
+  for (var q = 0; q < dati.data.length; q += 4) {
+    var v = caso() < 0.5 ? 0 : 255;
+    dati.data[q] = dati.data[q + 1] = dati.data[q + 2] = v; dati.data[q + 3] = Math.round(caso() * 22);
+  }
+  gg.putImageData(dati, 0, 0);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);                     // un punto di grana = un pixel vero
+  g.fillStyle = g.createPattern(grana, 'repeat');
+  g.fillRect(0, 0, tela.width, tela.height);
+  g.restore();
+  g.globalCompositeOperation = 'source-over';
+})();
+</script>
+</body>
+</html>
