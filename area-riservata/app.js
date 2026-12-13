@@ -61,23 +61,33 @@
         return String(Math.round(p * 100) / 100).replace('.', ',');
     }
 
-    /* RIMBORSO DELLE SPESE VIVE (viaggi, vitto, alloggio). Ogni mandato ha due versioni:
+    /* RIMBORSO DELLE SPESE VIVE (viaggi, vitto, alloggio). Ogni mandato ha tre versioni:
        - quella di sempre: le spese si addebitano nella misura in cui sono sostenute,
          senza limite;
-       - la seconda: le spese si addebitano entro un limite per ciascun esercizio.
-       Sull'incarico sono due campi: speseLimitate (true = seconda versione) e speseTetto
-       (il limite annuo in euro). Gli incarichi salvati prima che la scelta esistesse non
-       li hanno e restano alla versione di sempre. Vale solo per gli incarichi che hanno
-       un mandato (revisione legale, anche ETS, e revisione volontaria). */
+       - la seconda: le spese si addebitano entro un limite per ciascun esercizio;
+       - la terza: nessun rimborso, le spese sono comprese nel corrispettivo.
+       Sull'incarico sono tre campi: speseLimitate (true = seconda versione), speseTetto
+       (il limite annuo in euro) e speseEscluse (true = terza versione). Gli incarichi
+       salvati prima che la scelta esistesse non li hanno e restano alla versione di
+       sempre. Vale solo per gli incarichi che hanno un mandato (revisione legale, anche
+       ETS, e revisione volontaria). */
     // gli incarichi per cui l'area stampa un mandato
     function haMandato(inc) {
         return !!inc && (inc.tipo === 'legale' || inc.tipo === 'volontaria');
     }
+    // terza versione: il mandato non prevede il rimborso delle spese vive
+    function senzaRimborsoSpese(inc) {
+        return haMandato(inc) && inc.speseEscluse === true;
+    }
     // il limite annuo del rimborso spese; 0 quando il rimborso non e' limitato
     function tettoSpese(inc) {
-        if (!haMandato(inc) || inc.speseLimitate !== true) return 0;
+        if (!haMandato(inc) || inc.speseEscluse === true || inc.speseLimitate !== true) return 0;
         const t = Number(inc.speseTetto);
         return isFinite(t) && t > 0 ? Math.round(t * 100) / 100 : 0;
+    }
+    // la versione del mandato: 'lista' (di sempre), 'limite' (seconda), 'nessuno' (terza)
+    function rimborsoSpese(inc) {
+        return senzaRimborsoSpese(inc) ? 'nessuno' : (tettoSpese(inc) ? 'limite' : 'lista');
     }
     /* Il limite come si scrive nel mandato: come gli altri importi della lettera (formato
        italiano di sistema), senza centesimi se e' tondo, altrimenti con due. */
@@ -91,13 +101,15 @@
     }
     // la riga dei riepiloghi (scheda, wizard, conferma)
     function descriviRimborsoSpese(inc) {
+        if (senzaRimborsoSpese(inc)) return 'nessuno, spese comprese nel corrispettivo';
         const t = tettoSpese(inc);
         return t ? 'entro ' + tettoEuro(t) + ' per esercizio' : 'a piè di lista, senza limite';
     }
-    /* Il limite che vale per UN esercizio: quello del periodo che lo contiene. Dopo un
-       rinnovo gli esercizi del periodo chiuso seguono il mandato di allora, archiviato
-       nello storico (i periodi archiviati prima che la scelta esistesse non hanno limite). */
-    function tettoSpeseAnno(inc, anno) {
+    /* Le condizioni che valgono per UN esercizio sono quelle del periodo che lo contiene.
+       Dopo un rinnovo gli esercizi del periodo chiuso seguono il mandato di allora,
+       archiviato nello storico (i periodi archiviati prima che la scelta esistesse sono
+       alla versione di sempre). Restituisce l'incarico, o il periodo archiviato. */
+    function mandatoDellAnno(inc, anno) {
         const a = Number(anno);
         const primo = Number(inc && inc.esercizioPeriodo);
         if (primo && a && a < primo) {
@@ -105,10 +117,12 @@
                 const p = Number(s && s.esercizioPeriodo);
                 return p && a >= p && a < p + ((s.tipo || inc.tipo) === 'legale' ? 3 : 1);
             });
-            return snap ? tettoSpese(Object.assign({ tipo: inc.tipo }, snap)) : 0;
+            return snap ? Object.assign({ tipo: inc.tipo }, snap) : { tipo: inc.tipo };
         }
-        return tettoSpese(inc);
+        return inc;
     }
+    function tettoSpeseAnno(inc, anno) { return tettoSpese(mandatoDellAnno(inc, anno)); }
+    function senzaRimborsoSpeseAnno(inc, anno) { return senzaRimborsoSpese(mandatoDellAnno(inc, anno)); }
 
     /* Importi in euro con decimali (formato italiano): lettura robusta di quanto
        viene battuto a mano e formattazione per rimetterlo nel campo. */
@@ -1327,6 +1341,7 @@
         { chiave: 'speseGeneraliPerc', nome: 'Percentuale spese generali' },
         { chiave: 'speseLimitate', nome: 'Rimborso spese con limite annuo' },
         { chiave: 'speseTetto', nome: 'Limite annuo del rimborso spese' },
+        { chiave: 'speseEscluse', nome: 'Nessun rimborso delle spese vive' },
         { chiave: 'stato', nome: 'Stato' },
         { chiave: 'statoNote', nome: 'Note stato' },
         { chiave: 'calcoloCongelato', nome: 'Calcolo congelato' }
@@ -3304,10 +3319,11 @@
        su Firestore a blocchi e usate per generare i PDF compilati)
     ========================================================= */
     const Modelli = {
-        /* Ogni mandato ha due versioni: quella di sempre (spese vive a pie' di lista) e
-           quella con il rimborso delle spese entro un limite annuo. La seconda l'area la
-           ricava da se' dal modello di sempre (mandato-spese.js); chi vuole puo' caricare
-           un modello suo (chiave + "Spese"). L'ordine e' quello di Dati e backup. */
+        /* Ogni mandato ha tre versioni: quella di sempre (spese vive a pie' di lista),
+           quella con il rimborso delle spese entro un limite annuo e quella senza
+           rimborso. La seconda e la terza l'area le ricava da se' dal modello di sempre
+           (mandato-spese.js); solo per la seconda chi vuole puo' caricare un modello suo
+           (chiave + "Spese"). L'ordine e' quello di Dati e backup. */
         TIPI: {
             triennale: 'Revisione legale triennale',
             triennaleSpese: 'Revisione legale triennale con rimborso spese limitato',
@@ -3322,7 +3338,7 @@
         CAMPO_TETTO: 'RimborsoSpese',
         /* Modelli di cui si puo' fare a meno. Quelli della seconda versione ("Spese"): senza,
            l'area scrive il limite nella clausola delle spese del modello di sempre (vedi
-           modelloConLimiteSpese). Quelli degli ETS: senza, il mandato lo compone l'area
+           modelloConClausolaSpese). Quelli degli ETS: senza, il mandato lo compone l'area
            (vedi generaPdfMandatoEts). */
         FACOLTATIVI: {
             triennaleSpese: 'Facoltativo: non serve caricarlo. Per gli incarichi con il rimborso delle spese entro un limite annuo l\'area ricava da sé la seconda versione dal modello triennale qui sopra: nella clausola delle spese vive, al posto di «... nella stessa misura in cui sono sostenute.», scrive «... sostenute, entro il limite massimo di euro (limite) per ciascun esercizio.», con il limite indicato sull\'incarico. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi del modello triennale e, al posto dell\'importo del limite, un campo di testo di nome RimborsoSpese.',
@@ -6709,14 +6725,17 @@
                     <div class="hint">Tecnologia, banche dati, software, segreteria e comunicazione: standard 5% degli onorari. La percentuale scelta vale sulle scadenze e nella clausola della lettera di incarico.</div>
                 </div>
                 ${haMandato(d) ? `<div class="campo">
-                    <label style="display:flex; align-items:center; gap:8px; font-weight:600;">
-                        <input type="checkbox" id="w-tetto" ${d.speseLimitate === true ? 'checked' : ''} style="width:auto;"> Rimborso delle spese vive con un limite annuo
-                    </label>
+                    <label for="w-rimborso">Rimborso delle spese vive (viaggi, vitto, alloggio)</label>
+                    <select id="w-rimborso" style="max-width:440px;">
+                        <option value="lista" ${rimborsoScelto(d) === 'lista' ? 'selected' : ''}>A piè di lista, senza limite (mandato di sempre)</option>
+                        <option value="limite" ${rimborsoScelto(d) === 'limite' ? 'selected' : ''}>Con un limite annuo</option>
+                        <option value="nessuno" ${rimborsoScelto(d) === 'nessuno' ? 'selected' : ''}>Nessun rimborso: spese comprese nel corrispettivo</option>
+                    </select>
                     <div class="campo" id="w-tetto-box" style="max-width:220px; margin:8px 0 0;">
                         <label>Limite per esercizio (euro) *</label>
                         <input type="text" inputmode="decimal" id="w-tetto-imp" value="${Number(d.speseTetto) > 0 ? fmtEuroInput(Number(d.speseTetto)) : ''}" placeholder="es. 1.500,00">
                     </div>
-                    <div class="hint">Senza la spunta le spese vive (viaggi, vitto, alloggio) si addebitano nella misura in cui sono sostenute, senza limite: è il mandato di sempre. Con la spunta il mandato esce nella <strong>seconda versione</strong>, in cui le spese vive sono rimborsate entro il limite indicato, per ciascun esercizio.</div>
+                    <div class="hint">Il mandato ha <strong>tre versioni</strong>, che cambiano solo nella clausola delle spese vive. <strong>A piè di lista</strong>: le spese si addebitano nella misura in cui sono sostenute, senza limite; è il mandato di sempre. <strong>Con un limite annuo</strong> (seconda versione): le spese sono rimborsate entro il limite indicato, per ciascun esercizio. <strong>Nessun rimborso</strong> (terza versione): le spese sono comprese nel corrispettivo e non vengono addebitate.</div>
                 </div>` : ''}
                 <div id="w-piano"></div>
                 <p class="hint" style="margin-top:12px;">I <strong>rimborsi delle spese vive</strong> (viaggi, vitto, alloggio) non si indicano qui: si aggiungono scadenza per scadenza nella sezione <strong>Fatturazione</strong>, dove il campo si può anche congelare.</p>`;
@@ -6725,8 +6744,8 @@
                 document.getElementById('w-finestra').style.display = per === 'specifica' ? 'none' : '';
                 document.getElementById('w-data-specifica').style.display = per === 'specifica' ? '' : 'none';
                 document.getElementById('w-spese-box').style.display = document.getElementById('w-spese').checked ? '' : 'none';
-                const tetto = document.getElementById('w-tetto');
-                if (tetto) document.getElementById('w-tetto-box').style.display = tetto.checked ? '' : 'none';
+                const rimborso = document.getElementById('w-rimborso');
+                if (rimborso) document.getElementById('w-tetto-box').style.display = rimborso.value === 'limite' ? '' : 'none';
             };
             // ogni ritocco alle condizioni rifa il piano: le righe nascono da periodicita,
             // finestra e compenso, quindi non possono restare quelle di prima
@@ -6744,10 +6763,10 @@
             document.getElementById('w-spese').addEventListener('change', () => { sincronizzaCampi(); leggiCampiFatturazione(); disegnaPianoWizard(); });
             document.getElementById('w-spese-perc').addEventListener('input', () => { leggiCampiFatturazione(); disegnaPianoWizard(); });
             {
-                const tetto = document.getElementById('w-tetto');
-                if (tetto) tetto.addEventListener('change', () => {
+                const rimborso = document.getElementById('w-rimborso');
+                if (rimborso) rimborso.addEventListener('change', () => {
                     sincronizzaCampi();
-                    if (tetto.checked) document.getElementById('w-tetto-imp').focus();
+                    if (rimborso.value === 'limite') document.getElementById('w-tetto-imp').focus();
                 });
             }
             sincronizzaCampi();
@@ -6794,7 +6813,7 @@
             }).join('')}
                     ${rigaRiepilogo('Fatturazione', descriviFatturazione(d))}
                     ${rigaRiepilogo('Spese generali', spesePerc(d) ? percTesto(spesePerc(d)) + '% sugli onorari' : 'non addebitate')}
-                    ${haMandato(d) ? rigaRiepilogo('Rimborso spese vive', descriviRimborsoSpese(d) + (tettoSpese(d) ? ': il mandato esce nella seconda versione' : '')) : ''}
+                    ${haMandato(d) ? rigaRiepilogo('Rimborso spese vive', descriviRimborsoSpese(d) + ({ limite: ': il mandato esce nella seconda versione', nessuno: ': il mandato esce nella terza versione' }[rimborsoSpese(d)] || '')) : ''}
                     ${w.modalita === 'modifica' && !w.compensoModificato ? '<p class="hint" style="font-size:0.78rem; color:var(--grigio-600); margin-top:6px;">Il passo 3 non è stato modificato: i compensi esistenti restano invariati.</p>' : ''}
                 </div>
                 ${(() => {
@@ -6842,16 +6861,20 @@
         d.speseGenerali = document.getElementById('w-spese').checked;
         // percentuale battuta a mano: si accetta sia 7.5 sia 7,5, e non si va oltre il 100%
         d.speseGeneraliPerc = Math.min(100, Math.max(0, parseEuro(document.getElementById('w-spese-perc').value)));
-        /* Rimborso delle spese vive con un limite annuo (seconda versione del mandato). I
-           due campi si scrivono solo dove servono: su un incarico che non li ha mai avuti
-           restano assenti, cosi' il registro modifiche non si riempie di voci "vuoto ->
-           false" al primo risalvataggio. Tolta la spunta l'importo resta, per ritrovarlo
-           se la si rimette: senza la spunta non conta (vedi tettoSpese). */
-        const tetto = document.getElementById('w-tetto');
-        if (tetto && tetto.checked) {
+        /* Rimborso delle spese vive: a pie' di lista (mandato di sempre), con un limite
+           annuo (seconda versione) o nessuno (terza). I campi si scrivono solo dove
+           servono: su un incarico che non li ha mai avuti restano assenti, cosi' il
+           registro modifiche non si riempie di voci "vuoto -> false" al primo
+           risalvataggio. Cambiata la scelta l'importo del limite resta, per ritrovarlo se
+           la si rimette: senza la scelta "con un limite" non conta (vedi tettoSpese). */
+        const rimborso = document.getElementById('w-rimborso');
+        const scelta = rimborso ? rimborso.value : 'lista';
+        if (scelta === 'limite') {
             d.speseLimitate = true;
             d.speseTetto = Math.max(0, Math.round(parseEuro(document.getElementById('w-tetto-imp').value) * 100) / 100);
         } else if ('speseLimitate' in d) d.speseLimitate = false;
+        if (scelta === 'nessuno') d.speseEscluse = true;
+        else if ('speseEscluse' in d) d.speseEscluse = false;
     }
 
     // eco sotto i campi finestra: con quale periodo parte e con quale finisce
@@ -7206,10 +7229,15 @@
     }
 
     const MSG_MANCA_231 = 'Indica se il cliente ha un Modello 231 (D.Lgs. 231/2001): il mandato per gli ETS lo dichiara.';
-    // spunta sul rimborso spese con limite annuo, ma l'importo del limite non c'e'
-    const MSG_MANCA_TETTO = 'Indica il limite annuo del rimborso spese (un importo maggiore di zero), oppure togli la spunta: il mandato lo riporta.';
+    // rimborso spese con limite annuo, ma l'importo del limite non c'e'
+    const MSG_MANCA_TETTO = 'Indica il limite annuo del rimborso spese (un importo maggiore di zero), oppure scegli un\'altra voce: il mandato lo riporta.';
     function mancaTettoSpese(d) {
-        return haMandato(d) && d.speseLimitate === true && !tettoSpese(d);
+        return haMandato(d) && d.speseLimitate === true && d.speseEscluse !== true && !tettoSpese(d);
+    }
+    // la voce della tendina del rimborso spese (passo Fatturazione) per i dati dell'incarico
+    function rimborsoScelto(d) {
+        if (d.speseEscluse === true) return 'nessuno';
+        return d.speseLimitate === true ? 'limite' : 'lista';
     }
     // la voce scelta nella tendina "Tipo" del passo 2: il tipo vero e il segno ETS
     function tipoDalWizard() {
@@ -7525,6 +7553,7 @@
         const haLettera = d.tipo === 'legale' || d.tipo === 'volontaria';
         // il limite del rimborso spese vive nel mandato: cambiato il tipo in uno che non ne ha, decade
         if (!haLettera && d.speseLimitate === true) d.speseLimitate = false;
+        if (!haLettera && d.speseEscluse === true) d.speseEscluse = false;
         if (w.modalita === 'rinnovo') {
             d.rinnovo = d.dataFine;
             // archivia il periodo PRECEDENTE (dati + lettera ricreabile) prima di sovrascrivere.
@@ -7544,8 +7573,8 @@
                     compensi: Object.assign({}, prec.compensi || {}),
                     piano: JSON.parse(JSON.stringify(pianoPrec)),
                     speseGenerali: prec.speseGenerali !== false, speseGeneraliPerc: spesePerc(prec),
-                    // la versione del mandato del periodo che si chiude: con o senza limite annuo
-                    speseLimitate: tettoSpese(prec) > 0, speseTetto: tettoSpese(prec),
+                    // la versione del mandato del periodo che si chiude: a pie' di lista, con limite annuo o senza rimborso
+                    speseLimitate: tettoSpese(prec) > 0, speseTetto: tettoSpese(prec), speseEscluse: senzaRimborsoSpese(prec),
                     calc: prec.calc ? Object.assign({}, prec.calc) : null,
                     qualita: prec.qualita, respIncarico: prec.respIncarico, referente: prec.referente, team: prec.team,
                     calcoloCongelato: !!prec.calcoloCongelato, congelamento: prec.congelamento || null
@@ -7694,7 +7723,7 @@
                 <td data-label="Rimborsi spese"><span class="rimb-campo">
                     <input type="text" inputmode="decimal" class="rimb-input" data-chiave="${esc(r.chiave)}" data-inc="${esc(r.incarico.id)}" data-cliente="${esc(r.incarico.cliente)}" data-imp="${rb.importo || 0}" value="${fmtEuroInput(rb.importo)}" ${rb.congelato || !puoMod ? 'disabled' : ''} placeholder="0,00"><span class="rimb-eur">&euro;</span>
                     ${puoMod ? `<button type="button" class="btn btn-sm btn-ghost rimb-lock" data-chiave="${esc(r.chiave)}" data-cliente="${esc(r.incarico.cliente)}" data-cong="${rb.congelato ? '1' : '0'}" title="${rb.congelato ? 'Campo congelato: clicca per sbloccare' : 'Congela il campo'}">${rb.congelato ? ICO_LUCCHETTO + 'Sblocca' : 'Congela'}</button>` : ''}
-                </span>${tettoSpeseAnno(r.incarico, r.anno) ? `<div class="rimb-tetto" data-inc="${esc(r.incarico.id)}">${statoTettoRimborsi(r.incarico, r.anno).html}</div>` : ''}</td>
+                </span>${haRegolaRimborsi(r.incarico, r.anno) ? `<div class="rimb-tetto" data-inc="${esc(r.incarico.id)}">${statoTettoRimborsi(r.incarico, r.anno).html}</div>` : ''}</td>
                 <td class="num fatt-tot-riga" data-base="${base}" data-label="Totale">${eurFmt2.format(base + rb.importo)}</td>
                 <td data-label="Stato">${puoMod ? `<select class="stato-rata" data-chiave="${esc(r.chiave)}" data-cliente="${esc(r.incarico.cliente)}" style="padding:4px 8px; border-radius:6px; border:1px solid var(--grigio-200); font-size:0.8rem;">
                     <option value="da emettere" ${r.stato === 'da emettere' ? 'selected' : ''}>da emettere</option>
@@ -7740,7 +7769,7 @@
             </div>
             <div class="card">
                 <h2>Dettaglio rate ${anno}</h2>
-                <p class="hint" style="margin:-6px 0 12px;">Rate divise per periodicità (schede); il mensile e il trimestrale si dividono a loro volta in una finestra per ogni mese/trimestre. In ogni finestra gli incarichi sono raggruppati per gruppo di fatturazione: clicca un gruppo per vedere i singoli clienti; clicca il nome del cliente per aprire l'incarico. Le scadenze e gli importi arrivano dal piano concordato sull'incarico (passo Fatturazione del wizard). Colonna Spese gen. con la percentuale scelta sull'incarico, Totale = importo + spese generali + rimborsi; i rimborsi delle spese vive (in euro) si inseriscono qui e si possono congelare/sbloccare per campo. Se il mandato prevede un limite annuo al rimborso delle spese, sotto il campo compaiono il limite e quanto è già a rimborso nell'esercizio.</p>
+                <p class="hint" style="margin:-6px 0 12px;">Rate divise per periodicità (schede); il mensile e il trimestrale si dividono a loro volta in una finestra per ogni mese/trimestre. In ogni finestra gli incarichi sono raggruppati per gruppo di fatturazione: clicca un gruppo per vedere i singoli clienti; clicca il nome del cliente per aprire l'incarico. Le scadenze e gli importi arrivano dal piano concordato sull'incarico (passo Fatturazione del wizard). Colonna Spese gen. con la percentuale scelta sull'incarico, Totale = importo + spese generali + rimborsi; i rimborsi delle spese vive (in euro) si inseriscono qui e si possono congelare/sbloccare per campo. Se il mandato prevede un limite annuo al rimborso delle spese, sotto il campo compaiono il limite e quanto è già a rimborso nell'esercizio; se non prevede rimborsi, sotto il campo c'è scritto.</p>
                 ${tabs}
                 ${subTabs}
                 ${gruppi.length ? '<div class="fatt-gruppi">' + gruppi.map(sezGruppo).join('') + '</div>' : '<p class="tabella-vuota">Nessuna rata per questa finestra.</p>'}
@@ -7780,13 +7809,17 @@
                         const ct = gr.querySelector('.fatt-tot-tot'); if (ct) ct.textContent = eurFmt2.format(tTot);
                         const ch = gr.querySelector('.fatt-gruppo-imp'); if (ch) ch.textContent = eurFmt2.format(tTot); // totale in intestazione del gruppo
                     }
-                    // incarico con il rimborso spese entro un limite annuo: il conto si
-                    // aggiorna su tutte le sue rate a video (anche qui senza ridisegnare)
+                    // incarico con il rimborso spese entro un limite annuo, o senza rimborso: il
+                    // conto si aggiorna su tutte le sue rate a video (anche qui senza ridisegnare)
                     const incRimb = Incarichi.trova(inp.dataset.inc);
-                    if (incRimb && tettoSpeseAnno(incRimb, anno)) {
+                    if (incRimb && haRegolaRimborsi(incRimb, anno)) {
                         const st = statoTettoRimborsi(incRimb, anno);
                         corpo.querySelectorAll('.rimb-tetto').forEach(el => { if (el.dataset.inc === incRimb.id) el.innerHTML = st.html; });
-                        if (st.oltre) toast('Rimborsi spese ' + anno + ' di ' + incRimb.cliente + ': ' + eurFmt2.format(st.somma) + ', oltre il limite annuo di ' + tettoEuro(st.tetto) + ' previsto dal mandato.', 'ambra');
+                        if (st.oltre) {
+                            toast('Rimborsi spese ' + anno + ' di ' + incRimb.cliente + ': ' + eurFmt2.format(st.somma) + (st.senza
+                                ? ', ma il mandato non prevede rimborsi: le spese sono comprese nel corrispettivo.'
+                                : ', oltre il limite annuo di ' + tettoEuro(st.tetto) + ' previsto dal mandato.'), 'ambra');
+                        }
                     }
                 }
             }));
@@ -7801,18 +7834,24 @@
     }
 
     /* Incarico con il rimborso delle spese vive entro un limite annuo (seconda versione
-       del mandato): quanto e' gia' stato messo a rimborso nell'esercizio, su tutte le sue
-       rate, e se il limite e' superato. Il limite non blocca la scrittura: chi fattura lo
-       vede sotto il campo e viene avvisato quando lo passa. */
+       del mandato) o senza rimborso (terza): quanto e' gia' stato messo a rimborso
+       nell'esercizio, su tutte le sue rate, e se e' piu' di quanto il mandato prevede. La
+       regola non blocca la scrittura: chi fattura la vede sotto il campo e viene avvisato
+       quando la passa. */
+    function haRegolaRimborsi(inc, anno) {
+        return tettoSpeseAnno(inc, anno) > 0 || senzaRimborsoSpeseAnno(inc, anno);
+    }
     function statoTettoRimborsi(inc, anno) {
-        const tetto = tettoSpeseAnno(inc, anno);
+        const senza = senzaRimborsoSpeseAnno(inc, anno);
+        const tetto = senza ? 0 : tettoSpeseAnno(inc, anno);
         const somma = Math.round(Fatture.rate(inc, anno).reduce((s, r) => s + Fatture.rimborso(r.chiave).importo, 0) * 100) / 100;
-        const oltre = tetto > 0 && somma > tetto + 0.005;
-        return {
-            tetto, somma, oltre,
-            html: '<span class="' + (oltre ? 'rimb-tetto-oltre' : '') + '" title="Limite del rimborso delle spese vive per ciascun esercizio, indicato sull\'incarico e scritto nel mandato">'
-                + 'Limite annuo ' + esc(tettoEuro(tetto)) + ': a rimborso ' + esc(eurFmt2.format(somma)) + (oltre ? ', oltre il limite' : '') + '</span>'
-        };
+        const oltre = senza ? somma > 0.005 : (tetto > 0 && somma > tetto + 0.005);
+        const html = senza
+            ? '<span class="' + (oltre ? 'rimb-tetto-oltre' : '') + '" title="Il mandato dice che le spese vive sono comprese nel corrispettivo e non vengono addebitate">'
+                + 'Il mandato non prevede rimborsi' + (oltre ? ': a rimborso ' + esc(eurFmt2.format(somma)) : '') + '</span>'
+            : '<span class="' + (oltre ? 'rimb-tetto-oltre' : '') + '" title="Limite del rimborso delle spese vive per ciascun esercizio, indicato sull\'incarico e scritto nel mandato">'
+                + 'Limite annuo ' + esc(tettoEuro(tetto)) + ': a rimborso ' + esc(eurFmt2.format(somma)) + (oltre ? ', oltre il limite' : '') + '</span>';
+        return { tetto, somma, oltre, senza, html };
     }
 
     function esportaCsvFatturazione() {
@@ -45315,7 +45354,7 @@
                 <h2>Modelli PDF delle lettere di incarico</h2>
                 ${Cloud.attivo
                     ? `<p class="descrizione" style="margin-bottom:12px;">Carica qui i PDF originali con i campi modulo: vengono archiviati su Firestore (visibili solo agli utenti abilitati) e usati dal pulsante "Scarica PDF ufficiale" della lettera. L'app compila i dati dell'incarico rendendoli definitivi (non modificabili) e lascia compilabili solo i campi riservati al cliente.</p>
-                       <p class="descrizione" style="margin-bottom:12px;">Ogni mandato ha <strong>due versioni</strong>: quella di sempre, in cui le spese vive si addebitano senza limite, e quella con il <strong>rimborso delle spese entro un limite annuo</strong>, che si usa per gli incarichi su cui il limite è indicato (wizard, passo Fatturazione). Per la seconda versione <strong>non serve caricare nulla</strong>: l'area la ricava dal modello di sempre, scrivendo il limite nella clausola delle spese vive. I modelli «con rimborso spese limitato» sono facoltativi.</p>
+                       <p class="descrizione" style="margin-bottom:12px;">Ogni mandato ha <strong>tre versioni</strong>, che cambiano solo nella clausola delle spese vive: quella di sempre, in cui le spese si addebitano senza limite; quella con il <strong>rimborso entro un limite annuo</strong>; quella <strong>senza rimborso</strong>, in cui le spese sono comprese nel corrispettivo. Quale esce lo decide la scelta fatta sull'incarico (wizard, passo Fatturazione). Per la seconda e la terza <strong>non serve caricare nulla</strong>: l'area le ricava dal modello di sempre, riscrivendo la clausola. I modelli «con rimborso spese limitato» sono facoltativi.</p>
                        <div id="modelli-stato" class="tabella-vuota">Caricamento stato modelli...</div>`
                     : '<p class="descrizione">Disponibile con l\'accesso al cloud condiviso.</p>'}
             </div>` : ''}
@@ -45649,7 +45688,7 @@
         // hanno, e non devono ereditare quello di oggi (un incarico convertito al rinnovo
         // ha i periodi precedenti con il mandato delle societa')
         // (lo stesso vale per il rimborso spese con limite annuo: e' del periodo, non dell'incarico)
-        const incL = snap ? Object.assign({}, inc, snap, { ets: snap.ets === true, modello231: risposta231(snap), speseLimitate: snap.speseLimitate === true, speseTetto: Number(snap.speseTetto) || 0 }) : inc;
+        const incL = snap ? Object.assign({}, inc, snap, { ets: snap.ets === true, modello231: risposta231(snap), speseLimitate: snap.speseLimitate === true, speseTetto: Number(snap.speseTetto) || 0, speseEscluse: snap.speseEscluse === true }) : inc;
         if (incL.tipo !== 'legale' && incL.tipo !== 'volontaria') {
             toast('Il modello di lettera è disponibile solo per revisione legale e revisione volontaria.', 'rosso');
             naviga('dettaglio', { id: inc.id });
@@ -45683,9 +45722,11 @@
                 <p class="descrizione" style="margin-bottom:16px;">${esc(nomeTipoInc(incL))}${periodoTesto ? ' &middot; esercizi ' + esc(periodoTesto) : ''}${incL.respIncarico ? ' &middot; responsabile ' + esc(Persone.nomeCompleto(incL.respIncarico)) : ''}</p>
                 <p class="descrizione" style="max-width:520px; margin:0 auto 22px;">Il PDF viene scaricato con i dati dell'incarico resi definitivi (non modificabili) e i campi riservati al cliente compilabili.${snap ? '' : ' Prima della generazione puoi caricare o cambiare la firma del responsabile.'}</p>
                 ${eEts(incL) ? '<p class="descrizione" style="max-width:520px; margin:-10px auto 22px;"><strong>Mandato per Ente del Terzo Settore</strong>: proposta di revisione legale ex art. 13 D.Lgs. 39/2010 e art. 31 D.Lgs. 117/2017, con il lessico degli ETS (Ente, relazione di missione, rendiconto gestionale, Organo di Controllo). Stessa impaginazione del mandato triennale, con le stesse pagine di presentazione in testa e gli stessi allegati per il cliente in coda.<br>Modello 231 del cliente: <strong>' + testo231(incL).toLowerCase() + '</strong>' + (risposta231(incL) === null ? ' (il paragrafo 16 esce in forma condizionale: indicalo da <strong>Modifica incarico</strong>)' : '') + '.</p>' : ''}
-                <p class="descrizione" style="max-width:520px; margin:-10px auto 22px;">Rimborso delle spese vive: ${tettoSpese(incL)
+                <p class="descrizione" style="max-width:520px; margin:-10px auto 22px;">Rimborso delle spese vive: ${senzaRimborsoSpese(incL)
+                ? '<strong>nessuno</strong>, le spese sono comprese nel corrispettivo. Il mandato esce nella <strong>terza versione</strong>, con la clausola che lo dice.'
+                : tettoSpese(incL)
                 ? '<strong>entro ' + esc(tettoEuro(tettoSpese(incL))) + ' per esercizio</strong>. Il mandato esce nella <strong>seconda versione</strong>, con la clausola del limite annuo.'
-                : '<strong>a piè di lista, senza limite</strong> (mandato di sempre).' + ((!snap && Auth.puoScrivere('incarichi')) ? ' Per la seconda versione, con un limite annuo, indica il limite modificando l\'incarico, al passo Fatturazione.' : '')}</p>
+                : '<strong>a piè di lista, senza limite</strong> (mandato di sempre).' + ((!snap && Auth.puoScrivere('incarichi')) ? ' Per un limite annuo, o per nessun rimborso, cambia la scelta modificando l\'incarico, al passo Fatturazione.' : '')}</p>
                 <button class="btn btn-primary" id="btn-pdf-ufficiale" style="font-size:1.08rem; padding:15px 34px; font-weight:700;">${snap ? 'Scarica il PDF del mandato' : 'Stampa il mandato (PDF)'}</button>
                 <div style="margin-top:16px;">
                     <button class="btn btn-secondary" id="btn-lettera-fine" title="Concludi e torna all'elenco incarichi">Fine</button>
@@ -45842,36 +45883,40 @@
         if (window.RV_MANDATO_ETS) return Promise.resolve(window.RV_MANDATO_ETS);
         return new Promise((ok, ko) => {
             const s = document.createElement('script');
-            s.src = 'mandato-ets.js?v=20261211a';
+            s.src = 'mandato-ets.js?v=20261213a';
             s.onload = () => window.RV_MANDATO_ETS ? ok(window.RV_MANDATO_ETS) : ko(new Error('Il mandato per gli ETS non si è caricato: ricarica la pagina.'));
             s.onerror = () => ko(new Error('Mandato per gli ETS non raggiungibile: verifica la connessione.'));
             document.head.appendChild(s);
         });
     }
 
-    /* Il modulo che ricava la seconda versione di un mandato dal modello di sempre
-       (mandato-spese.js): scrive il limite annuo nella clausola delle spese vive. Si
-       scarica solo quando serve. */
+    /* Il modulo che ricava la seconda e la terza versione di un mandato dal modello di
+       sempre (mandato-spese.js): riscrive la clausola delle spese vive. Si scarica solo
+       quando serve. */
     function caricaMandatoSpese() {
         if (window.RV_MANDATO_SPESE) return Promise.resolve(window.RV_MANDATO_SPESE);
         return new Promise((ok, ko) => {
             const s = document.createElement('script');
-            s.src = 'mandato-spese.js?v=20261212a';
-            s.onload = () => window.RV_MANDATO_SPESE ? ok(window.RV_MANDATO_SPESE) : ko(new Error('La seconda versione del mandato non si è caricata: ricarica la pagina.'));
-            s.onerror = () => ko(new Error('Seconda versione del mandato non raggiungibile: verifica la connessione.'));
+            s.src = 'mandato-spese.js?v=20261213a';
+            s.onload = () => window.RV_MANDATO_SPESE ? ok(window.RV_MANDATO_SPESE) : ko(new Error('La clausola delle spese del mandato non si è caricata: ricarica la pagina.'));
+            s.onerror = () => ko(new Error('Clausola delle spese del mandato non raggiungibile: verifica la connessione.'));
             document.head.appendChild(s);
         });
     }
 
-    /* Seconda versione di un mandato SENZA un modello dedicato: dal modello di sempre (i
-       suoi byte) si ricava quello con il limite annuo gia' scritto nella clausola delle
-       spese vive. Se nel modello la clausola non si trova o il limite non ci sta, l'errore
-       ha clausolaSpese = true e dice perche'. */
-    async function modelloConLimiteSpese(modello, tetto) {
+    /* Seconda e terza versione di un mandato: dal modello di sempre (i suoi byte) si ricava
+       quello con la clausola delle spese vive riscritta. Con tetto > 0 la seconda (il limite
+       annuo scritto nella clausola), altrimenti la terza (nessun rimborso). Se nel modello la
+       clausola non si trova o il nuovo testo non ci sta, l'errore ha clausolaSpese = true e
+       dice perche'. */
+    async function modelloConClausolaSpese(modello, tetto) {
         const PDFLib = await caricaPdfLib();
         await rbCaricaPdfJs();
         const spese = await caricaMandatoSpese();
-        return (await spese.scriviLimite(PDFLib, window.pdfjsLib, modello, { importo: tettoTesto(tetto) })).bytes;
+        const esito = tetto > 0
+            ? await spese.scriviLimite(PDFLib, window.pdfjsLib, modello, { importo: tettoTesto(tetto) })
+            : await spese.scriviSenzaRimborso(PDFLib, window.pdfjsLib, modello);
+        return esito.bytes;
     }
 
     // ore e corrispettivi della tabella della lettera: a) bilancio, b) verifiche
@@ -45926,6 +45971,8 @@
                 spesePerc: spesePerc(inc),
                 // seconda versione del mandato: rimborso delle spese vive entro un limite annuo (0 = senza limite)
                 speseTetto: tettoSpese(inc),
+                // terza versione: nessun rimborso, le spese vive sono comprese nei corrispettivi
+                speseEscluse: senzaRimborsoSpese(inc),
                 fatturazione: inc.fatturazione || 'annuale',
                 fattData: inc.fattData ? fmtData(inc.fattData) : '',
                 modello231: risposta231(inc),
@@ -45953,29 +46000,31 @@
     async function generaPdfIncarico(inc, opzioni) {
         if (!inc) throw new Error('Incarico non trovato.');
         const tipo = inc.tipo === 'volontaria' ? 'volontaria' : 'triennale';
-        /* Ogni mandato ha due versioni. Con un limite annuo al rimborso delle spese vive
-           esce la seconda: il modello di sempre cosi' com'e' non va bene, perche' la sua
-           clausola dice che le spese si addebitano senza limite. Se lo studio ha caricato
-           un modello suo per la seconda versione si compila quello (stessi campi, piu'
-           quello del limite); altrimenti la seconda versione si ricava dal modello di
-           sempre, scrivendo il limite nella clausola (limiteScritto). */
+        /* Ogni mandato ha tre versioni, che cambiano nella clausola delle spese vive: di
+           sempre (a pie' di lista), con un limite annuo, senza rimborso. Per le ultime due
+           il modello di sempre cosi' com'e' non va bene: la sua clausola dice che le spese
+           si addebitano senza limite. Si ricavano dal modello di sempre riscrivendo la
+           clausola (clausolaScritta). Solo per la seconda lo studio puo' aver caricato un
+           modello suo: allora si compila quello (stessi campi, piu' quello del limite). */
         const tetto = tettoSpese(inc);
-        let modello = null, chiaveModello = '', limiteScritto = false;
+        const senza = senzaRimborsoSpese(inc);
+        const cheCosa = senza ? 'la clausola senza rimborso delle spese' : 'il limite del rimborso spese';
+        let modello = null, chiaveModello = '', clausolaScritta = false;
         if (eEts(inc)) {
             // Ente del Terzo Settore: se lo studio ha caricato un suo modello ETS si compila
             // quello (ha gli stessi campi del triennale); altrimenti il mandato lo compone l'area
             chiaveModello = Modelli.chiave('triennaleEts', tetto > 0);
-            modello = await Modelli.leggi(chiaveModello);
-            if (!modello && tetto) {
+            modello = senza ? null : await Modelli.leggi(chiaveModello);
+            if (!modello && (tetto || senza)) {
                 const base = await Modelli.leggi('triennaleEts');
                 if (base) {
-                    try { modello = await modelloConLimiteSpese(base, tetto); limiteScritto = true; chiaveModello = 'triennaleEts'; }
+                    try { modello = await modelloConClausolaSpese(base, tetto); clausolaScritta = true; chiaveModello = 'triennaleEts'; }
                     catch (e) {
                         if (!e.clausolaSpese) throw e;
-                        // nel modello ETS dello studio il limite non si riesce a scrivere: lo compone l'area
-                        console.warn('Limite del rimborso spese non scritto nel modello ETS dello studio:', e.message);
+                        // nel modello ETS dello studio la clausola non si riesce a riscrivere: lo compone l'area
+                        console.warn('Clausola delle spese non riscritta nel modello ETS dello studio:', e.message);
                         if (!(opzioni && opzioni.restituisciBytes)) {
-                            toast('Nel modello "' + Modelli.TIPI.triennaleEts + '" non sono riuscito a scrivere il limite del rimborso spese (' + e.message + '): questo mandato lo ha composto l\'area.', 'ambra');
+                            toast('Nel modello "' + Modelli.TIPI.triennaleEts + '" non sono riuscito a scrivere ' + cheCosa + ' (' + e.message + '): questo mandato lo ha composto l\'area.', 'ambra');
                         }
                     }
                 }
@@ -45983,16 +46032,18 @@
             if (!modello) return consegnaPdfIncarico(inc, await generaPdfMandatoEts(inc, opzioni), opzioni);
         } else {
             chiaveModello = Modelli.chiave(tipo, tetto > 0);
-            modello = await Modelli.leggi(chiaveModello);
-            if (!modello && tetto) {
+            modello = senza ? null : await Modelli.leggi(chiaveModello);
+            if (!modello && (tetto || senza)) {
                 const base = await Modelli.leggi(tipo);
                 if (base) {
-                    try { modello = await modelloConLimiteSpese(base, tetto); limiteScritto = true; chiaveModello = tipo; }
+                    try { modello = await modelloConClausolaSpese(base, tetto); clausolaScritta = true; chiaveModello = tipo; }
                     catch (e) {
                         if (!e.clausolaSpese) throw e;
-                        throw new Error('Non sono riuscito a scrivere il limite del rimborso spese nel modello "' + Modelli.TIPI[tipo] + '": ' + e.message
-                            + '. Carica in Dati e backup > Modelli PDF il modello "' + Modelli.TIPI[Modelli.chiave(tipo, true)]
-                            + '": è il modello di sempre con la clausola delle spese riscritta e, al posto dell\'importo del limite, un campo di testo di nome ' + Modelli.CAMPO_TETTO + '.');
+                        throw new Error('Non sono riuscito a scrivere ' + cheCosa + ' nel modello "' + Modelli.TIPI[tipo] + '": ' + e.message + '. '
+                            + (senza
+                                ? 'Il mandato senza rimborso delle spese si ricava dal modello di sempre: controlla in Dati e backup > Modelli PDF che sia caricato il modello originale.'
+                                : 'Carica in Dati e backup > Modelli PDF il modello "' + Modelli.TIPI[Modelli.chiave(tipo, true)]
+                                    + '": è il modello di sempre con la clausola delle spese riscritta e, al posto dell\'importo del limite, un campo di testo di nome ' + Modelli.CAMPO_TETTO + '.'));
                     }
                 }
             }
@@ -46064,7 +46115,7 @@
            spese va nel campo che il modello gli riserva nella clausola delle spese. Se il
            campo non c'e' il PDF non esce: un mandato con l'importo in bianco non deve
            partire. (Nel modello ricavato da quello di sempre il limite e' gia' scritto.) */
-        if (tetto && !limiteScritto) {
+        if (tetto && !clausolaScritta) {
             const campiTetto = campiRimborsoSpese(PDFLib, form);
             if (!campiTetto.length) {
                 throw new Error('Nel modello "' + Modelli.TIPI[chiaveModello] + '" manca il campo per il limite del rimborso spese: '
@@ -46352,10 +46403,14 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
        percentuale scelta (5% se non e stata toccata). */
     function testoSpeseLettera(inc, soloRevisione) {
         const perc = spesePerc(inc);
-        return 'I corrispettivi sopra indicati ' + (soloRevisione ? 'riguardano esclusivamente le prestazioni professionali per la revisione legale e non comprendono' : 'non comprendono')
-            + ' le spese sostenute per lo svolgimento del lavoro (viaggi, vitto e alloggio), che verranno addebitate alla Società nella stessa misura in cui sono sostenute'
-            + (tettoSpese(inc) ? ', entro il limite massimo di euro ' + tettoTesto(tettoSpese(inc)) + ' per ciascun esercizio.' : '.')
-            + (perc ? ' Saranno inoltre addebitate le spese accessorie relative a tecnologia, banche dati, software e servizi di segreteria e comunicazione, nella misura forfettaria del ' + percTesto(perc) + '% degli onorari fatturati, oltre IVA.' : '');
+        const vive = senzaRimborsoSpese(inc)
+            ? 'I corrispettivi sopra indicati ' + (soloRevisione ? 'riguardano le prestazioni professionali per la revisione legale e comprendono' : 'comprendono')
+                + ' le spese sostenute per lo svolgimento del lavoro (viaggi, vitto e alloggio), che restano a carico di REVILAW S.p.A. e non verranno pertanto addebitate alla Società.'
+            : 'I corrispettivi sopra indicati ' + (soloRevisione ? 'riguardano esclusivamente le prestazioni professionali per la revisione legale e non comprendono' : 'non comprendono')
+                + ' le spese sostenute per lo svolgimento del lavoro (viaggi, vitto e alloggio), che verranno addebitate alla Società nella stessa misura in cui sono sostenute'
+                + (tettoSpese(inc) ? ', entro il limite massimo di euro ' + tettoTesto(tettoSpese(inc)) + ' per ciascun esercizio.' : '.');
+        return vive
+            + (perc ? ' Saranno ' + (senzaRimborsoSpese(inc) ? 'invece' : 'inoltre') + ' addebitate le spese accessorie relative a tecnologia, banche dati, software e servizi di segreteria e comunicazione, nella misura forfettaria del ' + percTesto(perc) + '% degli onorari fatturati, oltre IVA.' : '');
     }
 
     function firmeLettera(inc) {
