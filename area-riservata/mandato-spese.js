@@ -1,51 +1,86 @@
 /* ============================================================
-   SECONDA VERSIONE DEI MANDATI: RIMBORSO SPESE CON LIMITE ANNUO
+   LE VERSIONI DEI MANDATI: RIMBORSO DELLE SPESE VIVE
    ------------------------------------------------------------
-   Ogni mandato ha due versioni, che differiscono solo nella
+   Ogni mandato ha tre versioni, che differiscono solo nella
    clausola delle spese vive ("Altre spese e modalita' di
-   fatturazione"). Nel modello di sempre la clausola finisce cosi':
+   fatturazione"). Nel modello di sempre la clausola dice:
 
-       ... che verranno addebitate alla societa' nella stessa
-       misura in cui sono
+       I corrispettivi sopra indicati riguardano esclusivamente
+       le prestazioni professionali per la revisione legale e non
+       comprendono le spese sostenute per lo svolgimento del
+       lavoro, quali, indicativamente, le spese relative a viaggi,
+       vitto e alloggio, che verranno addebitate alla societa'
+       nella stessa misura in cui sono
        sostenute.
 
-   Nella seconda versione l'ultima riga diventa:
+   SECONDA VERSIONE, rimborso entro un limite annuo. Cambia solo
+   l'ultima riga, che diventa:
 
        sostenute, entro il limite massimo di euro 1500 per
        ciascun esercizio.
 
-   Qui la seconda versione si RICAVA dal modello di sempre, senza
-   che lo studio debba preparare e caricare un altro PDF: l'ultima
-   riga della clausola viene tolta dalla pagina (tolta davvero,
-   non coperta) e riscritta con il limite, nello stesso punto e
-   con lo stesso corpo. Il resto del modello non si tocca: campi,
-   pagine e impaginazione restano quelli.
+   TERZA VERSIONE, nessun rimborso. Cambia tutto il capoverso:
 
-   Funziona perche' nel modello l'ultima riga della clausola e'
-   corta e il limite ci sta. Se un domani il modello cambia e non
-   ci sta piu', o la clausola non si trova, o compare due volte,
-   scriviLimite() si ferma con un errore che dice che cosa non va:
-   in quel caso lo studio carica il modello della seconda versione
-   in "Dati e backup > Modelli PDF" (con il campo RimborsoSpese).
+       I corrispettivi sopra indicati riguardano le prestazioni
+       professionali per la revisione legale e comprendono le
+       spese sostenute per lo svolgimento del lavoro, quali,
+       indicativamente, le spese relative a viaggi, vitto e
+       alloggio, che restano a carico di REVILAW S.p.A. e non
+       verranno pertanto addebitate alla societa'.
+
+   e nel capoverso che segue ("Saranno addebitate alla societa',
+   inoltre, tutte le spese accessorie ...") "inoltre" diventa
+   "invece".
+
+   Qui le due versioni si RICAVANO dal modello di sempre, senza
+   che lo studio debba preparare e caricare altri PDF: le righe
+   da cambiare vengono tolte dalla pagina (tolte davvero, non
+   coperte) e riscritte nello stesso punto, con lo stesso corpo e
+   fra gli stessi margini. Il resto del modello non si tocca:
+   campi, pagine e impaginazione restano quelli.
+
+   Il nuovo testo non si scrive a mano: si ottiene dal testo del
+   modello con i ritocchi di SENZA_RIMBORSO e di FRASE, qui sotto.
+   Cosi' restano le parole del modello ("alla societa'").
+
+   Se un domani il modello cambia e la clausola non si trova,
+   compare due volte, non e' piu' quella attesa o il nuovo testo
+   non ci sta, le funzioni si fermano con un errore che dice che
+   cosa non va (clausolaSpese = true).
 
    Prima di restituire il PDF c'e' un controllo: la pagina viene
-   riletta e confrontata riga per riga con quella del modello. Deve
-   essere cambiata solo l'ultima riga della clausola, e deve dire
-   esattamente la frase attesa; altrimenti errore.
+   riletta e confrontata riga per riga con quella del modello.
+   Devono essere cambiate solo le righe riscritte, e devono dire
+   esattamente il testo atteso; altrimenti errore.
 
-   Il testo della frase sta in FRASE, qui sotto. La stessa frase,
-   per gli Enti del Terzo Settore, sta in mandato-ets.js.
+   Le stesse frasi, per gli Enti del Terzo Settore, stanno in
+   mandato-ets.js.
 
-   Lo carica app.js solo quando serve (stampa di un mandato con il
-   limite, se manca il modello dedicato). Servono pdf-lib e pdf.js.
+   Lo carica app.js solo quando serve. Servono pdf-lib e pdf.js.
    ============================================================ */
 (function (radice) {
     'use strict';
 
+    const STUDIO = 'REVILAW S.p.A.';
     // come finisce la clausola nel modello di sempre (si confronta senza spazi e senza maiuscole)
     const FINE_CLAUSOLA = 'nella stessa misura in cui sono sostenute.';
-    // la frase della seconda versione: al posto del punto finale va " entro il limite ... esercizio."
+    // come comincia il capoverso della clausola
+    const INIZIO_CLAUSOLA = /^I corrispettivi sopra indicati/i;
+    // seconda versione: al posto del punto finale va ", entro il limite ... esercizio."
     const FRASE = { prima: ', entro il limite massimo di ', importo: 'euro {importo}', dopo: ' per ciascun esercizio.' };
+    // terza versione: i ritocchi al capoverso della clausola (ognuno deve trovare il suo punto) ...
+    const SENZA_RIMBORSO = [
+        { cerca: /riguardano esclusivamente le prestazioni/, metti: 'riguardano le prestazioni' },
+        { cerca: /e non comprendono le spese/, metti: 'e comprendono le spese' },
+        { cerca: /che verranno addebitate (.{3,40}?) nella stessa misura in cui sono sostenute\.$/, metti: 'che restano a carico di ' + STUDIO + ' e non verranno pertanto addebitate $1.' }
+    ];
+    // ... e alla prima riga del capoverso che segue, se e' quella delle spese accessorie
+    const SEGUE = { cerca: /^(Saranno addebitate .{3,40}?), inoltre, /, metti: '$1, invece, ' };
+
+    /* Il testo che si riscrive viene in parte dal modello: deve essere fatto di lettere,
+       cifre e punteggiatura. Se il PDF e' codificato male (una "a" accentata letta come
+       un altro segno) si finirebbe per scrivere quel segno: meglio fermarsi. */
+    const LEGGIBILE = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9 .,;:!?'’‘"“”«»()\-–%\/&°€]*$/;
 
     const TOLLERANZA_RIGA = 0.75;   // punti: due pezzi di testo stanno sulla stessa riga
     const TOLLERANZA_X = 1.5;       // punti: margine intorno alla riga da togliere
@@ -120,6 +155,10 @@
         }
         return trovate;
     }
+
+    // la riga e' scritta dritta, con un solo carattere e un solo corpo (quelli di "campione")
+    const uniforme = (riga, campione) => riga.pezzi.every(p =>
+        p.dritto && p.carattere === campione.carattere && Math.abs(p.corpo - campione.corpo) < 0.05);
 
     /* ---------- il flusso di contenuto della pagina ---------- */
 
@@ -247,20 +286,22 @@
         nodo.set(PDFLib.PDFName.of('Contents'), eraElenco ? pdf.context.obj([rif]) : rif);
     }
 
-    /* Toglie dal flusso i testi che stanno sulla riga indicata (stessa altezza, partenza
+    /* Toglie dal flusso i testi che stanno sulle righe indicate (stessa altezza, partenza
        dentro la riga). Un testo che segue subito un altro senza riposizionarsi sta sulla
-       stessa riga di quello: se il primo va tolto, va tolto anche lui. */
-    function togliRiga(t, riga) {
+       stessa riga di quello: se il primo va tolto, va tolto anche lui. Restituisce anche
+       quante delle righe indicate hanno perso almeno un testo. */
+    function togliRighe(t, righe) {
         const testi = testiDelFlusso(t);
-        let precedenteTolto = false, colore = null, tolti = 0;
-        const daTogliere = [];
+        let precedente = -1, colore = null;
+        const daTogliere = [], toccate = {};
         testi.forEach(x => {
-            const stessaAltezza = Math.abs(x.y - riga.y) <= TOLLERANZA_RIGA;
-            const togli = stessaAltezza && (x.certo
-                ? x.x >= riga.x0 - TOLLERANZA_X && x.x <= riga.x1 + TOLLERANZA_X
-                : precedenteTolto);
-            if (togli) { daTogliere.push(x); if (!tolti) colore = x.colore; tolti++; }
-            precedenteTolto = togli;
+            let quale = -1;
+            if (x.certo) {
+                quale = righe.findIndex(r => Math.abs(x.y - r.y) <= TOLLERANZA_RIGA
+                    && x.x >= r.x0 - TOLLERANZA_X && x.x <= r.x1 + TOLLERANZA_X);
+            } else if (precedente >= 0 && Math.abs(x.y - righe[precedente].y) <= TOLLERANZA_RIGA) quale = precedente;
+            if (quale >= 0) { if (!daTogliere.length) colore = x.colore; daTogliere.push(x); toccate[quale] = true; }
+            precedente = quale;
         });
         let nuovo = t;
         daTogliere.reverse().forEach(x => {
@@ -268,19 +309,29 @@
             const resta = x.op === '\'' || x.op === '"' ? ' T* ' : ' ';
             nuovo = nuovo.slice(0, x.da) + resta + nuovo.slice(x.a);
         });
-        return { testo: nuovo, tolti: tolti, colore: colore };
+        return { testo: nuovo, righeToccate: Object.keys(toccate).length, colore: colore };
     }
 
-    /* ---------- la seconda versione ---------- */
+    /* ---------- le versioni ---------- */
 
-    /* Dal modello di sempre (i byte del PDF) ricava quello con il limite annuo del rimborso
-       spese gia' scritto nella clausola. importo e' il testo dell'importo, gia' formattato
-       ("1500", "12.000", "1500,50"). Restituisce { bytes, pagina, frase }. Se non ci riesce
-       lancia un errore con clausolaSpese = true e un messaggio che dice perche'. */
-    async function scriviLimite(PDFLib, pdfjsLib, modello, opzioni) {
-        const importo = String((opzioni && opzioni.importo) || '').trim();
-        if (!importo) throw errore('manca l\'importo del limite');
+    // spezza il testo in righe che stanno nella larghezza data (misura: larghezza di un testo)
+    function aCapo(testo, misura, larghezza) {
+        const righe = [];
+        let riga = '';
+        testo.split(/\s+/).filter(Boolean).forEach(parola => {
+            const prova = riga ? riga + ' ' + parola : parola;
+            if (riga && misura(prova, false) > larghezza) { righe.push(riga); riga = parola; }
+            else riga = prova;
+        });
+        if (riga) righe.push(riga);
+        return righe;
+    }
 
+    /* Il lavoro comune alle due versioni. "prepara" riceve la clausola trovata nel modello
+       e i caratteri, e dice quali blocchi di righe riscrivere: ogni blocco e'
+       { da, a, nuove }, dove da..a sono le righe del modello da togliere e nuove quelle da
+       scrivere al loro posto (non di piu'), ciascuna { pezzi: [{ testo, nero }], giustificata }. */
+    async function riscrivi(PDFLib, pdfjsLib, modello, prepara) {
         const originale = await apri(pdfjsLib, modello);
         let trovate, pagineModello;
         try {
@@ -293,60 +344,154 @@
         if (trovate.length > 1) throw errore('nel modello la clausola delle spese vive compare più di una volta (pagine ' + trovate.map(x => x.pagina).join(', ') + ')');
         const { pagina: numero, indice, riga, righe } = trovate[0];
 
-        // l'ultima riga della clausola: un solo carattere, un solo corpo, scritta dritta
-        const p0 = riga.pezzi[0];
-        const uniforme = riga.pezzi.every(p => p.dritto && p.carattere === p0.carattere && Math.abs(p.corpo - p0.corpo) < 0.05);
-        if (!uniforme) throw errore('l\'ultima riga della clausola delle spese vive ha più caratteri o più corpi: non la so riscrivere');
-        const corpo = p0.corpo;
+        // l'ultima riga della clausola da' il carattere, il corpo e il margine sinistro
+        const campione = riga.pezzi[0];
+        if (!uniforme(riga, campione)) throw errore('l\'ultima riga della clausola delle spese vive ha più caratteri o più corpi: non la so riscrivere');
+        const corpo = campione.corpo;
         // margine destro: dove arrivano le righe sopra (giustificate), che partono allo stesso margine
         const sopra = righe.slice(Math.max(0, indice - 3), indice).filter(r => Math.abs(r.x0 - riga.x0) < 3);
         if (!sopra.length) throw errore('non riconosco il capoverso della clausola delle spese vive');
         const margineDestro = Math.max.apply(null, sopra.map(r => r.x1));
+        const larghezza = margineDestro - riga.x0;
 
         const pdf = await PDFLib.PDFDocument.load(new Uint8Array(modello));
-        const conGrazie = /serif/i.test(p0.famiglia) && !/sans/i.test(p0.famiglia);
+        const conGrazie = /serif/i.test(campione.famiglia) && !/sans/i.test(campione.famiglia);
         const F = PDFLib.StandardFonts;
         const tondo = await pdf.embedFont(conGrazie ? F.TimesRoman : F.Helvetica);
         const nero = await pdf.embedFont(conGrazie ? F.TimesRomanBold : F.HelveticaBold);
-        const pezzi = [
-            { testo: riga.testo.replace(/\.$/, '') + FRASE.prima, carattere: tondo },
-            { testo: FRASE.importo.replace('{importo}', importo), carattere: nero },
-            { testo: FRASE.dopo, carattere: tondo }
-        ];
-        const frase = pezzi.map(p => p.testo).join('');
-        let larghezza = 0;
-        try { pezzi.forEach(p => { p.larghezza = p.carattere.widthOfTextAtSize(p.testo, corpo); larghezza += p.larghezza; }); }
-        catch (e) { throw errore('l\'ultima riga della clausola delle spese vive ha caratteri che non so riscrivere'); }
-        if (riga.x0 + larghezza > margineDestro + 0.5) {
-            throw errore('sull\'ultima riga della clausola delle spese vive non c\'è spazio per il limite');
-        }
+        /* La larghezza di un testo COME VIENE SCRITTO: un carattere dopo l'altro, senza
+           crenatura (widthOfTextAtSize sull'intero testo la conterebbe, ma drawText non la
+           applica, e le righe giustificate non arriverebbero al margine). */
+        const misura = (testo, inNero) => {
+            const carattere = inNero ? nero : tondo;
+            let w = 0;
+            try { for (const ch of testo) w += carattere.widthOfTextAtSize(ch, corpo); }
+            catch (e) { throw errore('la clausola delle spese vive ha caratteri che non so riscrivere'); }
+            return w;
+        };
+
+        const blocchi = prepara({ righe, indice, riga, campione, corpo, larghezza, margineDestro, misura });
+        const vecchie = [];
+        blocchi.forEach(b => {
+            if (b.nuove.length > b.a - b.da + 1) throw errore('il nuovo testo della clausola delle spese vive non sta nelle righe del modello');
+            for (let k = b.da; k <= b.a; k++) {
+                if (!uniforme(righe[k], campione)) throw errore('la clausola delle spese vive ha più caratteri o più corpi: non la so riscrivere');
+                vecchie.push(righe[k]);
+            }
+            b.nuove.forEach(r => {
+                r.testo = r.pezzi.map(p => p.testo).join('');
+                if (!LEGGIBILE.test(r.testo)) throw errore('nel modello il testo della clausola delle spese vive non si legge bene (ci sono segni non riconosciuti): non lo riscrivo');
+                r.larghezza = r.pezzi.reduce((s, p) => s + misura(p.testo, p.nero), 0);
+                if (r.larghezza > larghezza + 0.5) throw errore('il nuovo testo della clausola delle spese vive non sta fra i margini del modello');
+            });
+        });
 
         const pagina = pdf.getPage(numero - 1);
-        const tolta = togliRiga(leggiContenuto(PDFLib, pagina), riga);
-        if (!tolta.tolti) throw errore('non sono riuscito a togliere dal modello l\'ultima riga della clausola delle spese vive');
+        const tolta = togliRighe(leggiContenuto(PDFLib, pagina), vecchie);
+        if (tolta.righeToccate !== vecchie.length) throw errore('non sono riuscito a togliere dal modello le righe della clausola delle spese vive');
         scriviContenuto(PDFLib, pdf, pagina, tolta.testo);
         const c = tolta.colore || [0, 0, 0];
-        let x = riga.x0;
-        pezzi.forEach(p => {
-            pagina.drawText(p.testo, { x: x, y: riga.y, size: corpo, font: p.carattere, color: PDFLib.rgb(c[0], c[1], c[2]) });
-            x += p.larghezza;
-        });
+        const colore = PDFLib.rgb(c[0], c[1], c[2]);
+        const spazio = misura(' ', false);
+        blocchi.forEach(b => b.nuove.forEach((r, k) => {
+            const y = righe[b.da + k].y;
+            let x = riga.x0;
+            const parole = r.testo.split(' ');
+            const vuoto = parole.length > 1 ? (larghezza - (r.larghezza - spazio * (parole.length - 1))) / (parole.length - 1) : 0;
+            if (r.giustificata && r.pezzi.length === 1 && !r.pezzi[0].nero && parole.length > 1 && vuoto <= spazio * 3) {
+                // riga giustificata: una parola alla volta, con il vuoto che porta l'ultima al margine
+                parole.forEach((parola, n) => {
+                    const ultima = n === parole.length - 1;
+                    pagina.drawText(ultima ? parola : parola + ' ', { x: x, y: y, size: corpo, font: tondo, color: colore });
+                    x += misura(parola, false) + vuoto;
+                });
+            } else {
+                r.pezzi.forEach(p => {
+                    pagina.drawText(p.testo, { x: x, y: y, size: corpo, font: p.nero ? nero : tondo, color: colore });
+                    x += misura(p.testo, p.nero);
+                });
+            }
+        }));
         const bytes = await pdf.save();
 
-        // controllo: la pagina riletta deve essere quella di prima, tranne l'ultima riga della clausola
+        // controllo: la pagina riletta deve essere quella di prima, tranne le righe riscritte
+        const attese = righe.map(r => ({ y: r.y, testo: r.testo }));
+        blocchi.forEach(b => {
+            for (let k = b.da; k <= b.a; k++) attese[k] = k - b.da < b.nuove.length ? { y: righe[k].y, testo: b.nuove[k - b.da].testo } : null;
+        });
+        const previste = attese.filter(Boolean);
         const nuovo = await apri(pdfjsLib, bytes);
         let dopo, pagineDopo;
         try { pagineDopo = nuovo.numPages; dopo = await righeDellaPagina(nuovo, numero); }
         finally { try { await nuovo.destroy(); } catch (e) { /* non essenziale */ } }
-        const uguali = pagineDopo === pagineModello && dopo.length === righe.length && dopo.every((r, i) =>
-            Math.abs(r.y - righe[i].y) <= TOLLERANZA_RIGA
-            && senzaSpazi(r.testo) === senzaSpazi(i === indice ? frase : righe[i].testo));
-        if (!uguali) throw errore('dopo aver scritto il limite la pagina ' + numero + ' del modello non è più quella attesa');
+        const uguali = pagineDopo === pagineModello && dopo.length === previste.length && dopo.every((r, i) =>
+            Math.abs(r.y - previste[i].y) <= TOLLERANZA_RIGA && senzaSpazi(r.testo) === senzaSpazi(previste[i].testo));
+        if (!uguali) throw errore('dopo aver riscritto la clausola delle spese vive la pagina ' + numero + ' del modello non è più quella attesa');
 
-        return { bytes: bytes, pagina: numero, frase: frase };
+        const testo = [];
+        blocchi.forEach(b => b.nuove.forEach(r => testo.push(r.testo)));
+        return { bytes: bytes, pagina: numero, testo: testo.join(' ') };
     }
 
-    const api = { scriviLimite: scriviLimite, testiDelFlusso: testiDelFlusso, FRASE: FRASE };
+    /* SECONDA VERSIONE. Dal modello di sempre (i byte del PDF) ricava quello con il limite
+       annuo del rimborso spese gia' scritto nella clausola. importo e' il testo dell'importo,
+       gia' formattato ("1500", "12.000", "1500,50"). Restituisce { bytes, pagina, frase }.
+       Se non ci riesce lancia un errore con clausolaSpese = true che dice perche'. */
+    async function scriviLimite(PDFLib, pdfjsLib, modello, opzioni) {
+        const importo = String((opzioni && opzioni.importo) || '').trim();
+        if (!importo) throw errore('manca l\'importo del limite');
+        const esito = await riscrivi(PDFLib, pdfjsLib, modello, ({ indice, riga, larghezza, misura }) => {
+            const pezzi = [
+                { testo: riga.testo.replace(/\.$/, '') + FRASE.prima, nero: false },
+                { testo: FRASE.importo.replace('{importo}', importo), nero: true },
+                { testo: FRASE.dopo, nero: false }
+            ];
+            if (pezzi.reduce((s, p) => s + misura(p.testo, p.nero), 0) > larghezza + 0.5) {
+                throw errore('sull\'ultima riga della clausola delle spese vive non c\'è spazio per il limite');
+            }
+            return [{ da: indice, a: indice, nuove: [{ pezzi: pezzi, giustificata: false }] }];
+        });
+        return { bytes: esito.bytes, pagina: esito.pagina, frase: esito.testo };
+    }
+
+    /* TERZA VERSIONE. Dal modello di sempre ricava quello senza rimborso delle spese vive:
+       riscrive il capoverso della clausola (le spese sono comprese nei corrispettivi e non
+       vengono addebitate) e, nel capoverso che segue, cambia "inoltre" in "invece".
+       Restituisce { bytes, pagina, testo }. Errori come scriviLimite. */
+    async function scriviSenzaRimborso(PDFLib, pdfjsLib, modello) {
+        return riscrivi(PDFLib, pdfjsLib, modello, ({ righe, indice, riga, corpo, larghezza, margineDestro, misura }) => {
+            // il capoverso: dall'ultima riga si risale fin dove comincia ("I corrispettivi sopra indicati ...")
+            let inizio = indice;
+            while (inizio > 0 && !INIZIO_CLAUSOLA.test(righe[inizio].testo)) {
+                const su = righe[inizio - 1];
+                const stessoCapoverso = Math.abs(su.x0 - riga.x0) < 3 && su.y - righe[inizio].y < corpo * 1.6 && indice - inizio < 8;
+                if (!stessoCapoverso) break;
+                inizio--;
+            }
+            if (!INIZIO_CLAUSOLA.test(righe[inizio].testo)) throw errore('non trovo l\'inizio del capoverso della clausola delle spese vive («I corrispettivi sopra indicati …»)');
+            let testo = righe.slice(inizio, indice + 1).map(r => r.testo).join(' ');
+            SENZA_RIMBORSO.forEach(r => {
+                if (!r.cerca.test(testo)) throw errore('la clausola delle spese vive del modello non è scritta come quella attesa: non la so cambiare');
+                testo = testo.replace(r.cerca, r.metti);
+            });
+            const nuove = aCapo(testo, misura, larghezza);
+            const blocchi = [{
+                da: inizio, a: indice,
+                nuove: nuove.map((t, k) => ({ pezzi: [{ testo: t, nero: false }], giustificata: k < nuove.length - 1 }))
+            }];
+            // il capoverso che segue: "Saranno addebitate alla societa', inoltre, ..." -> "invece"
+            const segue = righe[indice + 1];
+            if (segue && Math.abs(segue.x0 - riga.x0) < 3 && riga.y - segue.y < corpo * 3 && SEGUE.cerca.test(segue.testo)) {
+                blocchi.push({
+                    da: indice + 1, a: indice + 1,
+                    nuove: [{ pezzi: [{ testo: segue.testo.replace(SEGUE.cerca, SEGUE.metti), nero: false }], giustificata: segue.x1 > margineDestro - 3 }]
+                });
+            }
+            return blocchi;
+        });
+    }
+
+    const api = { scriviLimite: scriviLimite, scriviSenzaRimborso: scriviSenzaRimborso, testiDelFlusso: testiDelFlusso, FRASE: FRASE, SENZA_RIMBORSO: SENZA_RIMBORSO };
     radice.RV_MANDATO_SPESE = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
