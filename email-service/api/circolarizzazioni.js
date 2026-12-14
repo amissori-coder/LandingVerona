@@ -10,10 +10,22 @@
    POST (area riservata): { azione, idToken, ... }. Chi chiama si
    riconosce dal gettone Firebase; che cosa puo' vedere lo decide
    lib/circ-dati.js (profilo): i propri incarichi per chi e' nel
-   team, responsabile dell'incarico o della qualita'; tutto per
-   l'amministratore, il titolare e i supervisori che lui indica.
+   team, responsabile dell'incarico o della qualita'; in sola
+   visualizzazione tutti gli altri per equity e founding partner,
+   e quelli del proprio territorio per coordinatore e vice
+   coordinatore territoriale; tutto per l'amministratore, il
+   titolare e i supervisori che lui indica.
    OGNI azione su una lettera ricontrolla che il suo incarico sia
-   fra quelli di chi chiama.
+   fra quelli di chi chiama, e ogni azione che cambia qualcosa che
+   non sia in sola visualizzazione (incaricoScrivibile,
+   letteraDaModificare).
+
+   UNA PROCEDURA NUOVA per incarico (come le circolarizzazioni e la
+   verifica di magazzino) segue la stessa regola senza riscriverla:
+   gli incarichi sono prof.incarichi, si legge con DATI.incaricoDi,
+   si modifica solo dopo incaricoScrivibile, e all'area riservata
+   si manda DATI.profiloBreve(prof). A video l'elenco lo divide
+   procDivisione() in area-riservata/app.js.
 
    GET (solo Vercel, con CRON_SECRET, ogni cinque minuti): legge
    la casella (ricevute e risposte), poi spedisce quello che e'
@@ -111,7 +123,8 @@ async function letteraDi(db, prof, id) {
     return inv;
 }
 /* Equity e founding partner vedono anche gli incarichi in cui non hanno un
-   ruolo, ma solo per leggere: ogni azione che cambia qualcosa passa di qui. */
+   ruolo, coordinatore e vice quelli del loro territorio, ma solo per leggere:
+   ogni azione che cambia qualcosa passa di qui. */
 const SOLO_LETTURA = 'Su questo incarico hai la sola visualizzazione: invii e risposte si leggono, non si modificano.';
 function incaricoScrivibile(prof, incaricoId) {
     const inc = DATI.incaricoDi(prof, incaricoId);
@@ -236,7 +249,7 @@ const AZIONI = {
             configurato: C.configurato(), casella: C.configurato() ? cfg.mittente : '',
             // da dove partono gli invii: dal ponte italiano (a chi vede tutto anche il suo indirizzo, mai le credenziali) o direttamente
             ponte: cfg.proxyErrato ? 'errato' : (cfg.proxy ? 'attivo' : ''), ponteDove: prof.vedeTutto ? cfg.proxyDove : '',
-            profilo: { nome: prof.nome, email: prof.email, admin: prof.admin, supervisore: prof.supervisore, vedeTutto: prof.vedeTutto, partner: !!prof.partner },
+            profilo: DATI.profiloBreve(prof),
             limiti: { pdfMaxByte: C.LIMITI.pdfMaxByte, pezzoByte: C.LIMITI.pezzoByte, rispostaMaxByte: C.LIMITI.rispostaMaxByte, perOra: C.LIMITI.perOra, pdfGiorni: C.LIMITI.pdfGiorni, bozzaGiorni: C.LIMITI.bozzaGiorni, bozzaRighe: BOZZE.MAX_RIGHE },
             ambiti: Object.keys(C.AMBITI).map(k => ({ id: k, nome: C.AMBITI[k] })),
             // per conto di chi si puo' lavorare, e chi altro puo' mandare una lettera
@@ -621,7 +634,8 @@ const AZIONI = {
        La check list dell'inventario, incarico per incarico. Vede e modifica
        chi vede e modifica le circolarizzazioni dell'incarico: team,
        responsabile dell'incarico e della qualita'; equity e founding partner
-       in sola visualizzazione sugli altri; amministratore e supervisori tutto.
+       in sola visualizzazione sugli altri, coordinatore e vice su quelli del
+       loro territorio; amministratore e supervisori tutto.
        Il portale non manda email: i testi li copia il team. */
     async 'magazzino-stato'(db, prof, b) {
         const es = MAG.esercizioValido(b.esercizio) || MAG.esercizioCorrente();
@@ -680,7 +694,7 @@ const AZIONI = {
 function magazzinoDefinizioni(prof, es) {
     return {
         ok: true, esercizio: es, esercizi: MAG.esercizi().filter(x => x !== es).concat([es]).sort((a, b) => b - a), oggi: C.giornoRoma(),
-        profilo: { nome: prof.nome, email: prof.email, admin: prof.admin, supervisore: prof.supervisore, vedeTutto: prof.vedeTutto, partner: !!prof.partner },
+        profilo: DATI.profiloBreve(prof),
         fasi: MAG.FASI, passi: MAG.PASSI, richieste: MAG.RICHIESTE,
         statiPasso: MAG.STATI_PASSO, statiRichiesta: MAG.STATI_RICHIESTA, merciTerzi: MAG.MERCI_TERZI, area: MAG.NOME_AREA
     };

@@ -1050,17 +1050,40 @@ dell'area riservata per riconoscere le persone dalle etichette:
   anagrafica (la scheda in Aderenti Revilaw collegata all'indirizzo con cui
   entra, attiva: la stessa regola dei controlli qualita') oppure un ruolo di
   accesso il cui identificativo dice "equity" o "founding";
+- il **coordinatore** e il **vice coordinatore territoriale** vedono, oltre
+  agli incarichi in cui hanno un ruolo (in qualunque regione), quelli del loro
+  **territorio**: le regioni coordinate spuntate sulla loro scheda in Aderenti
+  Revilaw, piu' gli incarichi in cui sono scritti come coordinatore. Li hanno
+  in **sola visualizzazione**, con gli stessi limiti dei partner (`soloLettura`
+  e `territorio` sull'incarico): leggono, scaricano e stampano, non modificano.
+  Conta il **ruolo di accesso** (`coordinatore` o `vicecoordinatore`), come
+  nelle altre sezioni dell'area riservata: la sola spunta sulla scheda non
+  allarga quello che si vede, e senza regioni spuntate il territorio e' vuoto.
+  Nemmeno loro sono "chi vede tutto";
 - solo l'amministratore nomina i supervisori, cancella i dati di un incarico,
   cancella una lettera o una risposta e ne cambia l'associazione (vedi
   "L'amministratore: cancellare e riassociare").
 
-Nell'elenco ognuno trova i propri incarichi **divisi per ruolo**: prima quelli
-di cui e' responsabile dell'incarico, poi quelli di cui e' responsabile della
-qualita', poi quelli in cui e' nel team, con un filtro in alto e il conteggio
-di ciascun gruppo. Chi ha piu' ruoli sullo stesso incarico lo trova una volta
-sola, sotto il piu' alto, con tutti i ruoli scritti nella riga. Chi vede tutto
-ha in fondo anche gli "altri incarichi", quelli su cui non ha un ruolo; per i
-partner quel gruppo si chiama "Altri incarichi · sola visualizzazione".
+Nell'elenco ognuno trova i propri incarichi **divisi per ruolo**, nello stesso
+ordine delle altre sezioni dell'area riservata: prima quelli di cui e'
+responsabile dell'incarico (in evidenza), poi quelli in cui e' nel team, poi
+quelli di cui e' responsabile della qualita', poi quelli che vede come
+coordinatore o vice coordinatore territoriale, con un filtro in alto e il
+conteggio di ciascun gruppo. Chi ha piu' ruoli sullo stesso incarico lo trova
+una volta sola, sotto il piu' alto, con tutti i ruoli scritti nella riga. Chi
+vede tutto ha in fondo anche gli "altri incarichi", quelli su cui non ha un
+ruolo. Un gruppo che si puo' solo leggere lo dice nel titolo ("Coordinatore
+territoriale · sola visualizzazione", "Altri incarichi · sola
+visualizzazione").
+
+**Vale per ogni procedura per incarico**, comprese quelle che verranno. La
+regola sta in due punti soli: nel servizio `profilo()` di `lib/circ-dati.js`
+(chi vede quali incarichi, con quali ruoli, e quali solo da leggere), a video
+`procDivisione()` di `area-riservata/app.js` (l'elenco diviso per ruolo). Una
+procedura nuova prende gli incarichi da `prof.incarichi`, legge con
+`DATI.incaricoDi`, modifica solo dopo `incaricoScrivibile`, manda all'area
+riservata `DATI.profiloBreve(prof)` e disegna l'elenco con `procDivisione()`:
+cosi' non c'e' niente da riscrivere e niente che possa restare diverso.
 
 Ogni azione che cambia qualcosa passa da `incaricoScrivibile()` o
 `letteraDaModificare()` (`api/circolarizzazioni.js`): su un incarico in sola
@@ -1759,7 +1782,8 @@ numero.
 
 **Chi vede e chi modifica** e' lo stesso delle circolarizzazioni: il team, il
 responsabile dell'incarico e quello della qualita' lavorano sui loro
-incarichi; equity e founding partner vedono gli altri in sola visualizzazione;
+incarichi; equity e founding partner vedono gli altri in sola visualizzazione,
+coordinatore e vice coordinatore territoriale quelli del loro territorio;
 l'amministratore e i supervisori vedono e modificano tutto. Lo controlla il
 servizio, azione per azione (`magazzino-stato`, `magazzino-incarico`,
 `magazzino-salva`, `magazzino-sollecito`, `magazzino-registro` di
@@ -1807,7 +1831,9 @@ non esce dal servizio), i dati per l'assistenza del gestore (indirizzo di
 uscita rilevato al rifiuto, non mandato al team), l'amministratore che
 cancella e riassocia (solo lui, solleciti che ripartono, registro con il
 riepilogo), equity e founding partner in sola visualizzazione (leggono tutto,
-ogni modifica rifiutata), cancellazione.
+ogni modifica rifiutata), coordinatore e vice coordinatore territoriale (il
+territorio in sola visualizzazione, i propri incarichi in lavoro anche fuori
+regione, niente oltre il territorio), cancellazione.
 
 Gli incarichi "per conto di" hanno le loro prove:
 

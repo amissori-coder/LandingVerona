@@ -9,7 +9,9 @@
    COSA DIMOSTRANO
      - vede la check list di un incarico chi ne vede le
        circolarizzazioni; la modifica chi ci lavora: il partner che
-       non ha un ruolo la legge soltanto, chi non c'entra non la vede;
+       non ha un ruolo la legge soltanto, come il coordinatore
+       territoriale sugli incarichi delle sue regioni; chi non c'entra
+       non la vede;
      - i passi si segnano fatti o non necessari (con il perche'), con
        chi e quando; quelli dei documenti si completano da soli quando
        i documenti arrivano; il depositario non serve se non ci sono
@@ -35,16 +37,19 @@ const persone = [
     { id: 'p1', nome: 'Rossi', nomeProprio: 'Marta', email: 'marta@studio.it', attivo: true },
     { id: 'p2', nome: 'Bianchi', nomeProprio: 'Luca', email: 'luca@studio.it', attivo: true },
     { id: 'p3', nome: 'Verdi', nomeProprio: 'Anna', email: 'anna@studio.it', attivo: true },
-    { id: 'p4', nome: 'Neri', nomeProprio: 'Giulia', email: 'giulia@studio.it', attivo: true, equityPartner: true }
+    { id: 'p4', nome: 'Neri', nomeProprio: 'Giulia', email: 'giulia@studio.it', attivo: true, equityPartner: true },
+    // coordina il Veneto: entra con il ruolo di accesso di coordinatore territoriale
+    { id: 'p5', nome: 'Marrone', nomeProprio: 'Carla', email: 'carla@studio.it', attivo: true, coordinatore: true, regioniCoordinate: ['Veneto'] }
 ];
 const incarichi = [
-    { id: 'inc-alfa', cliente: 'ALFA MECCANICA SRL', stato: 'attivo', respIncarico: 'Verdi', team: 'Rossi' },
-    { id: 'inc-beta', cliente: 'BETA TESSILE SPA', stato: 'attivo', respIncarico: 'Verdi', team: 'Bianchi' }
+    { id: 'inc-alfa', cliente: 'ALFA MECCANICA SRL', stato: 'attivo', regione: 'Lazio', respIncarico: 'Verdi', team: 'Rossi' },
+    { id: 'inc-beta', cliente: 'BETA TESSILE SPA', stato: 'attivo', regione: 'Veneto', respIncarico: 'Verdi', team: 'Bianchi' }
 ];
 dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
 dati.set('archivio/persone', { json: JSON.stringify(persone) });
 ['marta', 'luca', 'anna', 'giulia'].forEach(n => dati.set('utenti/' + n + '@studio.it', { nome: n, ruolo: 'procuratore', attivo: true }));
 dati.set('utenti/admin@studio.it', { nome: 'Amministratore', ruolo: 'admin', attivo: true });
+dati.set('utenti/carla@studio.it', { nome: 'Carla Marrone', ruolo: 'coordinatore', attivo: true });
 
 let passate = 0, fallite = 0;
 function verifica(cosa, condizione, dettaglio) {
@@ -91,6 +96,15 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
     verifica('il partner senza ruolo non la modifica', r.http === 403 && /sola visualizzazione/.test(r.msg) && voci().length === 0, r);
     r = await chiama('giulia@studio.it', { azione: 'magazzino-incarico', incaricoId: 'inc-alfa' });
     verifica('ma la legge', r.ok && r.incarico.soloLettura && r.scheda.esiste === false && r.scheda.passi.length === 29, r);
+    const stCarla = await chiama('carla@studio.it', { azione: 'magazzino-stato' });
+    verifica('il coordinatore territoriale vede gli incarichi delle sue regioni, in sola visualizzazione', stCarla.ok && stCarla.incarichi.map(i => i.id).join() === 'inc-beta' && stCarla.incarichi[0].soloLettura === true && stCarla.incarichi[0].territorio === true
+        && stCarla.profilo.territorio.vede === true && stCarla.profilo.territorio.regioni.join() === 'Veneto', stCarla.incarichi);
+    r = await chiama('carla@studio.it', { azione: 'magazzino-incarico', incaricoId: 'inc-beta' });
+    verifica('ne legge la check list', r.ok && r.incarico.soloLettura && r.scheda.passi.length === 29, r);
+    r = await chiama('carla@studio.it', { azione: 'magazzino-salva', incaricoId: 'inc-beta', esercizio: 2026, modifica: { cosa: 'passo', n: 1, stato: 'fatto' } });
+    verifica('ma non la modifica', r.http === 403 && /sola visualizzazione/.test(r.msg) && voci().length === 0, r);
+    r = await chiama('carla@studio.it', { azione: 'magazzino-incarico', incaricoId: 'inc-alfa' });
+    verifica('e non apre quella di un incarico fuori dal suo territorio', r.http === 403, r);
     r = await chiama(null, { azione: 'magazzino-stato' });
     verifica('senza accesso niente', r.http === 401);
 
@@ -164,6 +178,8 @@ const richiesta = (sch, id) => sch.richieste.find(r => r.id === id);
     verifica('nel registro, con che cosa è stato sollecitato', v.length === 1 && /Planimetrie dei locali/.test(v[0].dettaglio) && /Mario Bianchi/.test(v[0].dettaglio) && v[0].ambito === 'magazzino', v);
     r = await chiama('giulia@studio.it', { azione: 'magazzino-sollecito', incaricoId: 'inc-alfa', esercizio: 2026, richieste: ['planimetrie'] });
     verifica('il partner in sola visualizzazione non segna solleciti', r.http === 403);
+    r = await chiama('carla@studio.it', { azione: 'magazzino-sollecito', incaricoId: 'inc-beta', esercizio: 2026, richieste: ['planimetrie'] });
+    verifica('e nemmeno il coordinatore sugli incarichi del territorio', r.http === 403 && /sola visualizzazione/.test(r.msg));
 
     /* ============ 6. l'elenco, gli esercizi, l'incarico senza magazzino ============ */
     st = await chiama('anna@studio.it', { azione: 'magazzino-stato' });
