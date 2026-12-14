@@ -355,8 +355,10 @@ scrittura. Anche i ruoli di sistema "Coordinatore territoriale" e "Vice
 coordinatore territoriale" hanno i permessi per sezione modificabili
 dall'amministratore (compresa la scrittura): cio che resta fisso in questi due
 ruoli e' il filtro per regione, cioe' vedono solo gli incarichi delle regioni
-della loro scheda in Aderenti Revilaw (agganciata all'utente tramite email): la Regione
-della scheda piu le eventuali altre regioni coordinate spuntate li. Nota: il
+della loro scheda in Aderenti Revilaw (agganciata all'utente tramite email): le
+regioni coordinate spuntate li. In piu' vedono gli incarichi di altre regioni in
+cui compaiono di persona (team, referente, responsabile dell'incarico o della
+qualita'), cioe' gli stessi che vedrebbero da Revisore. Nota: il
 filtro per regione limita gli incarichi (e cio che ne deriva, come la
 fatturazione); dare la scrittura a un coordinatore su sezioni non legate alla
 regione (per esempio Aderenti Revilaw o Comunicazioni) non e' ristretto alla sua regione.

@@ -1711,9 +1711,12 @@
         /* null = tutte le regioni. Solo coordinatore e vice sono limitati: alle regioni
            coordinate indicate sulla LORO scheda in Aderenti Revilaw (agganciata per email).
            La Regione della scheda NON conta piu' da sola: e' la residenza, e valeva come
-           territorio senza che nessuno l'avesse scelta. Scheda mancante o senza alcuna
-           regione coordinata = nessun incarico visibile (fail-closed): si sistema
-           spuntando le regioni sulla scheda. */
+           territorio senza che nessuno l'avesse scelta. Scheda mancante = nessun incarico
+           visibile (fail-closed). Senza alcuna regione coordinata il territorio e' vuoto:
+           restano solo gli incarichi propri (vedi incarichiPropri), e si sistema
+           spuntando le regioni sulla scheda.
+           E' il TERRITORIO, non tutto cio' che si vede: chi decide se un incarico e'
+           visibile sono vedeIncarico e Incarichi.visibili. */
         regioniConsentite() {
             const r = this.ruoloCorrente();
             if (!r || !r.coordinatore) return null;
@@ -1733,11 +1736,26 @@
             if (typeof Cloud !== 'undefined' && Cloud.attivo && Cloud.revisore) return Cloud._mieiRevisore;
             return idIncarichiDiPersona(this.personaCorrente());
         },
+        /* null = il ruolo non e' limitato per regione. Coordinatore e vice vedono, oltre
+           agli incarichi del territorio, quelli in cui compare la LORO scheda - nel team,
+           come referente, come responsabile dell'incarico o della qualita' - in qualunque
+           regione siano: gli stessi che vedrebbero da Revisore. Senza, chi coordina una
+           regione e lavora a un incarico di un'altra non lo trovava da nessuna parte.
+           Torna l'insieme degli id; scheda mancante = insieme vuoto. */
+        incarichiPropri() {
+            const r = this.ruoloCorrente();
+            if (!r || !r.coordinatore) return null;
+            return idIncarichiDiPersona(this.personaCorrente());
+        },
         // il ruolo collegato vede solo una parte degli incarichi (per regione o perche' suoi)
         limitato() { return !!(this.regioniConsentite() || this.incarichiMiei()); },
         vedeIncarico(inc) {
             const reg = this.regioniConsentite();
-            if (reg && !reg.includes(chiaveRegione((inc && inc.regione) || ''))) return false;
+            if (reg && !reg.includes(chiaveRegione((inc && inc.regione) || ''))) {
+                // fuori dal territorio si vede solo l'incarico in cui si compare di persona
+                const propri = this.incarichiPropri();
+                if (!(inc && propri && propri.has(inc.id))) return false;
+            }
             const miei = this.incarichiMiei();
             if (miei && !(inc && miei.has(inc.id))) return false;
             return true;
@@ -1765,9 +1783,10 @@
     };
 
     /* Gli id degli incarichi in cui compare una persona (qualunque sia il suo posto: team,
-       responsabile dell'incarico o della qualita', referente, coordinatore). Lo chiede a
-       ogni ridisegno il filtro del Revisore: il risultato si tiene finche' incarichi e
-       anagrafica non cambiano. */
+       responsabile dell'incarico o della qualita', referente, coordinatore). Lo chiedono a
+       ogni ridisegno il filtro del Revisore e quello di coordinatore e vice (gli incarichi
+       propri fuori dal territorio): il risultato si tiene finche' incarichi e anagrafica
+       non cambiano. */
     let _memoMiei = { id: '', inc: null, pers: null, ids: new Set() };
     function idIncarichiDiPersona(p) {
         if (!p) return new Set();
@@ -1788,6 +1807,20 @@
         if (!Auth.regioniConsentite()) return null;
         const p = Auth.personaCorrente();
         return p ? regioniCoperte(p) : [];
+    }
+    /* Per coordinatore e vice: gli incarichi che vedono FUORI dal territorio perche' vi
+       compaiono di persona (Auth.incarichiPropri). null = il ruolo non e' limitato per
+       regione. Serve a chi dichiara il perimetro: i numeri di una pagina non sono piu'
+       solo quelli delle regioni assegnate, e va detto. */
+    function incarichiFuoriTerritorio() {
+        const reg = Auth.regioniConsentite();
+        if (!reg) return null;
+        return Incarichi.visibili().filter(i => !reg.includes(chiaveRegione(i.regione || '')));
+    }
+    // "N incarichi di altre regioni in cui compari di persona" ('' se non ce ne sono)
+    function testoFuoriTerritorio(n) {
+        if (!n) return '';
+        return n === 1 ? 'un incarico di un\'altra regione in cui compari di persona' : n + ' incarichi di altre regioni in cui compari di persona';
     }
 
     /* =========================================================
@@ -3566,7 +3599,9 @@
             // due limiti possibili: per regione (coordinatore e vice) e ai propri incarichi (revisore)
             const reg = Auth.regioniConsentite(), miei = Auth.incarichiMiei();
             if (!reg && !miei) return tutti;
-            return tutti.filter(i => (!reg || reg.includes(chiaveRegione(i.regione || ''))) && (!miei || miei.has(i.id)));
+            // coordinatore e vice: il territorio, piu' gli incarichi in cui compaiono di persona
+            const propri = reg ? Auth.incarichiPropri() : null;
+            return tutti.filter(i => (!reg || reg.includes(chiaveRegione(i.regione || '')) || (!!propri && propri.has(i.id))) && (!miei || miei.has(i.id)));
         },
         salva(lista) { Store.scrivi(CHIAVI.incarichi, lista); },
         trova(id) { return this.tutti().find(i => i.id === id) || null; },
@@ -4931,6 +4966,9 @@
             html += '<span class="regioni-assegnate">' + (regioni.length
                 ? 'Regioni assegnate: <strong>' + esc(regioni.join(', ')) + '</strong>'
                 : '<span class="badge rosso">nessuna regione assegnata</span>') + '</span>';
+            // coordinatore e vice vedono anche gli incarichi propri delle altre regioni: quanti sono
+            const nFuori = (incarichiFuoriTerritorio() || []).length;
+            if (nFuori) html += '<span class="regioni-assegnate">' + (regioni.length ? 'Più i tuoi incarichi in altre regioni' : 'Vedi solo i tuoi incarichi') + ': <strong>' + nFuori + '</strong></span>';
         }
         // il Revisore: quanti sono gli incarichi che vede (i suoi), sempre sott'occhio
         const miei = Auth.incarichiMiei();
@@ -5443,6 +5481,8 @@
            parlava di "quadro generale" a chiunque: gli stessi riquadri sembravano i totali
            dello studio. Per gli altri ruoli non cambia nulla. */
         const regioniRuolo = regioniDelRuolo();
+        // coordinatore e vice: gli incarichi propri fuori dal territorio entrano nei numeri, e va detto
+        const fuoriRuolo = regioniRuolo ? (incarichiFuoriTerritorio() || []).length : 0;
         const mieiRuolo = Auth.incarichiMiei();     // il Revisore: solo gli incarichi in cui compare
         const descrizioneAmbito = (mieiRuolo
             ? (Auth.personaCorrente()
@@ -5451,8 +5491,9 @@
             : !regioniRuolo
             ? 'Quadro generale degli incarichi di revisione e dei compensi.'
             : regioniRuolo.length
-                ? `Incarichi di revisione e compensi delle regioni che ti sono assegnate: <strong>${esc(regioniRuolo.join(', '))}</strong>. Gli incarichi delle altre regioni non entrano in questi riepiloghi.`
-                : 'Il tuo ruolo è limitato alle regioni assegnate, ma sulla tua scheda non ne risulta spuntata nessuna: finché non le indica l\'amministratore non vedi alcun incarico.')
+                ? `Incarichi di revisione e compensi delle regioni che ti sono assegnate: <strong>${esc(regioniRuolo.join(', '))}</strong>${fuoriRuolo ? ', più <strong>' + testoFuoriTerritorio(fuoriRuolo) + '</strong>' : ''}. ${fuoriRuolo ? 'Gli altri incarichi' : 'Gli incarichi delle altre regioni'} non entrano in questi riepiloghi.`
+                : 'Il tuo ruolo è limitato alle regioni assegnate, ma sulla tua scheda non ne risulta spuntata nessuna: finché non le indica l\'amministratore '
+                    + (fuoriRuolo ? 'vedi solo <strong>gli incarichi in cui compari di persona</strong> (' + fuoriRuolo + ').' : 'non vedi alcun incarico.'))
             + vesteNotaScelta('dashboard', vc);
         // la barra del ruolo conta gli incarichi attivi: e' lo stesso numero del primo riquadro
         const inEssere = i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'proposta' && i.stato !== 'nonAccettato';
@@ -6031,7 +6072,8 @@
     function vistaDettaglio() {
         const inc = Incarichi.trova(parametriVista && parametriVista.id);
         if (!inc) { naviga('incarichi'); return; }
-        // filtro regione: non si apre un incarico fuori dalle regioni consentite al ruolo
+        // filtro del ruolo: non si apre un incarico che non si vede (fuori dal territorio e
+        // non proprio, per coordinatore e vice; non proprio, per il revisore)
         if (!Auth.vedeIncarico(inc)) { naviga('incarichi'); return; }
         avvisaSeAltriModificano('incarico', inc.id);
         const s = Incarichi.statoScadenza(inc);
@@ -6561,6 +6603,11 @@
        VISTA: WIZARD nuovo / modifica / rinnovo
     ========================================================= */
     let wizard = null;
+    // la regione SALVATA dell'incarico aperto nel wizard, come chiave ('' per un incarico nuovo)
+    function regioneSalvataWizard() {
+        const e = wizard && wizard.idEsistente ? Incarichi.trova(wizard.idEsistente) : null;
+        return e ? chiaveRegione(e.regione || '') : '';
+    }
 
     function vistaWizard() {
         const modalita = (parametriVista && parametriVista.modalita) || 'nuovo';
@@ -6790,9 +6837,15 @@
                     <div class="campo"><label>Ragione sociale *</label><input id="w-cliente" value="${esc(d.cliente)}"></div>
                     <div class="campo"><label>Codice fiscale / P. IVA</label><input id="w-cf" value="${esc(d.codiceFiscale || '')}"></div>
                     <div class="campo"><label>Regione</label><select id="w-regione">${(() => {
-                        // un ruolo con filtro regione (coordinatore/vice) sceglie solo tra le SUE regioni
+                        // un ruolo con filtro regione (coordinatore/vice) sceglie solo tra le SUE regioni;
+                        // in piu', quando modifica un incarico proprio di un'altra regione, quella
+                        // regione resta fra le scelte: altrimenti la tendina gliela cambierebbe da sola
                         const cons = Auth.regioniConsentite();
-                        if (cons) return RV_ROSTER.regioni.filter(r => cons.includes(chiaveRegione(r))).map(r => `<option ${chiaveRegione(d.regione) === chiaveRegione(r) ? 'selected' : ''}>${r}</option>`).join('');
+                        if (cons) {
+                            const sua = regioneSalvataWizard();
+                            const fuoriElenco = sua && chiaveRegione(d.regione || '') === sua && !RV_ROSTER.regioni.some(r => chiaveRegione(r) === sua) ? `<option selected>${esc(d.regione)}</option>` : '';
+                            return fuoriElenco + RV_ROSTER.regioni.filter(r => cons.includes(chiaveRegione(r)) || (!!sua && chiaveRegione(r) === sua)).map(r => `<option ${chiaveRegione(d.regione) === chiaveRegione(r) ? 'selected' : ''}>${r}</option>`).join('');
+                        }
                         const extra = d.regione && !RV_ROSTER.regioni.includes(d.regione) ? `<option selected>${esc(d.regione)}</option>` : '';
                         return extra + RV_ROSTER.regioni.map(r => `<option ${d.regione === r ? 'selected' : ''}>${r}</option>`).join('');
                     })()}</select></div>
@@ -7734,9 +7787,12 @@
         // il filtro per regione vale anche in scrittura: un ruolo limitato (coordinatore/vice)
         // non puo creare o spostare un incarico fuori dalle sue regioni, altrimenti lo
         // perderebbe subito di vista. Barriera lato programma (come il resto del filtro regione).
+        // Un incarico proprio di un'altra regione (lo vede perche' vi compare di persona) si
+        // puo' modificare lasciandogli la regione che ha.
         const consentite = Auth.regioniConsentite();
-        if (consentite && !consentite.includes(chiaveRegione(d.regione || ''))) {
-            toast('Puoi creare o modificare incarichi solo nelle tue regioni.', 'rosso');
+        if (consentite && !consentite.includes(chiaveRegione(d.regione || ''))
+            && !(w.idEsistente && chiaveRegione(d.regione || '') === regioneSalvataWizard())) {
+            toast('Puoi creare o spostare incarichi solo nelle tue regioni.', 'rosso');
             return;
         }
         // conferma esplicita prima di salvare (modifiche / rinnovi / nuovo incarico)
@@ -44972,7 +45028,7 @@
                 </div>
                 <div class="ruolo-sez">${riepSez(r)}</div>
                 ${r.id === RUOLO_VICE_ADMIN ? '<div class="ruolo-reg">Può fare <strong>tutto quello che può fare l\'amministratore</strong>: ogni sezione in scrittura, Eventi e Newsletter, e anche <strong>Utenti</strong> e <strong>Ruoli e permessi</strong>. Non è modificabile e non può avere collaboratori. «Dati e backup» resta del solo titolare.</div>' : ''}
-                ${r.id === 'coordinatore' || r.id === 'vicecoordinatore' ? '<div class="ruolo-reg">Vede solo gli incarichi delle <strong>sue regioni</strong> (la Regione della sua scheda in Aderenti Revilaw più le eventuali altre regioni coordinate). I permessi per sezione qui sopra li imposta l\'amministratore.</div>' : ''}
+                ${r.id === 'coordinatore' || r.id === 'vicecoordinatore' ? '<div class="ruolo-reg">Vede gli incarichi delle <strong>sue regioni</strong> (le regioni coordinate spuntate sulla sua scheda in Aderenti Revilaw) e, fuori da quelle, solo gli incarichi <strong>in cui compare di persona</strong>: nel team, come responsabile dell\'incarico o della qualità. I permessi per sezione qui sopra li imposta l\'amministratore.</div>' : ''}
                 ${r.id === RUOLO_REVISORE ? '<div class="ruolo-reg">Vede solo gli <strong>incarichi in cui compare</strong> la sua scheda di Aderenti Revilaw (team, responsabile dell\'incarico o della qualità), sempre in <strong>sola visualizzazione</strong>. Qui scegli quali sezioni gli compaiono; Aderenti Revilaw, Verifica merito creditizio, Comunicazione teams e Sondaggi gli restano nascoste, perché non si possono restringere ai suoi incarichi. Lo possono assegnare anche responsabili della qualità, equity partner e founding partner, dalla sezione <strong>Nuovi accessi</strong>.</div>' + htmlProtezioneRevisori() : ''}
                 ${r.id === RUOLO_MARKETING ? '<div class="ruolo-reg">Non è limitato al territorio: vede gli incarichi di tutte le regioni. Parte con tutto in sola lettura; la scrittura si concede sezione per sezione. Sulle richieste di correzione resta osservatore.</div>' : ''}
             </div>`).join('') +
@@ -45050,7 +45106,7 @@
                 : '<p class="descrizione">L\'amministratore ha sempre accesso completo a tutte le sezioni: non è modificabile.</p>') : `
             ${profiloRevisore ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto quali sezioni vede. Vede comunque SOLO gli incarichi in cui compare la sua scheda di Aderenti Revilaw (team, responsabile dell\'incarico o della qualità) ed è sempre in <strong>sola lettura</strong>: per questo la scrittura non è tra le scelte, e le sezioni che non si possono restringere ai suoi incarichi restano nascoste.</p>'
                 : profiloMarketing ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto quali sezioni vede e dove può anche scrivere. Nasce con tutto in <strong>sola lettura</strong>, ma la <strong>scrittura si può concedere</strong> sezione per sezione. Non è limitato al territorio: vede gli incarichi di tutte le regioni. Sulle <strong>richieste di correzione</strong> resta osservatore: vede tutto quello che vede un equity partner, ma non ne riceve, non le prende in carico e non risponde.</p>'
-                : diSistema ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto cosa vede e cosa può modificare. Vede comunque SOLO gli incarichi delle sue regioni, cioè la <strong>Regione</strong> della sua scheda in <strong>Aderenti Revilaw</strong> (agganciata all\'utente tramite email) più le eventuali <strong>altre regioni coordinate</strong> spuntate lì. Senza alcuna regione, non vede alcun incarico.</p>' : ''}
+                : diSistema ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto cosa vede e cosa può modificare. Vede comunque SOLO gli incarichi delle sue regioni, cioè le <strong>regioni coordinate</strong> spuntate sulla sua scheda in <strong>Aderenti Revilaw</strong> (agganciata all\'utente tramite email), più quelli di altre regioni <strong>in cui compare di persona</strong>: nel team, come responsabile dell\'incarico o della qualità. Senza alcuna regione vede soltanto questi ultimi.</p>' : ''}
             <h3 style="margin:14px 0 6px;font-size:0.95rem;">Cosa vede e cosa può toccare</h3>
             <div class="ruolo-sezgrid">${SEZIONI_RUOLO.map(s => `<div class="campo"><label>${esc(s.nome)}</label>
                 <select data-sez="${s.id}"${livelliPer(s.id).length === 1 ? ' disabled title="Non si può restringere ai suoi incarichi: resta nascosta"' : ''}>${livelliPer(s.id).map(liv => '<option value="' + liv + '"' + ((r.sezioni[s.id] || 'no') === liv ? ' selected' : '') + '>' + LIVELLI_SEZIONE[liv] + '</option>').join('')}</select></div>`).join('')}</div>`}
@@ -47262,8 +47318,11 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
         // concesso la scrittura su qualche sezione (sezione Ruoli e permessi)
         const scrivibili = SEZIONI_RUOLO.filter(s => Auth.puoScrivere(s.id)).map(s => s.nome);
         const accesso = scrivibili.length
-            ? `Il tuo accesso è in <strong>sola visualizzazione</strong> su tutto, tranne che su ${esc(elencoIt(scrivibili))}, dove puoi anche operare - sempre e solo entro le regioni qui sopra.`
-            : 'Il tuo accesso è in <strong>sola visualizzazione</strong>: puoi consultare i dati del tuo territorio, non modificarli.';
+            ? `Il tuo accesso è in <strong>sola visualizzazione</strong> su tutto, tranne che su ${esc(elencoIt(scrivibili))}, dove puoi anche operare - sempre e solo su ciò che vedi.`
+            : 'Il tuo accesso è in <strong>sola visualizzazione</strong>: puoi consultare i dati che vedi, non modificarli.';
+        // gli incarichi propri delle altre regioni: si vedono anche quelli, e l'avviso lo dice
+        const nFuori = (incarichiFuoriTerritorio() || []).length;
+        const oggiFuori = nFuori ? ' (oggi ' + (nFuori === 1 ? 'è uno' : 'sono ' + nFuori) + ')' : '';
         apriModale(`<h2>${esc(nomeR)}</h2>
             <p class="descrizione" style="margin:-6px 0 14px;">Il tuo accesso all'area riservata è legato al territorio che ti è stato assegnato.</p>
             <div class="riquadro-ambito">
@@ -47274,11 +47333,13 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
             </div>
             ${regioni.length
                 ? `<ul class="elenco-ambito">
-                        <li>Vedi <strong>solo gli incarichi</strong> di queste regioni: quelli delle altre non compaiono in alcuna schermata, nemmeno nei totali del cruscotto.</li>
+                        <li>Vedi <strong>gli incarichi di queste regioni</strong> e, delle altre, soltanto quelli <strong>in cui compari di persona</strong>: nel team, come responsabile dell'incarico o della qualità${oggiFuori}. Tutti gli altri non compaiono in alcuna schermata, nemmeno nei totali del cruscotto.</li>
                         <li>${accesso}</li>
                    </ul>`
                 : `<ul class="elenco-ambito">
-                        <li>Finché non ti viene assegnata almeno una regione <strong>non vedi alcun incarico</strong>: non è un guasto, è la regola di sicurezza.</li>
+                        <li>Finché non ti viene assegnata almeno una regione ${nFuori
+                    ? 'vedi <strong>solo gli incarichi in cui compari di persona</strong>' + oggiFuori
+                    : '<strong>non vedi alcun incarico</strong>'}: non è un guasto, è la regola di sicurezza.</li>
                         <li>Chiedi all'amministratore di spuntare le tue regioni sulla tua scheda, nella sezione Aderenti Revilaw.</li>
                    </ul>`}
             <p class="nota-riferimento">Eventuali <strong>modifiche e correzioni</strong> ai dati non si eseguono da qui: si chiedono a un <strong>equity partner</strong> dalla sezione <strong>Richieste di correzione</strong>, nel menu a sinistra. La richiesta resta scritta e la vedi anche tu, insieme all'altro coordinatore o vice del tuo territorio.</p>

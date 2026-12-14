@@ -510,7 +510,7 @@
 
         <h3>Due regole che valgono sopra tutto</h3>
         <div class="prosa">
-          <p><b>Il filtro per territorio.</b> Chi accede con il ruolo Coordinatore territoriale o Vice coordinatore territoriale vede <b>soltanto</b> gli incarichi delle regioni spuntate sulla propria scheda in Aderenti Revilaw. Il filtro non si può disattivare e vale ovunque: elenco, dettaglio, cruscotto, fatturazione, esportazioni.</p>
+          <p><b>Il filtro per territorio.</b> Chi accede con il ruolo Coordinatore territoriale o Vice coordinatore territoriale vede gli incarichi delle regioni spuntate sulla propria scheda in Aderenti Revilaw e, delle altre regioni, <b>soltanto</b> quelli in cui compare di persona: nel team, come responsabile dell'incarico o della qualità. Il filtro non si può disattivare e vale ovunque: elenco, dettaglio, cruscotto, fatturazione, esportazioni.</p>
           <p><b>L'eliminazione definitiva.</b> Cancellare per sempre un incarico, con il suo piano di fatturazione, resta all'amministratore e al titolare. Gli altri ruoli con la scrittura chiudono un incarico con <b>Termina</b> o <b>Dimissioni</b>: operazioni reversibili che conservano tutto lo storico.</p>
         </div>
 
@@ -659,7 +659,7 @@
             <h4>Coordinatore territoriale</h4>
             <div class="ruolo-id">coordinatore, ruolo di sistema</div>
             <dl class="voce-elenco">
-              <dt>Vede</dt><dd>Tutte le sezioni operative, ma <b>solo gli incarichi delle regioni assegnate</b> sulla sua scheda in Aderenti Revilaw. Il limite vale anche per cruscotto, fatturazione ed esportazioni.</dd>
+              <dt>Vede</dt><dd>Tutte le sezioni operative, ma <b>solo gli incarichi delle regioni assegnate</b> sulla sua scheda in Aderenti Revilaw, più quelli di altre regioni in cui compare di persona (team, responsabile dell'incarico o della qualità). Il limite vale anche per cruscotto, fatturazione ed esportazioni.</dd>
               <dt>Può fare</dt><dd>Consultare. All'ingresso una finestra ricorda regioni, limite e livello di accesso.</dd>
               <dt>Non può</dt><dd>Modificare nulla: nessun pulsante di creazione o modifica. Le correzioni si richiedono all'equity partner.</dd>
             </dl>
@@ -670,9 +670,9 @@
             <h4>Vice coordinatore territoriale</h4>
             <div class="ruolo-id">vicecoordinatore, ruolo di sistema</div>
             <dl class="voce-elenco">
-              <dt>Vede</dt><dd>Esattamente come il Coordinatore territoriale: le regioni spuntate sulla propria scheda, e nient'altro.</dd>
+              <dt>Vede</dt><dd>Esattamente come il Coordinatore territoriale: le regioni spuntate sulla propria scheda, più gli incarichi di altre regioni in cui compare di persona, e nient'altro.</dd>
               <dt>Può fare</dt><dd>Consultare il proprio territorio. Un vice può coprire regioni diverse da quelle del coordinatore: contano solo le spunte della sua scheda.</dd>
-              <dt>Non può</dt><dd>Modificare. Senza alcuna regione spuntata non vede alcun incarico: è la regola di sicurezza, non un guasto.</dd>
+              <dt>Non può</dt><dd>Modificare. Senza alcuna regione spuntata vede soltanto gli incarichi in cui compare di persona, se ce ne sono: è la regola di sicurezza, non un guasto.</dd>
             </dl>
             <div class="rimandi"><a href="#coordinatori">Capitolo 9</a> <a href="#p-regioni">Assegnare le regioni</a></div>
           </div>
@@ -783,27 +783,28 @@
         <div class="ruolo-testata tinta-lettura">
           <h2>Coordinatore territoriale e Vice</h2>
           <div class="ruolo-id">coordinatore e vicecoordinatore, ruoli di sistema</div>
-          <p class="ruolo-riassunto">Consultano il lavoro del <b>proprio territorio</b>. Vedono soltanto gli incarichi delle regioni spuntate sulla loro scheda in Aderenti Revilaw, e li vedono in sola visualizzazione. Il filtro per territorio è parte del ruolo e non si può disattivare: è per questo che i due ruoli sono marcati «di sistema».</p>
+          <p class="ruolo-riassunto">Consultano il lavoro del <b>proprio territorio</b>. Vedono gli incarichi delle regioni spuntate sulla loro scheda in Aderenti Revilaw e, fuori da quelle, soltanto gli incarichi in cui compaiono di persona; li vedono in sola visualizzazione. Il filtro per territorio è parte del ruolo e non si può disattivare: è per questo che i due ruoli sono marcati «di sistema».</p>
           <div class="etichette">
             <span class="etichetta et-lettura">Sola visualizzazione</span>
-            <span class="etichetta et-lettura">Solo le regioni assegnate</span>
+            <span class="etichetta et-lettura">Regioni assegnate e incarichi propri</span>
             <span class="etichetta et-neutra">Filtro non disattivabile</span>
           </div>
         </div>
 
         <h3>All'ingresso il perimetro è dichiarato</h3>
         <div class="prosa">
-          <p>Al primo accesso di ogni sessione compare una finestra che ricorda ruolo, regioni assegnate, limite agli incarichi di quelle regioni e livello di accesso. Serve a non far scambiare i numeri del proprio territorio per quelli dello studio.</p>
+          <p>Al primo accesso di ogni sessione compare una finestra che ricorda ruolo, regioni assegnate, limite agli incarichi di quelle regioni (più quelli delle altre in cui si compare di persona, con il loro numero) e livello di accesso. Serve a non far scambiare i numeri del proprio territorio per quelli dello studio.</p>
         </div>
-        <figure><img src="manuale/30-coord-avviso-ingresso.jpg" alt="Finestra di benvenuto per il coordinatore territoriale"><figcaption><b>Avviso d'ingresso.</b> Le regioni assegnate sono in evidenza; il riquadro in fondo ricorda che modifiche e correzioni si richiedono all'equity partner. Si chiude con «Ho capito» e non si ripete a ogni ricarica della pagina.</figcaption></figure>
+        <figure><img src="manuale/30-coord-avviso-ingresso.jpg" alt="Finestra di benvenuto per il coordinatore territoriale"><figcaption><b>Avviso d'ingresso.</b> Le regioni assegnate sono in evidenza; il primo punto dice che cosa si vede, compresi gli incarichi propri delle altre regioni; il riquadro in fondo ricorda che modifiche e correzioni si richiedono all'equity partner. Si chiude con «Ho capito» e non si ripete a ogni ricarica della pagina.</figcaption></figure>
 
-        <h3>Il cruscotto si ferma al territorio</h3>
-        <figure><img src="manuale/31-coord-cruscotto.jpg" alt="Cruscotto di un coordinatore, limitato alle sue regioni"><figcaption><b>Cruscotto del coordinatore.</b> La descrizione in testa elenca le regioni assegnate e avverte che le altre non entrano nei conteggi. Anche il grafico mostra soltanto gli anni in cui quel territorio ha compensi registrati.</figcaption></figure>
+        <h3>Il territorio, più i propri incarichi</h3>
+        <figure><img src="manuale/31-coord-cruscotto.jpg" alt="Cruscotto di un coordinatore, limitato alle sue regioni"><figcaption><b>Cruscotto del coordinatore.</b> La descrizione in testa elenca le regioni assegnate, dice quanti sono gli incarichi di altre regioni in cui il coordinatore compare di persona e avverte che tutti gli altri non entrano nei conteggi. Il loro numero resta scritto anche in basso a sinistra, sotto le regioni.</figcaption></figure>
 
-        <figure><img src="manuale/32-coord-incarichi.jpg" alt="Elenco incarichi filtrato per regione"><figcaption><b>Incarichi.</b> L'elenco contiene solo gli incarichi delle regioni assegnate. Non c'è il pulsante «+ Nuovo incarico» e le righe non hanno il menu Azioni: l'accesso è in sola visualizzazione.</figcaption></figure>
+        <figure><img src="manuale/32-coord-incarichi.jpg" alt="Elenco incarichi di un coordinatore, diviso per ruolo"><figcaption><b>Incarichi.</b> L'elenco contiene gli incarichi delle regioni assegnate e quelli di altre regioni in cui il coordinatore compare di persona: qui il primo, dell'Emilia Romagna. Non c'è il pulsante «+ Nuovo incarico» e le righe non hanno il menu Azioni: l'accesso è in sola visualizzazione.</figcaption></figure>
 
         <div class="prosa">
-          <p>Dentro il territorio, gli incarichi che segui di persona sono separati da quelli che vedi soltanto perché ne coordini la regione: prima quelli in cui sei <b>nel team o responsabile</b>, poi quelli di cui sei <b>responsabile della qualità</b>, infine quelli che ti arrivano <b>come coordinatore</b> (o come vice). La barra «Il tuo ruolo» permette di guardarne una parte alla volta, anche nel cruscotto. Il perimetro non cambia: un incarico di una regione che non coordini resta fuori anche se fai parte del suo team.</p>
+          <p>Gli incarichi che segui di persona sono separati da quelli che vedi soltanto perché ne coordini la regione: prima quelli in cui sei <b>nel team o responsabile</b>, poi quelli di cui sei <b>responsabile della qualità</b>, infine quelli che ti arrivano <b>come coordinatore</b> (o come vice). La barra «Il tuo ruolo» permette di guardarne una parte alla volta, anche nel cruscotto.</p>
+          <p>Nei primi due gruppi ci sono anche gli incarichi di <b>altre regioni</b> in cui compari di persona, nel team o come responsabile dell'incarico o della qualità: li trovi in ogni sezione, dal cruscotto alla fatturazione, e la colonna Regione dice dove sono. Di una regione che non coordini non vedi nient'altro. Se hai la scrittura sugli incarichi puoi modificarli lasciando la regione che hanno; un incarico nuovo, invece, nasce solo in una delle tue regioni.</p>
         </div>
 
         <figure><img src="manuale/33-coord-dettaglio.jpg" alt="Dettaglio di un incarico in sola visualizzazione"><figcaption><b>Dettaglio in sola visualizzazione.</b> Tutti i dati dell'incarico sono consultabili, compresi team, scadenze e compensi, ma non ci sono i comandi di modifica.</figcaption></figure>
@@ -817,7 +818,7 @@
 
         <h3>Quando non c'è ancora nessuna regione</h3>
         <div class="prosa">
-          <p>Se sulla scheda della persona non è spuntata alcuna regione, il ruolo <b>non vede alcun incarico</b>. Non è un guasto: è la regola di sicurezza, che in mancanza di indicazioni chiude invece di aprire.</p>
+          <p>Se sulla scheda della persona non è spuntata alcuna regione, il ruolo <b>non vede alcun incarico del territorio</b>: gli restano soltanto quelli in cui compare di persona, se ce ne sono. Non è un guasto: è la regola di sicurezza, che in mancanza di indicazioni chiude invece di aprire.</p>
         </div>
         <figure><img src="manuale/35-vice-avviso-ingresso.jpg" alt="Avviso di ingresso per un vice senza regioni assegnate"><figcaption><b>Vice senza regioni.</b> L'avviso lo dice apertamente e indica cosa fare: chiedere all'amministratore di spuntare le regioni sulla propria scheda.</figcaption></figure>
         <figure><img src="manuale/36-vice-cruscotto.jpg" alt="Cruscotto a zero per un vice senza regioni"><figcaption><b>Cruscotto a zero.</b> Tutti i riquadri sono a zero e la descrizione in testa spiega il motivo, invece di lasciare pensare a un archivio vuoto.</figcaption></figure>
@@ -1195,7 +1196,7 @@
             <div class="passo-testo">
               <p>Il numero nella colonna Incarichi è un pulsante. Aprendolo compare l'elenco degli incarichi attivi di quel territorio con cliente, tipo, regione, responsabile qualità, responsabile incarico, scadenza e stato.</p>
               <p>Da quell'elenco si arriva all'incarico in due modi: un clic sulla riga apre il <b>dettaglio</b>, il pulsante <b>Modifica</b> lo apre direttamente nella creazione guidata. Il pulsante Modifica compare solo a chi ha la scrittura sugli incarichi.</p>
-              <p>Il conteggio comprende gli incarichi in corso, proposte incluse, ed esclude quelli terminati, dismessi e non accettati. Se il tuo ruolo è limitato per regione, l'elenco segnala quanti incarichi restano fuori dal tuo territorio senza nominarli.</p>
+              <p>Il conteggio comprende gli incarichi in corso, proposte incluse, ed esclude quelli terminati, dismessi e non accettati. Se il tuo ruolo è limitato per regione, l'elenco segnala quanti incarichi restano fuori dalla tua vista senza nominarli.</p>
             </div>
             <figure><img src="manuale/16-admin-coordinatori-incarichi.jpg" alt="Finestra con gli incarichi del territorio"><figcaption><b>Incarichi del territorio.</b> Chi ha l'accesso in sola visualizzazione vede l'elenco ma non il pulsante Modifica.</figcaption></figure>
           </li>
@@ -1438,7 +1439,7 @@
           <dt>Ruolo</dt><dd>Il profilo di permessi assegnato all'utenza. Stabilisce che cosa si vede e che cosa si può modificare.</dd>
           <dt>Ruolo professionale</dt><dd>Le spunte sulla scheda dell'aderente: responsabile qualità, responsabile incarico, coordinatore territoriale, vice coordinatore territoriale, equity partner, founding partner. Descrivono la funzione nello studio, alimentano le tendine degli incarichi e decidono chi riceve e chi vede le richieste di correzione. Non concedono permessi di accesso.</dd>
           <dt>Ruolo di sistema</dt><dd>Coordinatore territoriale e Vice coordinatore territoriale. L'amministratore può cambiarne i livelli per sezione, ma non il filtro per territorio, che è parte del ruolo.</dd>
-          <dt>Regione dell'incarico</dt><dd>La regione scritta sulla scheda dell'incarico. È il solo dato che decide quali coordinatori lo vedono. Non va confusa con l'area (Nord, Centro, Sud) né con la località del cliente.</dd>
+          <dt>Regione dell'incarico</dt><dd>La regione scritta sulla scheda dell'incarico. È il dato che decide quali coordinatori lo vedono per territorio; chi compare di persona nell'incarico lo vede comunque. Non va confusa con l'area (Nord, Centro, Sud) né con la località del cliente.</dd>
           <dt>Regioni coordinate</dt><dd>Le regioni spuntate sulla scheda di un aderente sotto i ruoli. Sono il territorio di un coordinatore o di un vice. La Regione della scheda è invece la sede della persona e non assegna alcun territorio.</dd>
           <dt>Regione scoperta</dt><dd>Una regione con incarichi attivi e nessuno che la coordini. La scheda Per regione la segnala.</dd>
           <dt>Responsabile qualità</dt><dd>Chi risponde della qualità di un incarico. Il collegamento tra persona e incarico avviene per cognome.</dd>
@@ -1464,7 +1465,10 @@
 
         <dl class="voci">
           <dt>Un coordinatore non vede alcun incarico</dt>
-          <dd>Sulla sua scheda in Aderenti Revilaw non è spuntata nessuna regione, oppure l'email della scheda è diversa da quella con cui accede. Le due devono coincidere.</dd>
+          <dd>Sulla sua scheda in Aderenti Revilaw non è spuntata nessuna regione (e non compare di persona in nessun incarico), oppure l'email della scheda è diversa da quella con cui accede. Le due devono coincidere.</dd>
+
+          <dt>Un coordinatore vede un incarico di una regione che non coordina</dt>
+          <dd>È un incarico in cui compare di persona: nel team, come referente, come responsabile dell'incarico o della qualità. Lo vede per questo, non per il territorio, e nell'elenco lo trova nel gruppo del suo ruolo. Togliendolo dall'incarico, l'incarico esce dalla sua vista.</dd>
 
           <dt>Un coordinatore vede tutti gli incarichi</dt>
           <dd>Il ruolo assegnato in Utenti non è uno dei due di sistema. Un ruolo creato a mano non applica il filtro per territorio, anche se si chiama «coordinatore».</dd>
