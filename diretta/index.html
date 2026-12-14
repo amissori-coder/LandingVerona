@@ -11,7 +11,9 @@
          gestione, non qui.
          frame-src: SOLO i player da incorporare (modalita' A): quello di YouTube
          (www.youtube-nocookie.com, dal webinar del 10 dicembre 2026), quello di
-         Castr (player.castr.com, dal 27 novembre 2026) e quello di Azoto;
+         Castr (player.castr.com, dal 27 novembre 2026), quello di Mux
+         (player.mux.com, solo per la differita, dall'11 dicembre 2026) e quello
+         di Azoto;
          nessun'altra pagina puo' entrare in un iframe di questa pagina,
          qualunque cosa arrivi dai dati.
          Il flusso diretto (modalita' B, HLS o DASH) puo' arrivare da qualunque
@@ -19,7 +21,7 @@
          del flusso di Azoto ancora non si conosce (README: come restringerli
          quando lo si sa); blob: serve al video di hls.js e dash.js (media-src) e
          al lavoro in secondo piano di hls.js (worker-src). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://player.castr.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com https://player.castr.com https://player.mux.com https://cdn.azotosolutions.com; media-src 'self' https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://firestore.googleapis.com http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
     <!-- viewport-fit=cover: su iPhone la pagina usa anche le zone attorno alla tacca
          (le distanze giuste le mette il CSS con env(safe-area-inset-*)) -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -36,21 +38,21 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- ?v= : GitHub Pages tiene i file in cache 10 minuti; cambiando il numero
          a ogni modifica, il browser scarica subito la versione nuova -->
-    <link rel="stylesheet" href="diretta.css?v=20261210a">
+    <link rel="stylesheet" href="diretta.css?v=20261211a">
     <link rel="stylesheet" href="/assets/testo.css?v=1">
     <link rel="stylesheet" href="/assets/stampa.css?v=1" media="print">
     <script src="/assets/stampa.js?v=3" defer></script>
     <script src="config.js?v=20261127d" defer></script>
-    <script src="sorgente-video.js?v=20261210a" defer></script>
+    <script src="sorgente-video.js?v=20261211b" defer></script>
     <!-- i due player: la modalita' A (il player di Azoto in un iframe) e la B (il flusso diretto) -->
-    <script src="player-azoto.js?v=20260925a" defer></script>
+    <script src="player-azoto.js?v=20261211a" defer></script>
     <!-- il video di YouTube: la registrazione che sembra una diretta, con i nostri comandi -->
     <script src="player-youtube.js?v=20261210a" defer></script>
     <!-- la sigla d'apertura del video di YouTube: le immagini Revilaw sul webinar e il conto alla rovescia -->
     <script src="sigla.js?v=20261127d" defer></script>
     <script src="vetrina.js?v=20261128b" defer></script>
     <script src="player-webtv.js?v=20260925a" defer></script>
-    <script src="diretta.js?v=20261210a" defer></script>
+    <script src="diretta.js?v=20261211a" defer></script>
 </head>
 <body data-pagina="diretta" data-vista="caricamento">
 
@@ -392,11 +394,15 @@
 
         <!-- ====================== LA DIFFERITA ====================== -->
         <!-- A diretta terminata, se la regia la mostra (al posto della fine): la
-             registrazione su YouTube (player-youtube.js in modalita' differita) con
-             i NOSTRI comandi. Ognuno la guarda per conto suo: play e pausa, la barra
-             del tempo, 10 secondi indietro e avanti, audio, volume e schermo intero
-             (diretta.js, LA DIFFERITA). Il link del video non e' mai nella pagina:
-             solo nell'iframe, che non si tocca (lo scudo del player). -->
+             registrazione. Il video su Mux o salvato su Castr si vede nel loro
+             player (player-azoto.js) con i SUOI comandi: il riquadro e' «semplice» e i
+             nostri comandi si tolgono (resta «Schermo intero»). Un video di YouTube
+             (player-youtube.js in modalita' differita) ha invece i NOSTRI comandi:
+             play e pausa, la barra del tempo, 10 secondi indietro e avanti, audio,
+             volume e schermo intero. Ognuno la guarda per conto suo (diretta.js,
+             LA DIFFERITA). I testi .dif-yt e .dif-suoi seguono il player
+             (data-piattaforma della vista). Il link del video non e' mai nella
+             pagina: solo nell'iframe. -->
         <section id="vista-differita" class="vista" data-vista-di="differita" hidden>
             <h2 class="solo-lettori" tabindex="-1" data-fuoco>La differita</h2>
             <div class="fascia-video">
@@ -409,7 +415,7 @@
                             <p id="differita-schermo-testo" class="schermo-testo"></p>
                         </div>
                     </div>
-                    <!-- il player di YouTube non e' arrivato: SOTTO il video, con «Ricarica il video» -->
+                    <!-- il player (di YouTube, di Mux o di Castr) non e' arrivato: SOTTO il video, con «Ricarica il video» -->
                     <div id="differita-lento" class="avviso-lento" role="status" hidden>
                         <svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                         <span id="differita-lento-testo" class="avviso-lento-testo"></span>
@@ -452,7 +458,7 @@
             <div class="griglia-carte">
                 <div class="carta">
                     <h3>La diretta è terminata</h3>
-                    <p>Qui puoi rivedere <strong id="differita-titolo-evento">l'evento</strong> quando vuoi: puoi metterlo in pausa e andare avanti o indietro. Su questo dispositivo riparte da dove avevi interrotto.</p>
+                    <p>Qui puoi rivedere <strong id="differita-titolo-evento">l'evento</strong> quando vuoi<span class="dif-yt">: puoi metterlo in pausa e andare avanti o indietro. Su questo dispositivo riparte da dove avevi interrotto.</span><span class="dif-suoi">: premi play nel video, e con i suoi comandi puoi metterlo in pausa e andare avanti o indietro.</span></p>
                     <p class="azioni-stato">
                         <a id="differita-link-evento" class="btn btn-secondario" href="/" hidden>Vai alla pagina dell'evento</a>
                         <a class="btn btn-secondario" href="/">Vai al sito</a>
@@ -461,8 +467,10 @@
                 <div class="carta carta-consigli">
                     <h3>Se qualcosa non va</h3>
                     <ul class="consigli">
-                        <li>Non senti niente? Premi il <strong>pulsante dell'audio</strong> sotto il video e controlla il volume del dispositivo.</li>
-                        <li>Il video si blocca? <strong>Ricarica la pagina</strong>: non serve rifare l'accesso, e riparte da dove eri.</li>
+                        <li class="dif-yt">Non senti niente? Premi il <strong>pulsante dell'audio</strong> sotto il video e controlla il volume del dispositivo.</li>
+                        <li class="dif-suoi">Non senti niente? Controlla l'<strong>audio nei comandi del video</strong> e il volume del dispositivo.</li>
+                        <li class="dif-yt">Il video si blocca? <strong>Ricarica la pagina</strong>: non serve rifare l'accesso, e riparte da dove eri.</li>
+                        <li class="dif-suoi">Il video si blocca? <strong>Ricarica la pagina</strong>: non serve rifare l'accesso.</li>
                         <li>Per vederlo più grande usa <strong>«Schermo intero»</strong>, sotto il video.</li>
                     </ul>
                     <p class="aiuto" data-aiuto></p>

@@ -450,6 +450,46 @@
             aggiornata: '2026-12-07'
         },
         {
+            id: 'basilicata-pronti-per-export',
+            titolo: 'Pronti per l\'Export - internazionalizzazione delle imprese lucane',
+            ente: 'Regione Basilicata · PR FESR FSE+ Basilicata 2021-2027',
+            regione: 'Basilicata',
+            tipologie: ['fondo-perduto'],
+            finalita: ['export'],
+            beneficiari: 'MPMI e consorzi con sede operativa o unità produttiva in Basilicata',
+            importo: 'Fondo perduto fino al 65% delle spese e a 150.000 € per progetto',
+            sintesi: 'Contributo a fondo perduto per aprire e consolidare la presenza delle imprese lucane sui mercati esteri: consulenze per l\'export, fiere ed eventi internazionali, cooperazione e networking.',
+            apertura: '2026-07-06',
+            chiusura: '2027-12-31',
+            scadenza: 'Sportello aperto dal 6 luglio 2026 al 31 dicembre 2027, salvo esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un avviso della Regione Basilicata, a valere sul PR FESR FSE+ Basilicata 2021-2027, che sostiene l\'apertura e il consolidamento delle imprese lucane sui mercati esteri: consulenze per l\'export, partecipazione a fiere ed eventi internazionali, cooperazione e networking. È stato approvato con la DGR n. 331 del 10 giugno 2026 (BUR n. 28 del 16 giugno 2026). La dotazione è di 5,5 milioni di euro a fondo perduto.'] },
+                { t: 'Beneficiari', l: [
+                    'micro, piccole e medie imprese con sede operativa o unità produttiva in Basilicata, regolarmente costituite, attive e iscritte al Registro delle imprese;',
+                    'consorzi e società consortili di imprese, alle condizioni dell\'avviso.'
+                ], p: ['Sono esclusi i settori legati al tabacco e alcuni codici ATECO primari: conviene verificare il proprio codice prima della domanda.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto, fino a 150.000 euro per progetto. Regime de minimis; per alcune voci è possibile, in alternativa, il regolamento di esenzione (GBER), con intensità diverse. Per linea di spesa:'], l: [
+                    'consulenza per l\'internazionalizzazione: fino al 65%, massimo 25.000 euro;',
+                    'fiere ed eventi internazionali: fino al 65%, massimo 150.000 euro;',
+                    'cooperazione e networking internazionale: fino al 65%, massimo 20.000 euro.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'consulenza: piani e strategie di internazionalizzazione; analisi di mercato e dei Paesi target; ricerca di clienti, importatori, distributori e partner; consulenza doganale, fiscale e contrattuale; marketing internazionale; siti web ed e-commerce multilingua, marketplace e digital export; Temporary Export Manager e Digital Export Manager; certificazioni estere e adeguamento dei prodotti; cataloghi in lingua;',
+                    'fiere ed eventi: quote di iscrizione, anche a fiere virtuali; affitto e allestimento dello stand; traduzione e interpretariato; inserzioni nei cataloghi; viaggio e alloggio dei partecipanti aziendali, nei limiti previsti;',
+                    'cooperazione e networking: adesione a reti, consorzi e partenariati per l\'export; piattaforme internazionali di settore; progetti comuni di promozione delle produzioni lucane.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'il progetto non può iniziare prima della domanda, salvo eccezioni per alcune spese fieristiche;',
+                    'per molte voci servono preventivi analitici già in fase di candidatura;',
+                    'le spese devono essere coerenti con il progetto e documentate: contratti, fatture, quietanze, report delle consulenze, attestazioni dell\'organizzatore della fiera.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Sul portale bandi della Regione Basilicata (CeBas). Procedura valutativa a sportello, aperta dal 6 luglio 2026 al 31 dicembre 2027, salvo esaurimento anticipato delle risorse. L\'avviso è già aperto: le domande si possono presentare ora.'] }
+            ],
+            pdf: 'basilicata-pronti-per-export.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
             id: 'calabria-accoglienza-turistica-extralberghiero',
             titolo: 'Accoglienza turistica di qualità - Linea 2 extralberghiero',
             ente: 'Regione Calabria · organismo intermedio Fincalabra',
@@ -544,6 +584,183 @@
             ],
             pdf: 'calabria-videosorveglianza-digitale.pdf',
             aggiornata: '2026-12-07'
+        },
+        {
+            id: 'calabria-attestazione-soa',
+            titolo: 'CCIAA Catanzaro, Crotone e Vibo Valentia - Attestazione SOA 2026',
+            ente: 'Camera di Commercio di Catanzaro, Crotone e Vibo Valentia · con l\'Azienda Speciale Promocalabriacentro',
+            regione: 'Calabria',
+            tipologie: ['fondo-perduto'],
+            finalita: ['certificazioni'],
+            beneficiari: 'PMI delle province di Catanzaro, Crotone o Vibo Valentia che lavorano negli appalti pubblici di lavori',
+            importo: '50% delle spese, fino a 4.000 € (da verificare nel bando), più 200 € di premialità',
+            sintesi: 'Contributo a fondo perduto sui costi dell\'attestazione SOA (prima attestazione, verifica triennale, rinnovo), per rendere più qualificate e competitive le imprese del territorio che lavorano negli appalti pubblici di lavori.',
+            apertura: '2027-01-15',
+            chiusura: '2027-03-02',
+            scadenza: 'Domande dal 15 gennaio al 2 marzo 2027',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Camera di Commercio di Catanzaro, Crotone e Vibo Valentia, con l\'Azienda Speciale Promocalabriacentro, che copre parte dei costi dell\'attestazione SOA, per rendere più qualificate e competitive le imprese del territorio che lavorano negli appalti pubblici di lavori. È un\'iniziativa camerale, con una dotazione di 120.000 euro.'] },
+                { t: 'Beneficiari', l: [
+                    'PMI con sede legale o unità locale nelle province di Catanzaro, Crotone o Vibo Valentia, attive e iscritte al Registro delle imprese;',
+                    'dei settori che possono ottenere l\'attestazione SOA (esecuzione di lavori pubblici).'
+                ] },
+                { t: 'Importi', p: ['Contributo a fondo perduto pari al 50% delle spese ammissibili, fino a 4.000 euro: il massimale va verificato nel testo del bando. Premialità di 200 euro per le imprese con rating di legalità, oltre alle altre premialità previste dal Codice degli incentivi.'] },
+                { t: 'Spese ammissibili', p: ['Spese sostenute con una SOA autorizzata, nel periodo indicato dal bando, per:'], l: [
+                    'ottenere la prima attestazione SOA;',
+                    'la verifica triennale dell\'attestazione;',
+                    'il rinnovo al quinto anno, equiparato a una nuova emissione.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Sulla piattaforma ReStart di InfoCamere (restart.infocamere.it), dal 15 gennaio al 2 marzo 2027. Il regime di aiuto e il criterio di selezione (ordine cronologico o graduatoria) vanno verificati nel testo del bando.'] }
+            ],
+            pdf: 'calabria-attestazione-soa.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
+            id: 'campania-compete',
+            atteso: true,
+            titolo: 'Campania Compete - investimenti produttivi nelle filiere regionali',
+            ente: 'Regione Campania · programma Campania Investe',
+            regione: 'Campania',
+            tipologie: ['fondo-perduto', 'conto-interessi', 'finanziamento'],
+            finalita: ['investimenti'],
+            beneficiari: 'Micro, piccole e medie imprese che investono in Campania',
+            importo: 'Programmi da 500.000 € a 5 milioni; fondo perduto fino al 50%',
+            sintesi: 'Contributi a fondo perduto, incentivi alle assunzioni e contributi sugli interessi per gli investimenti produttivi delle PMI nelle filiere identitarie della Campania. Gli avvisi non sono ancora stati pubblicati.',
+            scadenza: 'Avvisi non ancora pubblicati: apertura delle domande prevista a febbraio 2027',
+            procedura: 'graduatoria',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È la misura della Regione Campania per gli investimenti produttivi delle PMI nelle filiere identitarie regionali. È uno dei quattro strumenti del programma "Campania Investe - Il Programma per le Filiere Produttive" (346 milioni di euro in tutto), approvato con la DGR n. 618 del 4 novembre 2026 (BURC n. 62 del 9 novembre 2026) e presentato il 5 novembre. È finanziata dal PR Campania FESR e FSE+ 2021-2027 e dai rientri di un fondo regionale per le PMI.', 'La dotazione è di 115 milioni di euro: 75 milioni per la Linea A e 40 milioni per la Linea B. Gli avvisi non sono ancora stati pubblicati.'] },
+                { t: 'Beneficiari', p: ['Solo micro, piccole e medie imprese che investono in Campania. Filiere prioritarie, ma non esclusive:'], l: [
+                    'cantieristica ed economia del mare;',
+                    'automotive e aerospazio;',
+                    'agroindustria;',
+                    'turismo termale;',
+                    'abbigliamento e moda.'
+                ] },
+                { t: 'Importi', l: [
+                    'Linea A (75 milioni: 55 a fondo perduto, 10 per le assunzioni con il FSE+, 10 in conto interessi): programmi di investimento da 1 a 5 milioni di euro; fondo perduto fino al 50% per micro e piccole imprese e fino al 40% per le medie; in più, un incentivo per i nuovi assunti e un contributo in conto interessi sui finanziamenti bancari (de minimis, Reg. UE 2023/2831);',
+                    'Linea B (40 milioni): programmi da 500.000 euro a 2,5 milioni; fondo perduto combinato con un prestito a medio-lungo termine o con una garanzia, con l\'intensità massima consentita dai regolamenti UE, da fissare nell\'avviso.'
+                ], p: ['La Linea A si articola in tre avvisi: (a) fondo perduto sugli investimenti; (b) incentivo alle assunzioni; (c) conto interessi. Gli avvisi (b) e (c) sono riservati ai beneficiari di (a) e usciranno dopo l\'avviso (a), ma prima dell\'apertura delle domande. Il regime di aiuto degli avvisi (a) e (b) e della Linea B non è ancora indicato.'] },
+                { t: 'Spese ammissibili', l: [
+                    'investimenti produttivi per ampliare o rinnovare la produzione in Campania: il fondo perduto riguarda beni ammortizzabili (impianti, macchinari, attrezzature, opere e beni immateriali, secondo l\'avviso);',
+                    'costi del personale neoassunto (avviso b) e interessi sui finanziamenti bancari (avviso c).'
+                ], p: ['L\'elenco puntuale delle spese e la data da cui sono ammissibili saranno definiti negli avvisi.'] },
+                { t: 'Come e quando presentare domanda', p: ['Modalità, piattaforma e termini saranno fissati dai singoli avvisi regionali: a oggi nessun avviso è stato pubblicato e non c\'è una data certa; l\'apertura delle domande è prevista a febbraio 2027. La selezione sarà valutativa, con la comparazione dei progetti (graduatoria) e premialità per l\'incremento dell\'occupazione.', 'Conviene preparare intanto il programma di investimento: preventivi, piano finanziario ed eventuale finanziamento bancario, che serve per il conto interessi della Linea A e per la Linea B.'] }
+            ],
+            pdf: 'campania-compete.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
+            id: 'campania-napoli-turismo',
+            titolo: 'CCIAA Napoli - Bando Turismo 2026',
+            ente: 'Camera di Commercio di Napoli',
+            regione: 'Campania',
+            tipologie: ['voucher', 'fondo-perduto'],
+            finalita: ['turismo'],
+            beneficiari: 'MPMI della filiera turistica con sede o unità locale in provincia di Napoli',
+            importo: 'Voucher fino al 70% delle spese e a 21.000 €',
+            sintesi: 'Voucher a fondo perduto per i progetti di innovazione delle imprese turistiche della provincia di Napoli: alloggi, agenzie di viaggio, tour operator e ristorazione. Lo sportello resta aperto pochi giorni.',
+            apertura: '2026-12-17',
+            chiusura: '2026-12-23',
+            scadenza: 'Domande dalle 12:00 del 17 dicembre alle 23:59 del 23 dicembre 2026, o prima se finiscono i fondi',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto, sotto forma di voucher, della Camera di Commercio di Napoli per i progetti di innovazione delle micro, piccole e medie imprese della filiera turistica. È un\'iniziativa camerale: le risorse vengono dalla maggiorazione del 20% del diritto annuale, più eventuali fondi propri aggiuntivi. La pagina del bando non indica la dotazione complessiva.'] },
+                { t: 'Beneficiari', l: [
+                    'micro, piccole e medie imprese del turismo con sede legale o unità locale nel territorio della Camera di Commercio di Napoli, attive e iscritte al Registro delle imprese;',
+                    'attività individuate dal codice ATECO primario o secondario (art. 3 del bando): tra le altre alloggi, agenzie di viaggio, tour operator e ristorazione; è escluso il codice 56.29;',
+                    'chi ha ottenuto il contributo Turismo 2025 può partecipare, ma per un intervento diverso da quello già finanziato.'
+                ] },
+                { t: 'Importi', p: ['Voucher a fondo perduto fino al 70% delle spese ammissibili, per un massimo di 21.000 euro per impresa, su un investimento minimo di 5.000 euro al netto dell\'IVA. Premialità di 250 euro per le imprese con la certificazione della parità di genere UNI/PdR 125:2022. Regime de minimis.'] },
+                { t: 'Spese ammissibili', p: ['Spese di innovazione collegate al progetto presentato (l\'elenco completo è all\'art. 5 del bando), tra cui:'], l: [
+                    'audit e certificazioni volontarie legate alla sostenibilità ambientale di strutture e servizi turistici;',
+                    'certificazioni per l\'accessibilità.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'una sola domanda per impresa;',
+                    'sono escluse le certificazioni obbligatorie per legge;',
+                    'le fatture devono essere emesse dalla data di presentazione della domanda fino al 30 aprile 2027; segue la rendicontazione con il modello camerale (dichiarazione di spese e pagamenti);',
+                    'i preventivi devono essere intestati all\'impresa e firmati digitalmente dal richiedente e dal fornitore.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Sulla piattaforma ReStart di InfoCamere (restart.infocamere.it), con accesso SPID, CNS o CIE. Sportello in ordine cronologico: apre alle 12:00 del 17 dicembre 2026 e chiude alle 23:59 del 23 dicembre 2026, o prima se si esauriscono i fondi.', 'Allegati: modulo di domanda, scheda progettuale, preventivi, dichiarazione de minimis, antiriciclaggio e, se pertinenti, procura e rating di legalità.'] }
+            ],
+            pdf: 'campania-napoli-turismo.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
+            id: 'campania-napoli-voucher-internazionalizzazione',
+            titolo: 'CCIAA Napoli - Voucher Internazionalizzazione 2026',
+            ente: 'Camera di Commercio di Napoli',
+            regione: 'Campania',
+            tipologie: ['voucher', 'fondo-perduto'],
+            finalita: ['export'],
+            beneficiari: 'MPMI di tutti i settori della provincia di Napoli che espongono a fiere internazionali',
+            importo: 'Voucher fino al 70% delle spese e a 21.000 € (parametri 2025, da confermare)',
+            sintesi: 'Voucher a fondo perduto per le imprese napoletane che partecipano come espositori a fiere internazionali, in Italia e all\'estero. Gli importi indicati sono quelli dell\'edizione 2025 e vanno confermati sul bando 2026.',
+            apertura: '2026-12-17',
+            chiusura: '2026-12-23',
+            scadenza: 'Domande dalle 11:00 del 17 dicembre alle 23:59 del 23 dicembre 2026, o prima se finiscono i fondi',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto, sotto forma di voucher, della Camera di Commercio di Napoli per le micro, piccole e medie imprese che partecipano come espositori a fiere internazionali in Italia e all\'estero. È un\'iniziativa camerale: le risorse vengono dalla maggiorazione del 20% del diritto annuale, più eventuali fondi propri aggiuntivi.', 'La pagina ufficiale dell\'edizione 2026 non riporta ancora gli importi: i parametri di questa scheda sono quelli dell\'edizione 2025 (dotazione di 379.120 euro) e vanno confermati sul bando 2026.'] },
+                { t: 'Beneficiari', l: [
+                    'micro, piccole e medie imprese di tutti i settori con sede nel territorio della Camera di Commercio di Napoli, attive e iscritte al Registro delle imprese;',
+                    'che partecipano alla fiera come singola impresa espositrice.'
+                ], p: ['Nel 2025 erano escluse le imprese già finanziate dall\'edizione precedente: la regola analoga va verificata nel bando 2026.'] },
+                { t: 'Importi', p: ['Parametri dell\'edizione 2025, da confermare: voucher a fondo perduto fino al 70% delle spese ammissibili, per un massimo di 21.000 euro per impresa, su un investimento minimo di 5.000 euro al netto dell\'IVA. Premialità del 5% per le imprese con rating di legalità. Regime de minimis.'] },
+                { t: 'Spese ammissibili', p: ['L\'edizione 2026 è dedicata alla partecipazione come espositori a fiere internazionali in Italia e all\'estero (UE ed extra UE). Spese tipiche ammesse nelle edizioni precedenti:'], l: [
+                    'quota di iscrizione e affitto dell\'area espositiva;',
+                    'allestimento dello stand;',
+                    'trasporto e assicurazione dei prodotti;',
+                    'cataloghi, brochure e materiale promozionale legato all\'evento, anche in lingua estera.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'fiere e fatture devono ricadere nel periodo stabilito dal bando (nel 2025: dalla domanda al 30 dicembre 2025);',
+                    'la rendicontazione si fa con il modello camerale;',
+                    'l\'edizione 2025 finanziava anche percorsi di rafforzamento all\'estero (Temporary e Digital Export Manager, certificazioni, marketing digitale): nel 2026 il bando appare concentrato sulle fiere, da verificare.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Sulla piattaforma ReStart di InfoCamere (restart.infocamere.it). Sportello in ordine cronologico: apre alle 11:00 del 17 dicembre 2026 e chiude alle 23:59 del 23 dicembre 2026, o prima se si esauriscono i fondi.', 'Allegati: modello di domanda, dichiarazione de minimis, antiriciclaggio e, se pertinenti, procura e rating di legalità.'] }
+            ],
+            pdf: 'campania-napoli-voucher-internazionalizzazione.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
+            id: 'campania-napoli-voucher-digitale',
+            titolo: 'CCIAA Napoli - Voucher Transizione Digitale (PID) 2026',
+            ente: 'Camera di Commercio di Napoli · Punto Impresa Digitale (PID)',
+            regione: 'Campania',
+            tipologie: ['voucher', 'fondo-perduto'],
+            finalita: ['digitale'],
+            beneficiari: 'MPMI di tutti i settori con sede in provincia di Napoli',
+            importo: 'Voucher fino al 70% delle spese e a 15.000 € (parametri 2025, da confermare)',
+            sintesi: 'Voucher a fondo perduto per le imprese napoletane che investono in tecnologie digitali, anche con approccio green: consulenza, formazione, beni e servizi strumentali. Gli importi indicati sono quelli dell\'edizione 2025 e vanno confermati sul bando 2026.',
+            apertura: '2026-12-17',
+            chiusura: '2026-12-23',
+            scadenza: 'Domande dalle 10:00 del 17 dicembre alle 23:59 del 23 dicembre 2026, o prima se finiscono i fondi',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto, sotto forma di voucher, che la Camera di Commercio di Napoli concede tramite il proprio Punto Impresa Digitale (PID) alle micro, piccole e medie imprese di tutti i settori che investono in tecnologie digitali, anche con approccio green. È un\'iniziativa camerale: le risorse vengono dalla maggiorazione del 20% del diritto annuale, più eventuali fondi propri aggiuntivi.', 'La pagina ufficiale dell\'edizione 2026 non riporta ancora importi e spese: i parametri di questa scheda sono quelli dell\'edizione 2025 (dotazione di 900.000 euro) e vanno confermati sul bando 2026 (Allegato A).'] },
+                { t: 'Beneficiari', l: [
+                    'micro, piccole e medie imprese di tutti i settori economici, con sede nel territorio della Camera di Commercio di Napoli, attive e iscritte al Registro delle imprese;',
+                    'in regola con il diritto annuale e con i requisiti comuni dei bandi camerali (DURC, assenza di procedure concorsuali e simili).'
+                ] },
+                { t: 'Importi', p: ['Parametri dell\'edizione 2025, da confermare: voucher a fondo perduto fino al 70% delle spese ammissibili, per un massimo di 15.000 euro per impresa, su un investimento minimo di 4.000 euro (sotto questa soglia la domanda non è ammissibile). Premialità del 5% per le imprese con rating di legalità. Regime de minimis.'] },
+                { t: 'Spese ammissibili', p: ['Interventi di innovazione digitale che riguardino almeno una tecnologia dell\'Elenco 1 (anche solo pianificazione o progettazione), con eventuali tecnologie dell\'Elenco 2 propedeutiche o complementari. Sono ammesse la consulenza e la formazione sulle tecnologie e l\'acquisto di beni e servizi strumentali funzionali al progetto, da fornitori con i requisiti del bando. Nell\'edizione 2025, tra le tecnologie dell\'Elenco 1:'], l: [
+                    'intelligenza artificiale;',
+                    'blockchain;',
+                    'realtà aumentata, realtà virtuale e ricostruzioni 3D;',
+                    'simulazione e sistemi cyberfisici;',
+                    'integrazione verticale e orizzontale, IoT, cloud, cybersicurezza e altre tecnologie Impresa 4.0.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'una sola domanda per impresa;',
+                    'il termine di conclusione del progetto e il periodo di ammissibilità delle spese sono fissati nel bando 2026 (da verificare);',
+                    'la rendicontazione si fa con il modello camerale, a progetto concluso.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Sulla piattaforma ReStart di InfoCamere (restart.infocamere.it), sezione "Contributi alle imprese". Sportello in ordine cronologico: apre alle 10:00 del 17 dicembre 2026 e chiude alle 23:59 del 23 dicembre 2026, o prima se si esauriscono i fondi; nel 2025 lo sportello è stato chiuso in anticipo per esaurimento delle risorse.', 'Allegati: modulo di domanda, dichiarazione de minimis, antiriciclaggio, modulo per gli ulteriori fornitori e, se pertinenti, rating di legalità e procura.'] }
+            ],
+            pdf: 'campania-napoli-voucher-digitale.pdf',
+            aggiornata: '2026-12-13'
         },
         {
             id: 'emilia-romagna-fondo-energia',
@@ -646,6 +863,49 @@
             ],
             pdf: 'emilia-romagna-eureca.pdf',
             aggiornata: '2026-11-28'
+        },
+        {
+            id: 'emilia-romagna-talenti',
+            atteso: true,
+            titolo: 'Bando Talenti - ricerca e sviluppo con inserimento di nuovi talenti',
+            ente: 'Regione Emilia-Romagna · PR FESR 2021-2027',
+            regione: 'Emilia-Romagna',
+            tipologie: ['fondo-perduto'],
+            finalita: ['ricerca', 'lavoro'],
+            beneficiari: 'Società di capitali, di ogni dimensione, con sede operativa in Emilia-Romagna',
+            importo: 'Fondo perduto fino a 300.000 € per progetto (parametri 2026, da confermare)',
+            sintesi: 'Contributo a fondo perduto per progetti di ricerca industriale e sviluppo sperimentale delle imprese che assumono dottori di ricerca e ricercatori formati negli atenei dell\'Emilia-Romagna. La nuova finestra non è ancora ufficiale: i parametri sono quelli dell\'edizione 2026.',
+            scadenza: 'Nuova finestra segnalata dal 22 gennaio al 22 marzo 2027: da confermare con il nuovo avviso',
+            procedura: 'graduatoria',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È una misura della Regione Emilia-Romagna, inserita nel PR FESR 2021-2027 (Azione 1.1.1) e finanziata con risorse del bilancio regionale in attuazione della L.R. 2/2023 sull\'attrazione dei talenti. Sostiene progetti di ricerca industriale e sviluppo sperimentale delle imprese che assumono dottori di ricerca e ricercatori formati negli atenei regionali.', 'La prima edizione, con una dotazione di 4 milioni di euro, si è chiusa (domande dal 15 aprile al 18 maggio 2026). Per la nuova finestra 2027-2028 sono segnalate domande dal 22 gennaio al 22 marzo 2027, con una dotazione di 4 milioni, ma il nuovo avviso non è ancora consultabile sul sito regionale: i parametri di questa scheda sono quelli dell\'edizione 2026 e vanno confermati.'] },
+                { t: 'Beneficiari', l: [
+                    'imprese singole di piccola, media o grande dimensione, costituite come società di capitali, con almeno una sede operativa in Emilia-Romagna;',
+                    'le imprese con almeno un bilancio approvato devono rispettare una delle due condizioni economico-finanziarie del bando: equilibrio di tre indicatori di bilancio (condizione A) oppure copertura finanziaria del progetto con patrimonio e risorse proprie (condizione B).'
+                ] },
+                { t: 'I talenti da assumere', l: [
+                    'dottori di ricerca che hanno conseguito il titolo da non più di 7 anni;',
+                    'dottorandi ammessi all\'esame finale, con titolo entro 6 mesi dalla domanda;',
+                    'ex assegnisti, contrattisti di ricerca o ricercatori a tempo determinato che hanno lavorato negli atenei emiliano-romagnoli negli ultimi 7 anni.'
+                ] },
+                { t: 'Importi', p: ['Parametri dell\'edizione 2026, da confermare: contributo a fondo perduto fino a 300.000 euro per progetto, su una spesa minima di 100.000 euro. Intensità per dimensione d\'impresa:'], l: [
+                    'piccole imprese: 70% per la ricerca industriale, 45% per lo sviluppo sperimentale;',
+                    'medie imprese: 60% per la ricerca industriale, 35% per lo sviluppo sperimentale;',
+                    'grandi imprese: 50% per la ricerca industriale, 25% per lo sviluppo sperimentale.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'personale di ricerca, rendicontato a costi standard orari (83 euro per i dirigenti, 47 per i quadri, 30 per impiegati e operai), entro 1.720 ore annue per persona;',
+                    'altri costi del progetto, riconosciuti in forma forfettaria: 40% delle spese di personale.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'obbligo di assumere a tempo pieno almeno un nuovo talento, a tempo indeterminato oppure determinato per almeno 2 anni;',
+                    'progetto realizzato in Emilia-Romagna, avviato dopo la domanda e concluso entro il 30 giugno 2028 (termine dell\'edizione 2026), salvo proroghe;',
+                    'procedura valutativa a graduatoria, con punteggi di merito e premialità.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Domanda online sulla piattaforma regionale Sfinge 2020. Nuova finestra segnalata: dal 22 gennaio al 22 marzo 2027, da confermare con la pubblicazione del nuovo avviso.'] }
+            ],
+            pdf: 'emilia-romagna-talenti.pdf',
+            aggiornata: '2026-12-13'
         },
         {
             id: 'friuli-venezia-giulia-economia-circolare',
@@ -905,6 +1165,50 @@
             aggiornata: '2026-12-07'
         },
         {
+            id: 'lazio-filiere-tecnologiche',
+            titolo: 'Filiere Tecnologiche - sviluppo sperimentale in Insiemi di Progetti',
+            ente: 'Regione Lazio · gestito da Lazio Innova',
+            regione: 'Lazio',
+            tipologie: ['fondo-perduto'],
+            finalita: ['ricerca'],
+            beneficiari: 'PMI del Lazio dentro un Insieme di Progetti coordinato da un Soggetto Cardine',
+            importo: 'Fondo perduto dal 25% al 60% delle spese, fino a 3 milioni € per progetto',
+            sintesi: 'Contributo a fondo perduto per progetti di sviluppo sperimentale delle PMI del Lazio, organizzati in "Insiemi di Progetti" coordinati da una grande impresa o da un organismo di ricerca, con attenzione a biotech, aerospazio, digitale e intelligenza artificiale.',
+            apertura: '2027-02-01',
+            chiusura: '2027-03-02',
+            scadenza: 'Domande dalle 12:00 del 1° febbraio alle 17:00 del 2 marzo 2027; formulario su GeCoWEB Plus dal 7 gennaio',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un avviso della Regione Lazio, gestito da Lazio Innova e cofinanziato dal PR FESR Lazio 2021-2027 (Obiettivi specifici 1.1, 1.6 e 2.9). Finanzia progetti di sviluppo sperimentale delle PMI del Lazio organizzati in "Insiemi di Progetti" coordinati da un Soggetto Cardine (una grande impresa o un organismo di ricerca), negli ambiti della RIS3 regionale e delle tecnologie critiche STEP, con attenzione a biotech, aerospazio, digitale e intelligenza artificiale.', 'La dotazione è di 55 milioni di euro a fondo perduto, di cui 20 milioni riservati ad aerospazio, sicurezza e difesa: 26,82 milioni sull\'Obiettivo specifico 1.1, 19,04 milioni sull\'1.6 e 9,13 milioni sul 2.9.'] },
+                { t: 'Beneficiari', l: [
+                    'PMI del Lazio che partecipano a un Insieme di Progetti promosso da un Soggetto Cardine;',
+                    'il Soggetto Cardine (grande impresa o organismo di ricerca): coordina l\'Insieme, può fare da mandatario verso la Regione e Lazio Innova e si avvale di un Coach;',
+                    'organismi di ricerca e altre imprese, come partner nei progetti in collaborazione.'
+                ], p: ['Almeno l\'80% del personale di progetto deve lavorare in sedi operative nel Lazio. Non sono ammesse domande presentate fuori da un Insieme di Progetti.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto, fino a 3 milioni di euro per progetto e a 20 milioni per Insieme. Intensità:'], l: [
+                    'sviluppo sperimentale individuale: 45% per micro e piccole imprese, 35% per le medie, 25% per le grandi, 80% per gli organismi di ricerca;',
+                    'sviluppo sperimentale in collaborazione: 60% per micro e piccole imprese, 50% per le medie, 40% per le grandi, 80% per gli organismi di ricerca.'
+                ] },
+                { t: 'Spese ammissibili', l: [
+                    'personale dedicato al progetto, a costi orari standard;',
+                    'brevetti, know-how, ricerca contrattuale e altri servizi utilizzati solo per il progetto;',
+                    'quote di ammortamento, noleggio o leasing di strumenti, attrezzature e immobili;',
+                    'costo del Coach, sostenuto dal Soggetto Cardine per tutto l\'Insieme;',
+                    'premio della fideiussione;',
+                    'costi indiretti forfettari, pari al 20% di personale, servizi e beni durevoli.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'ogni Insieme deve comprendere almeno 4 progetti e 5 milioni di euro di spese; un progetto in collaborazione deve valere almeno 400.000 euro;',
+                    'almeno il 30% delle spese dell\'Insieme deve essere a carico delle PMI; Soggetto Cardine e organismi di ricerca, insieme, non oltre il 30%;',
+                    'anticipo obbligatorio del 40%, con fideiussione;',
+                    'stato di avanzamento (SAL) obbligatorio entro 10 mesi dalla concessione, con almeno il 25% delle spese rendicontato; anticipo più SAL non oltre l\'80% del contributo;',
+                    'saldo da chiedere entro 18 mesi dalla concessione.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['La prima fase è chiusa: i Soggetti Cardine dovevano presentare la manifestazione di interesse via PEC entro il 9 dicembre 2026. Le PMI possono partecipare solo entrando nell\'Insieme di un Soggetto Cardine che l\'ha presentata.', 'Il formulario si compila su GeCoWEB Plus dalle 12:00 del 7 gennaio 2027; le domande si inviano dalle 12:00 del 1° febbraio 2027 alle 17:00 del 2 marzo 2027.'] }
+            ],
+            pdf: 'lazio-filiere-tecnologiche.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
             id: 'liguria-progetti-collaborativi-filiera',
             titolo: 'Progetti collaborativi di filiera di ricerca e innovazione in ambito S3',
             ente: 'Regione Liguria · gestito da FILSE',
@@ -1049,6 +1353,84 @@
             ],
             pdf: 'lombardia-ricerca-innova-3.pdf',
             aggiornata: '2026-12-07'
+        },
+        {
+            id: 'lombardia-nuova-impresa',
+            titolo: 'Nuova Impresa 2026',
+            ente: 'Regione Lombardia e sistema camerale lombardo · gestito da Unioncamere Lombardia',
+            regione: 'Lombardia',
+            tipologie: ['fondo-perduto'],
+            finalita: ['startup'],
+            beneficiari: 'Nuove MPMI lombarde e lavoratori autonomi con partita IVA individuale',
+            importo: '50% delle spese di avvio, fino a 10.000 €',
+            sintesi: 'Contributo a fondo perduto sulle spese di avvio delle nuove imprese lombarde e dei lavoratori autonomi con partita IVA individuale. È un bando a rendicontazione: alla domanda le spese devono essere già pagate.',
+            apertura: '2026-04-30',
+            chiusura: '2027-01-29',
+            scadenza: 'Sportello aperto fino alle 12:00 del 29 gennaio 2027, salvo esaurimento della dotazione',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È una misura di Regione Lombardia e del sistema camerale lombardo, gestita da Unioncamere Lombardia, che sostiene l\'avvio di nuove imprese e il lavoro autonomo con partita IVA individuale, con un contributo sulle spese di avvio. È finanziata con fondi regionali propri.', 'La dotazione iniziale di 8 milioni di euro è stata aumentata due volte, con la DGR XII/6832 del 28 settembre 2026 e con la DGR n. 7248 del 30 novembre 2026 (4,18 milioni in più): oggi è di circa 16 milioni di euro.'] },
+                { t: 'Beneficiari', l: [
+                    'nuove micro, piccole e medie imprese con sede in Lombardia, costituite entro i termini del bando;',
+                    'lavoratori autonomi con partita IVA individuale e domicilio fiscale in Lombardia, avviati entro i termini del bando (avvio non oltre il 31 dicembre 2026).'
+                ], p: ['Sono esclusi i soggetti che hanno già avuto il contributo Nuova Impresa.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto pari al 50% delle spese ammissibili al netto dell\'IVA, fino a 10.000 euro, su un investimento minimo di 3.000 euro. Regime de minimis.'] },
+                { t: 'Spese ammissibili', p: ['Spese di avvio della nuova attività, sostenute e pagate dopo l\'iscrizione al Registro delle imprese o l\'apertura della partita IVA:'], l: [
+                    'in conto capitale: attrezzature, macchinari, arredi, software e beni immateriali; il software non può superare il 60% del totale;',
+                    'di parte corrente (consulenze, servizi, spese di avvio), ammesse fino al 50% dell\'investimento;',
+                    'il costo dell\'ente di certificazione per un sistema di gestione della qualità.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'è un bando a rendicontazione: alla domanda le spese devono essere già sostenute e pagate, e i beni consegnati;',
+                    'le spese vanno pagate entro il 31 dicembre 2026.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['La domanda si presenta a Unioncamere Lombardia sullo sportello ReStart di InfoCamere, allegando la rendicontazione delle spese. Lo sportello è aperto dalle 10:00 del 30 aprile 2026 alle 12:00 del 29 gennaio 2027, salvo esaurimento della dotazione; le domande sono esaminate in ordine cronologico.'] }
+            ],
+            pdf: 'lombardia-nuova-impresa.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
+            id: 'lombardia-brescia-consumi-energetici-rifiuti',
+            titolo: 'CCIAA Brescia - Riduzione dei consumi energetici, dell\'impatto ambientale e dei rifiuti (AGEF 2607)',
+            ente: 'Camera di Commercio di Brescia',
+            regione: 'Lombardia',
+            tipologie: ['fondo-perduto'],
+            finalita: ['energia'],
+            beneficiari: 'Micro e piccole imprese bresciane fino a 20 dipendenti, di commercio, turismo, servizi, artigianato e agricoltura',
+            importo: '50% delle spese, fino a 3.000 €, più le premialità',
+            sintesi: 'Contributo a fondo perduto per le micro e piccole imprese bresciane che nel 2026 hanno investito in efficienza energetica, energie rinnovabili e riduzione dei rifiuti. È un bando a rendicontazione: le spese devono essere già pagate.',
+            apertura: '2027-01-18',
+            chiusura: '2027-01-21',
+            scadenza: 'Domande da lunedì 18 a giovedì 21 gennaio 2027, dalle 9:00 alle 16:00',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un contributo a fondo perduto della Camera di Commercio di Brescia (bando AGEF 2607) per le micro e piccole imprese bresciane che investono in efficienza energetica, energie rinnovabili e riduzione dei rifiuti. La dotazione è di 350.000 euro.'] },
+                { t: 'Beneficiari', l: [
+                    'micro e piccole imprese con al massimo 20 dipendenti e fatturato annuo fino a 6 milioni di euro;',
+                    'con sede o unità operativa in provincia di Brescia, iscritte al Registro delle imprese, in regola con DURC e diritto annuale, non in concordato o in liquidazione giudiziale;',
+                    'dei settori commercio, turismo, servizi, artigianato e agricoltura (codici ATECO 2025).'
+                ], p: ['Sono escluse le imprese beneficiarie del precedente bando AGEF 2506.'] },
+                { t: 'Importi', p: ['Contributo a fondo perduto pari al 50% della spesa al netto dell\'IVA, fino a 3.000 euro per impresa, su una spesa minima di 1.500 euro. Regime de minimis (Reg. UE 2023/2831). Premialità:'], l: [
+                    'rating di legalità: 150 euro con una stella, 300 con due, 500 con tre;',
+                    'certificazione della parità di genere UNI/PdR 125:2022: 250 euro in più.'
+                ] },
+                { t: 'Spese ammissibili', p: ['Beni nuovi di fabbrica, gestibili con tecnologie digitali; è escluso il leasing.'], l: [
+                    'lavastoviglie professionali (classe C o superiore) e impianti di riciclo dell\'acqua;',
+                    'attrezzature per il freddo (classe C o superiore); forni elettrici e microonde professionali (classe A o superiore);',
+                    'impianti a fonti rinnovabili: fotovoltaico, solare termico, solar cooling, geotermia a bassa entalpia;',
+                    'efficienza energetica: pompe di calore, caldaie a condensazione, cogenerazione, cappe, raffrescatori evaporativi, sistemi di monitoraggio dei consumi, illuminazione efficiente, sensori di presenza, relamping LED;',
+                    'riduzione dei rifiuti: compattatori e trituratori professionali;',
+                    'progettazione, consulenza e installazione, fino al 30% dell\'investimento.'
+                ] },
+                { t: 'Vincoli', l: [
+                    'è un bando a rendicontazione: le spese devono essere pagate e i beni installati tra il 1° gennaio e il 31 dicembre 2026;',
+                    'tetto di 20.000 euro per impresa sul totale dei bandi camerali 2026;',
+                    'sull\'erogazione si applica la ritenuta d\'acconto del 4%.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Solo online, con la firma digitale del legale rappresentante, sullo sportello ReStart di InfoCamere, da lunedì 18 a giovedì 21 gennaio 2027, dalle 9:00 alle 16:00. Vale l\'ordine cronologico di presentazione: le domande ammesse oltre la dotazione restano in lista di riserva e, a parità di orario, le risorse si ripartiscono in proporzione agli investimenti.'] }
+            ],
+            pdf: 'lombardia-brescia-consumi-energetici-rifiuti.pdf',
+            aggiornata: '2026-12-13'
         },
         {
             id: 'marche-start-innova-giovani',
@@ -1370,6 +1752,41 @@
             aggiornata: '2026-11-22'
         },
         {
+            id: 'puglia-bari-resta-torna-cresci',
+            titolo: 'CCIAA Bari - Resta Torna Cresci',
+            ente: 'Camera di Commercio di Bari',
+            regione: 'Puglia',
+            tipologie: ['fondo-perduto'],
+            finalita: ['lavoro'],
+            beneficiari: 'MPMI di Bari e BAT che assumono under 40, e i lavoratori assunti',
+            importo: 'All\'impresa fino a 5.000 € per assunto; al lavoratore fino a 5.000 o 7.000 €',
+            sintesi: 'Contributo a fondo perduto contro la fuga dei giovani: premia le imprese di Bari e della BAT che assumono lavoratori con meno di 40 anni e dà un contributo anche al lavoratore che resta o che torna sul territorio.',
+            apertura: '2026-12-15',
+            chiusura: '2027-06-30',
+            scadenza: 'Domande dalle 10:00 del 15 dicembre 2026 alle 13:00 del 30 giugno 2027, salvo esaurimento fondi',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un bando della Camera di Commercio di Bari, presentato il 10 novembre 2026 e pubblicato il 17 novembre, per contrastare la fuga dei giovani dal territorio: premia le imprese che assumono lavoratori con meno di 40 anni e riconosce un contributo anche al lavoratore che resta o che rientra. È un\'iniziativa camerale, con una dotazione di 1 milione di euro.'] },
+                { t: 'Beneficiari', l: [
+                    'micro, piccole e medie imprese con sede legale o unità locale nel territorio della Camera di Commercio di Bari: Città metropolitana di Bari e provincia di Barletta-Andria-Trani (BAT);',
+                    'persone con meno di 40 anni assunte da queste imprese, con i requisiti del bando: "Incentivo Resta" per chi risiede già nel territorio, "Incentivo Torna" per chi rientra da fuori.'
+                ] },
+                { t: 'Importi', p: ['Contributo a fondo perduto, in regime de minimis:'], l: [
+                    'all\'impresa: fino a 5.000 euro per ogni lavoratore assunto;',
+                    'al lavoratore residente a Bari o nella BAT (Resta): fino a 5.000 euro;',
+                    'al lavoratore residente fuori, che documenta la permanenza fuori dal territorio (Torna): fino a 7.000 euro.'
+                ] },
+                { t: 'Che cosa finanzia', p: ['Non è un rimborso di spese: il contributo è legato all\'assunzione. Sono ammessi i contratti a tempo indeterminato, a tempo determinato e di apprendistato con un\'impresa del territorio.'] },
+                { t: 'Vincoli', l: [
+                    'il lavoratore deve avere meno di 40 anni;',
+                    'le assunzioni vanno fatte entro il 30 settembre 2027, cioè entro tre mesi dalla chiusura del bando;',
+                    'i requisiti di residenza, la durata minima del contratto e il periodo di mantenimento del posto vanno verificati nel testo del bando.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Servono due domande collegate, una dell\'impresa e una del lavoratore, sulla piattaforma ReStart di InfoCamere (restart.infocamere.it), dalle 10:00 del 15 dicembre 2026 alle 13:00 del 30 giugno 2027, salvo esaurimento dei fondi.'] }
+            ],
+            pdf: 'puglia-bari-resta-torna-cresci.pdf',
+            aggiornata: '2026-12-13'
+        },
+        {
             id: 'sardegna-ricerca-transizione-energetica',
             titolo: 'Aiuti a sportello per progetti di R&S per la transizione energetica delle MPMI',
             ente: 'Regione Sardegna · Sardegna Ricerche',
@@ -1392,6 +1809,42 @@
             ],
             pdf: 'sardegna-ricerca-transizione-energetica.pdf',
             aggiornata: '2026-11-15'
+        },
+        {
+            id: 'sardegna-stabile',
+            titolo: 'STA.BILE. Sardegna 2026 - incentivi per assunzioni e stabilizzazioni',
+            ente: 'Regione Sardegna · Assessorato del Lavoro',
+            regione: 'Sardegna',
+            tipologie: ['fondo-perduto'],
+            finalita: ['lavoro'],
+            beneficiari: 'MPMI con unità locale attiva in Sardegna e liberi professionisti',
+            importo: 'Da 2.400 a 8.400 € per ogni lavoratore assunto o stabilizzato',
+            sintesi: 'Incentivo una tantum a fondo perduto per le imprese sarde che stabilizzano i lavoratori: assumono a tempo indeterminato i propri ex tirocinanti o trasformano contratti a termine. Lo sportello resta aperto pochi giorni.',
+            apertura: '2026-12-17',
+            chiusura: '2026-12-23',
+            scadenza: 'Invio dal 17 dicembre 2026 (ore 10:00 micro e piccole imprese, ore 16:00 medie) alle 12:00 del 23 dicembre, salvo esaurimento risorse',
+            procedura: 'sportello',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È l\'avviso "Sostegno alla Trasformazione e Assunzione - Bonus per l\'Inclusione Lavorativa ed Economica" (STA.BILE.) dell\'Assessorato del Lavoro della Regione Sardegna, pubblicato il 19 novembre 2026. Concede incentivi una tantum alle imprese che stabilizzano i lavoratori, assumendo a tempo indeterminato i propri ex tirocinanti o trasformando contratti a termine. È una misura per l\'occupazione, con una dotazione di 6 milioni di euro.'] },
+                { t: 'Beneficiari', l: [
+                    'micro, piccole e medie imprese con una o più unità locali attive in Sardegna;',
+                    'liberi professionisti, considerati microimprese.'
+                ] },
+                { t: 'Importi', p: ['Incentivo a fondo perduto una tantum, in regime de minimis: da 2.400 a 8.400 euro per lavoratore. Si calcola su una base pari all\'importo mensile di riferimento della fascia di retribuzione lorda (da 400 a 1.000 euro) moltiplicato per 12 mensilità:'], l: [
+                    'Linea A, assunzione a tempo indeterminato di un proprio ex tirocinante con meno di 35 anni: 50% della base;',
+                    'Linea B, trasformazione da tempo determinato a indeterminato: 50% per i lavoratori tra 18 e 35 anni; 65% tra 35 e 50 anni; 70% per gli over 50, le persone con disabilità e i caregiver familiari (L. 104/1992).'
+                ] },
+                { t: 'Che cosa finanzia', p: ['Non è un rimborso di spese: l\'incentivo è un importo forfettario per ogni lavoratore assunto o stabilizzato, calcolato sulla fascia di retribuzione e sull\'aliquota della categoria del lavoratore.'] },
+                { t: 'Vincoli', l: [
+                    'assunzioni e trasformazioni fatte dal 1° gennaio 2026, con il lavoratore in forza alla data della domanda;',
+                    'contratto a tempo indeterminato, anche part-time se l\'orario è almeno il 60% del tempo pieno;',
+                    'il posto di lavoro va mantenuto per almeno 24 mesi;',
+                    'una sola domanda per impresa.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Domanda telematica sulla piattaforma regionale indicata nell\'avviso, compilabile dal 25 novembre 2026. L\'invio parte il 17 dicembre 2026: dalle 10:00 per le micro e piccole imprese, dalle 16:00 per le medie. Per tutti la chiusura è alle 12:00 del 23 dicembre 2026, salvo esaurimento delle risorse; vale l\'ordine cronologico di invio.'] }
+            ],
+            pdf: 'sardegna-stabile.pdf',
+            aggiornata: '2026-12-13'
         },
         {
             id: 'sicilia-piu-artigianato',
@@ -1420,6 +1873,36 @@
             ],
             pdf: 'sicilia-piu-artigianato.pdf',
             aggiornata: '2026-11-15'
+        },
+        {
+            id: 'sicilia-nuove-imprese-innovative',
+            atteso: true,
+            titolo: 'PR FESR Sicilia, Azione 1.3.1 - Nuove imprese innovative',
+            ente: 'Regione Siciliana · Dipartimento Attività produttive',
+            regione: 'Sicilia',
+            tipologie: ['fondo-perduto'],
+            finalita: ['startup'],
+            beneficiari: 'Nuove micro e piccole imprese innovative con sede in Sicilia',
+            importo: 'Fondo perduto al 70-75% delle spese (annunciato); massimali da definire',
+            sintesi: 'Contributo a fondo perduto per la nascita e lo sviluppo di nuove micro e piccole imprese innovative in Sicilia, anche con servizi di incubazione e accompagnamento. L\'avviso non è ancora stato pubblicato.',
+            scadenza: 'Avviso atteso entro dicembre 2026: la data di apertura sarà fissata nel testo',
+            sezioni: [
+                { t: 'Cos\'è', p: ['È un avviso del Dipartimento Attività produttive della Regione Siciliana, a valere sul PR FESR Sicilia 2021-2027, Azione 1.3.1 "Promozione dell\'imprenditorialità attraverso il sostegno alla nascita di nuove PMI". Sostiene la nascita e lo sviluppo di nuove micro e piccole imprese innovative, anche con servizi di incubazione e accompagnamento. La dotazione è di circa 22,3 milioni di euro.', 'L\'avviso non è ancora stato pubblicato: è il primo dei quattro bandi presentati dalla Regione il 12 dicembre 2026 (oltre 112 milioni di euro in tutto) e la sua uscita è annunciata entro la fine di dicembre 2026.'] },
+                { t: 'Beneficiari', l: [
+                    'nuove micro e piccole imprese innovative con sede in Sicilia;',
+                    'secondo quanto presentato, anche persone fisiche che intendono avviare l\'impresa e lavoratori autonomi.'
+                ] },
+                { t: 'Importi', p: ['Contributo a fondo perduto annunciato al 70-75% delle spese ammissibili (il comunicato regionale di aprile indicava fino al 70-80%). Massimali e soglie saranno definiti nell\'avviso.'] },
+                { t: 'Spese ammissibili', p: ['Da definire nell\'avviso. Dalla presentazione: investimenti per l\'avvio e lo sviluppo della nuova impresa e servizi di incubazione e accompagnamento.'] },
+                { t: 'Gli altri tre bandi annunciati', p: ['Sono attesi a gennaio 2027:'], l: [
+                    'Azione 1.3.1 territorializzata: nuove imprese nei territori, con attenzione a giovani e donne; dotazione indicata in 34,4 milioni a dicembre (oltre 40 milioni nel comunicato di aprile), contributi fino al 70-80%;',
+                    'Azione 1.3.2 regionale: competitività delle imprese già esistenti, 21 milioni per investimenti produttivi, innovazione e riconversione;',
+                    'Azione 1.3.2 territorializzata: programmi di sviluppo e innovazione delle PMI nei sistemi territoriali, oltre 40 milioni, contributi fino al 60%.'
+                ] },
+                { t: 'Come e quando presentare domanda', p: ['Modalità, piattaforma e termini saranno fissati nell\'avviso, la cui uscita è annunciata entro dicembre 2026. Le misure del PR FESR Sicilia usano di solito lo sportello telematico regionale degli incentivi.'] }
+            ],
+            pdf: 'sicilia-nuove-imprese-innovative.pdf',
+            aggiornata: '2026-12-13'
         },
         {
             id: 'toscana-internazionalizzazione',

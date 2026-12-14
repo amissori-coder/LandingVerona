@@ -1113,6 +1113,9 @@ async function inviaProva(ctx, opz) {
     } else if (tipo === 'promemoria-extra') {
         const quando = Number.isFinite(Number(opz.quando)) ? Number(opz.quando) : ctx.adesso();
         mail = M.promemoria(Object.assign({ tipo: 'extra', oggetto: opz.oggetto, titolo: opz.titolo, nota: opz.nota, adesso: quando }, base));
+    } else if (tipo === 'avviso-differita') {
+        // l'avviso della differita (lib/diretta-programmate.js, genere 'differita')
+        mail = M.differita(Object.assign({ oggetto: opz.oggetto, titolo: opz.titolo, nota: opz.nota, adesso: ctx.adesso() }, base));
     } else throw C.errore(400, 'Tipo di email non valido', 'tipo');
     let trasporto;
     try { trasporto = creaTrasporto(ctx); } catch (e) { throw C.errore(503, motivoBreve(e), 'posta'); }
@@ -1457,13 +1460,14 @@ function promemoriaDovuti(evento, adesso, fatti) {
         return f && adesso >= f.da && adesso < f.a && !(fatti && fatti[t] && fatti[t].finito);
     });
 }
-// `filtro` (facoltativo): le condizioni in piu' di un promemoria programmato (vedi lib/diretta-programmate.js)
-function vuolePromemoria(d, idEvento, tipo, filtro) {
+// `filtro` (facoltativo): le condizioni in piu' di un promemoria programmato (vedi lib/diretta-programmate.js),
+// con il profilo e il suo uid (`uid`: l'id del documento, per chi guarda le presenze)
+function vuolePromemoria(d, idEvento, tipo, filtro, uid) {
     const segno = ((d.promemoria || {})[idEvento] || {})[tipo];
     return segno == null && d.stato === 'attivo' && d.authCreato === true
         && Array.isArray(d.eventi) && d.eventi.indexOf(idEvento) >= 0
         && STATI_PROMEMORIA.indexOf(voce(d, idEvento).stato) >= 0 && E.emailValida(indirizzoDi(d))
-        && (!filtro || filtro(d));
+        && (!filtro || filtro(d, uid));
 }
 async function promemoriaUna(ctx, trasporto, ref, idEvento, evento, tipo, extra) {
     const filtro = extra && extra.filtro;
@@ -1472,7 +1476,7 @@ async function promemoriaUna(ctx, trasporto, ref, idEvento, evento, tipo, extra)
         const s = await tx.get(ref);
         if (!s.exists) return null;
         const d = s.data();
-        if (!vuolePromemoria(d, idEvento, tipo, filtro)) return null;
+        if (!vuolePromemoria(d, idEvento, tipo, filtro, ref.id)) return null;
         tx.update(ref, campo, 'invio');
         return d;
     });
@@ -1510,7 +1514,7 @@ async function giroPromemoria(ctx, idEvento, evento, tipo, scadenza, extra) {
            una per una (vedi destinatariPromemoria). */
         await rifCoda(ctx, idEvento).set({ promemoria: { [tipo]: { cominciato: ctx.adesso() } } }, { merge: true });
         const snap = await conStato(ctx, idEvento, STATI_PROMEMORIA[0]).get();
-        const idonei = snap.docs.filter(doc => vuolePromemoria(doc.data(), idEvento, tipo, extra && extra.filtro));
+        const idonei = snap.docs.filter(doc => vuolePromemoria(doc.data(), idEvento, tipo, extra && extra.filtro, doc.id));
         let trasporto;
         try { trasporto = creaTrasporto(ctx); } catch (e) { r.bloccato = motivoBreve(e); return r; }
         let fatti = 0;

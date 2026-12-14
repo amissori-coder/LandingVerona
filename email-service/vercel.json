@@ -42,6 +42,7 @@
     "api/newsletter-bandi.js": { "maxDuration": 300 },
     "api/radar-bandi.js": { "maxDuration": 60 },
     "api/radar-riscontri.js": { "maxDuration": 60 },
+    "api/radar-diario.js": { "maxDuration": 30 },
     "api/circolarizzazioni.js": { "maxDuration": 300, "regions": ["fra1"] }
   }
 }

@@ -355,7 +355,7 @@ function bottone(testoBtn, url) {
    Il PDF da esibire all'ingresso e' SOLO per chi viene in sala: a chi segue
    online (`online`) il blocco non lo nomina, e ricorda che quell'indirizzo e'
    quello con cui entrera' nella diretta. */
-function bloccoConferma(url, online) {
+function bloccoConferma(url, online, differita) {
     return '<tr><td style="' + FONTE + '">'
         + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
         + 'bgcolor="' + C.chiaro + '" style="border-collapse:collapse;background-color:' + C.chiaro + ';border:1px solid ' + C.bordo + ';">'
@@ -363,7 +363,7 @@ function bloccoConferma(url, online) {
         + ';background-color:' + C.chiaro + ';text-align:justify;-webkit-hyphens:auto;hyphens:auto;">'
         + '<b style="color:' + C.scuro + ';">Un tocco per confermare il tuo indirizzo.</b> '
         + (online
-            ? 'È l\'indirizzo con cui entrerai nella diretta: senza la conferma l\'iscrizione non è completa.</td></tr>'
+            ? 'È l\'indirizzo con cui ' + (differita ? 'guarderai la differita' : 'entrerai nella diretta') + ': senza la conferma l\'iscrizione non è completa.</td></tr>'
             : 'Subito dopo ti mandiamo una seconda email con l\'invito in PDF da esibire all\'ingresso: senza la conferma l\'iscrizione non è completa.</td></tr>')
         + '<tr><td bgcolor="' + C.chiaro + '" style="padding:0 22px 8px;background-color:' + C.chiaro + ';">'
         + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>'
@@ -448,6 +448,12 @@ function piede(motivo) {
    vera in tutti e due i casi. */
 const FRASE_DIRETTA_ONLINE = 'Per seguire la diretta riceverai un\'email con la password per entrare (se non è già arrivata, arriverà prima dell\'evento). Non trovi l\'email? Controlla nella cartella Spam o Promozioni e segna il mittente come sicuro.';
 const FRASE_DIRETTA_ONLINE_CONFERMA = 'Conferma il tuo indirizzo dal pulsante qui sopra: la password per entrare nella diretta arriva con un\'email a parte, dopo la conferma o comunque prima dell\'evento (se non è già arrivata). Non trovi l\'email? Controlla nella cartella Spam o Promozioni e segna il mittente come sicuro.';
+/* Le stesse frasi a evento concluso, per chi si iscrive per guardare la
+   differita (`dati.differita`, da lib/conferma-email.js: un evento con la
+   differita, dopo la sua fine). Nessun «prima dell'evento»: l'evento c'e'
+   gia' stato. */
+const FRASE_DIFFERITA_ONLINE = 'Per guardare la differita riceverai un\'email con la password per entrare (se non è già arrivata). Non trovi l\'email? Controlla nella cartella Spam o Promozioni e segna il mittente come sicuro.';
+const FRASE_DIFFERITA_ONLINE_CONFERMA = 'Conferma il tuo indirizzo dal pulsante qui sopra: la password per guardare la differita arriva con un\'email a parte, dopo la conferma (se non è già arrivata). Non trovi l\'email? Controlla nella cartella Spam o Promozioni e segna il mittente come sicuro.';
 const MOTIVO = 'Ricevi questa email come conferma della tua iscrizione all\'evento: non è una comunicazione promozionale.';
 /* IL MOTIVO IN CODA, per le mail del B2B. Quella riga in fondo dice a chi
    legge perche' gli e' arrivata questa email, e sotto un invito agli incontri
@@ -473,6 +479,8 @@ function confermaSito(dati, link, linkConferma) {
     const evento = nomeEvento(dati.pagina);
     const nomeCompleto = ((dati.nome || '') + ' ' + (dati.cognome || '')).trim();
     const online = String((dati && dati.modalita) || '').toLowerCase() === 'online';
+    // a evento concluso, per la differita (solo online): vedi FRASE_DIFFERITA_ONLINE
+    const differita = online && dati && dati.differita === true;
     /* Sponsor e relatori si iscrivono dalla loro pagina riservata: la mail e'
        la stessa degli ospiti in sala, e nel riepilogo dice come partecipano
        (e, se l'ha detto, se come sponsor o come relatore). */
@@ -496,7 +504,8 @@ function confermaSito(dati, link, linkConferma) {
        niente date promesse: la conferma non sa quale dei due casi e', e non
        deve contraddire una password magari gia' arrivata. */
     const apertura = online
-        ? 'La tua richiesta di partecipazione online è registrata. ' + (linkConferma ? FRASE_DIRETTA_ONLINE_CONFERMA : FRASE_DIRETTA_ONLINE)
+        ? 'La tua richiesta di partecipazione online è registrata. '
+            + (differita ? (linkConferma ? FRASE_DIFFERITA_ONLINE_CONFERMA : FRASE_DIFFERITA_ONLINE) : (linkConferma ? FRASE_DIRETTA_ONLINE_CONFERMA : FRASE_DIRETTA_ONLINE))
             + (attesa ? ' I posti in sala sono esauriti, ma ti abbiamo inserito in lista d\'attesa: se se ne libera uno ti scriviamo, e decidi tu se venire di persona.' : '')
             + ' Qui sotto trovi il riepilogo: se qualcosa cambia, dal pulsante puoi correggere i tuoi dati o annullare l\'iscrizione, senza scriverci.'
         : (linkConferma
@@ -510,12 +519,12 @@ function confermaSito(dati, link, linkConferma) {
                sopra il riepilogo perche' e' li' che si legge sul telefono
                senza scorrere. Le mail composte prima di questa modifica non
                lo passano e restano come erano. */
-            (linkConferma ? bloccoConferma(linkConferma, online) + spazio(26) : '')
+            (linkConferma ? bloccoConferma(linkConferma, online, differita) + spazio(26) : '')
             + paragrafo(apertura)
             + spazio(22)
             + '<tr><td>' + box(
                 rigaBox('Evento', 'Next Generation Business - ' + evento)
-                + rigaBox('Partecipazione', online ? (attesa ? 'Online - in lista d\'attesa per la sala' : 'Online') : comeSponsor)
+                + rigaBox('Partecipazione', online ? (attesa ? 'Online - in lista d\'attesa per la sala' : (differita ? 'Online, in differita' : 'Online')) : comeSponsor)
                 + rigaBox('Iscritto', nomeCompleto)
                 + rigaBox('Azienda', dati.azienda)
                 + rigaBox('Registrata il', String(dati.data || '').slice(0, 16))
@@ -524,7 +533,7 @@ function confermaSito(dati, link, linkConferma) {
             + bottone('Modifica o annulla l\'iscrizione', link)
             + spazio(24)
             + '<tr><td class="par" style="' + FONTE + 'font-size:14px;line-height:22px;color:' + C.tenue + ';text-align:justify;-webkit-hyphens:auto;hyphens:auto;">Il collegamento è personale e vale solo per questa iscrizione: ti chiediamo di non inoltrarlo. '
-            + (online ? 'Ci colleghiamo insieme.' : 'Ti aspettiamo a ' + esc(evento.split(' ')[0]) + '.') + '</td></tr>'
+            + (differita ? 'Buona visione.' : (online ? 'Ci colleghiamo insieme.' : 'Ti aspettiamo a ' + esc(evento.split(' ')[0]) + '.')) + '</td></tr>'
         )
         + patrocinioPer(dati.pagina)
         + piedePer(dati.pagina, MOTIVO));
@@ -533,7 +542,7 @@ function confermaSito(dati, link, linkConferma) {
         linkConferma ? 'Conferma il tuo indirizzo email (un clic): ' + linkConferma : '',
         apertura,
         'Evento: Next Generation Business - ' + evento
-        + (online ? '\nPartecipazione: Online' + (attesa ? ' - in lista d\'attesa per la sala' : '') : (comeSponsor ? '\nPartecipazione: ' + comeSponsor : ''))
+        + (online ? '\nPartecipazione: Online' + (attesa ? ' - in lista d\'attesa per la sala' : (differita ? ', in differita' : '')) : (comeSponsor ? '\nPartecipazione: ' + comeSponsor : ''))
         + (nomeCompleto ? '\nIscritto: ' + nomeCompleto : '')
         + (dati.azienda ? '\nAzienda: ' + dati.azienda : ''),
         'Modifica o annulla l\'iscrizione: ' + link,
@@ -555,43 +564,54 @@ function invitoIngresso(dati, link) {
     const ev = dati.evento || {};
     const nomeCompleto = ((dati.nome || '') + ' ' + (dati.cognome || '')).trim();
     const online = String(dati.modalita || '').toLowerCase() === 'online';
+    /* A evento concluso, per la differita (`dati.differita`, solo online):
+       si guarda la registrazione, quindi niente orario, «in diretta» ne'
+       agenda (lib/conferma-email.js non la passa). */
+    const differita = online && dati.differita === true;
     const oggetto = (online ? 'Indirizzo confermato' : 'Il tuo invito') + ' - Next Generation Business, ' + evento;
     const saluto = 'Gentile ' + (nomeCompleto || 'ospite') + ',';
     const sommario = saluto + ' il tuo indirizzo è confermato'
-        + (online ? ': la tua partecipazione online a ' + evento + ' è registrata.' : ' e la tua iscrizione a ' + evento + ' è completa.');
-    const apertura = online
+        + (differita ? ': la tua iscrizione per guardare la differita di ' + evento + ' è registrata.'
+            : online ? ': la tua partecipazione online a ' + evento + ' è registrata.' : ' e la tua iscrizione a ' + evento + ' è completa.');
+    const apertura = differita
+        ? 'La differita si guarda con questo indirizzo email e con la password che riceverai con un\'email a parte (se non è già arrivata). Non trovi l\'email? Controlla nella cartella Spam o Promozioni e segna il mittente come sicuro.'
+        : online
         ? 'Nella diretta si entra con questo indirizzo email e con la password che riceverai con un\'email a parte (se non è già arrivata, arriverà prima dell\'evento). Non trovi l\'email? Controlla nella cartella Spam o Promozioni e segna il mittente come sicuro.'
         : 'In allegato trovi il tuo invito in PDF: esibiscilo al desk all\'ingresso, anche dal telefono, e ti consegniamo il badge. Se qualcosa cambia, dal pulsante qui sotto puoi correggere i tuoi dati o annullare la partecipazione, senza scriverci.';
-    const dove = [ev.luogo, ev.indirizzo].filter(Boolean).join(' - ');
-    const html = involucro(oggetto, online ? 'Indirizzo confermato: la tua partecipazione online è registrata.' : 'Il tuo invito a ' + evento + ' è in allegato: esibiscilo all\'ingresso.',
+    const dove = differita ? '' : [ev.luogo, ev.indirizzo].filter(Boolean).join(' - ');
+    const orario = differita ? '' : ev.orario;
+    const partecipazione = differita ? 'Online, in differita' : (online ? 'Online, in diretta' : 'In sala');
+    const agenda = differita ? null : dati.agenda;
+    const html = involucro(oggetto, differita ? 'Indirizzo confermato: la password per la differita arriva con un\'email a parte.'
+            : online ? 'Indirizzo confermato: la tua partecipazione online è registrata.' : 'Il tuo invito a ' + evento + ' è in allegato: esibiscilo all\'ingresso.',
         testataPer(dati.pagina, online ? 'Indirizzo confermato' : 'Il tuo invito', sommario)
         + corpo(
             paragrafo(apertura)
             + spazio(22)
             + '<tr><td>' + box(
                 rigaBox('Evento', 'Next Generation Business - ' + evento)
-                + rigaBox('Giorno', ev.quando)
-                + rigaBox('Orario', ev.orario)
+                + rigaBox(differita ? 'In diretta il' : 'Giorno', ev.quando)
+                + rigaBox('Orario', orario)
                 + rigaBox('Dove', dove)
-                + rigaBox('Partecipazione', online ? 'Online, in diretta' : 'In sala')
+                + rigaBox('Partecipazione', partecipazione)
                 + rigaBox('Iscritto', nomeCompleto)
                 + rigaBox('Azienda', dati.azienda)
             ) + '</td></tr>'
-            + (dati.agenda ? spazio(24) + bloccoAgenda(dati.agenda) : '')
+            + (agenda ? spazio(24) + bloccoAgenda(agenda) : '')
             + spazio(28)
             + bottone('Modifica o annulla l\'iscrizione', link)
             + spazio(24)
             + '<tr><td class="par" style="' + FONTE + 'font-size:14px;line-height:22px;color:' + C.tenue + ';text-align:justify;-webkit-hyphens:auto;hyphens:auto;">Il collegamento è personale e vale solo per questa iscrizione: ti chiediamo di non inoltrarlo. '
-            + (online ? 'Ci colleghiamo insieme.' : 'Ti aspettiamo a ' + esc(evento.split(' ')[0]) + '.') + '</td></tr>'
+            + (differita ? 'Buona visione.' : (online ? 'Ci colleghiamo insieme.' : 'Ti aspettiamo a ' + esc(evento.split(' ')[0]) + '.')) + '</td></tr>'
         )
         + patrocinioPer(dati.pagina)
         + piedePer(dati.pagina, MOTIVO));
     const testo = [online ? 'INDIRIZZO CONFERMATO' : 'IL TUO INVITO', sommario, apertura,
         'Evento: Next Generation Business - ' + evento
-        + (ev.quando ? '\nGiorno: ' + ev.quando : '') + (ev.orario ? '\nOrario: ' + ev.orario : '') + (dove ? '\nDove: ' + dove : '')
-        + '\nPartecipazione: ' + (online ? 'Online, in diretta' : 'In sala')
+        + (ev.quando ? '\n' + (differita ? 'In diretta il' : 'Giorno') + ': ' + ev.quando : '') + (orario ? '\nOrario: ' + orario : '') + (dove ? '\nDove: ' + dove : '')
+        + '\nPartecipazione: ' + partecipazione
         + (nomeCompleto ? '\nIscritto: ' + nomeCompleto : '') + (dati.azienda ? '\nAzienda: ' + dati.azienda : ''),
-        dati.agenda ? 'Aggiungi la giornata al calendario:\nGoogle Calendar: ' + dati.agenda.google + '\nOutlook: ' + dati.agenda.outlook
+        agenda ? 'Aggiungi la giornata al calendario:\nGoogle Calendar: ' + agenda.google + '\nOutlook: ' + agenda.outlook
             + '\nApple Calendar e altre agende: apri il file .ics in allegato.' : '',
         'Modifica o annulla l\'iscrizione: ' + link,
         testoPatrocinio(dati.pagina),

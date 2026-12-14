@@ -472,6 +472,70 @@ function webtv(opz) {
             }
         }
 
+        /* ================= IL VIDEO DI MUX (solo la differita) =================
+           (un identificativo finto: quello vero non va mai nel codice) */
+        {
+            const MUX = 'https://player.mux.com/ngbDifferMux01';
+            const CODICE_MUX = '<iframe src="' + MUX + '?metadata-video-title=Prova" style="width: 100%; border: none; aspect-ratio: 16/9;" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;" allowfullscreen></iframe>';
+            const pm = (h, corpo) => {
+                const p = {};
+                p[MUX] = {
+                    corpo: corpo || '<!doctype html><html><body><div id="player"></div><script>var s = "https://stream.mux.com/ngbDifferMux01.m3u8";</script></body></html>',
+                    h: Object.assign({ 'content-type': 'text/html; charset=utf-8' }, h || {})
+                };
+                return p;
+            };
+            for (const link of [MUX, MUX + '?autoplay=true', CODICE_MUX, 'https://player.mux.com/watch/ngbDifferMux01']) {
+                const { r, w } = await prova(link, pm());
+                vero(r.esito === 'ok' && r.tipo === 'incorporato' && r.valore === MUX && r.info.incorporabile === true && r.problemi.length === 0
+                    && r.titolo === 'Player Mux: si può incorporare nella nostra pagina' && w.registro.length === 1 && w.registro[0].url === MUX
+                    && r.righe.indexOf(V.descrizione('mux')) >= 0 && !r.righe.some(x => /\.m3u8|Azoto/.test(x)),
+                'il player di un video di Mux (' + link.slice(0, 45) + '): si prova la sua pagina, senza parametri; esito ok, con la descrizione di Mux, senza il link .m3u8 della pagina e senza Azoto', JSON.stringify(r));
+            }
+            {
+                const { r } = await prova(MUX, pm({ 'content-security-policy': "frame-ancestors 'self' https://altro.example" }));
+                const p = problema(r, 'non-incorporabile');
+                vero(r.esito === 'errore' && p && p.grave && /Mux lo vieta/.test(p.messaggio) && /«public»/.test(p.messaggio) && /nextgenerationbusiness\.it/.test(p.messaggio)
+                    && p.testoWebTv === '' && r.titolo === 'Il player Mux non si può incorporare',
+                'il player di Mux limitato ad altri domini: «non-incorporabile» grave, con dove guardare in Mux e senza lettera per la web TV', JSON.stringify(r.problemi));
+            }
+            {
+                const pag = {};
+                pag[MUX] = { stato: 302, h: { location: 'https://mux-player.esempio.com/ngbDifferMux01' } };
+                pag['https://mux-player.esempio.com/ngbDifferMux01'] = { corpo: '<!doctype html><html></html>', h: { 'content-type': 'text/html' } };
+                const { r } = await prova(MUX, pag);
+                const p = problema(r, 'non-azoto');
+                vero(r.esito === 'errore' && p && /^Il player Mux rimanda a un altro sito \(mux-player\.esempio\.com\)/.test(p.messaggio) && /si incorpora solo player\.mux\.com/.test(p.messaggio) && p.testoWebTv === '',
+                    'il player di Mux che rimanda a un altro sito: errore, con il nome di Mux e senza lettera', JSON.stringify(r.problemi));
+            }
+            {
+                const pag = {};
+                pag[MUX] = { corpo: '#EXTM3U\n#EXT-X-VERSION:3\n', h: { 'content-type': 'application/vnd.apple.mpegurl' } };
+                const { r } = await prova(MUX, pag);
+                const p = problema(r, 'non-html');
+                vero(r.esito === 'errore' && p && p.testoWebTv === '' && r.titolo === 'Non è la pagina del player Mux',
+                    'Mux che non risponde con una pagina: «non-html», senza lettera', JSON.stringify(r.problemi));
+            }
+            {
+                const pag = {};
+                pag[MUX] = 'rifiuta';
+                const { r } = await prova(MUX, pag);
+                vero(/^Player Mux: non risponde/.test(r.titolo) && !/Azoto/.test(r.titolo + ' ' + r.problemi.map(x => x.messaggio).join(' ')),
+                    'Mux che non risponde: titolo e messaggi dicono Mux, non Azoto — «' + r.titolo + '»', JSON.stringify(r.problemi));
+            }
+            {
+                const pag = {};
+                pag[MUX] = { stato: 404, corpo: 'no', h: { 'content-type': 'text/html' } };
+                const { r } = await prova(MUX, pag);
+                vero(/^Player Mux: pagina non trovata/.test(r.titolo), 'Mux 404: «' + r.titolo + '»');
+            }
+            for (const link of ['https://dashboard.mux.com/organizations/x', 'https://player.mux.com/', 'https://player.mux.com.ladro.it/ngbDifferMux01']) {
+                const { r, w } = await prova(link, pm());
+                vero(r.esito === 'errore' && r.problemi.some(x => x.grave) && r.tipo === '' && w.registro.length === 0 && w.risolti.length === 0,
+                    'un link di Mux che non e\' il player di un video (o un nome che contiene mux.com): errore, nessuna richiesta ne\' DNS: ' + link, JSON.stringify(r));
+            }
+        }
+
         /* ---------- quello che non e' il player di Azoto: rifiutato senza scaricare niente ---------- */
         for (const link of [
             'https://player.webtv.esempio.it/embed/napoli',

@@ -63,6 +63,21 @@
        castr.com che non e' il player (la pagina del pannello, il sito)
        e' l'errore 'castr'. Il link HLS di Castr (…/index.m3u8) e' invece
        un flusso diretto, come gli altri.                  -> 'incorporato'
+     - LA DIFFERITA (Regia, «Webinar o differita»; perDifferita): il
+       video registrato, da YouTube (il link di un video, come sopra), da
+       MUX o da CASTR. Di Mux il player del video
+       (https://player.mux.com/<playbackId>, o il codice «embed» con
+       quell'iframe, o il link da condividere della pagina «watch»
+       https://player.mux.com/watch/<playbackId>, o il link del flusso
+       https://stream.mux.com/<id>.m3u8, da cui si ricava il player): il
+       valore e' il player ricostruito qui, senza parametri. Mux vale SOLO per la differita: nei campi della
+       diretta non si accetta (leggi non lo conosce). Di Castr l'«Embed
+       Link» del video salvato in «Video Hosting»
+       (https://player.castr.com/vod/…, o il suo codice «Embed»). Il
+       valore di Castr per la differita e' il player SENZA autoplay e
+       senza muted: parte quando la persona preme play, con l'audio. Il
+       player di una diretta di Castr (live_…) a diretta finita non
+       mostra la registrazione: e' l'errore 'differita-diretta'.
    Non si accettano, con il motivo: indirizzi http (il browser li
    bloccherebbe in una pagina https), indirizzi con nome utente e
    password dentro, i link RTMP/RTSP/SRT (sono per trasmettere, non
@@ -78,6 +93,20 @@
                       e' l'errore 'e-flusso');
    perFlusso(testo)-> il campo «Flusso diretto (.m3u8)»: solo 'hls' e
                       'dash' (il player di Azoto qui e' l'errore 'e-azoto');
+   perDifferita(testo) -> il campo della differita: un video di YouTube
+                      (youtube: true), il player di un video di Mux (mux:
+                      true) o di Castr (castr: true, senza autoplay); gli
+                      altri link sono l'errore 'differita' ('differita-mux'
+                      per un link di Mux che non e' il player di un video,
+                      'differita-castr' per un link di Castr che non e' il
+                      player, 'differita-diretta' per il player di una
+                      diretta di Castr);
+   eDifferita(url) -> true se url e' il video di una differita (un valore
+                      gia' salvato: YouTube, Mux o Castr, con la regola di
+                      perDifferita);
+   eMux(url)       -> true se url e' il player di un video di Mux (solo la
+                      differita: il player e la prova del link lo
+                      incorporano come quelli di Castr e di Azoto);
    eAzoto(url)     -> true se url e' l'indirizzo di un player da
                       incorporare, di Azoto, di YouTube o di Castr (un
                       indirizzo, non il codice da incollare): il nome resta
@@ -94,7 +123,7 @@
    messaggio(esito) -> la frase per il gestore (che cosa si e' riconosciuto,
                       o perche' no); messaggio({ errore: 'differita' }) e'
                       quella del link della differita (Regia, «Webinar
-                      o differita»: solo YouTube).
+                      o differita»: Mux, Castr o YouTube).
    Il valore e' quello che si salva e che il player riceve: l'indirizzo
    https normalizzato (per HLS e DASH senza il #...).
 
@@ -126,6 +155,12 @@
     var CASTR_PLAYER = 'player.castr.com';
     var SITO_CASTR = 'castr.com';
     var RE_PEZZO_CASTR = /^[A-Za-z0-9][A-Za-z0-9_-]{2,99}$/;
+    /* Mux (solo la differita): il player di un video, ricostruito da qui
+       con l'identificativo di riproduzione (playback ID: lettere e numeri). */
+    var MUX_PLAYER = 'player.mux.com';
+    var MUX_FLUSSO = 'stream.mux.com';
+    var SITO_MUX = 'mux.com';
+    var RE_ID_MUX = /^[A-Za-z0-9]{10,100}$/;
     // file video e segmenti: si possono scaricare, ma non sono una diretta
     var RE_FILE = /\.(mp4|m4v|mov|webm|mkv|avi|flv|ts|m4s)$/;
 
@@ -205,6 +240,41 @@
         return 'https://' + CASTR_PLAYER + '/' + pezzi.join('/') + '?autoplay=on' + (muto ? '&muted=on' : '');
     }
 
+    /* Un link di Mux? null se non e' di mux.com; '' se e' di Mux ma non e'
+       il player di un video; altrimenti il player, ricostruito senza
+       parametri: https://player.mux.com/<id>. Dalla pagina da condividere
+       (https://player.mux.com/watch/<id>: il video a tutta pagina, con il
+       link da copiare sotto) e dal link del flusso
+       (https://stream.mux.com/<id>.m3u8) si ricava il player dello stesso
+       video. */
+    function playerMux(u) {
+        var h = u.hostname.toLowerCase();
+        if (h !== SITO_MUX && h.slice(-(SITO_MUX.length + 1)) !== '.' + SITO_MUX) return null;
+        if (u.port !== '') return '';
+        var pezzi = u.pathname.split('/').filter(function (p) { return p !== ''; });
+        var id = '';
+        if (h === MUX_PLAYER && pezzi.length === 1) id = pezzi[0];
+        else if (h === MUX_PLAYER && pezzi.length === 2 && pezzi[0].toLowerCase() === 'watch') id = pezzi[1];
+        else if (h === MUX_FLUSSO && pezzi.length === 1 && /\.m3u8$/i.test(pezzi[0])) id = pezzi[0].slice(0, -5);
+        return RE_ID_MUX.test(id) ? 'https://' + MUX_PLAYER + '/' + id : '';
+    }
+    /* Il link (o il codice «embed») di Mux, per la differita: null se non
+       e' un indirizzo https di mux.com (lo legge leggi, come ogni altro
+       link); altrimenti il player, o l'errore 'differita-mux'. */
+    function leggiMux(v) {
+        var s = String(v == null ? '' : v).trim();
+        if (!s) return null;
+        if (/<[a-z!\/]/i.test(s)) s = srcDelPrimoIframe(s);
+        if (!/^https:\/\//i.test(s) || s.length > LUNGHEZZA_MASSIMA || /[\s<>"'`\\]/.test(s)) return null;
+        var u;
+        try { u = new URL(s); } catch (e) { return null; }
+        if (u.protocol !== 'https:' || u.username || u.password) return null;
+        var p = playerMux(u);
+        if (p === null) return null;
+        if (!p) return { errore: 'differita-mux' };
+        return { tipo: 'incorporato', valore: p, mux: true };
+    }
+
     function leggi(v) {
         var s = String(v == null ? '' : v).trim();
         if (!s) return null;
@@ -262,6 +332,52 @@
         return s;
     }
 
+    /* Il campo della differita: il video registrato, da YouTube, da Mux
+       o da Castr (vedi LA DIFFERITA in testa al file). Un link di YouTube
+       senza un video resta l'errore 'youtube' (la sua frase e' gia'
+       precisa); un link di Mux che non e' il player di un video e'
+       l'errore 'differita-mux'; un link di Castr che non e' il player e'
+       l'errore 'differita-castr'; il player di una diretta di Castr
+       (live_…) e' 'differita-diretta'; tutto il resto (Azoto, un flusso,
+       il codice senza iframe...) e' 'differita'. Il valore di Mux e di
+       Castr e' il player senza parametri: niente autoplay ne' muted. */
+    function perDifferita(v) {
+        var mux = leggiMux(v);
+        if (mux) return mux;
+        var s = leggi(v);
+        if (!s) return s;
+        if (s.errore === 'youtube') return s;
+        if (s.errore === 'castr') return { errore: 'differita-castr' };
+        if (s.errore || s.tipo !== 'incorporato') return { errore: 'differita' };
+        if (s.youtube === true) return s;
+        if (s.castr !== true) return { errore: 'differita' };
+        var percorso = s.valore.slice(('https://' + CASTR_PLAYER + '/').length).split('?')[0];
+        if (/^live_/i.test(percorso)) return { errore: 'differita-diretta' };
+        return { tipo: 'incorporato', valore: 'https://' + CASTR_PLAYER + '/' + percorso, castr: true };
+    }
+    // un valore gia' salvato e' il video di una differita (YouTube, Mux o Castr)?
+    function eDifferita(valore) {
+        if (typeof valore !== 'string' || valore.indexOf('<') >= 0) return false;
+        var s = perDifferita(valore);
+        if (!s || s.errore) return false;
+        // Mux: solo il player (il link del flusso si salva come player, e in un iframe il browser lo bloccherebbe)
+        return s.mux === true ? eMux(valore) : true;
+    }
+    /* Un valore gia' salvato e' il player di un video di Mux? (la
+       differita) Solo l'indirizzo del player (https://player.mux.com/<id>,
+       eventualmente con dei parametri): non il codice, non la pagina da
+       condividere (/watch/<id>), non il link del flusso (stream.mux.com),
+       che perDifferita trasforma nel player ma che nell'iframe non vanno. */
+    function eMux(valore) {
+        if (typeof valore !== 'string' || valore.indexOf('<') >= 0) return false;
+        var s = leggiMux(valore);
+        if (!s || s.mux !== true) return false;
+        try {
+            var u = new URL(valore.trim());
+            return u.hostname.toLowerCase() === MUX_PLAYER && 'https://' + MUX_PLAYER + u.pathname.replace(/\/+$/, '') === s.valore;
+        } catch (e) { return false; }
+    }
+
     /* Un valore gia' salvato e' l'indirizzo di un player di Azoto? Solo
        un indirizzo (il codice da incollare non vale: il player mette il
        valore nell'iframe cosi' com'e'). */
@@ -315,6 +431,7 @@
         dash: 'Flusso DASH (.mpd): lo riproduce il nostro player.',
         incorporato: 'Player Azoto: si vede dentro la nostra pagina con i comandi di Azoto.',
         castr: 'Player Castr: si vede dentro la nostra pagina con i comandi di Castr (play, audio, schermo intero); a «Vai in onda», prima del video, la sigla Revilaw.',
+        mux: 'Video di Mux: si vede dentro la nostra pagina con i comandi del suo player (play, pausa, barra del tempo, audio, schermo intero).',
         youtube: 'Video YouTube: si vede come una diretta, con i nostri comandi (tutti allo stesso punto, senza barra, titolo o link di YouTube).'
     };
     function descrizione(tipo) {
@@ -336,13 +453,17 @@
         'non-flusso': 'Questo non è il link di un flusso diretto: serve il link che finisce con .m3u8 (HLS) o .mpd (DASH), da chiedere ad Azoto.',
         'e-flusso': 'Questo è il link di un flusso diretto: va nel campo «Flusso diretto (.m3u8)».',
         'e-azoto': 'Questo è il link di un player da incorporare (YouTube, Castr o Azoto): va nel campo «Player YouTube, Castr o Azoto».',
-        // il link della differita (Regia, «Webinar o differita»): solo un video di YouTube (il servizio: diretta-dati.js, leggiDifferita)
-        differita: 'Per la differita serve il link di un video di YouTube (per esempio https://youtu.be/…): copialo da YouTube con «Condividi».'
+        // il link della differita (Regia, «Webinar o differita»): un video di Mux, di Castr o di YouTube (il servizio: diretta-dati.js, leggiDifferita)
+        differita: 'Per la differita serve il link del video: il player di Mux (https://' + MUX_PLAYER + '/…), l\'«Embed Link» del video salvato su Castr (https://' + CASTR_PLAYER + '/…) oppure il link di un video di YouTube (https://youtu.be/…).',
+        'differita-mux': 'Questo link di Mux non è il player di un video: in Mux apri il video e copia il link del player (https://' + MUX_PLAYER + '/…) oppure il codice «embed».',
+        'differita-castr': 'Questo link di Castr non è il player del video: in Castr, in «Video Hosting», apri il video e copia l\'«Embed Link» (https://' + CASTR_PLAYER + '/…).',
+        'differita-diretta': 'Questo è il player della diretta di Castr: a diretta finita non mostra la registrazione. In Castr apri la diretta, scheda «Live to VOD», premi «Save as VOD», poi da «Video Hosting» copia l\'«Embed Link» del video.'
     };
     function messaggio(esito) {
         if (!esito) return MESSAGGI.vuoto;
         if (!esito.errore && esito.youtube) return DESCRIZIONI.youtube;
         if (!esito.errore && esito.castr) return DESCRIZIONI.castr;
+        if (!esito.errore && esito.mux) return DESCRIZIONI.mux;
         if (!esito.errore && DESCRIZIONI[esito.tipo]) return DESCRIZIONI[esito.tipo];
         return MESSAGGI[esito.errore] || MESSAGGI.formato;
     }
@@ -353,13 +474,17 @@
         HOST_AZOTO: HOST_AZOTO,
         YOUTUBE_EMBED: YOUTUBE_EMBED,
         CASTR_PLAYER: CASTR_PLAYER,
+        MUX_PLAYER: MUX_PLAYER,
         AVVISO_INCORPORATO: AVVISO_INCORPORATO,
         leggi: leggi,
         perAzoto: perAzoto,
         perFlusso: perFlusso,
+        perDifferita: perDifferita,
+        eDifferita: eDifferita,
         eAzoto: eAzoto,
         eYouTube: eYouTube,
         eCastr: eCastr,
+        eMux: eMux,
         idYouTube: idYouTubeDi,
         oembedYouTube: oembedYouTube,
         tipoDi: tipoDi,

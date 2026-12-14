@@ -15,6 +15,12 @@
        window.NGBPlayerAzoto = { nome: 'azoto', crea(contenitore, opzioni) }
 
    opzioni (facoltative):
+       etichetta                         il nome nel titolo accessibile dell'iframe:
+                                         'Diretta' se manca ('Differita' per la
+                                         differita da Mux o da Castr, diretta.js)
+       differita                         true: vale anche il player di Mux
+                                         (NGBSorgenteVideo.eMux), che c'e' solo
+                                         per la differita (mai per la diretta)
        onPronto()                        l'iframe ha caricato la pagina di Azoto
                                          (evento load). Vuol dire che la pagina del
                                          player e' arrivata, NON che il video va:
@@ -25,7 +31,8 @@
                                                   e se il load arriva dopo arriva anche
                                                   onPronto
                                          'link':  l'indirizzo non e' un player Azoto
-                                                  (NGBSorgenteVideo.eAzoto; anche se
+                                                  (NGBSorgenteVideo.eAzoto; con
+                                                  differita anche eMux; anche se
                                                   sorgente-video.js non c'e'): niente
                                                   iframe, quello di prima si toglie
 
@@ -62,7 +69,8 @@
      - scrolling="no": la pagina di Azoto puo' essere piu' alta di
        qualche pixel del riquadro, e comparirebbe una barra di
        scorrimento;
-     - title="Diretta: <titolo dell'evento>", per i lettori di schermo;
+     - title="Diretta: <titolo dell'evento>" (o l'etichetta data, per la
+       differita), per i lettori di schermo;
      - classe .player-azoto, senza bordo, 100% x 100% del contenitore.
    Nessun livello sopra l'iframe, MAI: bloccherebbe i comandi di Azoto,
    che in questa modalita' sono gli unici. Il riquadro 16:9 (senza bande
@@ -91,11 +99,15 @@
 
     /* L'indirizzo e' di un player Azoto? Lo decide SOLO sorgente-video.js
        (lo stesso file della gestione e del servizio: HOST_AZOTO sta li').
-       Senza quel file, no. */
-    function eAzoto(url) {
+       Con conMux (l'opzione differita) vale anche il player di Mux (eMux,
+       la stessa regola del servizio). Senza quel file, no. */
+    function eAzoto(url, conMux) {
         var V = window.NGBSorgenteVideo;
         if (!V || typeof V.eAzoto !== 'function') return false;
-        try { return V.eAzoto(url) === true; } catch (e) { return false; }
+        try {
+            if (V.eAzoto(url) === true) return true;
+            return conMux === true && typeof V.eMux === 'function' && V.eMux(url) === true;
+        } catch (e) { return false; }
     }
 
     /* ============================================================
@@ -117,7 +129,9 @@
             if (typeof f !== 'function') return;
             try { f(dati); } catch (e) { setTimeout(function () { throw e; }); }
         }
-        function titoloAccessibile() { return 'Diretta: ' + (titolo || 'Next Generation Business'); }
+        var conMux = opzioni.differita === true;     // il player di Mux: solo per la differita
+        var etichetta = typeof opzioni.etichetta === 'string' && opzioni.etichetta.trim() ? opzioni.etichetta.trim().slice(0, 40) : 'Diretta';
+        function titoloAccessibile() { return etichetta + ': ' + (titolo || 'Next Generation Business'); }
         function fermaTimer() { clearTimeout(timerPronto); timerPronto = null; }
 
         /* Toglie l'iframe: prima svuotato (about:blank: il suo audio si
@@ -181,7 +195,7 @@
             if (distrutto) return;
             var testo = String(indirizzo == null ? '' : indirizzo).trim();
             if (opz && opz.titolo != null) titolo = String(opz.titolo).trim().slice(0, 200);
-            if (!eAzoto(testo)) {
+            if (!eAzoto(testo, conMux)) {
                 /* Non e' un player Azoto (un valore che il servizio non
                    salverebbe): niente iframe, e quello di prima non resta
                    acceso di nascosto. La pagina mette la sua schermata. */

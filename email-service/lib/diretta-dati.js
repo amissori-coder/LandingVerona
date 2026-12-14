@@ -72,15 +72,18 @@
    evento-player), anche quando conferma la scelta di prima.
 
    LA DIFFERITA. Dopo l'evento chi entra con le credenziali puo'
-   rivedere il video (un video di YouTube, di solito «Non in elenco»)
-   nella pagina della diretta, nel player YouTube in modalita' differita
-   (diretta/player-youtube.js: niente di YouTube, pausa, avanti e
-   indietro). Ogni evento ha la sua modalita': webinar (a evento
+   rivedere il video nella pagina della diretta: il video su Mux o
+   quello salvato su Castr (il loro player, con i suoi comandi:
+   diretta/player-azoto.js) oppure un video di YouTube, di solito «Non in
+   elenco» (il player
+   YouTube in modalita' differita, diretta/player-youtube.js: niente di
+   YouTube, pausa, avanti e indietro). La regola del link e' una sola,
+   in sorgente-video.js (perDifferita). Ogni evento ha la sua modalita': webinar (a evento
    terminato «La diretta è terminata») o differita (attiva: il video).
    Il link lo sceglie la gestione (azione 'evento-differita',
    cambiaDifferita) e sta in eventiDifferita/{id}, che solo il server
-   legge: { url (il player di YouTube, normalizzato come azotoUrl),
-   attiva, aggiornato }. Nel documento pubblico: `differita` (true se
+   legge: { url (il player di Mux, di Castr o di YouTube, normalizzato da
+   sorgente-video.js), attiva, aggiornato }. Nel documento pubblico: `differita` (true se
    c'e' una differita attiva: un si' o un no, MAI il link) e
    `differitaId` (il link: SOLO a evento terminato e con la differita
    attiva, come videoId che c'e' solo in onda). Un documento a parte,
@@ -109,7 +112,7 @@ const TIPI_PLAYER = ['azoto', 'flusso'];
 const MSG_SERVE_FLUSSO = 'Per il flusso diretto serve prima il link .m3u8: inseriscilo nel campo «Flusso diretto (.m3u8)».';
 // la frase e' in sorgente-video.js (gli indirizzi di YouTube si scrivono solo li'), la stessa della gestione
 const MSG_DIFFERITA_LINK = V.messaggio({ errore: 'differita' });
-const MSG_DIFFERITA_SENZA_LINK = 'Per la modalità differita serve il link del video su YouTube.';
+const MSG_DIFFERITA_SENZA_LINK = 'Per la modalità differita serve il link del video (Mux, Castr o YouTube).';
 const MSG_SERVE_AZOTO = 'Per il player Azoto serve prima il suo indirizzo: incolla il codice (o l\'indirizzo) del player nel campo «Player Azoto».';
 const MSG_FLUSSO_IN_USO = 'Il flusso diretto è in uso per tutti: per togliere il link .m3u8 torna prima al player Azoto.';
 const STATI_EVENTO = ['programmato', 'in_onda', 'pausa', 'terminato'];
@@ -585,19 +588,22 @@ function campiVideo(pubblico, ris, stato) {
 }
 
 /* ---------- la differita (vedi LA DIFFERITA in testa al file) ---------- */
-/* Il link della differita come si salva: solo un video di YouTube, nel
-   valore normalizzato del suo player (come azotoUrl). '' = nessun link. */
+/* Il link della differita come si salva: il video di Mux o di Castr
+   (il loro player, senza parametri) o di YouTube (il player youtube-nocookie),
+   normalizzato da sorgente-video.js (perDifferita). '' = nessun link.
+   Un link che non va: 400 con la frase di sorgente-video.js (la stessa
+   della gestione). */
 function leggiDifferita(valore) {
     const testo = String(valore == null ? '' : valore).trim().slice(0, 4000);
     if (!testo) return '';
-    const s = V.perAzoto(testo);
-    if (!s || s.errore || s.youtube !== true || !V.idYouTube(s.valore)) throw C.errore(400, MSG_DIFFERITA_LINK, 'differita');
+    const s = V.perDifferita(testo);
+    if (!s || s.errore) throw C.errore(400, s && s.errore ? V.messaggio(s) : MSG_DIFFERITA_LINK, 'differita');
     return s.valore;
 }
-// la differita come e' salvata: un link che non e' (piu') di YouTube non vale, e senza link non e' attiva
+// la differita come e' salvata: un link che non e' (piu') un video di Castr o di YouTube non vale, e senza link non e' attiva
 function differitaDa(dati) {
     const d = dati || {};
-    const url = typeof d.url === 'string' && V.eYouTube(d.url) && V.idYouTube(d.url) ? d.url : '';
+    const url = typeof d.url === 'string' && V.eDifferita(d.url) ? d.url : '';
     return { url: url, attiva: d.attiva === true && !!url };
 }
 /* I campi della differita nel documento pubblico, per lo stato dato:
@@ -895,7 +901,7 @@ async function cambiaVideo(ctx, { idEvento, azotoUrl, videoUrl, videoId, riserva
 }
 
 /* evento-differita: { idEvento, url, attiva }. url e' il link del video
-   su YouTube ('' lo toglie, e la pagina torna in modalita' webinar;
+   (Mux, Castr o YouTube; '' lo toglie, e la pagina torna in modalita' webinar;
    assente resta com'e'); attiva (true = modalita' differita, false =
    modalita' webinar; assente resta com'e') mostra il video ai
    partecipanti, ma solo a evento terminato (campiDifferita). Modalita'
