@@ -99,6 +99,12 @@
     const ore = v => (Number(v) > 0 ? numero(v) : '');
     const euro = v => (Number(v) > 0 ? numero(v) : '');
     const perc = p => String(Math.round(Number(p) * 100) / 100).replace('.', ',');
+    /* "del 5%", ma "dell'8%": davanti ai numeri che si leggono con una vocale (uno, otto,
+       undici, ottanta...) la preposizione si apostrofa. Come in mandato-spese.js. */
+    const delPerc = p => {
+        const n = Math.floor(Number(p));
+        return (n === 1 || n === 8 || n === 11 || (n >= 80 && n <= 89) ? 'dell\'' : 'del ') + perc(p);
+    };
     // un importo scritto nel testo: senza centesimi se e' tondo, altrimenti sempre con due
     function importo(v) {
         const n = Number(v) || 0;
@@ -133,20 +139,20 @@
            le prevede. Il mandato ha tre versioni: in quella di sempre le spese vive si
            addebitano senza limite; nella seconda (d.speseTetto > 0) entro un limite per
            ciascun esercizio, scritto in grassetto; nella terza (d.speseEscluse) sono
-           comprese nei corrispettivi e non si addebitano. Le stesse frasi, per i mandati
-           su modello PDF, stanno in mandato-spese.js. */
+           comprese nei corrispettivi e non si addebitano. Le spese forfettarie hanno la
+           percentuale dell'incarico; se l'incarico non le prevede, al posto del loro
+           capoverso c'e' la sola frase sull'IVA. Le stesse frasi, per i mandati su modello
+           PDF, stanno in mandato-spese.js. */
         const tettoSpese = d.speseTetto > 0
             ? ', entro il limite massimo di **euro ' + importo(d.speseTetto) + '** per ciascun esercizio'
             : '';
         const speseVive = d.speseEscluse
             ? 'I corrispettivi sopra indicati riguardano le prestazioni professionali per la revisione legale e comprendono le spese sostenute per lo svolgimento del lavoro, quali, indicativamente, le spese relative a viaggi, vitto e alloggio, che restano a carico di ' + S + ' e non verranno pertanto addebitate all\'Ente.'
-                + (d.spesePerc > 0 ? '' : ' Ai corrispettivi si aggiunge l\'IVA.')
             : 'I corrispettivi sopra indicati riguardano esclusivamente le prestazioni professionali per la revisione legale e non comprendono le spese sostenute per lo svolgimento del lavoro, quali, indicativamente, le spese relative a viaggi, vitto e alloggio, che verranno addebitate all\'Ente nella stessa misura in cui sono sostenute'
-            + tettoSpese
-            + (d.spesePerc > 0 ? '.' : ', oltre all\'IVA.');
+            + tettoSpese + '.';
         const speseGenerali = d.spesePerc > 0
-            ? 'Saranno addebitate all\'Ente, ' + (d.speseEscluse ? 'invece' : 'inoltre') + ', tutte le spese accessorie relative alla tecnologia, banche dati, software, ecc. ed ai servizi di segreteria e comunicazione, nella misura forfettaria del ' + perc(d.spesePerc) + '% degli onorari fatturati, nonché l\'IVA.'
-            : '';
+            ? 'Saranno addebitate all\'Ente, ' + (d.speseEscluse ? 'invece' : 'inoltre') + ', tutte le spese accessorie relative alla tecnologia, banche dati, software, ecc. ed ai servizi di segreteria e comunicazione, nella misura forfettaria ' + delPerc(d.spesePerc) + '% degli onorari fatturati, nonché l\'IVA.'
+            : 'Ai corrispettivi' + (d.speseEscluse ? '' : ' e alle spese') + ' sopra indicati si aggiunge l\'IVA.';
         const fatt = d.fatturazione === 'specifica'
             ? 'fatturazione in un\'unica soluzione alla data ' + (d.fattData ? 'del ' + d.fattData : 'concordata')
             : 'fatturazione ' + (d.fatturazione === 'mensile' ? 'mensile' : (d.fatturazione === 'annuale' ? 'annuale' : 'trimestrale')) + ' fino a completamento del lavoro';

@@ -3371,7 +3371,7 @@
         CAMPO_TETTO: 'RimborsoSpese',
         /* Modelli di cui si puo' fare a meno. Quelli della seconda versione ("Spese"): senza,
            l'area scrive il limite nella clausola delle spese del modello di sempre (vedi
-           modelloConClausolaSpese). Quelli degli ETS: senza, il mandato lo compone l'area
+           modelloConClausoleSpese). Quelli degli ETS: senza, il mandato lo compone l'area
            (vedi generaPdfMandatoEts). */
         FACOLTATIVI: {
             triennaleSpese: 'Facoltativo: non serve caricarlo. Per gli incarichi con il rimborso delle spese entro un limite annuo l\'area ricava da sé la seconda versione dal modello triennale qui sopra: nella clausola delle spese vive, al posto di «... nella stessa misura in cui sono sostenute.», scrive «... sostenute, entro il limite massimo di euro (limite) per ciascun esercizio.», con il limite indicato sull\'incarico. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi del modello triennale e, al posto dell\'importo del limite, un campo di testo di nome RimborsoSpese.',
@@ -7055,7 +7055,7 @@
                         <label>Percentuale sugli onorari</label>
                         <input type="text" inputmode="decimal" id="w-spese-perc" value="${percTesto(isFinite(Number(d.speseGeneraliPerc)) && d.speseGeneraliPerc != null ? Number(d.speseGeneraliPerc) : SPESE_PERC_DEFAULT)}" placeholder="5">
                     </div>
-                    <div class="hint">Tecnologia, banche dati, software, segreteria e comunicazione: standard 5% degli onorari. La percentuale scelta vale sulle scadenze e nella clausola della lettera di incarico.</div>
+                    <div class="hint">Tecnologia, banche dati, software, segreteria e comunicazione: standard 5% degli onorari. La percentuale scelta vale sulle scadenze e <strong>nel mandato</strong>, che la riporta al posto del 5% scritto nel modello. Senza la spunta le spese forfettarie non si addebitano e nel mandato il loro capoverso non compare.</div>
                 </div>
                 ${haMandato(d) ? `<div class="campo">
                     <label for="w-rimborso">Rimborso delle spese vive (viaggi, vitto, alloggio)</label>
@@ -45898,7 +45898,7 @@
                 <h2>Modelli PDF delle lettere di incarico</h2>
                 ${Cloud.attivo
                     ? `<p class="descrizione" style="margin-bottom:12px;">Carica qui i PDF originali con i campi modulo: vengono archiviati su Firestore (visibili solo agli utenti abilitati) e usati dal pulsante "Scarica PDF ufficiale" della lettera. L'app compila i dati dell'incarico rendendoli definitivi (non modificabili) e lascia compilabili solo i campi riservati al cliente.</p>
-                       <p class="descrizione" style="margin-bottom:12px;">Ogni mandato ha <strong>tre versioni</strong>, che cambiano solo nella clausola delle spese vive: quella di sempre, in cui le spese si addebitano senza limite; quella con il <strong>rimborso entro un limite annuo</strong>; quella <strong>senza rimborso</strong>, in cui le spese sono comprese nel corrispettivo. Quale esce lo decide la scelta fatta sull'incarico (wizard, passo Fatturazione). Per la seconda e la terza <strong>non serve caricare nulla</strong>: l'area le ricava dal modello di sempre, riscrivendo la clausola. I modelli «con rimborso spese limitato» sono facoltativi.</p>
+                       <p class="descrizione" style="margin-bottom:12px;">Ogni mandato ha <strong>tre versioni</strong>, che cambiano solo nella clausola delle spese vive: quella di sempre, in cui le spese si addebitano senza limite; quella con il <strong>rimborso entro un limite annuo</strong>; quella <strong>senza rimborso</strong>, in cui le spese sono comprese nel corrispettivo. Quale esce lo decide la scelta fatta sull'incarico (wizard, passo Fatturazione). Per la seconda e la terza <strong>non serve caricare nulla</strong>: l'area le ricava dal modello di sempre, riscrivendo la clausola. I modelli «con rimborso spese limitato» sono facoltativi. Anche le <strong>spese forfettarie</strong> seguono l'incarico: nei modelli c'è scritto il 5%, e l'area lo sostituisce con la percentuale indicata sull'incarico (o toglie il capoverso, se l'incarico non le prevede).</p>
                        <div id="modelli-stato" class="tabella-vuota">Caricamento stato modelli...</div>`
                     : '<p class="descrizione">Disponibile con l\'accesso al cloud condiviso.</p>'}
             </div>` : ''}
@@ -46271,6 +46271,9 @@
                 : tettoSpese(incL)
                 ? '<strong>entro ' + esc(tettoEuro(tettoSpese(incL))) + ' per esercizio</strong>. Il mandato esce nella <strong>seconda versione</strong>, con la clausola del limite annuo.'
                 : '<strong>a piè di lista, senza limite</strong> (mandato di sempre).' + ((!snap && Auth.puoScrivere('incarichi')) ? ' Per un limite annuo, o per nessun rimborso, cambia la scelta modificando l\'incarico, al passo Fatturazione.' : '')}</p>
+                <p class="descrizione" style="max-width:520px; margin:-10px auto 22px;">Spese forfettarie: ${spesePerc(incL)
+                ? '<strong>' + esc(percTesto(spesePerc(incL))) + '% degli onorari</strong>. Il mandato riporta questa percentuale.'
+                : '<strong>non previste</strong>. Nel mandato il capoverso delle spese forfettarie non compare.'}${(!snap && Auth.puoScrivere('incarichi')) ? ' Si cambiano modificando l\'incarico, al passo Fatturazione.' : ''}</p>
                 <button class="btn btn-primary" id="btn-pdf-ufficiale" style="font-size:1.08rem; padding:15px 34px; font-weight:700;">${snap ? 'Scarica il PDF del mandato' : 'Stampa il mandato (PDF)'}</button>
                 <div style="margin-top:16px;">
                     <button class="btn btn-secondary" id="btn-lettera-fine" title="Concludi e torna all'elenco incarichi">Fine</button>
@@ -46427,40 +46430,54 @@
         if (window.RV_MANDATO_ETS) return Promise.resolve(window.RV_MANDATO_ETS);
         return new Promise((ok, ko) => {
             const s = document.createElement('script');
-            s.src = 'mandato-ets.js?v=20261213a';
+            s.src = 'mandato-ets.js?v=20261214c';
             s.onload = () => window.RV_MANDATO_ETS ? ok(window.RV_MANDATO_ETS) : ko(new Error('Il mandato per gli ETS non si è caricato: ricarica la pagina.'));
             s.onerror = () => ko(new Error('Mandato per gli ETS non raggiungibile: verifica la connessione.'));
             document.head.appendChild(s);
         });
     }
 
-    /* Il modulo che ricava la seconda e la terza versione di un mandato dal modello di
-       sempre (mandato-spese.js): riscrive la clausola delle spese vive. Si scarica solo
-       quando serve. */
+    /* Il modulo che scrive nel modello di un mandato le clausole delle spese dell'incarico
+       (mandato-spese.js): la seconda e la terza versione della clausola delle spese vive,
+       e la percentuale delle spese forfettarie. Si scarica quando si stampa un mandato. */
     function caricaMandatoSpese() {
         if (window.RV_MANDATO_SPESE) return Promise.resolve(window.RV_MANDATO_SPESE);
         return new Promise((ok, ko) => {
             const s = document.createElement('script');
-            s.src = 'mandato-spese.js?v=20261213a';
+            s.src = 'mandato-spese.js?v=20261214c';
             s.onload = () => window.RV_MANDATO_SPESE ? ok(window.RV_MANDATO_SPESE) : ko(new Error('La clausola delle spese del mandato non si è caricata: ricarica la pagina.'));
             s.onerror = () => ko(new Error('Clausola delle spese del mandato non raggiungibile: verifica la connessione.'));
             document.head.appendChild(s);
         });
     }
 
-    /* Seconda e terza versione di un mandato: dal modello di sempre (i suoi byte) si ricava
-       quello con la clausola delle spese vive riscritta. Con tetto > 0 la seconda (il limite
-       annuo scritto nella clausola), altrimenti la terza (nessun rimborso). Se nel modello la
-       clausola non si trova o il nuovo testo non ci sta, l'errore ha clausolaSpese = true e
-       dice perche'. */
-    async function modelloConClausolaSpese(modello, tetto) {
+    /* Il modello di un mandato (i suoi byte) con le clausole delle spese scritte per
+       l'incarico. cosa = { rimborso, tetto, perc }: rimborso 'limite' scrive il limite annuo
+       nella clausola delle spese vive (seconda versione), 'nessuno' la riscrive senza
+       rimborso (terza), 'lista' la lascia com'e'; perc e' la percentuale delle spese
+       forfettarie (0 = non previste), che prende il posto di quella scritta nel modello.
+       Restituisce { bytes, cambiato }: se il modello dice gia' quello che serve, i byte sono
+       i suoi. Se un capoverso non si trova o il nuovo testo non ci sta, l'errore ha
+       clausolaSpese = true (e forfait = true se riguarda le spese forfettarie) e dice
+       perche'. */
+    async function modelloConClausoleSpese(modello, cosa) {
         const PDFLib = await caricaPdfLib();
         await rbCaricaPdfJs();
         const spese = await caricaMandatoSpese();
-        const esito = tetto > 0
-            ? await spese.scriviLimite(PDFLib, window.pdfjsLib, modello, { importo: tettoTesto(tetto) })
-            : await spese.scriviSenzaRimborso(PDFLib, window.pdfjsLib, modello);
-        return esito.bytes;
+        const opz = {
+            rimborso: cosa.rimborso,
+            importo: cosa.rimborso === 'limite' ? tettoTesto(cosa.tetto) : '',
+            forfait: percTesto(cosa.perc)
+        };
+        try { return await spese.scrivi(PDFLib, window.pdfjsLib, modello, opz); }
+        catch (e) {
+            /* Il capoverso delle spese forfettarie non si riesce a leggere, ma l'incarico e'
+               al 5%, che e' quanto i modelli dicono: il capoverso resta quello del modello. */
+            if (!(e.forfait && cosa.perc === SPESE_PERC_DEFAULT)) throw e;
+            console.warn('Spese forfettarie non controllate nel modello (incarico al ' + SPESE_PERC_DEFAULT + '%):', e.message);
+            delete opz.forfait;
+            return spese.scrivi(PDFLib, window.pdfjsLib, modello, opz);
+        }
     }
 
     // ore e corrispettivi della tabella della lettera: a) bilancio, b) verifiche
@@ -46544,31 +46561,55 @@
     async function generaPdfIncarico(inc, opzioni) {
         if (!inc) throw new Error('Incarico non trovato.');
         const tipo = inc.tipo === 'volontaria' ? 'volontaria' : 'triennale';
-        /* Ogni mandato ha tre versioni, che cambiano nella clausola delle spese vive: di
-           sempre (a pie' di lista), con un limite annuo, senza rimborso. Per le ultime due
-           il modello di sempre cosi' com'e' non va bene: la sua clausola dice che le spese
-           si addebitano senza limite. Si ricavano dal modello di sempre riscrivendo la
-           clausola (clausolaScritta). Solo per la seconda lo studio puo' aver caricato un
-           modello suo: allora si compila quello (stessi campi, piu' quello del limite). */
+        /* Nel modello due capoversi dipendono dall'incarico, e l'area li scrive (vedi
+           mandato-spese.js).
+           - Le spese vive. Ogni mandato ha tre versioni: di sempre (a pie' di lista), con un
+             limite annuo, senza rimborso. Per le ultime due la clausola del modello di
+             sempre viene riscritta (clausolaScritta). Solo per la seconda lo studio puo'
+             aver caricato un modello suo: allora si compila quello (stessi campi, piu'
+             quello del limite).
+           - Le spese forfettarie. Nel modello c'e' scritto il 5%: il mandato riporta la
+             percentuale dell'incarico, e se l'incarico non le prevede il capoverso sparisce. */
         const tetto = tettoSpese(inc);
         const senza = senzaRimborsoSpese(inc);
-        const cheCosa = senza ? 'la clausola senza rimborso delle spese' : 'il limite del rimborso spese';
+        const rimborso = rimborsoSpese(inc);
+        const perc = spesePerc(inc);
+        // che cosa non si e' riusciti a scrivere nel modello (e: l'errore di mandato-spese.js)
+        const nonScritto = e => e.forfait
+            ? 'le spese forfettarie dell\'incarico (' + (perc ? percTesto(perc) + '%' : 'non previste') + ')'
+            : (senza ? 'la clausola senza rimborso delle spese' : 'il limite del rimborso spese');
+        /* Mandato che dice gia' quello che dice il modello: spese vive a pie' di lista (o il
+           limite in un modello che ha il suo campo) e spese forfettarie al 5%. Se il
+           controllo sul modello non riesce, il modello si compila com'e', come sempre. */
+        const comeIlModello = cosa => cosa.rimborso === 'lista' && perc === SPESE_PERC_DEFAULT;
         let modello = null, chiaveModello = '', clausolaScritta = false;
         if (eEts(inc)) {
             // Ente del Terzo Settore: se lo studio ha caricato un suo modello ETS si compila
             // quello (ha gli stessi campi del triennale); altrimenti il mandato lo compone l'area
             chiaveModello = Modelli.chiave('triennaleEts', tetto > 0);
-            modello = senza ? null : await Modelli.leggi(chiaveModello);
-            if (!modello && (tetto || senza)) {
-                const base = await Modelli.leggi('triennaleEts');
-                if (base) {
-                    try { modello = await modelloConClausolaSpese(base, tetto); clausolaScritta = true; chiaveModello = 'triennaleEts'; }
-                    catch (e) {
-                        if (!e.clausolaSpese) throw e;
+            // il modello dello studio gia' della versione giusta: ci si scrivono solo le spese forfettarie
+            let suo = senza ? null : await Modelli.leggi(chiaveModello);
+            const cosa = { rimborso: 'lista', tetto: tetto, perc: perc };
+            if (!suo && (tetto || senza)) {
+                // seconda o terza versione senza un modello dedicato: si ricava da quello ETS dello studio
+                suo = await Modelli.leggi('triennaleEts');
+                chiaveModello = 'triennaleEts';
+                cosa.rimborso = rimborso;
+            }
+            if (suo) {
+                try {
+                    modello = (await modelloConClausoleSpese(suo, cosa)).bytes;
+                    clausolaScritta = cosa.rimborso !== 'lista';
+                } catch (e) {
+                    if (comeIlModello(cosa)) {
+                        console.warn('Clausole delle spese non controllate nel modello ETS dello studio: si compila com\'è.', e);
+                        modello = suo;
+                    } else if (!e.clausolaSpese) throw e;
+                    else {
                         // nel modello ETS dello studio la clausola non si riesce a riscrivere: lo compone l'area
-                        console.warn('Clausola delle spese non riscritta nel modello ETS dello studio:', e.message);
+                        console.warn('Clausole delle spese non riscritte nel modello ETS dello studio:', e.message);
                         if (!(opzioni && opzioni.restituisciBytes)) {
-                            toast('Nel modello "' + Modelli.TIPI.triennaleEts + '" non sono riuscito a scrivere ' + cheCosa + ' (' + e.message + '): questo mandato lo ha composto l\'area.', 'ambra');
+                            toast('Nel modello "' + Modelli.TIPI[chiaveModello] + '" non sono riuscito a scrivere ' + nonScritto(e) + ' (' + e.message + '): questo mandato lo ha composto l\'area.', 'ambra');
                         }
                     }
                 }
@@ -46576,23 +46617,30 @@
             if (!modello) return consegnaPdfIncarico(inc, await generaPdfMandatoEts(inc, opzioni), opzioni);
         } else {
             chiaveModello = Modelli.chiave(tipo, tetto > 0);
-            modello = senza ? null : await Modelli.leggi(chiaveModello);
-            if (!modello && (tetto || senza)) {
-                const base = await Modelli.leggi(tipo);
-                if (base) {
-                    try { modello = await modelloConClausolaSpese(base, tetto); clausolaScritta = true; chiaveModello = tipo; }
-                    catch (e) {
-                        if (!e.clausolaSpese) throw e;
-                        throw new Error('Non sono riuscito a scrivere ' + cheCosa + ' nel modello "' + Modelli.TIPI[tipo] + '": ' + e.message + '. '
-                            + (senza
+            // seconda versione: lo studio puo' aver caricato un modello suo, con il campo del limite
+            const suo = tetto ? await Modelli.leggi(chiaveModello) : null;
+            if (!suo) chiaveModello = tipo;
+            const base = suo || await Modelli.leggi(tipo);
+            if (!base) throw new Error('Modello "' + Modelli.TIPI[tipo] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.');
+            // nel modello dello studio per la seconda versione si scrivono solo le spese forfettarie
+            const cosa = { rimborso: suo ? 'lista' : rimborso, tetto: tetto, perc: perc };
+            try {
+                modello = (await modelloConClausoleSpese(base, cosa)).bytes;
+                clausolaScritta = cosa.rimborso !== 'lista';
+            } catch (e) {
+                if (comeIlModello(cosa)) {
+                    console.warn('Clausole delle spese non controllate nel modello: si compila com\'è.', e);
+                    modello = base;
+                } else if (!e.clausolaSpese) throw e;
+                else {
+                    throw new Error('Non sono riuscito a scrivere ' + nonScritto(e) + ' nel modello "' + Modelli.TIPI[chiaveModello] + '": ' + e.message + '. '
+                        + (e.forfait
+                            ? 'Il mandato riporta le spese forfettarie indicate sull\'incarico, che l\'area scrive nel modello al posto del 5%: controlla in Dati e backup > Modelli PDF che sia caricato il modello originale.'
+                            : senza
                                 ? 'Il mandato senza rimborso delle spese si ricava dal modello di sempre: controlla in Dati e backup > Modelli PDF che sia caricato il modello originale.'
                                 : 'Carica in Dati e backup > Modelli PDF il modello "' + Modelli.TIPI[Modelli.chiave(tipo, true)]
                                     + '": è il modello di sempre con la clausola delle spese riscritta e, al posto dell\'importo del limite, un campo di testo di nome ' + Modelli.CAMPO_TETTO + '.'));
-                    }
                 }
-            }
-            if (!modello) {
-                throw new Error('Modello "' + Modelli.TIPI[tipo] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.');
             }
         }
         const PDFLib = await caricaPdfLib();
