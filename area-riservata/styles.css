@@ -5372,3 +5372,12 @@ table.dati tbody tr.riga-veste-resp .cliente-cella { font-weight: 700; }
     .veste-barra-et { flex-basis: 100%; }
     .veste-btn.responsabile { margin-left: 0; }
 }
+
+/* Procedure che per una societa' non si svolgono (verifica di magazzino,
+   circolarizzazioni): le note nell'elenco, il riquadro nella pagina */
+.proc-ns-note { max-width: 46ch; white-space: normal; text-align: left; color: var(--grigio-700); }
+.proc-ns-testo { white-space: pre-wrap; text-align: justify; }
+.proc-ns-avviso { margin: 4px 0 18px; padding: 14px 18px; border: 1px solid var(--grigio-200); border-left: 4px solid var(--grigio-500, #64748b); border-radius: var(--raggio); background: var(--grigio-050, #f8fafc); }
+.proc-ns-avviso > strong { display: block; color: var(--blu-900); margin-bottom: 6px; }
+.proc-ns-avviso p { margin: 6px 0 0; }
+.proc-ns { white-space: nowrap; }
