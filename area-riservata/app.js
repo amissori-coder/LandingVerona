@@ -15276,7 +15276,7 @@
                 <label style="display:flex; gap:8px; align-items:center; font-weight:500;"><input type="checkbox" id="m-p-founding" ${p && p.foundingPartner ? 'checked' : ''} style="width:auto;">Founding partner</label>
                 <div class="hint" style="margin:2px 0 6px 26px;">Gli <strong>equity partner</strong> sono i destinatari selezionabili delle richieste di correzione dati: per comparire nella tendina la scheda deve essere attiva e avere l'email. Equity e <strong>founding partner</strong> vedono <strong>tutte</strong> le richieste, non solo le proprie, e le lavorano.</div>
                 <div id="m-p-coord-box" class="${p && (p.coordinatore || p.viceCoordinatore) ? '' : 'nascosto'}" style="margin:2px 0 6px 26px;">
-                    <div class="hint" style="margin:0 0 6px;">Se questa persona accede con il ruolo "Coordinatore territoriale" o "Vice coordinatore territoriale", vede in sola visualizzazione gli incarichi delle regioni spuntate qui sotto. Senza alcuna spunta non vede alcun incarico.</div>
+                    <div class="hint" style="margin:0 0 6px;">Se questa persona accede con il ruolo "Coordinatore territoriale" o "Vice coordinatore territoriale", vede gli incarichi delle regioni spuntate qui sotto, anche nelle procedure degli Strumenti di revisione (lì in sola visualizzazione). Senza alcuna spunta vede soltanto gli incarichi in cui compare di persona.</div>
                     <div class="hint" style="margin:0 0 4px;"><strong>Regioni coordinate</strong> (l'elenco completo: la Regione qui sopra è la sede, spuntala anche qui se la coordina):</div>
                     <div class="regcoord-grid">${chipsRegioni || '<span class="hint">Nessuna regione disponibile.</span>'}</div>
                 </div>
@@ -39920,10 +39920,13 @@
        documenti Word brevi in strumenti-revisione/testi.json (al primo "Leggi").
     ========================================================= */
     /* La sezione e' APERTA A TUTTI (dal 23/11/2026): l'elenco e' vuoto, e la vede
-       chiunque lavori nell'area. Nelle circolarizzazioni via PEC ognuno vede poi
-       i suoi incarichi (team, responsabile dell'incarico o della qualita'),
-       equity e founding partner anche gli altri in sola visualizzazione,
-       amministratore e supervisori tutto: lo decide il servizio.
+       chiunque lavori nell'area. Nelle procedure per incarico (circolarizzazioni
+       via PEC, verifica di magazzino e quelle che verranno) ognuno vede poi i suoi
+       incarichi (team, responsabile dell'incarico o della qualita'); in sola
+       visualizzazione equity e founding partner anche tutti gli altri, e
+       coordinatore e vice coordinatore territoriale quelli del loro territorio;
+       amministratore e supervisori tutto: lo decide il servizio (vedi "Gli
+       incarichi di una procedura, divisi per ruolo").
        Per rimetterla in prova basta scrivere qui gli indirizzi di accesso che
        devono vederla (in minuscolo; conta la persona che entra davvero, non
        l'utente per cui lavora un collaboratore), per esempio
@@ -40694,7 +40697,9 @@
        coda degli invii, i solleciti e la lettura della casella stanno
        nel servizio (email-service/api/circolarizzazioni.js): ognuno
        vede gli incarichi in cui e' nel team, responsabile dell'incarico
-       o della qualita'; l'amministratore e i supervisori che indica
+       o della qualita'; equity e founding partner anche gli altri, e
+       coordinatore e vice quelli del loro territorio, in sola
+       visualizzazione; l'amministratore e i supervisori che indica
        vedono tutto. Nessun dato di questa sezione passa da Firestore
        nel browser.
 
@@ -40709,6 +40714,92 @@
        si vede un incarico"): prima gli incarichi in cui si lavora - da responsabile, poi
        nel team - e dopo quelli che si seguono come responsabile della qualita'. */
     const PC_ORDINE_RUOLI = ['responsabile', 'team', 'qualita'];
+
+    /* =========================================================
+       GLI INCARICHI DI UNA PROCEDURA, DIVISI PER RUOLO
+       ---------------------------------------------------------
+       UNA regola per tutte le procedure per incarico degli Strumenti di
+       revisione - le circolarizzazioni, la verifica di magazzino e QUELLE
+       CHE VERRANNO - ed e' la stessa delle altre sezioni dell'area (vedi
+       "In che veste si vede un incarico"):
+       - chi vede quali incarichi, e quali soltanto da leggere, lo decide
+         il servizio (profilo() in email-service/lib/circ-dati.js). Ogni
+         incarico arriva con `ruoli` (responsabile, team, qualita: i ruoli
+         di lavoro), `territorio` (e' del territorio di chi guarda, da
+         coordinatore o da vice) e `soloLettura`;
+       - a video l'elenco si divide in gruppi, in quest'ordine:
+         responsabile dell'incarico (in evidenza), team, responsabile
+         della qualita', coordinatore o vice coordinatore territoriale,
+         altri incarichi. Ogni incarico sta in UN gruppo solo, il piu'
+         vicino al lavoro;
+       - il gruppo che si puo' solo leggere lo dice nel titolo.
+       Una procedura nuova NON riscrive niente di tutto questo: prende gli
+       incarichi dal servizio e disegna l'elenco con procDivisione(),
+       procRuoliHtml() e procClasseRiga(), come fanno le due di oggi.
+       ========================================================= */
+    const PROC_GRUPPI = PC_ORDINE_RUOLI.concat(['territorio', 'altro']);
+    // l'incarico e' di questo gruppo? "territorio" e "altro" sono di chi sull'incarico non ha un ruolo di lavoro
+    function procHaRuolo(i, r) {
+        const lavoro = (i.ruoli || []).length > 0;
+        if (r === 'territorio') return !lavoro && !!i.territorio;
+        if (r === 'altro') return !lavoro && !i.territorio;
+        return (i.ruoli || []).indexOf(r) >= 0;
+    }
+    function procGruppoDi(i) { return PROC_GRUPPI.find(r => procHaRuolo(i, r)) || 'altro'; }
+    // chi guarda vede il territorio per il suo ruolo di accesso (coordinatore o vice), non perche' vede tutto
+    function procCoordina(p) { return !!(p && p.territorio && p.territorio.vede); }
+    function procNomeTerritorio(p) { return (p && p.territorio && p.territorio.vice) ? 'Vice coordinatore' : 'Coordinatore'; }
+    // le pastiglie della colonna "Il tuo ruolo"
+    function procRuoliHtml(i, p) {
+        if ((i.ruoli || []).length) return i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('');
+        const sola = i.soloLettura ? '<span class="pc-ruolo altro">Sola visualizzazione</span>' : '';
+        if (i.territorio) return '<span class="pc-ruolo territorio">' + esc(procNomeTerritorio(p)) + '</span>' + sola;
+        return sola || '<span class="pc-ruolo altro">' + (p.admin ? 'Amministratore' : 'Supervisore') + '</span>';
+    }
+    // la riga dell'incarico di cui si e' responsabile e' in evidenza, come negli altri elenchi
+    function procClasseRiga(i) { return (i.ruoli || []).indexOf('responsabile') >= 0 ? ' riga-veste-resp' : ''; }
+    /* L'elenco diviso. `base`: gli incarichi da mostrare; `p`: il profilo di chi guarda.
+       opz.ruolo    il gruppo scelto sulla barra ('' = tutti)
+       opz.cerca    il testo della ricerca
+       opz.ordina   (x, y) => ordine delle righe dentro un gruppo
+       opz.tabella  lista => la tabella di quegli incarichi
+       Torna: gruppi (quelli che ci sono), ruolo (la scelta, tolta se il suo gruppo non
+       c'e' piu'), sezioni (una tabella per gruppo), filtro (la barra delle scelte: vuota
+       quando il gruppo e' uno solo). I pulsanti della barra hanno la classe
+       .pc-ruolo-btn e il gruppo in data-ruolo. */
+    function procDivisione(base, p, opz) {
+        const gruppi = PROC_GRUPPI.filter(r => base.some(i => procHaRuolo(i, r)));
+        const ruolo = opz.ruolo && gruppi.indexOf(opz.ruolo) >= 0 ? opz.ruolo : '';
+        const cerca = String(opz.cerca || '').trim().toLowerCase();
+        const mostra = base.filter(i => (!ruolo || procHaRuolo(i, ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
+            .sort(opz.ordina);
+        const nomi = {};
+        gruppi.forEach(r => {
+            const nome = r === 'altro' ? 'Altri incarichi' : r === 'territorio' ? procNomeTerritorio(p) + ' territoriale' : r === 'team' ? 'Team di revisione' : PC_RUOLI[r];
+            // un gruppo che si puo' solo leggere lo dice nel titolo (il territorio di coordinatore e vice, gli altri incarichi dei partner)
+            const suoi = base.filter(i => procGruppoDi(i) === r);
+            nomi[r] = nome + ((r === 'territorio' || r === 'altro') && suoi.length && suoi.every(i => i.soloLettura) ? ' · sola visualizzazione' : '');
+        });
+        const incarichi = k => k + (k === 1 ? ' incarico' : ' incarichi');
+        // con «Tutti» una tabella per gruppo; scelto un ruolo, la sua tabella sola (con dentro anche gli incarichi in cui se ne ha un altro)
+        const sezioni = (ruolo ? [ruolo] : gruppi).map(r => {
+            const suoi = mostra.filter(i => ruolo ? true : procGruppoDi(i) === r);
+            return suoi.length ? '<section class="pc-tipo"><h3 class="pc-tipo-tit pc-gruppo-ruolo ' + esc(r) + '">' + esc(nomi[r]) + '<span>' + incarichi(suoi.length) + '</span></h3>' + opz.tabella(suoi) + '</section>' : '';
+        }).join('');
+        const filtro = gruppi.length > 1 ? '<div class="pc-ruoli" role="group" aria-label="Mostra gli incarichi per ruolo">'
+            + [['', 'Tutti', base.length]].concat(gruppi.map(r => [r, nomi[r], base.filter(i => procHaRuolo(i, r)).length]))
+                .map(([r, et, quanti]) => '<button type="button" class="pc-ruolo-btn' + (r ? ' ' + esc(r) : '') + (ruolo === r ? ' attivo' : '') + '" data-ruolo="' + esc(r) + '" aria-pressed="' + (ruolo === r) + '">' + esc(et) + '<span>' + quanti + '</span></button>').join('')
+            + '</div>' : '';
+        return { gruppi: gruppi, ruolo: ruolo, sezioni: sezioni, filtro: filtro };
+    }
+    /* Che cosa dire a coordinatore e vice in testa all'elenco di una procedura.
+       `cosa`: che cosa si vede degli incarichi ("le circolarizzazioni", "la check list di magazzino"). */
+    function procTestoTerritorio(p, cosa, vuoto) {
+        const t = p.territorio || {}, chi = procNomeTerritorio(p).toLowerCase() + ' territoriale';
+        const propri = 'Sugli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team lavori come sempre, in qualunque regione siano.';
+        if (!(t.regioni || []).length) return 'Entri come ' + chi + ', ma sulla tua scheda in Aderenti Revilaw non è spuntata nessuna regione coordinata: vedi solo gli incarichi in cui hai un ruolo. ' + propri;
+        return 'Come ' + chi + ' vedi anche ' + cosa + ' degli incarichi ' + (t.regioni.length === 1 ? 'della tua regione' : 'delle tue regioni') + ' (' + t.regioni.join(', ') + '), in sola visualizzazione' + (vuoto ? '. ' : ': sono in fondo all\'elenco. ') + propri;
+    }
     // gli orari fra cui scegliere quando parte un sollecito (ogni mezz'ora, dalle 6 alle 21) e quello di sempre
     const PC_ORA_SOLITA = '09:00';
     const PC_ORARI = (() => { const l = []; for (let h = 6; h <= 21; h++) { l.push(String(h).padStart(2, '0') + ':00'); if (h < 21) l.push(String(h).padStart(2, '0') + ':30'); } return l; })();
@@ -41085,34 +41176,28 @@
             if (p.vedeTutto && PC.scheda === 'registro') { pcSchedaRegistro(dentro, st); return; }
             if (p.admin && PC.scheda === 'impostazioni') { pcSchedaImpostazioni(dentro, st); return; }
             PC.scheda = 'incarichi';
-            /* L'elenco e' diviso per il ruolo che chi guarda ha sull'incarico:
-               responsabile dell'incarico, team, responsabile della qualita'. Chi ha
-               piu' ruoli sullo stesso incarico lo trova una volta sola, sotto il
-               piu' alto, con tutti i suoi ruoli scritti nella riga. Chi vede tutto
-               ha in fondo anche gli incarichi su cui non ha un ruolo. */
-            const haRuolo = (i, r) => r === 'altro' ? !(i.ruoli || []).length : (i.ruoli || []).indexOf(r) >= 0;
-            const gruppoDi = i => PC_ORDINE_RUOLI.find(r => haRuolo(i, r)) || 'altro';
+            /* L'elenco e' diviso per il ruolo che chi guarda ha sull'incarico, con la
+               regola di tutte le procedure (procDivisione): responsabile dell'incarico,
+               team, responsabile della qualita', territorio di coordinatore e vice.
+               Chi ha piu' ruoli sullo stesso incarico lo trova una volta sola, sotto il
+               piu' alto, con tutti i suoi ruoli scritti nella riga. Chi vede tutto ha
+               in fondo anche gli incarichi su cui non ha un ruolo. */
             // chi vede tutto ha centinaia di incarichi: di norma solo quelli con lettere
-            /* Equity e founding partner vedono anche gli incarichi in cui non
-               hanno un ruolo, in sola visualizzazione: di norma, come chi vede
-               tutto, solo quelli con lettere (i loro restano sempre). */
-            const tanti = p.vedeTutto || p.partner;
+            /* Equity e founding partner vedono anche gli incarichi in cui non hanno un
+               ruolo, coordinatore e vice quelli del loro territorio, in sola
+               visualizzazione: di norma, come chi vede tutto, solo quelli con lettere
+               (i loro restano sempre). */
+            const coordina = procCoordina(p);
+            const tanti = p.vedeTutto || p.partner || coordina;
             const base = !tanti || PC.senzaLettere ? tutti : (p.vedeTutto ? conLettere : tutti.filter(i => (i.ruoli || []).length || conLettere.indexOf(i) >= 0));
-            const gruppi = PC_ORDINE_RUOLI.concat(['altro']).filter(r => base.some(i => haRuolo(i, r)));
-            if (PC.ruolo && gruppi.indexOf(PC.ruolo) < 0) PC.ruolo = '';
-            const cerca = String(PC.cercaInc || '').trim().toLowerCase();
-            const mostra = base.filter(i => (!PC.ruolo || haRuolo(i, PC.ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
-                .sort((x, y) => ((y.conteggi ? 1 : 0) - (x.conteggi ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it'));
-            const nomeGruppo = r => r === 'altro' ? (p.partner ? 'Altri incarichi · sola visualizzazione' : 'Altri incarichi') : (r === 'team' ? 'Team di revisione' : PC_RUOLI[r]);
             const n = v => v ? String(v) : '<span class="pc-muto">0</span>';
-            const incarichi = k => k + (k === 1 ? ' incarico' : ' incarichi');
             const rigaDi = i => {
                 const c = i.conteggi || pcSomma([]);
                 const prog = c.sollecito1.programmati + c.sollecito2.programmati;
-                return '<tr class="cliccabile' + ((i.ruoli || []).indexOf('responsabile') >= 0 ? ' riga-veste-resp' : '') + '" data-inc="' + esc(i.id) + '">'
+                return '<tr class="cliccabile' + procClasseRiga(i) + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '')
                     + (i.committente ? '<span class="pc-nota">per conto di: ' + esc(i.committente.nome) + '</span>' : '') + '</td>'
-                    + '<td data-label="Il tuo ruolo">' + ((i.ruoli || []).length ? i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('') : '<span class="pc-ruolo altro">' + (i.soloLettura ? 'Sola visualizzazione' : (p.admin ? 'Amministratore' : 'Supervisore')) + '</span>') + '</td>'
+                    + '<td data-label="Il tuo ruolo">' + procRuoliHtml(i, p) + '</td>'
                     + '<td data-label="Lettere" class="pc-num">' + n(c.totale) + (c.inCoda ? '<span class="pc-nota">' + c.inCoda + ' in coda</span>' : '') + '</td>'
                     + '<td data-label="Consegnate" class="pc-num">' + n(c.consegnate) + '</td>'
                     + '<td data-label="Non consegnate" class="pc-num">' + (c.errori ? pcBadge('rosso', String(c.errori)) : n(0)) + '</td>'
@@ -41122,24 +41207,23 @@
                     + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
             };
             const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab pc-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Lettere</th><th>Consegnate</th><th>Non consegnate</th><th>Risposte</th><th>Senza risposta</th><th>Solleciti in programma</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
-            // con «Tutti» una tabella per ruolo; scelto un ruolo, la sua tabella sola (con dentro anche gli incarichi in cui se ne ha un altro)
-            const sezioni = (PC.ruolo ? [PC.ruolo] : gruppi).map(r => {
-                const suoi = mostra.filter(i => PC.ruolo ? true : gruppoDi(i) === r);
-                return suoi.length ? '<section class="pc-tipo"><h3 class="pc-tipo-tit pc-gruppo-ruolo ' + esc(r) + '">' + esc(nomeGruppo(r)) + '<span>' + incarichi(suoi.length) + '</span></h3>' + tabella(suoi) + '</section>' : '';
-            }).join('');
-            const filtroRuoli = gruppi.length > 1 ? '<div class="pc-ruoli" role="group" aria-label="Mostra gli incarichi per ruolo">'
-                + [['', 'Tutti', base.length]].concat(gruppi.map(r => [r, nomeGruppo(r), base.filter(i => haRuolo(i, r)).length]))
-                    .map(([r, et, quanti]) => '<button type="button" class="pc-ruolo-btn' + (r ? ' ' + esc(r) : '') + (PC.ruolo === r ? ' attivo' : '') + '" data-ruolo="' + esc(r) + '" aria-pressed="' + (PC.ruolo === r) + '">' + esc(et) + '<span>' + quanti + '</span></button>').join('')
-                + '</div>' : '';
+            const div = procDivisione(base, p, {
+                ruolo: PC.ruolo, cerca: PC.cercaInc, tabella: tabella,
+                ordina: (x, y) => ((y.conteggi ? 1 : 0) - (x.conteggi ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it')
+            });
+            PC.ruolo = div.ruolo;
+            const sezioni = div.sezioni, filtroRuoli = div.filtro;
             const ricerca = base.length >= 8 ? '<div class="campo ricerca pc-cerca-inc"><label for="pc-cerca-inc">Ricerca</label><input type="search" id="pc-cerca-inc" placeholder="Società, responsabile, componente del team…" value="' + esc(PC.cercaInc || '') + '"></div>' : '';
             dentro.innerHTML = '<div class="card">'
                 + '<h2>' + (tanti ? 'Incarichi' : 'I tuoi incarichi') + '</h2>'
                 + (base.length ? '<p class="hint">' + (p.vedeTutto ? 'Vedi le circolarizzazioni di tutti gli incarichi; quelli in cui hai un ruolo sono in cima, divisi per ruolo.'
                     : p.partner ? 'Come equity o founding partner vedi le circolarizzazioni di tutti gli incarichi: quelli in cui sei responsabile dell\'incarico, responsabile della qualità o nel team sono in cima, e ci lavori; gli altri sono in fondo, in sola visualizzazione.'
-                        : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per preparare le lettere e seguire ricevute e risposte.</p>'
+                        : coordina ? procTestoTerritorio(p, 'le circolarizzazioni')
+                            : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per preparare le lettere e seguire ricevute e risposte.</p>'
                     + ((filtroRuoli || ricerca) ? '<div class="pc-barra-ruoli no-stampa">' + filtroRuoli + ricerca + '</div>' : '')
                     + (sezioni || '<p class="hint">Nessun incarico corrisponde alla ricerca.</p>')
-                    : '<p class="descrizione">' + (tanti ? 'Nessun incarico ha ancora lettere in «' + esc(pcNomeAmbito(st, amb)) + '».' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
+                    : '<p class="descrizione">' + (coordina && !p.partner && !tutti.length ? procTestoTerritorio(p, 'le circolarizzazioni', true) + ' Per ora non c\'è nessun incarico da mostrare.'
+                        : tanti ? 'Nessun incarico ha ancora lettere in «' + esc(pcNomeAmbito(st, amb)) + '».' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
                 + (tanti ? '<p class="pc-sotto"><label class="pc-spunta"><input type="checkbox" id="pc-senza"' + (PC.senzaLettere ? ' checked' : '') + '> Mostra anche gli incarichi senza lettere (' + (tutti.length - (PC.senzaLettere ? conLettere.length : base.length)) + ')</label></p>' : '')
                 + '</div>';
             pcIncolonna(dentro);
@@ -43139,10 +43223,6 @@
         if (inizio && fine && inizio !== fine) return (inizio.slice(0, 4) === fine.slice(0, 4) ? fmtData(inizio).slice(0, 5) : fmtData(inizio)) + ' - ' + fmtData(fine);
         return fmtData(inizio || fine);
     }
-    function mgRuoliHtml(i, p) {
-        return (i.ruoli || []).length ? i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('')
-            : '<span class="pc-ruolo altro">' + (i.soloLettura ? 'Sola visualizzazione' : (p.admin ? 'Amministratore' : 'Supervisore')) + '</span>';
-    }
     function mgNonDisponibile(indietro) {
         $vista().innerHTML = pcIntestazione('Verifica di magazzino', '', indietro)
             + '<div class="card"><p class="descrizione">La check list di magazzino è disponibile solo con l\'accesso protetto attivo: in modalità dimostrativa non si salva niente.</p></div>';
@@ -43196,20 +43276,14 @@
             const dentro = document.getElementById('mg-scheda');
             if (p.vedeTutto && MG.scheda === 'registro') { mgSchedaRegistro(dentro); return; }
             MG.scheda = 'incarichi';
-            /* Come nelle circolarizzazioni: l'elenco e' diviso per il ruolo di chi
-               guarda; chi vede tutto (o e' equity o founding partner) di norma ha
-               solo gli incarichi con la check list avviata, piu' i propri. */
-            const haRuolo = (i, r) => r === 'altro' ? !(i.ruoli || []).length : (i.ruoli || []).indexOf(r) >= 0;
-            const gruppoDi = i => PC_ORDINE_RUOLI.find(r => haRuolo(i, r)) || 'altro';
-            const tanti = p.vedeTutto || p.partner;
+            /* Come nelle circolarizzazioni, con la regola di tutte le procedure
+               (procDivisione): l'elenco e' diviso per il ruolo di chi guarda; chi vede
+               tutto, i partner e coordinatore e vice di norma hanno solo gli incarichi
+               con la check list avviata, piu' i propri. */
+            const coordina = procCoordina(p);
+            const tanti = p.vedeTutto || p.partner || coordina;
             const conScheda = tutti.filter(i => i.magazzino);
             const base = !tanti || MG.tutti ? tutti : tutti.filter(i => i.magazzino || (!p.vedeTutto && (i.ruoli || []).length));
-            const gruppi = PC_ORDINE_RUOLI.concat(['altro']).filter(r => base.some(i => haRuolo(i, r)));
-            if (MG.ruolo && gruppi.indexOf(MG.ruolo) < 0) MG.ruolo = '';
-            const cerca = String(MG.cerca || '').trim().toLowerCase();
-            const mostra = base.filter(i => (!MG.ruolo || haRuolo(i, MG.ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
-                .sort((x, y) => ((y.magazzino ? 1 : 0) - (x.magazzino ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it'));
-            const nomeGruppo = r => r === 'altro' ? (p.partner ? 'Altri incarichi · sola visualizzazione' : 'Altri incarichi') : (r === 'team' ? 'Team di revisione' : PC_RUOLI[r]);
             const muto = t => '<span class="pc-muto">' + esc(t || '-') + '</span>';
             const rigaDi = i => {
                 const m = i.magazzino;
@@ -43219,31 +43293,30 @@
                         + '<td data-label="Passi">' + mgAvanzamento(m.passiFatti, m.passiTotali) + '</td>'
                         + '<td data-label="Documenti" class="pc-num">' + m.documentiArrivati + ' di ' + m.documentiChiesti + (m.documentiChiesti > m.documentiArrivati ? '<span class="pc-nota">' + (m.documentiChiesti - m.documentiArrivati) + ' in attesa</span>' : '') + '</td>'
                         + '<td data-label="Solleciti" class="pc-num">' + (m.solleciti ? m.solleciti + '<span class="pc-nota">ultimo il ' + esc(fmtGiorno(m.ultimoSollecito)) + '</span>' : muto('0')) + '</td>';
-                return '<tr class="cliccabile' + ((i.ruoli || []).indexOf('responsabile') >= 0 ? ' riga-veste-resp' : '') + '" data-inc="' + esc(i.id) + '">'
+                return '<tr class="cliccabile' + procClasseRiga(i) + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
-                    + '<td data-label="Il tuo ruolo">' + mgRuoliHtml(i, p) + '</td>' + stato
+                    + '<td data-label="Il tuo ruolo">' + procRuoliHtml(i, p) + '</td>' + stato
                     + '<td data-label="Ultima modifica">' + (m && m.aggiornato ? esc(fmtGiorno(m.aggiornato)) + '<span class="pc-nota">' + esc(m.aggiornatoDa) + '</span>' : muto('-')) + '</td>'
                     + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
             };
             const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab mg-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Inventario</th><th>Passi</th><th>Documenti</th><th>Solleciti</th><th>Ultima modifica</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
-            const incarichi = n => n + (n === 1 ? ' incarico' : ' incarichi');
-            const sezioni = (MG.ruolo ? [MG.ruolo] : gruppi).map(r => {
-                const suoi = mostra.filter(i => MG.ruolo ? true : gruppoDi(i) === r);
-                return suoi.length ? '<section class="pc-tipo"><h3 class="pc-tipo-tit pc-gruppo-ruolo ' + esc(r) + '">' + esc(nomeGruppo(r)) + '<span>' + incarichi(suoi.length) + '</span></h3>' + tabella(suoi) + '</section>' : '';
-            }).join('');
-            const filtroRuoli = gruppi.length > 1 ? '<div class="pc-ruoli" role="group" aria-label="Mostra gli incarichi per ruolo">'
-                + [['', 'Tutti', base.length]].concat(gruppi.map(r => [r, nomeGruppo(r), base.filter(i => haRuolo(i, r)).length]))
-                    .map(([r, et, quanti]) => '<button type="button" class="pc-ruolo-btn' + (r ? ' ' + esc(r) : '') + (MG.ruolo === r ? ' attivo' : '') + '" data-ruolo="' + esc(r) + '" aria-pressed="' + (MG.ruolo === r) + '">' + esc(et) + '<span>' + quanti + '</span></button>').join('')
-                + '</div>' : '';
+            const div = procDivisione(base, p, {
+                ruolo: MG.ruolo, cerca: MG.cerca, tabella: tabella,
+                ordina: (x, y) => ((y.magazzino ? 1 : 0) - (x.magazzino ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it')
+            });
+            MG.ruolo = div.ruolo;
+            const sezioni = div.sezioni, filtroRuoli = div.filtro;
             const ricerca = base.length >= 8 ? '<div class="campo ricerca pc-cerca-inc"><label for="mg-cerca">Ricerca</label><input type="search" id="mg-cerca" placeholder="Società, responsabile, componente del team…" value="' + esc(MG.cerca || '') + '"></div>' : '';
             dentro.innerHTML = '<div class="card">'
                 + '<h2>' + (tanti ? 'Incarichi' : 'I tuoi incarichi') + '</h2>'
                 + (base.length ? '<p class="hint">' + (p.vedeTutto ? 'Vedi la check list di magazzino di tutti gli incarichi; quelli in cui hai un ruolo sono in cima, divisi per ruolo.'
                     : p.partner ? 'Come equity o founding partner vedi la check list di tutti gli incarichi: in quelli in cui hai un ruolo ci lavori, gli altri sono in sola visualizzazione.'
-                        : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per seguire passo per passo la verifica di magazzino dell\'esercizio ' + esc(st.esercizio) + '.</p>'
+                        : coordina ? procTestoTerritorio(p, 'la check list di magazzino')
+                            : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per seguire passo per passo la verifica di magazzino dell\'esercizio ' + esc(st.esercizio) + '.</p>'
                     + ((filtroRuoli || ricerca) ? '<div class="pc-barra-ruoli no-stampa">' + filtroRuoli + ricerca + '</div>' : '')
                     + (sezioni || '<p class="hint">Nessun incarico corrisponde alla ricerca.</p>')
-                    : '<p class="descrizione">' + (tanti ? 'Nessun incarico ha ancora la check list di magazzino dell\'esercizio ' + esc(st.esercizio) + '.' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
+                    : '<p class="descrizione">' + (coordina && !p.partner && !tutti.length ? procTestoTerritorio(p, 'la check list di magazzino', true) + ' Per ora non c\'è nessun incarico da mostrare.'
+                        : tanti ? 'Nessun incarico ha ancora la check list di magazzino dell\'esercizio ' + esc(st.esercizio) + '.' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
                 + (tanti ? '<p class="pc-sotto"><label class="pc-spunta"><input type="checkbox" id="mg-tutti"' + (MG.tutti ? ' checked' : '') + '> Mostra anche gli incarichi senza check list (' + (tutti.length - conScheda.length) + ')</label></p>' : '')
                 + '</div>';
             pcIncolonna(dentro);
@@ -45028,7 +45101,7 @@
                 </div>
                 <div class="ruolo-sez">${riepSez(r)}</div>
                 ${r.id === RUOLO_VICE_ADMIN ? '<div class="ruolo-reg">Può fare <strong>tutto quello che può fare l\'amministratore</strong>: ogni sezione in scrittura, Eventi e Newsletter, e anche <strong>Utenti</strong> e <strong>Ruoli e permessi</strong>. Non è modificabile e non può avere collaboratori. «Dati e backup» resta del solo titolare.</div>' : ''}
-                ${r.id === 'coordinatore' || r.id === 'vicecoordinatore' ? '<div class="ruolo-reg">Vede gli incarichi delle <strong>sue regioni</strong> (le regioni coordinate spuntate sulla sua scheda in Aderenti Revilaw) e, fuori da quelle, solo gli incarichi <strong>in cui compare di persona</strong>: nel team, come responsabile dell\'incarico o della qualità. I permessi per sezione qui sopra li imposta l\'amministratore.</div>' : ''}
+                ${r.id === 'coordinatore' || r.id === 'vicecoordinatore' ? '<div class="ruolo-reg">Vede gli incarichi delle <strong>sue regioni</strong> (le regioni coordinate spuntate sulla sua scheda in Aderenti Revilaw) e, fuori da quelle, solo gli incarichi <strong>in cui compare di persona</strong>: nel team, come responsabile dell\'incarico o della qualità. Nelle procedure degli Strumenti di revisione (circolarizzazioni via PEC, verifica di magazzino) gli incarichi delle sue regioni li ha <strong>in sola visualizzazione</strong>, e lavora su quelli in cui ha un ruolo. I permessi per sezione qui sopra li imposta l\'amministratore.</div>' : ''}
                 ${r.id === RUOLO_REVISORE ? '<div class="ruolo-reg">Vede solo gli <strong>incarichi in cui compare</strong> la sua scheda di Aderenti Revilaw (team, responsabile dell\'incarico o della qualità), sempre in <strong>sola visualizzazione</strong>. Qui scegli quali sezioni gli compaiono; Aderenti Revilaw, Verifica merito creditizio, Comunicazione teams e Sondaggi gli restano nascoste, perché non si possono restringere ai suoi incarichi. Lo possono assegnare anche responsabili della qualità, equity partner e founding partner, dalla sezione <strong>Nuovi accessi</strong>.</div>' + htmlProtezioneRevisori() : ''}
                 ${r.id === RUOLO_MARKETING ? '<div class="ruolo-reg">Non è limitato al territorio: vede gli incarichi di tutte le regioni. Parte con tutto in sola lettura; la scrittura si concede sezione per sezione. Sulle richieste di correzione resta osservatore.</div>' : ''}
             </div>`).join('') +

@@ -11,9 +11,19 @@
    browser non si leggono e non si scrivono. E' il servizio a
    decidere chi vede che cosa, incarico per incarico:
      - chi e' nel team, il responsabile dell'incarico e il
-       responsabile della qualita' vedono i propri incarichi;
+       responsabile della qualita' vedono i propri incarichi, e ci
+       lavorano;
+     - equity e founding partner vedono anche tutti gli altri, in
+       sola visualizzazione;
+     - coordinatore e vice coordinatore territoriale vedono anche
+       gli incarichi delle regioni che coordinano, in sola
+       visualizzazione;
      - l'amministratore, il titolare e le persone che
        l'amministratore indica come supervisori vedono tutto.
+   La regola sta in profilo(), UNA per tutte le procedure per
+   incarico (circolarizzazioni, verifica di magazzino e quelle
+   che verranno): una procedura nuova chiede a profilo() gli
+   incarichi di chi chiama e non decide niente per conto suo.
 
    QUATTRO RACCOLTE
      circInvii        le schede (e, sotto ognuna, il PDF a pezzi)
@@ -38,6 +48,7 @@ const AVVISI = require('./circ-avvisi');
 const BOZZE = require('./circ-bozze');
 const INOLTRI = require('./circ-inoltri');
 const { eRuoloAdmin } = require('./utente-effettivo');
+const { chiaveRegione, regioniCoperte } = require('./nomi-incarichi');
 
 const INVII = 'circInvii', RIF = 'circRiferimenti', MSG = 'circMessaggi', INC = 'circIncarichi';
 const PEZZI = 'allegato';
@@ -97,7 +108,7 @@ function ruoliSuIncarico(inc, idPersone, risolvi) {
     return r;
 }
 const STATI_ESCLUSI = ['proposta', 'nonAccettato'];     // un incarico mai partito non ha circolarizzazioni
-function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente) {
+function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio) {
     const nomi = campo => dividiNomi(campo).map(t => nomePersona(risolvi(t)) || t).join(', ');
     const out = {
         id: String(inc.id), cliente: String(inc.cliente || ''), stato: String(inc.stato || 'attivo'),
@@ -106,6 +117,8 @@ function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente) {
         // lo si vede soltanto: invii e risposte si leggono, niente si modifica
         soloLettura: !!soloLettura
     };
+    // e' del territorio di chi guarda (coordinatore o vice): non e' un ruolo di lavoro, e non sta in `ruoli`
+    if (territorio) out.territorio = true;
     if (committente) out.committente = committenteBreve(committente);
     return out;
 }
@@ -128,6 +141,33 @@ const RE_PARTNER = /equity|found/i;
 function ePartner(ue, persone, mie) {
     if (RE_PARTNER.test(String((ue && ue.ruolo) || ''))) return true;
     return (persone || []).some(p => p && mie.has(p.id) && p.attivo !== false && !p.eliminato && (p.equityPartner || p.foundingPartner));
+}
+/* IL TERRITORIO di chi chiama, con le stesse regole dell'area riservata
+   (Auth.regioniConsentite e vesteContesto in app.js), da tenere UGUALI:
+   - `vede`: entra con il ruolo di ACCESSO di coordinatore o di vice
+     coordinatore territoriale. Solo questo allarga quello che si vede: la
+     spunta sulla scheda, da sola, non basta (come nell'area riservata, dove
+     chi entra da Revisore vede soltanto i propri incarichi);
+   - `regioni`: le regioni coordinate spuntate sulla scheda di Aderenti
+     Revilaw collegata all'indirizzo con cui si entra. Nessuna regione
+     spuntata = territorio vuoto;
+   - `vice`: e' vice coordinatore (cambia solo il nome a video).
+   null se la persona non coordina niente. */
+const RUOLI_COORDINATORE = ['coordinatore', 'vicecoordinatore'];
+function eRuoloCoordinatore(ruolo) { return RUOLI_COORDINATORE.indexOf(String(ruolo || '')) >= 0; }
+function territorioDi(ue, persone, email) {
+    const schede = (persone || []).filter(p => p && !p.eliminato && String(p.email || '').trim().toLowerCase() === email);
+    // la scheda che conta e' una, scelta come in Auth.personaCorrente: l'attiva e, fra due, quella con le regioni
+    const punti = p => (p.attivo ? 2 : 0) + (regioniCoperte(p).length ? 1 : 0);
+    const scheda = schede.slice().sort((a, b) => punti(b) - punti(a))[0] || null;
+    const ruolo = String((ue && ue.ruolo) || '');
+    const vede = eRuoloCoordinatore(ruolo);
+    if (!vede && !(scheda && (scheda.coordinatore || scheda.viceCoordinatore))) return null;
+    const regioni = scheda ? regioniCoperte(scheda) : [];
+    return {
+        vede: vede, regioni: regioni, chiavi: new Set(regioni.map(chiaveRegione).filter(Boolean)),
+        vice: !(scheda && scheda.coordinatore) && (!!(scheda && scheda.viceCoordinatore) || ruolo === 'vicecoordinatore')
+    };
 }
 async function impostazioni(db) {
     let d = {};
@@ -169,18 +209,37 @@ async function profilo(db, ue, base) {
        errori, registro generale e impostazioni restano ad amministratore e
        supervisori. */
     const partner = !admin && !supervisore && ePartner(ue, persone, mie);
+    /* Coordinatore e vice coordinatore territoriale vedono anche gli incarichi
+       del loro TERRITORIO - le regioni che coordinano, e quelli in cui sono
+       scritti come coordinatore - come nelle altre sezioni dell'area
+       riservata. Qui li hanno in sola visualizzazione, come i partner: sugli
+       invii e sulla check list lavora chi ha un ruolo sull'incarico (team,
+       responsabile dell'incarico o della qualita'). Gli incarichi in cui un
+       ruolo ce l'hanno restano loro, in qualunque regione siano. */
+    const terr = territorioDi(ue, persone, email);
+    const citato = campo => mie.size > 0 && dividiNomi(campo).some(t => { const x = risolvi(t); return !!x && mie.has(x.id); });
     const visibili = [];
     incarichi.forEach(inc => {
         if (!inc || !inc.id || STATI_ESCLUSI.indexOf(String(inc.stato || '')) >= 0) return;
         const ruoli = mie.size ? ruoliSuIncarico(inc, mie, risolvi) : [];
         const lavora = admin || supervisore || ruoli.length > 0;
-        if (lavora || partner) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)]));
+        const territorio = citato(inc.coordinatore) || (!!terr && terr.chiavi.has(chiaveRegione(inc.regione)));
+        if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio));
     });
     const nome = String((ue.sessione && ue.sessione.nome) || (ue.dati && ue.dati.nome) || sessione);
     return {
         email: sessione, effettivo: email, nome: nome, admin: admin, supervisore: supervisore, partner: partner,
         vedeTutto: admin || supervisore, incarichi: visibili,
+        // per l'area riservata: come chiamare il gruppo del territorio e che cosa dire a chi coordina
+        territorio: terr ? { vede: terr.vede && !admin && !supervisore, vice: terr.vice, regioni: terr.regioni } : null,
         firma: nome + ' <' + sessione + '>'
+    };
+}
+/* Il profilo come lo riceve l'area riservata, uguale per ogni procedura. */
+function profiloBreve(prof) {
+    return {
+        nome: prof.nome, email: prof.email, admin: prof.admin, supervisore: prof.supervisore, vedeTutto: prof.vedeTutto,
+        partner: !!prof.partner, territorio: prof.territorio || null
     };
 }
 function incaricoDi(prof, incaricoId) {
@@ -1145,12 +1204,12 @@ async function pulizia(db, ora, max) {
 
 module.exports = {
     INVII, RIF, MSG, INC, PROPRIETARIO, VERIFICA_MS, RIPROVA_MS, MAX_TENTATIVI,
-    profilo, leggiBase, incaricoDi, impostazioni, docImpostazioni, impostaCommittente, committenteBreve,
+    profilo, profiloBreve, leggiBase, incaricoDi, impostazioni, docImpostazioni, impostaCommittente, committenteBreve,
     statoDi, prossimoDi, passoDovuto, conteggi, conteggiPerAmbito, passo, inviato, esitoPasso,
     schedeIncarico, leggi, riepiloghi, crea, caricaPezzo, caricaIntero, leggiAllegato,
     chiaviMsgId, trovaRiferimento, prendi, esitoInvio, rifiutoProprio, respintaInAttesa,
     applicaRicevuta, registraRisposta, candidatiPerIndirizzo,
     modificaSolleciti, annulla, rispostaManuale, togliRispostaManuale, reinvia,
     nonAssociate, associa, scarta, cancellaIncarico, cancellaLettera, cancellaRisposta, dissociaRisposta, spostaRisposta, pulizia,
-    _interni: { risolutorePersone, ruoliSuIncarico, dividiNomi, bloccaSolleciti, sbloccaSolleciti, chiudi }
+    _interni: { risolutorePersone, ruoliSuIncarico, territorioDi, dividiNomi, bloccaSolleciti, sbloccaSolleciti, chiudi }
 };

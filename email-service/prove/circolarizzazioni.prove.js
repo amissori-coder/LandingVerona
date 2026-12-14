@@ -10,7 +10,10 @@
    COSA DIMOSTRANO
      - chi vede che cosa: team, responsabile dell'incarico e della
        qualita' i propri incarichi; amministratore e supervisori
-       tutto; nessuno la lettera di un incarico altrui;
+       tutto; nessuno la lettera di un incarico altrui; equity e
+       founding partner tutti gli altri in sola visualizzazione, e
+       coordinatore e vice coordinatore territoriale quelli delle
+       regioni che coordinano;
      - una lettera non parte senza il suo PDF, e un file che non e'
        un PDF non entra;
      - piu' persone che inviano insieme: ogni PEC parte una volta
@@ -956,6 +959,99 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     verifica('per amministratore e supervisori nessun incarico e\' in sola visualizzazione', (await chiama(AD, { azione: 'stato' })).incarichi.every(i => i.soloLettura === false) && (await chiama(AD, { azione: 'stato' })).profilo.partner === false);
     await chiama(AD, { azione: 'cancella-lettera', id: pk1.id, conferma: true });
     await chiama(AD, { azione: 'cancella-lettera', id: suo.id, conferma: true });
+    dati.set('archivio/persone', { json: JSON.stringify(personeOra) });
+    dati.set('archivio/incarichi', { json: JSON.stringify(incarichiOra) });
+
+    // ---------- 12l. coordinatore e vice coordinatore territoriale: il territorio, in sola visualizzazione ----------
+    dati.set('archivio/persone', { json: JSON.stringify(personeOra.concat([
+        { id: 'pc1', nome: 'Marrone', nomeProprio: 'Carla', email: 'carla@studio.it', attivo: true, coordinatore: true, regioniCoordinate: ['Lombardia', 'Valle d\'Aosta'] },
+        { id: 'pc2', nome: 'Arancio', nomeProprio: 'Dino', email: 'dino@studio.it', attivo: true, viceCoordinatore: true, regioniCoordinate: ['Lombardia'] },
+        // coordinatore sulla scheda, ma entra con un altro ruolo di accesso
+        { id: 'pc3', nome: 'Celeste', nomeProprio: 'Ivo', email: 'ivo@studio.it', attivo: true, coordinatore: true, regioniCoordinate: ['Lombardia'] },
+        // entra da coordinatore, ma sulla scheda non ha regioni spuntate
+        { id: 'pc4', nome: 'Rosa', nomeProprio: 'Lia', email: 'lia@studio.it', attivo: true, coordinatore: true, regioniCoordinate: [] },
+        // l'amministratore che sulla scheda coordina una regione
+        { id: 'pc5', nome: 'Missori', nomeProprio: 'Andrea', email: AD, attivo: true, coordinatore: true, regioniCoordinate: ['Lombardia'] }
+    ])) });
+    dati.set('archivio/incarichi', { json: JSON.stringify(incarichiOra.concat([
+        { id: 'inc-lomb', cliente: 'LOMBARDA SPA', stato: 'attivo', regione: ' lombardia', respIncarico: 'Verdi', qualita: 'Neri', team: 'Bianchi' },
+        { id: 'inc-vda', cliente: 'VALDOSTANA SRL', stato: 'attivo', regione: 'VALLE D\'AOSTA', respIncarico: 'Verdi', team: 'Bianchi' },
+        { id: 'inc-lazio', cliente: 'LAZIALE SRL', stato: 'attivo', regione: 'Lazio', respIncarico: 'Verdi', team: 'Marrone' },
+        { id: 'inc-mista', cliente: 'MISTA SRL', stato: 'attivo', regione: 'Lombardia', respIncarico: 'Verdi', qualita: 'Marrone', team: 'Bianchi' },
+        { id: 'inc-prop', cliente: 'PROPOSTA LOMBARDA SRL', stato: 'proposta', regione: 'Lombardia', respIncarico: 'Verdi' },
+        { id: 'inc-cit', cliente: 'CITATA SRL', stato: 'attivo', regione: 'Puglia', respIncarico: 'Verdi', coordinatore: 'Arancio' }
+    ])) });
+    dati.set('utenti/carla@studio.it', { nome: 'Carla Marrone', ruolo: 'coordinatore', attivo: true });
+    dati.set('utenti/dino@studio.it', { nome: 'Dino Arancio', ruolo: 'vicecoordinatore', attivo: true });
+    dati.set('utenti/ivo@studio.it', { nome: 'Ivo Celeste', ruolo: 'procuratore', attivo: true });
+    dati.set('utenti/lia@studio.it', { nome: 'Lia Rosa', ruolo: 'coordinatore', attivo: true });
+    dati.set('utenti/senza.scheda@studio.it', { nome: 'Senza Scheda', ruolo: 'coordinatore', attivo: true });
+    dati.set('utenti/aiuto@studio.it', { nome: 'Aiuto di Carla', ruolo: 'collaboratore', collaboratoreDi: 'carla@studio.it', attivo: true });
+    const tk1 = await nuova('anna@studio.it', 'inc-lomb', { destinatario: 'Visibile al Coordinatore', pec: 'territorio@pec.it', categoria: 'altro' });
+    const tk2 = await nuova('anna@studio.it', 'inc-beta', { destinatario: 'Fuori dal Territorio', pec: 'fuori@pec.it', categoria: 'altro' });
+    await GIRO.giro(db, {});
+    risposta({ da: 'territorio@pec.it', oggetto: 'Re: rif. ' + tk1.codice });
+    await LETTORE.giro(db, {});
+    const stC = await chiama('carla@studio.it', { azione: 'stato' });
+    const incC = id => stC.incarichi.find(i => i.id === id);
+    const idDi = st => (st.incarichi || []).map(i => i.id).sort().join();
+    verifica('il coordinatore vede gli incarichi delle sue regioni (grafie diverse comprese) e i propri, non gli altri e non le proposte', stC.ok && idDi(stC) === 'inc-lazio,inc-lomb,inc-mista,inc-vda' && stC.profilo.vedeTutto === false && stC.profilo.partner === false && stC.profilo.admin === false, idDi(stC));
+    verifica('quelli del territorio sono in sola visualizzazione e portano il segno del territorio, senza un ruolo di lavoro', incC('inc-lomb').soloLettura === true && incC('inc-lomb').territorio === true && incC('inc-lomb').ruoli.length === 0
+        && incC('inc-vda').soloLettura === true && incC('inc-vda').territorio === true && incC('inc-lomb').conteggi.totale >= 1, stC.incarichi.map(i => [i.id, i.soloLettura, i.territorio, i.ruoli]));
+    verifica('sui propri lavora, dentro e fuori dal territorio', incC('inc-lazio').soloLettura === false && incC('inc-lazio').ruoli.join() === 'team' && !incC('inc-lazio').territorio
+        && incC('inc-mista').soloLettura === false && incC('inc-mista').ruoli.join() === 'qualita' && incC('inc-mista').territorio === true);
+    verifica('il profilo dice che cosa coordina', !!stC.profilo.territorio && stC.profilo.territorio.vede === true && stC.profilo.territorio.vice === false && stC.profilo.territorio.regioni.join('|') === 'Lombardia|Valle d\'Aosta', stC.profilo);
+    const elC = await chiama('carla@studio.it', { azione: 'elenco', incaricoId: 'inc-lomb' });
+    const chTk = (await scheda(tk1.id)).risposte[0].chiave;
+    verifica('legge invii e risposte del territorio: elenco, scheda della lettera, testo della risposta, registro dell\'incarico', elC.ok && elC.incarico.soloLettura === true && elC.schede.some(x => x.id === tk1.id) && (await chiama('carla@studio.it', { azione: 'dettaglio', id: tk1.id })).ok === true
+        && (await chiama('carla@studio.it', { azione: 'leggi', id: tk1.id, chiave: chTk })).testo === 'Confermiamo il saldo indicato.' && (await chiama('carla@studio.it', { azione: 'registro', incaricoId: 'inc-lomb' })).ok === true);
+    const noC = async corpo => { const r = await chiama('carla@studio.it', corpo); return r.http === 403 && /sola visualizzazione/.test(r.msg || ''); };
+    const primaTerr = JSON.stringify(await scheda(tk1.id)), regTerr = registro().length;
+    verifica('ma non modifica niente: nuove lettere, bozza, solleciti, annullamento, risposta a mano, reinvio', (await noC({ azione: 'crea', incaricoId: 'inc-lomb', destinatario: 'X', pec: 'x@pec.it', categoria: 'altro', bilancio: '2026-12-31', scadenza: C.aggiungiGiorni(C.giornoRoma(), 5), allegatoNome: 'x.pdf', allegatoDimensione: 100 }))
+        && (await noC({ azione: 'bozza-salva', incaricoId: 'inc-lomb', ambito: 'obbligatorie', base: 0, bozza: { righe: [{ id: 'r1', categoria: 'banca', nome: 'B', pec: 'b@pec.it' }] } }))
+        && (await noC({ azione: 'bozza-leggi', incaricoId: 'inc-lomb', ambito: 'obbligatorie' }))
+        && (await noC({ azione: 'solleciti', id: tk1.id, sollecito1: null, sollecito2: null })) && (await noC({ azione: 'annulla', id: tk1.id }))
+        && (await noC({ azione: 'risposta-manuale', id: tk1.id, nota: 'x' })) && (await noC({ azione: 'reinvia', id: tk1.id, pec: 'y@pec.it' }))
+        && (await noC({ azione: 'magazzino-salva', incaricoId: 'inc-lomb', esercizio: 2026, modifica: { cosa: 'passo', n: 1, stato: 'fatto' } }))
+        && (await noC({ azione: 'magazzino-sollecito', incaricoId: 'inc-lomb', esercizio: 2026, richieste: ['planimetrie'] }))
+        && JSON.stringify(await scheda(tk1.id)) === primaTerr && registro().length === regTerr);
+    verifica('fuori dal territorio non entra: ne\' l\'elenco, ne\' la lettera, ne\' il registro, ne\' la check list di magazzino', (await chiama('carla@studio.it', { azione: 'elenco', incaricoId: 'inc-beta' })).http === 403 && (await chiama('carla@studio.it', { azione: 'dettaglio', id: tk2.id })).http === 403
+        && (await chiama('carla@studio.it', { azione: 'registro', incaricoId: 'inc-beta' })).http === 403 && (await chiama('carla@studio.it', { azione: 'magazzino-incarico', incaricoId: 'inc-beta' })).http === 403
+        && (await chiama('carla@studio.it', { azione: 'elenco', incaricoId: 'inc-prop' })).http === 403);
+    verifica('non e\' "chi vede tutto": non associate, errori, registro generale e cancellazioni restano ad amministratore e supervisori', (await chiama('carla@studio.it', { azione: 'non-associate' })).http === 403 && (await chiama('carla@studio.it', { azione: 'errori' })).http === 403
+        && (await chiama('carla@studio.it', { azione: 'registro' })).http === 403 && (await chiama('carla@studio.it', { azione: 'magazzino-registro' })).http === 403 && (await chiama('carla@studio.it', { azione: 'cancella-lettera', id: tk1.id, conferma: true })).http === 403 && (await chiama('carla@studio.it', { azione: 'riprova-invii' })).http === 403);
+    const suaC = await nuova('carla@studio.it', 'inc-lazio', { destinatario: 'Lettera del Coordinatore', pec: 'sua.coord@pec.it', categoria: 'altro' });
+    verifica('sull\'incarico di un\'altra regione in cui e\' nel team lavora come gli altri', suaC.ok === true && (await scheda(suaC.id)).stato === 'coda' && (await chiama('carla@studio.it', { azione: 'annulla', id: suaC.id })).ok === true, suaC);
+    const mgC = await chiama('carla@studio.it', { azione: 'magazzino-stato' }), mgIncC = await chiama('carla@studio.it', { azione: 'magazzino-incarico', incaricoId: 'inc-lomb' });
+    verifica('la verifica di magazzino segue la stessa regola: stessi incarichi, quelli del territorio da leggere', mgC.ok && idDi(mgC) === idDi(stC) && mgC.incarichi.find(i => i.id === 'inc-lomb').soloLettura === true && mgC.incarichi.find(i => i.id === 'inc-lomb').territorio === true
+        && mgC.profilo.territorio.vede === true && mgIncC.ok && mgIncC.incarico.soloLettura === true && (await chiama('carla@studio.it', { azione: 'magazzino-registro', incaricoId: 'inc-lomb' })).ok === true, [idDi(mgC), mgIncC.http]);
+    const stD = await chiama('dino@studio.it', { azione: 'stato' });
+    verifica('lo stesso per il vice coordinatore, con le sue regioni; in piu\' l\'incarico in cui e\' scritto come coordinatore', stD.ok && idDi(stD) === 'inc-cit,inc-lomb,inc-mista' && stD.incarichi.every(i => i.soloLettura === true && i.territorio === true)
+        && stD.profilo.territorio.vede === true && stD.profilo.territorio.vice === true && stD.profilo.territorio.regioni.join() === 'Lombardia', [idDi(stD), stD.profilo.territorio]);
+    const stI = await chiama('ivo@studio.it', { azione: 'stato' });
+    verifica('la spunta sulla scheda non basta: chi non entra con il ruolo di coordinatore vede solo i suoi incarichi', stI.ok && stI.incarichi.length === 0 && stI.profilo.territorio.vede === false && (await chiama('ivo@studio.it', { azione: 'elenco', incaricoId: 'inc-lomb' })).http === 403, [idDi(stI), stI.profilo.territorio]);
+    const stL = await chiama('lia@studio.it', { azione: 'stato' }), stS = await chiama('senza.scheda@studio.it', { azione: 'stato' });
+    verifica('senza regioni spuntate, o senza scheda, il territorio e\' vuoto (nemmeno gli incarichi senza regione)', stL.ok && stL.incarichi.length === 0 && stL.profilo.territorio.vede === true && stL.profilo.territorio.regioni.length === 0
+        && stS.ok && stS.incarichi.length === 0 && stS.profilo.territorio.regioni.length === 0 && (await chiama('lia@studio.it', { azione: 'elenco', incaricoId: 'inc-alfa' })).http === 403, [idDi(stL), idDi(stS)]);
+    const stAiuto = await chiama('aiuto@studio.it', { azione: 'stato' });
+    verifica('il collaboratore di un coordinatore vede quello che vede lui, e come lui non modifica il territorio', stAiuto.ok && idDi(stAiuto) === idDi(stC) && stAiuto.incarichi.find(i => i.id === 'inc-lomb').soloLettura === true
+        && (await chiama('aiuto@studio.it', { azione: 'annulla', id: tk1.id })).http === 403);
+    const stAdT = await chiama(AD, { azione: 'stato' }), incAdT = id => stAdT.incarichi.find(i => i.id === id);
+    verifica('per l\'amministratore che coordina una regione il territorio e\' solo un modo di leggere l\'elenco: vede tutto e lavora ovunque', stAdT.incarichi.every(i => i.soloLettura === false) && incAdT('inc-lomb').territorio === true && !incAdT('inc-beta').territorio
+        && stAdT.profilo.territorio.vede === false && stAdT.profilo.vedeTutto === true, stAdT.profilo);
+    const stMT = await chiama('marta@studio.it', { azione: 'stato' });
+    verifica('per chi non coordina niente non cambia nulla', stMT.profilo.territorio === null && idDi(stMT) === 'inc-alfa' && stMT.incarichi.every(i => !i.territorio));
+    /* La regola e' UNA per tutte le procedure per incarico, anche quelle che verranno: il servizio manda
+       all'area riservata sempre lo stesso profilo (profiloBreve) e a video l'elenco diviso per ruolo lo
+       disegna una funzione sola (procDivisione). Se qualcuno ne riscrive un pezzo a parte, qui si vede. */
+    const leggiSorgente = f => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8');
+    const sorgApi = leggiSorgente('../api/circolarizzazioni.js'), sorgApp = leggiSorgente('../../area-riservata/app.js');
+    verifica('una regola sola per tutte le procedure: stesso profilo dal servizio, un solo elenco per ruolo a video', !/profilo:\s*\{/.test(sorgApi) && (sorgApi.match(/profilo: DATI\.profiloBreve\(prof\)/g) || []).length >= 2
+        && (sorgApp.match(/pc-gruppo-ruolo/g) || []).length === 1 && (sorgApp.match(/procDivisione\(base, p, \{/g) || []).length >= 2 && !/prof\.incarichi\.push|prof\.incarichi\s*=/.test(sorgApi),
+        [(sorgApi.match(/profilo: DATI\.profiloBreve\(prof\)/g) || []).length, (sorgApp.match(/pc-gruppo-ruolo/g) || []).length, (sorgApp.match(/procDivisione\(base, p, \{/g) || []).length]);
+    await chiama(AD, { azione: 'cancella-lettera', id: tk1.id, conferma: true });
+    await chiama(AD, { azione: 'cancella-lettera', id: tk2.id, conferma: true });
+    await chiama(AD, { azione: 'cancella-lettera', id: suaC.id, conferma: true });
     dati.set('archivio/persone', { json: JSON.stringify(personeOra) });
     dati.set('archivio/incarichi', { json: JSON.stringify(incarichiOra) });
     verifica('le pause crescono: dieci minuti, venti, quaranta, poi un\'ora', [1, 2, 3, 4, 9].map(n => GIRO._interni.pausaDopo(n) / MIN).join() === '10,20,40,60,60');

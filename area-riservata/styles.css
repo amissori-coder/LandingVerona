@@ -4619,16 +4619,20 @@ table.pc-tab-incarichi th:nth-child(2) { width: 21%; }
 .pc-ruolo-btn.responsabile::before { background: var(--blu-700); }
 .pc-ruolo-btn.qualita::before { background: var(--oro); }
 .pc-ruolo-btn.team::before { background: var(--verde); }
+/* il territorio di coordinatore e vice: lo stesso colore delle altre sezioni (--veste-coord) */
+.pc-ruolo-btn.territorio::before { background: var(--veste-coord); }
 .pc-ruolo-btn.attivo::before { box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
 .pc-cerca-inc { flex: 0 1 320px; margin: 0; }
 .pc-ruolo { display: inline-block; margin: 0 5px 3px 0; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .pc-ruolo.responsabile { background: var(--blu-100); color: var(--blu-900); box-shadow: inset 0 0 0 1px #C9D8E7; }
 .pc-ruolo.qualita { background: var(--ambra-bg); color: #6B4E00; box-shadow: inset 0 0 0 1px #EBD48A; }
 .pc-ruolo.team { background: var(--verde-bg); color: #17643E; box-shadow: inset 0 0 0 1px #BFE1CD; }
+.pc-ruolo.territorio { background: #E3F1F4; color: #0F5C6E; box-shadow: inset 0 0 0 1px #B9DCE3; }
 .pc-ruolo.altro { background: var(--grigio-100); color: var(--grigio-600); }
 .pc-tipo-tit.pc-gruppo-ruolo.responsabile { border-left-color: var(--blu-700); }
 .pc-tipo-tit.pc-gruppo-ruolo.qualita { border-left-color: var(--oro); }
 .pc-tipo-tit.pc-gruppo-ruolo.team { border-left-color: var(--verde); }
+.pc-tipo-tit.pc-gruppo-ruolo.territorio { border-left-color: var(--veste-coord); }
 .pc-tipo-tit.pc-gruppo-ruolo.altro { border-left-color: var(--grigio-400); }
 /* il registro delle operazioni */
 .pc-reg-filtri { margin-top: 10px; }
