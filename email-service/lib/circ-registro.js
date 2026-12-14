@@ -58,7 +58,8 @@ const AZIONI = {
     'risposta-inoltrata': 'Risposta inoltrata a chi ha la revisione legale',
     'magazzino-modifica': 'Verifica di magazzino aggiornata',
     'magazzino-sollecito': 'Verifica di magazzino: sollecito alla società segnato come inviato',
-    'magazzino-applicabile': 'Verifica di magazzino: si fa o non si fa',
+    'magazzino-applicabile': 'Verifica di magazzino: si svolge o non si svolge',
+    'procedura-non-svolta': 'Circolarizzazioni: si svolgono o non si svolgono',
     'pulizie': 'Pulizie automatiche'
 };
 /* Il servizio quando agisce da solo (le pulizie del giro programmato). */

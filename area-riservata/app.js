@@ -41157,6 +41157,9 @@
             const tutti = st.incarichi.concat((st.orfani || []).map(o => ({ id: o.id, cliente: o.cliente || 'Incarico non più in anagrafica', ruoli: [], perAmbito: o.perAmbito, orfano: true })))
                 .map(i => Object.assign({}, i, { conteggi: i.perAmbito ? i.perAmbito[amb] : null }));
             const conLettere = tutti.filter(i => i.conteggi && (i.conteggi.totale || i.conteggi.annullate));
+            // le societa' per cui l'area, per l'esercizio, non si svolge (con le note)
+            const nsDi = i => (i.nonSvolte || {})[amb] || null;
+            const segnate = tutti.filter(i => nsDi(i) && conLettere.indexOf(i) < 0);
             const somma = pcSomma(conLettere.map(i => i.conteggi));
             const schede = p.vedeTutto ? '<div class="tab-dest pc-schede" role="tablist">'
                 + [['incarichi', 'Incarichi'], ['nonAssociate', 'Risposte non associate' + (st.nonAssociate ? ' (' + st.nonAssociate + ')' : '')], ['errori', 'Errori' + (st.errori ? ' (' + st.errori + ')' : '')], ['registro', 'Registro']].concat(p.admin ? [['impostazioni', 'Impostazioni']] : [])
@@ -41189,11 +41192,23 @@
                (i loro restano sempre). */
             const coordina = procCoordina(p);
             const tanti = p.vedeTutto || p.partner || coordina;
-            const base = !tanti || PC.senzaLettere ? tutti : (p.vedeTutto ? conLettere : tutti.filter(i => (i.ruoli || []).length || conLettere.indexOf(i) >= 0));
+            const base = !tanti || PC.senzaLettere ? tutti : (p.vedeTutto ? conLettere.concat(segnate) : tutti.filter(i => (i.ruoli || []).length || conLettere.indexOf(i) >= 0 || nsDi(i)));
             const n = v => v ? String(v) : '<span class="pc-muto">0</span>';
             const rigaDi = i => {
                 const c = i.conteggi || pcSomma([]);
                 const prog = c.sollecito1.programmati + c.sollecito2.programmati;
+                const ns = nsDi(i);
+                const puoSegnare = !ns && !i.soloLettura && !i.orfano && !c.totale;
+                const fine = '<td data-label=""><span class="pc-azioni">'
+                    + (puoSegnare ? '<button type="button" class="btn btn-sm btn-ghost proc-ns" data-ns="' + esc(i.id) + '" title="Per questa società la procedura non si svolge: con le note obbligatorie">Non si svolge</button>' : '')
+                    + '<button type="button" class="btn btn-sm btn-secondary">Apri</button></span></td></tr>';
+                if (ns && !c.totale) {
+                    return '<tr class="cliccabile' + procClasseRiga(i) + '" data-inc="' + esc(i.id) + '">'
+                        + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
+                        + '<td data-label="Il tuo ruolo">' + procRuoliHtml(i, p) + '</td>'
+                        + '<td data-label="Stato" colspan="6">' + pcBadge('grigio', 'Non si svolge', 'Per l\'esercizio ' + (st.esercizio || '') + ' questa procedura non si svolge per la società') + procNoteNonSvolta(ns.note, ns.nome || ns.da, ns.il) + '</td>'
+                        + fine;
+                }
                 return '<tr class="cliccabile' + procClasseRiga(i) + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '')
                     + (i.committente ? '<span class="pc-nota">per conto di: ' + esc(i.committente.nome) + '</span>' : '') + '</td>'
@@ -41203,8 +41218,8 @@
                     + '<td data-label="Non consegnate" class="pc-num">' + (c.errori ? pcBadge('rosso', String(c.errori)) : n(0)) + '</td>'
                     + '<td data-label="Risposte" class="pc-num">' + n(c.risposte) + '</td>'
                     + '<td data-label="Senza risposta" class="pc-num">' + n(c.senzaRisposta) + (c.scadute ? '<span class="pc-nota">' + c.scadute + ' oltre il termine</span>' : '') + '</td>'
-                    + '<td data-label="Solleciti in programma" class="pc-num">' + n(prog) + '</td>'
-                    + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
+                    + '<td data-label="Solleciti in programma" class="pc-num">' + n(prog) + (ns ? pcBadge('grigio', 'Non si svolge', 'Per l\'esercizio ' + (st.esercizio || '') + ' questa procedura non si svolge: le lettere sono di altri esercizi') : '') + '</td>'
+                    + fine;
             };
             const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab pc-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Lettere</th><th>Consegnate</th><th>Non consegnate</th><th>Risposte</th><th>Senza risposta</th><th>Solleciti in programma</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
             const div = procDivisione(base, p, {
@@ -41228,6 +41243,11 @@
                 + '</div>';
             pcIncolonna(dentro);
             dentro.querySelectorAll('tr[data-inc]').forEach(tr => tr.addEventListener('click', () => naviga('strumentiPecIncarico', { incaricoId: tr.dataset.inc })));
+            dentro.querySelectorAll('.proc-ns').forEach(b => b.addEventListener('click', ev => {
+                ev.stopPropagation();
+                const i = tutti.find(x => x.id === b.dataset.ns);
+                if (i) pcModaleNonSvolta(st, amb, i, st.esercizio, () => { PC.quando = 0; carica(true); });
+            }));
             dentro.querySelectorAll('.pc-ruolo-btn').forEach(b => b.addEventListener('click', () => { PC.ruolo = b.dataset.ruolo; disegna(PC.stato); }));
             const campoCerca = document.getElementById('pc-cerca-inc');
             if (campoCerca) campoCerca.addEventListener('input', () => {
@@ -41604,11 +41624,17 @@
             const c = (e.perAmbito || {})[amb] || pcSomma([]);
             // equity e founding partner, sugli incarichi in cui non hanno un ruolo: si legge, non si modifica
             const sola = !!inc.soloLettura;
+            // l'area che per l'esercizio non si svolge: niente nuove lettere, si vede perche'
+            const es = e.esercizio || st.esercizio;
+            const ns = (e.nonSvolte || {})[amb] || null;
+            const lettereEs = schede.filter(x => x.stato !== 'annullata' && String(x.bilancio || '').slice(0, 4) === String(es)).length;
+            const chiusa = !!ns;
             const piu = '<span class="pc-piu" aria-hidden="true">+</span>';
             const azioni = '<button type="button" class="btn btn-secondary" id="pc-aggiorna">Aggiorna ricevute e risposte</button>'
                 + (schede.length ? '<button type="button" class="btn btn-secondary" id="pc-zip" title="Ricevute (.eml), risposte con i loro allegati e riepilogo in Excel">Scarica ricevute e risposte</button>' : '')
                 + '<button type="button" class="btn btn-secondary" id="pc-report-btn" title="Il report degli invii e delle risposte di questa società, diviso per tipologia di lettera">' + SR_ICO_STAMPA + 'Stampa il report</button>'
-                + (sola ? '' : '<button type="button" class="btn btn-primary pc-nuove-btn pc-nuove-testa" id="pc-nuove" title="Per il primo invio e per integrare gli invii già fatti: le lettere partite restano in tabella">' + piu + 'Nuove lettere</button>');
+                + (sola || chiusa || lettereEs ? '' : '<button type="button" class="btn btn-secondary" id="pc-ns-su" title="Per questa società la procedura non si svolge: con le note obbligatorie">Non si svolge</button>')
+                + (sola || chiusa ? '' : '<button type="button" class="btn btn-primary pc-nuove-btn pc-nuove-testa" id="pc-nuove" title="Per il primo invio e per integrare gli invii già fatti: le lettere partite restano in tabella">' + piu + 'Nuove lettere</button>');
             const q = PC.filtri.q.trim().toLowerCase();
             const passa = s => (!q || (s.destinatario + ' ' + s.pec + ' ' + s.codice + ' ' + (s.nota || '') + ' ' + pcEsternoDetto(s.esterna)).toLowerCase().includes(q))
                 && (!PC.filtri.stato || (PC.filtri.stato === 'senza' ? (!s.risposta && s.passi.primo.stato === 'inviato' && s.stato !== 'errore')
@@ -41632,7 +41658,7 @@
                 const risposte = lettere.filter(s => s.risposta).length;
                 return '<section class="pc-tipo' + (t.righe.length ? '' : ' pc-tipo-vuota') + '"><h3 class="pc-tipo-tit">' + esc(cat.nome)
                     + '<span>' + lettere.length + (lettere.length === 1 ? ' lettera' : ' lettere') + ' · ' + risposte + (risposte === 1 ? ' risposta' : ' risposte') + '</span>'
-                    + (sola ? '' : '<button type="button" class="pc-aggiungi no-stampa" data-cat="' + esc(cat.id) + '" title="Apre «Nuove lettere» su questa tabella: per il primo invio o per aggiungere altre lettere">' + piu + 'Aggiungi</button>')
+                    + (sola || chiusa ? '' : '<button type="button" class="pc-aggiungi no-stampa" data-cat="' + esc(cat.id) + '" title="Apre «Nuove lettere» su questa tabella: per il primo invio o per aggiungere altre lettere">' + piu + 'Aggiungi</button>')
                     + '</h3>'
                     + '<div class="tabella-wrap"><table class="dati pc-tab"><thead><tr>' + t.testa.map(x => '<th>' + x + '</th>').join('') + '<th></th></tr></thead><tbody>'
                     + (t.righe.length ? t.righe.join('') : '<tr class="pc-riga-vuota"><td colspan="' + (t.testa.length + 1) + '">' + niente + '</td></tr>')
@@ -41678,7 +41704,10 @@
             }
             /* «Nuove lettere» in evidenza, con scritto a che cosa serve: non
                solo al primo invio, anche a integrare quelli gia' fatti. */
-            const invito = sola || PC.tab === 'registro' ? '' : '<div class="pc-invito no-stampa"><div class="pc-invito-testo">'
+            const invito = PC.tab === 'registro' ? '' : chiusa ? '<div class="pc-avviso proc-ns-avviso" role="note"><strong>Per l\'esercizio ' + esc(es) + ' «' + esc(pcNomeAmbito(st, amb)) + '» non si svolge per questa società.</strong>'
+                + '<p class="proc-ns-testo"><strong>Note:</strong> ' + esc(ns.note) + '</p><p class="hint">Segnato da ' + esc(ns.nome || ns.da) + (ns.il ? ' il ' + esc(fmtDataOra(ns.il)) : '') + '. Per l\'esercizio non si preparano lettere in quest\'area.</p>'
+                + (sola ? '' : '<p><button type="button" class="btn btn-sm btn-secondary" id="pc-ns-riapri">Riapri: la procedura si svolge</button></p>') + '</div>'
+                : sola ? '' : '<div class="pc-invito no-stampa"><div class="pc-invito-testo">'
                 + (schede.length ? '<strong>Devi integrare gli invii?</strong><span>«Nuove lettere» serve anche dopo il primo invio: aggiungi altri destinatari o altre tipologie e inviali. Le lettere già partite restano nelle tabelle, con le loro ricevute e i loro solleciti.</span>'
                     : '<strong>Le tabelle sono pronte, una per tipologia di lettera.</strong><span>Con «Nuove lettere» compili per ogni tipologia l\'elenco dei destinatari, alleghi a ciascuno la sua lettera in PDF e scegli le date della risposta e dei solleciti. Lo stesso pulsante servirà poi per integrare gli invii.</span>')
                 + '</div><button type="button" class="btn btn-primary pc-nuove-btn">' + piu + 'Nuove lettere</button></div>';
@@ -41741,7 +41770,20 @@
             const zip = document.getElementById('pc-zip');
             if (zip) zip.addEventListener('click', () => { if (zip.dataset.attesa !== '1') { zip.dataset.attesa = '1'; pcScaricaZip(viste.length ? viste : schede, pcNomeFile(area + ' ' + (inc.cliente || '')), zip).finally(() => { zip.dataset.attesa = ''; }); } });
             const rep = document.getElementById('pc-report-btn');
-            if (rep) rep.addEventListener('click', () => pcStampaReport(inc, st, amb, categorie, schede, c, oggi));
+            if (rep) rep.addEventListener('click', () => pcStampaReport(inc, st, amb, categorie, schede, c, oggi, ns, es));
+            const nsSu = document.getElementById('pc-ns-su');
+            if (nsSu) nsSu.addEventListener('click', () => pcModaleNonSvolta(st, amb, inc, es, r => { e.nonSvolte = r.nonSvolte; PC.quando = 0; registroInc = null; disegna(); }));
+            const nsRiapri = document.getElementById('pc-ns-riapri');
+            if (nsRiapri) nsRiapri.addEventListener('click', () => confermaNewsletter('Riaprire la procedura?',
+                'Per l\'esercizio ' + es + ' «' + pcNomeAmbito(st, amb) + '» di ' + (inc.cliente || '') + ' torna da svolgere: si possono preparare le lettere. Le note restano nel registro.',
+                async () => {
+                    const r = await pcChiama('non-svolta', { incaricoId: inc.id, ambito: amb, esercizio: es, nonSvolta: false });
+                    chiudiModale();
+                    if (!r.ok) { toast(r.msg, 'rosso'); return; }
+                    e.nonSvolte = r.nonSvolte; PC.quando = 0; registroInc = null;
+                    toast('Procedura riaperta: si possono preparare le lettere.', 'verde');
+                    disegna();
+                }, 'Riapri'));
             const canc = document.getElementById('pc-cancella');
             if (canc) canc.addEventListener('click', () => pcModaleCancella(inc));
             const bCom = document.getElementById('pc-committente');
@@ -41846,7 +41888,7 @@
        e' quello che esce. Da li' si stampa, o si salva in PDF scegliendo
        «Salva come PDF» fra le stampanti. Finche' l'anteprima e' aperta la
        pagina di stampa e' sua (formato, margini, numeri di pagina). */
-    function pcStampaReport(inc, st, amb, categorie, schede, c, oggi) {
+    function pcStampaReport(inc, st, amb, categorie, schede, c, oggi, ns, es) {
         const valide = schede.filter(s => s.stato !== 'annullata');
         const giorno = ms => ms ? fmtGiorno(ms) : '';
         const vuoto = '<span class="pc-rep-muto">-</span>';
@@ -41936,8 +41978,9 @@
             + '<section class="pc-rep-chi"><div class="pc-rep-societa"><span>Società revisionata</span><strong>' + esc(inc.cliente || '-') + '</strong><em>' + (bilanci.length ? 'Bilancio al ' + esc(bilanci.map(fmtData).join(', ')) : 'Bilancio non indicato') + '</em></div>'
             + '<dl class="pc-rep-dati">' + dati.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b || '-') + '</dd></div>').join('') + '</dl></section>'
             + '<section class="pc-rep-numeri">' + numeri.map(([cl, et, n, nota]) => '<div class="pc-rep-numero' + (cl ? ' ' + cl : '') + '"><span>' + esc(et) + '</span><strong>' + esc(n) + '</strong><em>' + esc(nota) + '</em></div>').join('') + '</section>'
+            + (ns ? '<p class="pc-rep-niente"><strong>Per l\'esercizio ' + esc(es) + ' questa procedura non si svolge.</strong> Note: ' + esc(ns.note) + ' (segnato da ' + esc(ns.nome || ns.da) + (ns.il ? ' il ' + esc(fmtDataOra(ns.il)) : '') + ').</p>' : '')
             + riepilogo
-            + (valide.length ? '' : '<p class="pc-rep-niente">In quest\'area non ci sono ancora lettere inviate: le tabelle qui sotto, una per tipologia, sono pronte a riceverle.</p>')
+            + (valide.length || ns ? '' : '<p class="pc-rep-niente">In quest\'area non ci sono ancora lettere inviate: le tabelle qui sotto, una per tipologia, sono pronte a riceverle.</p>')
             + sezioni
             + '<footer class="pc-rep-chiusa"><p class="pc-rep-nota">Le lettere sono state trasmesse a mezzo PEC dalla casella indicata. Il recapito riporta l\'esito delle ricevute di accettazione e di consegna del gestore; i solleciti partono solo se alla loro data la risposta non è arrivata. Ricevute e risposte dei terzi sono conservate nella casella PEC e, a cura del team, nelle carte di lavoro dell\'incarico.' + (valide.some(x => x.esterna) ? ' Le lettere segnate «a cura di altri» le ha inviate un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo): non sono partite dal portale, e il report ne riporta la risposta quando è stata ricevuta.' : '') + '</p>'
             + '<div class="pc-rep-firme">' + firma('Preparato da') + firma('Verificato da') + '</div>'
@@ -43266,7 +43309,7 @@
                 + k('verde', 'Concluse', concluse, avviate.length ? 'tutti i passi segnati' : '')
                 + k(attesa ? 'ambra' : '', 'Documenti in attesa', attesa, attesa ? 'dalle società' : 'nessuno')
                 + k('', 'Inventari in arrivo', prossimi, 'nei prossimi 15 giorni')
-                + k('', 'Senza magazzino', senza, senza ? 'segnati dal team' : '')
+                + k('', 'Non si svolge', senza, senza ? 'segnati dal team, con le note' : '')
                 + '</div>';
             const schede = p.vedeTutto ? '<div class="tab-dest pc-schede" role="tablist">'
                 + [['incarichi', 'Incarichi'], ['registro', 'Registro']].map(([id, et]) => '<button type="button" class="tab-btn' + (MG.scheda === id ? ' attivo' : '') + '" role="tab" data-scheda="' + id + '">' + esc(et) + '</button>').join('')
@@ -43288,7 +43331,7 @@
             const rigaDi = i => {
                 const m = i.magazzino;
                 const stato = !m ? '<td data-label="Inventario">' + muto('-') + '</td><td data-label="Passi">' + muto('non iniziata') + '</td><td data-label="Documenti" class="pc-num">' + muto('-') + '</td><td data-label="Solleciti" class="pc-num">' + muto('0') + '</td>'
-                    : m.nonApplicabile ? '<td data-label="Stato" colspan="4">' + pcBadge('grigio', 'Senza magazzino', 'Il team ha segnato che per questo esercizio la verifica di magazzino non si fa') + '</td>'
+                    : m.nonApplicabile ? '<td data-label="Stato" colspan="4">' + pcBadge('grigio', 'Non si svolge', 'Il team ha segnato che per questo esercizio la verifica di magazzino non si svolge') + procNoteNonSvolta(m.nonApplicabileNote, m.nonApplicabileDa, m.nonApplicabileIl) + '</td>'
                         : '<td data-label="Inventario">' + (mgPeriodo(m.inizio, m.fine) ? esc(mgPeriodo(m.inizio, m.fine)) : muto('date da confermare')) + '</td>'
                         + '<td data-label="Passi">' + mgAvanzamento(m.passiFatti, m.passiTotali) + '</td>'
                         + '<td data-label="Documenti" class="pc-num">' + m.documentiArrivati + ' di ' + m.documentiChiesti + (m.documentiChiesti > m.documentiArrivati ? '<span class="pc-nota">' + (m.documentiChiesti - m.documentiArrivati) + ' in attesa</span>' : '') + '</td>'
@@ -43297,7 +43340,10 @@
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
                     + '<td data-label="Il tuo ruolo">' + procRuoliHtml(i, p) + '</td>' + stato
                     + '<td data-label="Ultima modifica">' + (m && m.aggiornato ? esc(fmtGiorno(m.aggiornato)) + '<span class="pc-nota">' + esc(m.aggiornatoDa) + '</span>' : muto('-')) + '</td>'
-                    + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
+                    + '<td data-label=""><span class="pc-azioni">'
+                    // chi ci lavora la segna anche da qui, se la check list non e' cominciata
+                    + (!i.soloLettura && (!m || (!m.nonApplicabile && !m.passiFatti)) ? '<button type="button" class="btn btn-sm btn-ghost proc-ns" data-ns="' + esc(i.id) + '" title="Per questa società la verifica di magazzino non si svolge (per esempio: non ha rimanenze). Con le note obbligatorie">Non si svolge</button>' : '')
+                    + '<button type="button" class="btn btn-sm btn-secondary">Apri</button></span></td></tr>';
             };
             const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab mg-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Inventario</th><th>Passi</th><th>Documenti</th><th>Solleciti</th><th>Ultima modifica</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
             const div = procDivisione(base, p, {
@@ -43321,6 +43367,16 @@
                 + '</div>';
             pcIncolonna(dentro);
             dentro.querySelectorAll('tr[data-inc]').forEach(tr => tr.addEventListener('click', () => naviga('strumentiMagazzinoIncarico', { incaricoId: tr.dataset.inc })));
+            dentro.querySelectorAll('.proc-ns').forEach(b => b.addEventListener('click', ev => {
+                ev.stopPropagation();
+                const i = tutti.find(x => x.id === b.dataset.ns);
+                if (!i) return;
+                mgModaleSenza({ incarico: i, esercizio: st.esercizio }, async (modifica, msgOk) => {
+                    const r = await pcChiama('magazzino-salva', { incaricoId: i.id, esercizio: st.esercizio, modifica: modifica });
+                    if (r.ok) { toast(msgOk, 'verde'); MG.quando = 0; carica(true); }
+                    return r;
+                });
+            }));
             dentro.querySelectorAll('.pc-ruolo-btn').forEach(b => b.addEventListener('click', () => { MG.ruolo = b.dataset.ruolo; disegna(MG.stato); }));
             const campoCerca = document.getElementById('mg-cerca');
             if (campoCerca) campoCerca.addEventListener('input', () => {
@@ -43357,7 +43413,7 @@
             if (!qui()) return;
             const viste = pcRegFiltra(R.voci, R.filtri);
             dentro.innerHTML = '<div class="card"><h2>Registro della verifica di magazzino</h2>'
-                + '<p class="hint">Chi ha fatto che cosa, e quando, nelle check list di magazzino di tutti gli incarichi: passi segnati, documenti ricevuti, dati dell\'inventario, solleciti, incarichi senza magazzino. Lo scrive il servizio e non si può modificare né cancellare.</p>'
+                + '<p class="hint">Chi ha fatto che cosa, e quando, nelle check list di magazzino di tutti gli incarichi: passi segnati, documenti ricevuti, dati dell\'inventario, solleciti, verifiche che non si svolgono. Lo scrive il servizio e non si può modificare né cancellare.</p>'
                 + (R.errore ? '<p class="msg-errore">' + esc(R.errore) + '</p>' : '')
                 + (R.voci.length ? pcRegFiltriHtml(R.voci, R.filtri, '<button type="button" class="btn btn-sm btn-secondary" id="pc-reg-xlsx">Scarica in Excel</button>')
                     + (viste.length ? pcRegTabellaHtml(viste, MG_AREA, true) : '<p class="hint">Nessuna operazione corrisponde ai filtri.</p>')
@@ -43454,6 +43510,7 @@
 
             const azioni = mgEsercizioHtml(E, 'mg-es')
                 + '<button type="button" class="btn btn-secondary" id="mg-report" title="La check list di questo incarico su un foglio A4, da allegare alle carte di lavoro">' + SR_ICO_STAMPA + 'Stampa il report</button>'
+                + (scrivi ? '<button type="button" class="btn btn-secondary" id="mg-senza-su" title="Per questa società la verifica di magazzino non si svolge (per esempio: non ha rimanenze). Con le note obbligatorie">Non si svolge</button>' : '')
                 + (scrivi ? '<button type="button" class="btn btn-primary" id="mg-sollecita"' + (mancano.length ? '' : ' disabled title="Non manca nessun documento"') + '>Prepara il sollecito</button>' : '');
             const sotto = 'Verifica di magazzino · esercizio ' + es + (inc.responsabile ? ' · Resp. ' + inc.responsabile : '') + (inc.qualita ? ' · Qualità ' + inc.qualita : '') + (inc.team ? ' · Team ' + inc.team : '');
             const avvisi = (sola ? '<div class="pc-avviso">Sei in <strong>sola visualizzazione</strong>: vedi la check list di questo incarico ma non la modifichi.</div>' : '');
@@ -43474,8 +43531,8 @@
                         + '</div>';
                 }
             } else if (senza) {
-                corpo = '<div class="card mg-senza"><h2>Per l\'esercizio ' + esc(es) + ' la verifica di magazzino non si fa</h2>'
-                    + '<p class="descrizione"><strong>Motivo:</strong> ' + esc(senza.motivo || '') + '</p><p class="hint">' + chi(senza) + '</p>'
+                corpo = '<div class="card mg-senza"><h2>Per l\'esercizio ' + esc(es) + ' la verifica di magazzino non si svolge</h2>'
+                    + '<p class="descrizione proc-ns-testo"><strong>Note:</strong> ' + esc(senza.motivo || '') + '</p><p class="hint">' + chi(senza) + '</p>'
                     + (sola ? '' : '<p><button type="button" class="btn btn-secondary" id="mg-riapri">Riapri la check list</button></p>') + '</div>';
             } else {
                 const k = (classe, etichetta, valore, nota) => '<div class="kpi' + (classe ? ' ' + classe : '') + '"><div class="etichetta">' + esc(etichetta) + '</div><div class="valore">' + esc(valore) + '</div><div class="nota">' + esc(nota || ' ') + '</div></div>';
@@ -43574,7 +43631,7 @@
                         + '</tbody></table></div>' : '<p class="descrizione">Nessun sollecito segnato.</p>')
                     + (scrivi ? '<p><button type="button" class="btn btn-secondary" id="mg-sollecita-2"' + (mancano.length ? '' : ' disabled') + '>Prepara il sollecito</button></p>' : '')
                     + '</div>';
-                const fondo = sola ? '' : '<p class="pc-sotto mg-fondo"><button type="button" class="pc-link" id="mg-senza">L\'incarico non ha magazzino: per l\'esercizio ' + esc(es) + ' la verifica non si fa</button></p>';
+                const fondo = sola ? '' : '<p class="pc-sotto mg-fondo"><button type="button" class="pc-link" id="mg-senza">Per l\'esercizio ' + esc(es) + ' la verifica di magazzino di questa società non si svolge (per esempio non ha rimanenze)? Segnalo, con le note</button></p>';
                 corpo = kpi + form + fasi + solleciti + fondo;
             }
             $vista().innerHTML = pcIntestazione(inc.cliente, esc(sotto), indietro, azioni) + avvisi + schede + corpo;
@@ -43600,8 +43657,7 @@
                 const r = await salva({ cosa: 'applicabile', nonApplicabile: false }, 'Check list riaperta.');
                 if (!r.ok) toast(r.msg, 'rosso');
             }));
-            const senzaBtn = q('#mg-senza');
-            if (senzaBtn) senzaBtn.addEventListener('click', () => mgModaleSenza(E, salva));
+            ['#mg-senza', '#mg-senza-su'].forEach(id => { const b = q(id); if (b) b.addEventListener('click', () => mgModaleSenza(E, salva)); });
             // i dati dell'inventario: si salvano tutti insieme, solo quelli cambiati
             const campi = Array.from(v.querySelectorAll('#mg-dati [data-campo]'));
             const leggiForm = () => { const o = {}; campi.forEach(c => { o[c.dataset.campo] = c.value; }); return o; };
@@ -43722,23 +43778,67 @@
             toast(r.invariata ? 'Nessuna modifica.' : 'Documento aggiornato.', 'verde');
         }));
     }
-    /* L'incarico senza magazzino: per l'esercizio la verifica non si fa, con il motivo. */
-    function mgModaleSenza(E, salva) {
-        apriModale('<h2>L\'incarico non ha magazzino?</h2>'
-            + '<p class="descrizione">Per l\'esercizio ' + esc(E.esercizio) + ' la check list di ' + esc(E.incarico.cliente) + ' viene chiusa: nell\'elenco l\'incarico risulta «senza magazzino». Si può riaprire in ogni momento; quello che è già stato segnato resta.</p>'
-            + '<div class="campo"><label for="mg-s-motivo">Motivo (obbligatorio)</label><textarea id="mg-s-motivo" rows="3" maxlength="1000" placeholder="Per esempio: società di servizi, rimanenze non significative"></textarea></div>'
-            + '<p class="msg-errore" id="mg-s-err" hidden></p>'
-            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="mg-s-no">Annulla</button><button type="button" class="btn btn-primary" id="mg-s-si">Conferma</button></div>',
-            { titolo: 'Check list di magazzino' });
+    /* La procedura che per una societa' e per l'esercizio NON si svolge (per
+       esempio la verifica di magazzino di chi non ha rimanenze), con le note
+       obbligatorie: la stessa finestra per la verifica di magazzino e per le
+       due aree delle circolarizzazioni. `o.salva(note)` torna l'esito del
+       servizio; la finestra si chiude solo se e' andato bene. */
+    function procModaleNonSvolta(o) {
+        apriModale('<h2>' + esc(o.procedura) + ': non si svolge?</h2>'
+            + '<p class="descrizione">Segni che per l\'esercizio ' + esc(o.esercizio) + ' ' + esc(o.cosa) + ' di <strong>' + esc(o.cliente) + '</strong> non si svolge'
+            + (o.esempio ? ', per esempio perché ' + esc(o.esempio) : '') + '. ' + esc(o.effetto) + ' Si può riaprire in ogni momento.</p>'
+            + '<div class="campo"><label for="ns-note">Note (obbligatorie)</label><textarea id="ns-note" rows="4" maxlength="1000" placeholder="' + esc(o.segnaposto || '') + '"></textarea>'
+            + '<div class="hint">Spiega perché per questa società la procedura non si svolge. Le note restano nella scheda, nel report e nel registro, con il tuo nome e la data.</div></div>'
+            + '<p class="msg-errore" id="ns-err" hidden></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="ns-no">Annulla</button><button type="button" class="btn btn-primary" id="ns-si">Non si svolge</button></div>',
+            { titolo: o.procedura });
         const q = s => document.querySelector('#modale-contenitore ' + s);
-        q('#mg-s-no').addEventListener('click', chiudiModale);
-        q('#mg-s-si').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
-            const motivo = q('#mg-s-motivo').value.trim();
-            if (!motivo) { q('#mg-s-err').textContent = 'Scrivi perché la verifica di magazzino non si fa.'; q('#mg-s-err').hidden = false; return; }
-            const r = await salva({ cosa: 'applicabile', nonApplicabile: true, motivo: motivo }, 'Incarico segnato senza magazzino per l\'esercizio ' + E.esercizio + '.');
-            if (!r.ok) { q('#mg-s-err').textContent = r.msg; q('#mg-s-err').hidden = false; return; }
+        q('#ns-no').addEventListener('click', chiudiModale);
+        q('#ns-si').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
+            const note = q('#ns-note').value.trim();
+            if (!note) { q('#ns-err').textContent = 'Scrivi nelle note perché la procedura non si svolge.'; q('#ns-err').hidden = false; q('#ns-note').focus(); return; }
+            const r = await o.salva(note);
+            if (!r || !r.ok) { q('#ns-err').textContent = (r && r.msg) || 'Non salvato: riprova.'; q('#ns-err').hidden = false; return; }
             chiudiModale();
         }));
+        setTimeout(() => { const t = q('#ns-note'); if (t) t.focus(); }, 50);
+    }
+    /* Le note di una procedura che non si svolge, per una riga di elenco: corte,
+       con il testo intero al passaggio del mouse, e chi l'ha segnata. */
+    function procNoteNonSvolta(note, chi, il) {
+        const t = String(note || '');
+        const corta = t.length > 160 ? t.slice(0, 157).trim() + '…' : t;
+        return (corta ? '<span class="pc-nota proc-ns-note" title="' + esc(t) + '">' + esc(corta) + '</span>' : '')
+            + (chi ? '<span class="pc-nota">' + esc(chi) + (il ? ', ' + esc(fmtGiorno(il)) : '') + '</span>' : '');
+    }
+    /* Un'area delle circolarizzazioni che per la societa' e per l'esercizio non
+       si svolge. `fatto(r)` riceve l'esito del servizio (con le aree segnate). */
+    const PC_NS_ESEMPI = {
+        clientiFornitori: ['la società non ha crediti verso clienti né debiti verso fornitori significativi', 'Per esempio: incassa tutto alla consegna e non ha saldi aperti significativi con clienti e fornitori'],
+        obbligatorie: ['', 'Spiega perché per questa società non si circolarizzano banche, legali, consulenti e gli altri soggetti obbligatori']
+    };
+    function pcModaleNonSvolta(st, amb, inc, es, fatto) {
+        const nome = pcNomeAmbito(st, amb), ex = PC_NS_ESEMPI[amb] || ['', ''];
+        procModaleNonSvolta({
+            procedura: nome, cosa: 'la procedura «' + nome + '»', cliente: inc.cliente || '', esercizio: es,
+            esempio: ex[0], segnaposto: ex[1],
+            effetto: 'Nell\'elenco la società risulta «Non si svolge», con le note, e per l\'esercizio non si preparano lettere in quest\'area.',
+            salva: async note => {
+                const r = await pcChiama('non-svolta', { incaricoId: inc.id, ambito: amb, esercizio: es, nonSvolta: true, note: note });
+                if (r.ok) { toast('«' + nome + '» segnata «non si svolge» per l\'esercizio ' + es + '.', 'verde'); fatto(r); }
+                return r;
+            }
+        });
+    }
+    /* La verifica di magazzino che per la societa' non si svolge. */
+    function mgModaleSenza(E, salva) {
+        procModaleNonSvolta({
+            procedura: 'Verifica di magazzino', cosa: 'la verifica di magazzino', cliente: E.incarico.cliente, esercizio: E.esercizio,
+            esempio: 'la società non ha rimanenze di magazzino',
+            effetto: 'La check list si chiude e nell\'elenco la società risulta «Non si svolge», con le note; quello che è già stato segnato resta.',
+            segnaposto: 'Per esempio: società di servizi, non ha rimanenze di magazzino',
+            salva: note => salva({ cosa: 'applicabile', nonApplicabile: true, motivo: note }, 'Verifica di magazzino segnata «non si svolge» per l\'esercizio ' + E.esercizio + '.')
+        });
     }
 
     /* Il testo dell'email di inizio (dalla carta: «Email: inventario di fine
@@ -43863,7 +43963,7 @@
             [fatti === sch.passi.length ? 'verde' : '', 'Passi completati', fatti + '/' + sch.passi.length, fatti === sch.passi.length ? 'check list conclusa' : (sch.passi.length - fatti) + ' da fare'],
             [arrivati === chieste.length ? 'verde' : 'ambra', 'Documenti arrivati', arrivati + '/' + chieste.length, chieste.length - arrivati ? (chieste.length - arrivati) + ' in attesa' : 'tutti arrivati'],
             ['', 'Solleciti', sch.solleciti.length, sch.solleciti.length ? 'ultimo il ' + fmtGiorno(sch.solleciti[sch.solleciti.length - 1].il) : 'nessuno'],
-            [sch.nonApplicabile ? '' : (fatti === sch.passi.length ? 'verde' : 'ambra'), 'Stato', sch.nonApplicabile ? 'Non si fa' : (fatti === sch.passi.length ? 'Conclusa' : 'In corso'), sch.nonApplicabile ? 'incarico senza magazzino' : '']
+            [sch.nonApplicabile ? '' : (fatti === sch.passi.length ? 'verde' : 'ambra'), 'Stato', sch.nonApplicabile ? 'Non si svolge' : (fatti === sch.passi.length ? 'Conclusa' : 'In corso'), sch.nonApplicabile ? 'con le note qui sotto' : '']
         ];
         const dettagli = (x, def) => {
             const c = def.campi || {}, out = [];
@@ -43902,7 +44002,7 @@
             + '<section class="pc-rep-chi"><div class="pc-rep-societa"><span>Società revisionata</span><strong>' + esc(inc.cliente || '-') + '</strong><em>Bilancio al 31/12/' + esc(es) + '</em></div>'
             + '<dl class="pc-rep-dati">' + datiInc.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b || '-') + '</dd></div>').join('') + '</dl></section>'
             + '<section class="pc-rep-numeri">' + numeri.map(([cl, et, n, nota]) => '<div class="pc-rep-numero' + (cl ? ' ' + cl : '') + '"><span>' + esc(et) + '</span><strong>' + esc(n) + '</strong><em>' + esc(nota) + '</em></div>').join('') + '</section>'
-            + (sch.nonApplicabile ? '<p class="pc-rep-niente">Per questo esercizio la verifica di magazzino non si fa. Motivo: ' + esc(sch.nonApplicabile.motivo || '') + ' (segnato da ' + esc(sch.nonApplicabile.nome || sch.nonApplicabile.da || '') + (sch.nonApplicabile.il ? ' il ' + esc(fmtDataOra(sch.nonApplicabile.il)) : '') + ').</p>' : '')
+            + (sch.nonApplicabile ? '<p class="pc-rep-niente">Per questo esercizio la verifica di magazzino non si svolge. Note: ' + esc(sch.nonApplicabile.motivo || '') + ' (segnato da ' + esc(sch.nonApplicabile.nome || sch.nonApplicabile.da || '') + (sch.nonApplicabile.il ? ' il ' + esc(fmtDataOra(sch.nonApplicabile.il)) : '') + ').</p>' : '')
             + (dati.nota ? '<p class="pc-rep-niente"><strong>Note sull\'inventario:</strong> ' + esc(dati.nota) + '</p>' : '')
             + fasi + documenti + solleciti
             + '<footer class="pc-rep-chiusa"><p class="pc-rep-nota">La check list riporta, per ogni passo della carta «Inventario di magazzino», lo stato segnato dal team con il nome di chi lo ha segnato e l\'ora. L\'email di inizio e i solleciti alla società sono stati mandati dal team dalla propria casella di posta; il portale ne registra la data e i documenti sollecitati. Ogni modifica della check list è nel registro delle operazioni dell\'area riservata, che non si può modificare né cancellare.</p>'

@@ -1766,7 +1766,7 @@ portale che sono partiti.
 | Passi dei documenti (2-6 e 15) | sono fatti quando i loro documenti sono arrivati o non servono: ogni documento si segna ricevuto (con la data) o non serve |
 | Dati dell'inventario | inizio e fine (con le due date il passo 2 e' fatto), luoghi, referente, merci presso terzi (con la risposta il passo 6 e' fatto; con «no» il passo 7, il depositario, non serve) |
 | Solleciti | i documenti sollecitati, chi e quando, una nota (a chi e' stato mandato) |
-| Incarico senza magazzino | per l'esercizio la verifica non si fa, con il motivo (obbligatorio); si riapre quando si vuole |
+| Verifica che non si svolge | per l'esercizio la verifica di magazzino non si svolge (per esempio la societa' non ha rimanenze), con le note (obbligatorie); si segna dall'elenco (pulsante «Non si svolge» accanto ad «Apri», finche' la check list non e' cominciata) o dalla pagina dell'incarico; si riapre quando si vuole. L'elenco mostra le note, chi e quando (`nonApplicabileNote`, `nonApplicabileDa`, `nonApplicabileIl` nel riepilogo) |
 
 Il depositario delle merci presso terzi (passo 7) si circolarizza dalle
 circolarizzazioni obbligatorie dell'incarico, tipologia «Depositari di merci»:
@@ -1803,6 +1803,37 @@ magazzino.
 La pagina dell'incarico stampa il **report della check list** (A4 verticale:
 dati dell'inventario, passi con chi li ha segnati e quando, documenti,
 solleciti, firme), da allegare nella carta 3.4.4.
+
+### Le procedure che per una societa' non si svolgono
+
+Non tutte le societa' hanno bisogno di tutte le procedure: chi non ha crediti
+verso clienti ne' debiti verso fornitori significativi non fa la
+circolarizzazione clienti e fornitori, chi non ha magazzino non fa la
+verifica di magazzino. Chi lavora sull'incarico lo segna, **per l'esercizio e
+con le note obbligatorie** che spiegano perche'; chi controlla trova la
+procedura chiusa con il motivo, e il registro dice chi l'ha segnata e quando.
+
+- **Verifica di magazzino**: e' il segno `nonApplicabile` della check list
+  (le note restano nel campo `motivo`), vedi sopra.
+- **Circolarizzazioni** (le due aree, obbligatorie e clienti e fornitori):
+  `lib/circ-non-svolte.js`, raccolta `circNonSvolte`, un documento per
+  incarico, area ed esercizio (`<incarico>~<area>~<anno>`) con note, chi e
+  quando; **senza regole Firestore** come le altre raccolte delle
+  circolarizzazioni. L'azione `non-svolta` di `/api/circolarizzazioni`
+  (`{ incaricoId, ambito, esercizio, nonSvolta, note }`) la segna o la
+  riapre (alla riapertura il documento si cancella: la storia resta nel
+  registro, azione `procedura-non-svolta`, con le note). Solo chi lavora
+  sull'incarico, non chi ha la sola visualizzazione. Un'area che ha gia'
+  lettere non annullate per l'esercizio (anno della data di bilancio) non si
+  chiude. Nell'area chiusa `crea` rifiuta le lettere di quell'esercizio (409);
+  per gli altri esercizi si'. `stato` ed `elenco` portano, per ogni incarico,
+  le aree che non si svolgono nell'esercizio corrente (`nonSvolte`), con una
+  sola lettura in piu' qualunque sia il numero degli incarichi.
+
+L'esercizio e' quello della revisione in corso: fino ad agosto l'anno prima,
+da settembre l'anno in corso (come la verifica di magazzino).
+
+    node prove/circ-non-svolte.prove.js
 
 ### Le prove
 

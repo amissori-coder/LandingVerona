@@ -157,6 +157,10 @@ function riepilogo(doc) {
         documentiArrivati: chieste.filter(s => s === 'ricevuto').length, documentiChiesti: chieste.length,
         inizio: dati.inizio || '', fine: dati.fine || '',
         nonApplicabile: !!doc.nonApplicabile,
+        // perche' non si svolge, chi l'ha segnato e quando: l'elenco lo mostra senza aprire la scheda
+        nonApplicabileNote: doc.nonApplicabile ? String(doc.nonApplicabile.motivo || '') : '',
+        nonApplicabileDa: doc.nonApplicabile ? String(doc.nonApplicabile.nome || doc.nonApplicabile.da || '') : '',
+        nonApplicabileIl: doc.nonApplicabile ? (doc.nonApplicabile.il || 0) : 0,
         solleciti: solleciti.length, ultimoSollecito: solleciti.length ? (solleciti[solleciti.length - 1].il || 0) : 0,
         aggiornato: (doc.aggiornato || {}).il || 0, aggiornatoDa: (doc.aggiornato || {}).nome || ''
     };
@@ -264,12 +268,13 @@ function applica(doc, m) {
     if (cosa === 'applicabile') {
         const senza = m.nonApplicabile === true;
         const motivo = testoLibero(m.motivo, MAX_NOTA);
-        if (senza && !motivo) return no('Scrivi perché la verifica di magazzino non si fa.');
+        if (senza && !motivo) return no('Scrivi nelle note perché la verifica di magazzino non si svolge.');
         const prima = doc.nonApplicabile || null;
-        cambia('Verifica di magazzino', prima ? 'non si fa' : 'da fare', senza ? 'non si fa' : 'da fare');
-        cambia('Motivo', prima ? prima.motivo || '' : '', senza ? motivo : '');
+        cambia('Verifica di magazzino', prima ? 'non si svolge' : 'da svolgere', senza ? 'non si svolge' : 'da svolgere');
+        cambia('Note', prima ? prima.motivo || '' : '', senza ? motivo : '');
+        // le note restano nel campo «motivo», come nelle schede gia' salvate
         doc.nonApplicabile = senza ? { motivo: motivo } : null;
-        return { ok: true, campi: campi, oggetto: senza ? 'L\'incarico non ha una verifica di magazzino' : 'L\'incarico ha una verifica di magazzino', dati: {}, azione: 'magazzino-applicabile' };
+        return { ok: true, campi: campi, oggetto: senza ? 'La verifica di magazzino non si svolge. Note: «' + C.unaRiga(motivo, 300) + '»' : 'La verifica di magazzino si svolge di nuovo', dati: {}, azione: 'magazzino-applicabile' };
     }
     return no('Modifica non riconosciuta.');
 }

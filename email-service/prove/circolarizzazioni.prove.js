@@ -622,18 +622,19 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     const stTanti = await chiama('luca@studio.it', { azione: 'stato' });
     const lettureStato = { documenti: F.letture.documenti, raccolte: F.letture.raccolte };
     verifica('chi segue 300 incarichi li vede tutti, con i conteggi di quelli che hanno lettere', stTanti.ok && stTanti.incarichi.length === 302 && stTanti.incarichi.filter(i => i.conteggi && i.conteggi.totale === 1).length === 4 && stTanti.incarichi.find(i => i.id === 'inc-x0').ruoli.join() === 'responsabile,qualita,team', stTanti.incarichi && stTanti.incarichi.length);
-    // utenza, impostazioni, due anagrafiche, giro, lettore; la raccolta dei conteggi; piu' le 4 schede segnate da rifare
-    verifica('e la pagina si apre con poche letture, non una per incarico', lettureStato.documenti <= 8 && lettureStato.raccolte <= 1 + 4, lettureStato);
+    // utenza, impostazioni, due anagrafiche, giro, lettore; la raccolta dei conteggi e quella delle
+    // procedure che non si svolgono (una sola, per l'esercizio); piu' le 4 schede segnate da rifare
+    verifica('e la pagina si apre con poche letture, non una per incarico', lettureStato.documenti <= 8 && lettureStato.raccolte <= 2 + 4, lettureStato);
     F.letture.azzera();
     await chiama('luca@studio.it', { azione: 'stato' });
-    verifica('la seconda volta ancora meno: i conteggi sono gia\' fatti', F.letture.documenti <= 8 && F.letture.raccolte === 1, { documenti: F.letture.documenti, raccolte: F.letture.raccolte });
+    verifica('la seconda volta ancora meno: i conteggi sono gia\' fatti', F.letture.documenti <= 8 && F.letture.raccolte === 2, { documenti: F.letture.documenti, raccolte: F.letture.raccolte });
     avanti(GIORNO);
     F.letture.azzera();
     const stDomani = await chiama('luca@studio.it', { azione: 'stato' });
-    verifica('il giorno dopo si rifanno solo i conteggi degli incarichi con lettere ancora senza risposta', stDomani.ok && F.letture.raccolte <= 1 + 4 && F.letture.documenti <= 8, { documenti: F.letture.documenti, raccolte: F.letture.raccolte });
+    verifica('il giorno dopo si rifanno solo i conteggi degli incarichi con lettere ancora senza risposta', stDomani.ok && F.letture.raccolte <= 2 + 4 && F.letture.documenti <= 8, { documenti: F.letture.documenti, raccolte: F.letture.raccolte });
     F.letture.azzera();
     const stAdmin = await chiama('a.missori@emvas.tax', { azione: 'stato' });
-    verifica('anche per chi vede tutto: poche letture, qualunque sia il numero degli incarichi', stAdmin.ok && stAdmin.incarichi.length === 302 && F.letture.documenti <= 10 && F.letture.raccolte <= 3, { documenti: F.letture.documenti, raccolte: F.letture.raccolte });
+    verifica('anche per chi vede tutto: poche letture, qualunque sia il numero degli incarichi', stAdmin.ok && stAdmin.incarichi.length === 302 && F.letture.documenti <= 10 && F.letture.raccolte <= 4, { documenti: F.letture.documenti, raccolte: F.letture.raccolte });
     for (let i = 0; i < 4; i++) await chiama('a.missori@emvas.tax', { azione: 'cancella-incarico', incaricoId: 'inc-x' + i, conferma: 'CANCELLA' });
     dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
 

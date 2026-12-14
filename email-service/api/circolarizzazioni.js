@@ -53,6 +53,7 @@ const BOZZE = require('../lib/circ-bozze');
 const REGISTRO = require('../lib/circ-registro');
 const INOLTRI = require('../lib/circ-inoltri');
 const MAG = require('../lib/circ-magazzino');
+const NS = require('../lib/circ-non-svolte');
 
 function leggiServiceAccount() {
     const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
@@ -234,15 +235,18 @@ const AZIONI = {
     async stato(db, prof) {
         /* Le letture non dipendono l'una dall'altra: partono insieme. In fila,
            la pagina aspettava una mezza dozzina di viaggi fino a Firestore. */
-        const [conDati, giro, lettore, errori, nonAssociate, impAdmin, avvisi] = await Promise.all([
+        const es = NS.esercizioCorrente();
+        const [conDati, giro, lettore, errori, nonAssociate, impAdmin, avvisi, nonSvolte] = await Promise.all([
             DATI.riepiloghi(db, prof.vedeTutto || prof.partner ? null : prof.incarichi.map(i => i.id)),
             GIRO.stato(db), LETTORE.stato(db),
             prof.vedeTutto ? ERRORI.conta(db) : null,
             prof.vedeTutto ? DATI.nonAssociate(db) : null,
             prof.admin ? DATI.impostazioni(db) : null,
-            prof.admin ? ERRORI.destinatari(db) : null
+            prof.admin ? ERRORI.destinatari(db) : null,
+            NS.perEsercizio(db, es)
         ]);
-        const incarichi = prof.incarichi.map(i => Object.assign({}, i, { conteggi: conDati[i.id] ? conDati[i.id].conteggi : null, perAmbito: conDati[i.id] ? conDati[i.id].perAmbito : null }));
+        // per ogni incarico anche le aree che per l'esercizio non si svolgono (con le note)
+        const incarichi = prof.incarichi.map(i => Object.assign({}, i, { conteggi: conDati[i.id] ? conDati[i.id].conteggi : null, perAmbito: conDati[i.id] ? conDati[i.id].perAmbito : null, nonSvolte: nonSvolte[i.id] || null }));
         const cfg = C.configurazione();
         const out = {
             ok: true,
@@ -256,7 +260,7 @@ const AZIONI = {
             tipiCommittente: Object.keys(C.TIPI_COMMITTENTE).map(k => ({ id: k, nome: C.TIPI_COMMITTENTE[k] })),
             tipiEsterni: Object.keys(C.TIPI_ESTERNI).map(k => ({ id: k, nome: C.TIPI_ESTERNI[k] })),
             categorie: Object.keys(C.CATEGORIE).map(k => ({ id: k, nome: C.CATEGORIE[k].nome, uno: C.CATEGORIE[k].uno, ambito: C.ambitoDi(k), saldo: !!C.CATEGORIE[k].saldo })),
-            oggi: C.giornoRoma(), incarichi: incarichi,
+            oggi: C.giornoRoma(), esercizio: es, incarichi: incarichi,
             giro: giro, lettore: lettore
         };
         // l'indirizzo di rete da cui e' uscito il servizio serve a chi parla con l'assistenza del gestore: agli altri non si manda
@@ -283,8 +287,31 @@ const AZIONI = {
     async elenco(db, prof, b) {
         const inc = DATI.incaricoDi(prof, b.incaricoId) || (prof.vedeTutto ? { id: String(b.incaricoId || ''), cliente: '', ruoli: [] } : null);
         if (!inc || !inc.id) esci(403, 'Non segui questo incarico.');
-        const schede = await DATI.schedeIncarico(db, inc.id);
-        return { ok: true, incarico: inc, schede: schede.map(perArea), conteggi: DATI.conteggi(schede, C.giornoRoma()), perAmbito: DATI.conteggiPerAmbito(schede, C.giornoRoma()), oggi: C.giornoRoma() };
+        const es = NS.esercizioCorrente();
+        const [schede, nonSvolte] = await Promise.all([DATI.schedeIncarico(db, inc.id), NS.diIncarico(db, inc.id, es)]);
+        return { ok: true, incarico: inc, schede: schede.map(perArea), conteggi: DATI.conteggi(schede, C.giornoRoma()), perAmbito: DATI.conteggiPerAmbito(schede, C.giornoRoma()), oggi: C.giornoRoma(), esercizio: es, nonSvolte: nonSvolte };
+    },
+    /* La procedura che per questa societa' e per l'esercizio non si svolge
+       (una delle due aree delle circolarizzazioni), con le note obbligatorie;
+       oppure riaperta. Solo chi lavora sull'incarico. Non si chiude un'area
+       che ha gia' lettere per quell'esercizio: si stanno facendo. */
+    async 'non-svolta'(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        const amb = NS.ambitoValido(b.ambito);
+        if (!amb) esci(400, 'Area non indicata.');
+        const es = NS.esercizioValido(b.esercizio) || NS.esercizioCorrente();
+        const chiudi = b.nonSvolta === true;
+        const lettere = chiudi ? (await DATI.schedeIncarico(db, inc.id))
+            .filter(x => !x.annullato && C.ambitoDi(x.categoria) === amb && NS.esercizioDiBilancio(x.bilancio) === es).length : 0;
+        const r = daEsito(await NS.segna(db, inc, amb, es, chiudi, b.note, prof, lettere));
+        if (!r.invariata) {
+            await traccia(db, prof, 'procedura-non-svolta', {
+                incaricoId: inc.id, cliente: inc.cliente, ambito: amb,
+                dettaglio: 'Esercizio ' + es + ' · ' + r.oggetto + (r.segno ? '. Note: «' + C.unaRiga(r.segno.note, 300) + '».' : '.'),
+                campi: r.campi, dati: { esercizio: es }
+            });
+        }
+        return { ok: true, nonSvolte: await NS.diIncarico(db, inc.id, es), esercizio: es };
     },
     async dettaglio(db, prof, b) {
         return { ok: true, scheda: perArea(await letteraDi(db, prof, b.id)) };
@@ -318,6 +345,10 @@ const AZIONI = {
                 : 'La casella PEC di questo incarico («' + C.configurazione(casella).etichetta + '») non è configurata sul servizio: avvisa l\'amministratore.');
         }
         const c = daEsito(C.controllaRichiesta(b, C.giornoRoma()));
+        // l'area che per questa societa' e per l'esercizio del bilancio non si svolge non riceve lettere
+        const ambLettera = C.ambitoDi(c.dati.categoria), esLettera = NS.esercizioDiBilancio(c.dati.bilancio);
+        const chiusa = await NS.segnata(db, inc.id, ambLettera, esLettera);
+        if (chiusa) esci(409, 'Per l\'esercizio ' + esLettera + ' «' + C.AMBITI[ambLettera] + '» di questo incarico è segnata come procedura che non si svolge (' + (chiusa.nome || chiusa.da) + '): riaprila prima di preparare nuove lettere.');
         const r = daEsito(await DATI.crea(db, prof, inc, c.dati, { forza: b.forza === true }));
         if (r.esterna) {
             const inv = await DATI.leggi(db, r.id);
