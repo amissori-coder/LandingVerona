@@ -7,6 +7,15 @@
    e autenticato: il client passa il proprio ID token Firebase, che qui
    viene verificato con l'Admin SDK. Rate limit per utente.
 
+   COME ARRIVA A PIU' DESTINATARI. Lo sceglie chi scrive, nel compositore:
+   - separatamente (il comportamento di sempre): nessuno vede gli altri. Se
+     il testo usa le variabili personali parte una mail a testa, altrimenti
+     un invio solo con gli indirizzi in copia nascosta;
+   - un'unica mail a tutti (destinatariVisibili: true): gli indirizzi stanno
+     nel campo "A", cosi' ognuno vede chi l'ha ricevuta e puo' rispondere a
+     tutti. Chi scrive e' in copia (Cc). Qui le variabili personali non hanno
+     senso (il testo e' uno solo) e la richiesta viene respinta.
+
    Nessuna credenziale nel codice: tutto dalle variabili d'ambiente Vercel
    (le stesse gia' configurate per invia-email.js).
    ============================================================ */
@@ -173,12 +182,26 @@ module.exports = async (req, res) => {
             }
         }
 
+        // 3-ter) un'unica mail a tutti, con i destinatari in chiaro. La scelta e' di chi
+        //        scrive e vale solo se i destinatari sono piu' di uno. Non per il Revisore:
+        //        i suoi riepiloghi partono sempre come prima. Con le variabili personali
+        //        ({nome}, {incarichi}...) non si puo': il testo e' uno solo per tutti, e
+        //        mandare a ciascuno il proprio vorrebbe dire ignorare la scelta in silenzio.
+        //        Si risponde PRIMA del rate limit, cosi' chi corregge il testo non deve
+        //        anche aspettare la pausa fra due invii.
+        const visibili = !daRevisore && body.destinatariVisibili === true && destinatari.length > 1;
+        if (visibili && (haVariabili(oggetto) || haVariabili(testo))) {
+            res.status(400).json({ ok: false, msg: 'Con un\'unica mail a tutti i destinatari non si possono usare le variabili personali ({nome}, {cognome}, {nome_completo}, {email}, {incarichi}): toglile dal testo oppure scegli l\'invio separato a ogni destinatario.' });
+            return;
+        }
+
         // 4) rate limit
         const consentito = await consumaGettone(mittente);
         if (!consentito) { res.status(429).json({ ok: false, msg: 'Troppi invii ravvicinati: attendi qualche istante e riprova.' }); return; }
 
         // 5) invio: mittente autenticato SMTP dello studio, Reply-To = chi scrive.
-        // Piu destinatari => in copia nascosta (BCC), per non esporre gli indirizzi.
+        // Piu destinatari => in copia nascosta (BCC), per non esporre gli indirizzi;
+        // oppure, se chi scrive lo ha scelto, tutti in chiaro nel campo "A" (visibili).
         const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER;
         // il nome del mittente lo sceglie chi scrive, ma non un revisore: il suo e' quello della scheda utente
         const nomeScelto = daRevisore ? String((ue.dati && ue.dati.nome) || '') : body.mittenteNome;
@@ -199,6 +222,7 @@ module.exports = async (req, res) => {
 
         // se il testo/oggetto usa variabili: una mail PERSONALIZZATA per ogni destinatario;
         // altrimenti un unico invio (BCC se piu destinatari), piu efficiente.
+        // (con "visibili" qui non si arriva: variabili + unica mail e' gia' stato respinto)
         if (haVariabili(oggBase) || haVariabili(testoBase)) {
             let inviati = 0; const falliti = [];
             for (const d of destinatari) {
@@ -214,7 +238,7 @@ module.exports = async (req, res) => {
                 }
             }
             if (!inviati) { res.status(502).json({ ok: false, msg: 'Nessuna mail inviata (errore del server di posta).', falliti: falliti.slice(0, 100) }); return; }
-            res.status(200).json({ ok: true, inviati: inviati, falliti: falliti.slice(0, 100) });
+            res.status(200).json({ ok: true, inviati: inviati, falliti: falliti.slice(0, 100), modo: 'personale' });
             return;
         }
 
@@ -222,7 +246,15 @@ module.exports = async (req, res) => {
         const setEmails = new Set(emails.map(e => e.toLowerCase()));
         const messaggio = { from: from, replyTo: rispondiA, subject: oggBase, text: corpoText(testoBase), html: corpoHtml(testoBase) };
         if (emails.length === 1) messaggio.to = emails[0];
-        else {
+        else if (visibili) {
+            // UN'UNICA MAIL A TUTTI: gli indirizzi stanno nel campo "A", in chiaro, cosi'
+            // ognuno vede chi altro l'ha ricevuta e con "Rispondi a tutti" scrive al
+            // gruppo (la risposta torna anche a chi ha scritto, che e' il Reply-To).
+            // Chi scrive resta in copia, come nell'invio in copia nascosta dove e' lui
+            // il destinatario visibile: se e' gia' fra i destinatari non si ripete.
+            messaggio.to = emails;
+            if (!setEmails.has(rispondiA)) messaggio.cc = rispondiA;
+        } else {
             // l'utente effettivo (per un collaboratore, il suo riferimento) e' gia' il
             // destinatario visibile: se compare anche tra gli indirizzi scelti (capita
             // quando ci si mette in copia, come nei riepiloghi delle richieste di
@@ -244,7 +276,9 @@ module.exports = async (req, res) => {
         }
         const inviatiN = emails.length - falliti.length;
         if (!inviatiN) { res.status(502).json({ ok: false, msg: 'Nessuna mail inviata (errore del server di posta).', falliti: falliti.slice(0, 100) }); return; }
-        res.status(200).json({ ok: true, inviati: inviatiN, falliti: falliti.slice(0, 100) });
+        // "modo" dice in una parola com'e' partita (personale, singola, visibile, nascosta):
+        // l'area riservata lo scrive nello storico, per i dettagli dell'invio
+        res.status(200).json({ ok: true, inviati: inviatiN, falliti: falliti.slice(0, 100), modo: emails.length === 1 ? 'singola' : (visibili ? 'visibile' : 'nascosta') });
     } catch (e) {
         console.error('Invio comunicazione non riuscito:', e);
         res.status(500).json({ ok: false, msg: 'Invio non riuscito. Riprova.' });

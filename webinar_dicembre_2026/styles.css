@@ -1151,6 +1151,9 @@ ul, ol { list-style: none; }
 /* la conferma dopo l'invio: testo giustificato come il resto del sito */
 .fatto { outline: none; }
 .fatto[hidden] { display: none; }
+/* Prima e dopo il webinar (script.js, DOPO IL WEBINAR): la versione che non
+   vale resta nascosta anche dove la regola del contenitore dice flex o grid. */
+[data-webinar-prima][hidden], [data-webinar-dopo][hidden] { display: none !important; }
 .fatto-testa {
     display: flex;
     align-items: center;

@@ -53,23 +53,28 @@ const persone = [
     { id: 'p4', nome: 'Neri', nomeProprio: 'Ugo', email: 'ugo@studio.it', attivo: true },
     // un equity partner (responsabile della qualita' di un incarico solo) e un founding partner senza ruoli: gli altri incarichi li vedono in sola visualizzazione
     { id: 'p5', nome: 'Blu', nomeProprio: 'Elena', email: 'elena@studio.it', attivo: true, equityPartner: true },
-    { id: 'p6', nome: 'Viola', nomeProprio: 'Piero', email: 'piero@studio.it', attivo: true, foundingPartner: true }
+    { id: 'p6', nome: 'Viola', nomeProprio: 'Piero', email: 'piero@studio.it', attivo: true, foundingPartner: true },
+    /* Un coordinatore e un vice coordinatore territoriale (il ruolo di ACCESSO: vedi `accesso`): gli incarichi delle
+       regioni che coordinano li vedono in sola visualizzazione. Carla e' anche nel team di un incarico del Lazio,
+       fuori dal suo territorio (ci lavora), e responsabile della qualita' di uno della Lombardia. */
+    { id: 'p7', nome: 'Marrone', nomeProprio: 'Carla', email: 'carla@studio.it', attivo: true, coordinatore: true, regioniCoordinate: ['Lombardia', 'Piemonte'], accesso: 'coordinatore' },
+    { id: 'p8', nome: 'Arancio', nomeProprio: 'Dino', email: 'dino@studio.it', attivo: true, viceCoordinatore: true, regioniCoordinate: ['Lombardia'], accesso: 'vicecoordinatore' }
 ];
 const incarichi = [
-    { id: 'inc-alfa', cliente: 'ALFA MECCANICA SRL', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Neri', team: 'Rossi, Bianchi' },
-    { id: 'inc-beta', cliente: 'BETA TESSILE SPA', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Neri', team: 'Bianchi' },
-    { id: 'inc-delta', cliente: 'DELTA COSTRUZIONI SRL', stato: 'attivo', respIncarico: 'Missori', qualita: 'Neri', team: 'Rossi' },
-    { id: 'inc-gamma', cliente: 'GAMMA LOGISTICA SRL', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Neri', team: 'Bianchi' },
+    { id: 'inc-alfa', cliente: 'ALFA MECCANICA SRL', stato: 'attivo', regione: 'Lombardia', respIncarico: 'Verdi', qualita: 'Neri', team: 'Rossi, Bianchi' },
+    { id: 'inc-beta', cliente: 'BETA TESSILE SPA', stato: 'attivo', regione: 'Lombardia', respIncarico: 'Verdi', qualita: 'Neri', team: 'Bianchi' },
+    { id: 'inc-delta', cliente: 'DELTA COSTRUZIONI SRL', stato: 'attivo', regione: 'Lazio', respIncarico: 'Missori', qualita: 'Neri', team: 'Rossi, Marrone' },
+    { id: 'inc-gamma', cliente: 'GAMMA LOGISTICA SRL', stato: 'attivo', regione: 'Piemonte', respIncarico: 'Verdi', qualita: 'Neri', team: 'Bianchi' },
     // Marta Rossi in tutte e tre le vesti (e in due sullo stesso incarico), per vedere l'elenco diviso per ruolo
     { id: 'inc-epsilon', cliente: 'EPSILON ALIMENTARI SPA', stato: 'attivo', respIncarico: 'Rossi', qualita: 'Neri', team: 'Bianchi' },
-    { id: 'inc-zeta', cliente: 'ZETA IMPIANTI SRL', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Rossi', team: 'Bianchi' },
-    { id: 'inc-eta', cliente: 'ETA SERVIZI SRL', stato: 'attivo', respIncarico: 'Rossi', qualita: 'Verdi', team: 'Rossi, Bianchi' },
-    { id: 'inc-theta', cliente: 'THETA HOLDING SPA', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Rossi', team: 'Bianchi' },
-    { id: 'inc-iota', cliente: 'IOTA FARMACEUTICI SPA', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Blu', team: 'Bianchi' }
+    { id: 'inc-zeta', cliente: 'ZETA IMPIANTI SRL', stato: 'attivo', regione: 'Veneto', respIncarico: 'Verdi', qualita: 'Rossi', team: 'Bianchi' },
+    { id: 'inc-eta', cliente: 'ETA SERVIZI SRL', stato: 'attivo', regione: 'Veneto', respIncarico: 'Rossi', qualita: 'Verdi', team: 'Rossi, Bianchi' },
+    { id: 'inc-theta', cliente: 'THETA HOLDING SPA', stato: 'attivo', regione: 'Lombardia', respIncarico: 'Verdi', qualita: 'Marrone', team: 'Bianchi' },
+    { id: 'inc-iota', cliente: 'IOTA FARMACEUTICI SPA', stato: 'attivo', regione: 'Lazio', respIncarico: 'Verdi', qualita: 'Blu', team: 'Bianchi' }
 ];
 F.dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
 F.dati.set('archivio/persone', { json: JSON.stringify(persone) });
-persone.forEach(p => F.dati.set('utenti/' + p.email, { nome: p.nomeProprio + ' ' + p.nome, ruolo: p.id === 'p0' ? 'admin' : 'procuratore', attivo: true }));
+persone.forEach(p => F.dati.set('utenti/' + p.email, { nome: p.nomeProprio + ' ' + p.nome, ruolo: p.id === 'p0' ? 'admin' : (p.accesso || 'procuratore'), attivo: true }));
 
 const conRicevute = new Set();
 function ricevute() {

@@ -47,7 +47,8 @@
       collegamento a Milano.
    7. Una pagina che non porta a nessun evento (Roma, etichetta o
       percorso), la modalita' "presenza", gli aderenti, un evento
-      terminato: niente.
+      terminato: niente. Ma un evento terminato con la differita attiva
+      iscrive ancora, e le credenziali sono quelle della differita (7 ter).
    8. L'invio subito che non riesce (Brevo rifiuta il login): la
       persona resta "in coda" e la manda il cron al giro dopo.
    9. Su Vercel il modulo NON aspetta la diretta (waitUntil): con Brevo
@@ -920,6 +921,38 @@ const passwordDi = m => ((/\nPassword: (\S+)\n/.exec(m.testo || '')) || [])[1] |
         await conferma('teo.prima@esempio.it');
         vero(postaA('teo.prima@esempio.it').length === 0 && (await profiloDi('teo.prima@esempio.it')).invii['napoli-2026'].stato === 'da confermare',
             'Teo, iscritto prima, conferma a evento terminato: non parte niente');
+
+        /* ---------- 7 ter ---------- */
+        titolo('7 ter. Un evento terminato con la differita attiva: chi si iscrive dopo la guarda');
+        /* Per vedere la differita bisogna essere iscritti: con la modalita'
+           differita attiva (eventi.differita) l'evento concluso prende
+           ancora le iscrizioni dal modulo, e le credenziali parlano della
+           differita (accettaIscrizioni, M.credenziali). */
+        await ctx.db.collection('eventi').doc('napoli-2026').update({ differita: true });
+        const RIC = require(path.join(SERVIZIO, 'lib/diretta-riconcilia'));
+        vero((await RIC._interni.eventiAccesi(ctx)).some(e => e.id === 'napoli-2026'), 'la riconciliazione guarda di nuovo Napoli (terminato, con la differita attiva)');
+        await iscrivi({ nome: 'Tea', cognome: 'Tardi', email: 'tea.tardi@esempio.it' });
+        const pTea = await profiloDi('tea.tardi@esempio.it');
+        vero(pTea && pTea.invii['napoli-2026'].stato === 'da confermare' && postaA('tea.tardi@esempio.it').length === 0,
+            'Tea si iscrive di nuovo, a evento terminato con la differita attiva: l\'account c\'e\' (da confermare), nessuna email prima del clic');
+        await conferma('tea.tardi@esempio.it');
+        const credTea = postaA('tea.tardi@esempio.it', 'credenziali');
+        const pwTea = passwordDi(credTea[0] || {});
+        vero(credTea.length === 1 && /^Le tue credenziali per la differita - Next Generation Business 2026 · Napoli$/.test(credTea[0].oggetto)
+            && /\nGuarda la differita: \S+\/diretta\/\?e=napoli-2026\n/.test(credTea[0].testo) && !/Accedi alla diretta/.test(credTea[0].testo) && !!pwTea,
+            'Tea conferma: riceve «Le tue credenziali per la differita», con la password e «Guarda la differita»', credTea[0] && credTea[0].oggetto);
+        passwordViste.push(pwTea);
+        vero((await entra('tea.tardi@esempio.it', pwTea)).stato === 200, 'con quelle credenziali Tea entra (e guarda la differita)');
+        // la differita tolta: si torna a «terminato, niente»
+        await ctx.db.collection('eventi').doc('napoli-2026').update({ differita: false });
+        await iscrivi({ nome: 'Ugo', cognome: 'Tardi', email: 'ugo.tardi@esempio.it' });
+        vero(!(await profiloDi('ugo.tardi@esempio.it')) && !(await RIC._interni.eventiAccesi(ctx)).some(e => e.id === 'napoli-2026'),
+            'tolta la differita, il modulo non iscrive piu\' a Napoli e la riconciliazione non lo guarda piu\'');
+        const acc = I.accettaIscrizioni;
+        const ORA = Date.now();
+        vero(acc({ stato: 'programmato', fine: ORA + 1000 }, ORA) && !acc({ stato: 'terminato' }, ORA) && acc({ stato: 'terminato', differita: true }, ORA)
+            && !acc({ stato: 'in_onda', fine: ORA - 1000 }, ORA) && acc({ stato: 'in_onda', fine: ORA - 1000, differita: true }, ORA) && !acc({ stato: 'terminato', differita: 'true' }, ORA),
+        'accettaIscrizioni: prima della fine si\'; dopo, solo con differita === true');
 
         /* ---------- 19 ---------- */
         titolo('19. La riconciliazione: nessuna iscrizione online resta senza password perche\' il servizio non ha risposto');

@@ -22,6 +22,8 @@
      promemoria-ora.html         un'ora prima
      promemoria-extra.html       un promemoria in piu' programmato dal gestore
                                  (oggetto, titolo e nota suoi; la nota e' testo)
+     credenziali-differita.html  le credenziali a chi si iscrive dopo la fine,
+                                 con la differita attiva («Guarda la differita»)
      differita.html              «La differita e' disponibile», l'avviso
                                  programmato dal gestore (pulsante «Guarda la
                                  differita», niente password)
@@ -82,6 +84,9 @@ const EMAIL = [
         nota: 'Ti aspettiamo venerdì: la diretta comincia alle 9.00 con l\'apertura dei lavori.\nSe non trovi la password, usa «Password dimenticata?» qui sotto.',
         adesso: EVENTO.inizio - 15 * 3600e3
     }, comuni))],
+    ['credenziali-differita', 'Credenziali per la differita (iscritto dopo la fine, con la differita attiva)', M.credenziali(Object.assign({}, comuni, {
+        evento: Object.assign({}, EVENTO, { stato: 'terminato', differita: true }), password: PERSONA.password, adesso: EVENTO.fine + 20 * 3600e3
+    }))],
     ['differita', 'La differita è disponibile (avviso programmato dal gestore)', M.differita(Object.assign({ adesso: EVENTO.fine + 20 * 3600e3 }, comuni))],
     ['reimpostazione', 'Password dimenticata', M.reimpostazione({ nome: 'Mario Rossi', email: PERSONA.email, link: LINK_RESET, assistenza: ASSISTENZA, adesso: QUANDO_CREDENZIALI })],
     ['reimpostazione-gestore', 'Primo accesso di un gestore', M.reimpostazione({ perGestore: true, link: C.baseSito() + '/diretta/reimposta.html?oobCode=ESEMPIO&per=gestione', assistenza: ASSISTENZA, adesso: QUANDO_CREDENZIALI })]

@@ -61,6 +61,69 @@
         return String(Math.round(p * 100) / 100).replace('.', ',');
     }
 
+    /* RIMBORSO DELLE SPESE VIVE (viaggi, vitto, alloggio). Ogni mandato ha tre versioni:
+       - quella di sempre: le spese si addebitano nella misura in cui sono sostenute,
+         senza limite;
+       - la seconda: le spese si addebitano entro un limite per ciascun esercizio;
+       - la terza: nessun rimborso, le spese sono comprese nel corrispettivo.
+       Sull'incarico sono tre campi: speseLimitate (true = seconda versione), speseTetto
+       (il limite annuo in euro) e speseEscluse (true = terza versione). Gli incarichi
+       salvati prima che la scelta esistesse non li hanno e restano alla versione di
+       sempre. Vale solo per gli incarichi che hanno un mandato (revisione legale, anche
+       ETS, e revisione volontaria). */
+    // gli incarichi per cui l'area stampa un mandato
+    function haMandato(inc) {
+        return !!inc && (inc.tipo === 'legale' || inc.tipo === 'volontaria');
+    }
+    // terza versione: il mandato non prevede il rimborso delle spese vive
+    function senzaRimborsoSpese(inc) {
+        return haMandato(inc) && inc.speseEscluse === true;
+    }
+    // il limite annuo del rimborso spese; 0 quando il rimborso non e' limitato
+    function tettoSpese(inc) {
+        if (!haMandato(inc) || inc.speseEscluse === true || inc.speseLimitate !== true) return 0;
+        const t = Number(inc.speseTetto);
+        return isFinite(t) && t > 0 ? Math.round(t * 100) / 100 : 0;
+    }
+    // la versione del mandato: 'lista' (di sempre), 'limite' (seconda), 'nessuno' (terza)
+    function rimborsoSpese(inc) {
+        return senzaRimborsoSpese(inc) ? 'nessuno' : (tettoSpese(inc) ? 'limite' : 'lista');
+    }
+    /* Il limite come si scrive nel mandato: come gli altri importi della lettera (formato
+       italiano di sistema), senza centesimi se e' tondo, altrimenti con due. */
+    function tettoTesto(t) {
+        const tondo = Math.abs(t - Math.round(t)) < 0.005;
+        return new Intl.NumberFormat('it-IT', { minimumFractionDigits: tondo ? 0 : 2, maximumFractionDigits: tondo ? 0 : 2 }).format(t);
+    }
+    // il limite come si mostra a video, con il simbolo dell'euro
+    function tettoEuro(t) {
+        return (Math.abs(t - Math.round(t)) < 0.005 ? eurFmt : eurFmt2).format(t);
+    }
+    // la riga dei riepiloghi (scheda, wizard, conferma)
+    function descriviRimborsoSpese(inc) {
+        if (senzaRimborsoSpese(inc)) return 'nessuno, spese comprese nel corrispettivo';
+        const t = tettoSpese(inc);
+        return t ? 'entro ' + tettoEuro(t) + ' per esercizio' : 'a piè di lista, senza limite';
+    }
+    /* Le condizioni che valgono per UN esercizio sono quelle del periodo che lo contiene.
+       Dopo un rinnovo gli esercizi del periodo chiuso seguono il mandato di allora,
+       archiviato nello storico (i periodi archiviati prima che la scelta esistesse sono
+       alla versione di sempre). Restituisce l'incarico, o il periodo archiviato. */
+    function mandatoDellAnno(inc, anno) {
+        const a = Number(anno);
+        const primo = Number(inc && inc.esercizioPeriodo);
+        if (primo && a && a < primo) {
+            const snap = (inc.storico || []).find(s => {
+                const p = Number(s && s.esercizioPeriodo);
+                return p && a >= p && a < p + ((s.tipo || inc.tipo) === 'legale' ? 3 : 1);
+            });
+            return snap ? Object.assign({ tipo: inc.tipo }, snap) : { tipo: inc.tipo };
+        }
+        return inc;
+    }
+    function tettoSpeseAnno(inc, anno) { return tettoSpese(mandatoDellAnno(inc, anno)); }
+    function senzaRimborsoSpeseAnno(inc, anno) { return senzaRimborsoSpese(mandatoDellAnno(inc, anno)); }
+
     /* Importi in euro con decimali (formato italiano): lettura robusta di quanto
        viene battuto a mano e formattazione per rimetterlo nel campo. */
     function parseEuro(s) {
@@ -536,8 +599,32 @@
     /* =========================================================
        COMUNICAZIONI (mail preparate: bozze condivise e inviate)
        Record: { id, oggetto, testo, destinatari:[email], stato:'bozza'|'inviata',
-                 creato:{da,il}, inviata?:{da,il,n} }
+                 creato:{da,il}, inviata?:{da,il,n}, invii:[voce], versioni?:[versione] }
+
+       Una voce di "invii" e' un invio effettuato: { il, n, da, collab?, falliti?,
+       dettaglioFalliti?, modo?, periodo?, destinatari?, ver? }. La finestra
+       "Dettagli" (Invii effettuati) deve poter dire che cosa e' partito e a chi,
+       ma tutte le comunicazioni stanno in UN documento solo, che ha un tetto: il
+       testo non si puo' ripetere a ogni invio. Percio':
+       - modo: com'e' partita ('personale', 'singola', 'visibile', 'nascosta').
+         Lo dice il servizio che spedisce; gli invii piu' vecchi non lo hanno.
+       - oggetto, testo e destinatari NON stanno sulla voce finche' sono quelli
+         della comunicazione. Quando la comunicazione sta per cambiare, salvaUna
+         mette da parte la versione vecchia UNA volta sola, in "versioni", e gli
+         invii fatti con quella ci puntano con "ver".
+       - destinatari, periodo: li scrive il servizio per gli invii programmati di
+         una comunicazione a gruppi, che l'elenco lo risolve al momento. Li tiene
+         solo sugli ultimi invii (email-service/api/cron-comunicazioni.js).
     ========================================================= */
+    // quanti indirizzi al massimo si conservano per un invio, e quante versioni
+    // passate per ogni comunicazione (le piu' vecchie si perdono, e si dice)
+    const MAX_FOTO_DESTINATARI = 500;
+    const MAX_VERSIONI_COMUNICAZIONE = 8;
+    /* Com'e' partito un invio che non lo dice (precede il campo "modo"): allora
+       l'unica mail con i destinatari in chiaro non esisteva ancora. */
+    function modoInvioPresunto(oggetto, testo, quanti) {
+        return (haVariabili(oggetto) || haVariabili(testo)) ? 'personale' : (quanti === 1 ? 'singola' : 'nascosta');
+    }
     const Comunicazioni = {
         tutte() { return Store.leggi(CHIAVI.comunicazioni, []); },
         salva(l) { Store.scrivi(CHIAVI.comunicazioni, l); },
@@ -554,6 +641,42 @@
                 const visti = new Set(), uniti = [];
                 [].concat(cur.invii || [], c.invii || []).forEach(v => { const k = chiave(v); if (!visti.has(k)) { visti.add(k); uniti.push(v); } });
                 c.invii = uniti;
+                /* GLI INVII GIA' FATTI NON CAMBIANO CON LA COMUNICAZIONE. Chi riapre una
+                   comunicazione inviata e ne cambia oggetto, testo o destinatari non deve
+                   riscrivere anche il passato: prima che la versione nuova prenda il posto
+                   della vecchia, la vecchia si mette da parte (una copia sola, in
+                   "versioni") e gli invii fatti con quella ci puntano. Vale per gli invii
+                   gia' in archivio, non per la voce che si sta aggiungendo adesso. */
+                if (cur.versioni && cur.versioni.length) c.versioni = cur.versioni.slice(); else delete c.versioni;
+                const aGruppi = x => !!(x.gruppi && x.gruppi.length);
+                const elenco = x => (x.destinatari || []).map(e => String(e || '').toLowerCase()).sort().join('\n');
+                const cambiaTesto = (cur.oggetto || '') !== (c.oggetto || '') || (cur.testo || '') !== (c.testo || '') || (cur.formato || '') !== (c.formato || '');
+                const cambiaElenco = elenco(cur) !== elenco(c) || aGruppi(cur) !== aGruppi(c);
+                const fatti = new Set((cur.invii || []).map(chiave));
+                // gli invii che vivono ancora della comunicazione com'e' in archivio
+                const vivi = uniti.filter(v => v && v.ver == null && fatti.has(chiave(v)));
+                // l'elenco della comunicazione serve a un invio solo se non ha il suo; e non a un
+                // invio programmato di una comunicazione a gruppi, che non e' mai partito con quello
+                const usaElenco = v => !Array.isArray(v.destinatari) && !(v.da === 'programmato' && aGruppi(cur));
+                if (vivi.length && (cambiaTesto || (cambiaElenco && vivi.some(usaElenco)))) {
+                    const idVer = (c.versioni || []).reduce((m, x) => Math.max(m, Number(x && x.id) || 0), 0) + 1;
+                    const ver = { id: idVer, oggetto: cur.oggetto || '', testo: cur.testo || '', formato: cur.formato || '', destinatari: (cur.destinatari || []).slice(0, MAX_FOTO_DESTINATARI) };
+                    if (aGruppi(cur)) ver.gruppi = true;
+                    c.versioni = (c.versioni || []).concat([ver]).slice(-MAX_VERSIONI_COMUNICAZIONE);
+                    /* Un invio senza "modo" precede questi dettagli. Se la comunicazione e'
+                       "inviata" ed e' il suo ultimo invio, da allora nessuno ha potuto
+                       toccarla (non si riapriva): quel che c'e' in archivio e' proprio quel
+                       che e' partito, e lo si scrive adesso, finche' lo si sa. */
+                    const ultimo = (cur.invii || []).reduce((m, v) => (v && (!m || (v.il || 0) > (m.il || 0))) ? v : m, null);
+                    c.invii = uniti.map(v => {
+                        if (vivi.indexOf(v) < 0) return v;
+                        const f = Object.assign({}, v, { ver: idVer });
+                        if (!f.modo && cur.stato === 'inviata' && ultimo && chiave(ultimo) === chiave(v)) {
+                            f.modo = modoInvioPresunto(cur.oggetto, cur.testo, Array.isArray(v.destinatari) ? v.destinatari.length : ((v.n || 0) + (v.falliti || 0)));
+                        }
+                        return f;
+                    });
+                }
                 // riconcilia solo se la versione in archivio e' ATTIVA (solo allora il server puo averla fatta
                 // avanzare): se e' sospesa o disattivata non va mai riportata indietro sul valore del form,
                 // altrimenti riprogrammandola a una data anticipata sparirebbe da tutte le sezioni.
@@ -1216,6 +1339,9 @@
         { chiave: 'fattData', nome: 'Data fattura' },
         { chiave: 'speseGenerali', nome: 'Spese generali' },
         { chiave: 'speseGeneraliPerc', nome: 'Percentuale spese generali' },
+        { chiave: 'speseLimitate', nome: 'Rimborso spese con limite annuo' },
+        { chiave: 'speseTetto', nome: 'Limite annuo del rimborso spese' },
+        { chiave: 'speseEscluse', nome: 'Nessun rimborso delle spese vive' },
         { chiave: 'stato', nome: 'Stato' },
         { chiave: 'statoNote', nome: 'Note stato' },
         { chiave: 'calcoloCongelato', nome: 'Calcolo congelato' }
@@ -1585,9 +1711,12 @@
         /* null = tutte le regioni. Solo coordinatore e vice sono limitati: alle regioni
            coordinate indicate sulla LORO scheda in Aderenti Revilaw (agganciata per email).
            La Regione della scheda NON conta piu' da sola: e' la residenza, e valeva come
-           territorio senza che nessuno l'avesse scelta. Scheda mancante o senza alcuna
-           regione coordinata = nessun incarico visibile (fail-closed): si sistema
-           spuntando le regioni sulla scheda. */
+           territorio senza che nessuno l'avesse scelta. Scheda mancante = nessun incarico
+           visibile (fail-closed). Senza alcuna regione coordinata il territorio e' vuoto:
+           restano solo gli incarichi propri (vedi incarichiPropri), e si sistema
+           spuntando le regioni sulla scheda.
+           E' il TERRITORIO, non tutto cio' che si vede: chi decide se un incarico e'
+           visibile sono vedeIncarico e Incarichi.visibili. */
         regioniConsentite() {
             const r = this.ruoloCorrente();
             if (!r || !r.coordinatore) return null;
@@ -1607,11 +1736,26 @@
             if (typeof Cloud !== 'undefined' && Cloud.attivo && Cloud.revisore) return Cloud._mieiRevisore;
             return idIncarichiDiPersona(this.personaCorrente());
         },
+        /* null = il ruolo non e' limitato per regione. Coordinatore e vice vedono, oltre
+           agli incarichi del territorio, quelli in cui compare la LORO scheda - nel team,
+           come referente, come responsabile dell'incarico o della qualita' - in qualunque
+           regione siano: gli stessi che vedrebbero da Revisore. Senza, chi coordina una
+           regione e lavora a un incarico di un'altra non lo trovava da nessuna parte.
+           Torna l'insieme degli id; scheda mancante = insieme vuoto. */
+        incarichiPropri() {
+            const r = this.ruoloCorrente();
+            if (!r || !r.coordinatore) return null;
+            return idIncarichiDiPersona(this.personaCorrente());
+        },
         // il ruolo collegato vede solo una parte degli incarichi (per regione o perche' suoi)
         limitato() { return !!(this.regioniConsentite() || this.incarichiMiei()); },
         vedeIncarico(inc) {
             const reg = this.regioniConsentite();
-            if (reg && !reg.includes(chiaveRegione((inc && inc.regione) || ''))) return false;
+            if (reg && !reg.includes(chiaveRegione((inc && inc.regione) || ''))) {
+                // fuori dal territorio si vede solo l'incarico in cui si compare di persona
+                const propri = this.incarichiPropri();
+                if (!(inc && propri && propri.has(inc.id))) return false;
+            }
             const miei = this.incarichiMiei();
             if (miei && !(inc && miei.has(inc.id))) return false;
             return true;
@@ -1639,9 +1783,10 @@
     };
 
     /* Gli id degli incarichi in cui compare una persona (qualunque sia il suo posto: team,
-       responsabile dell'incarico o della qualita', referente, coordinatore). Lo chiede a
-       ogni ridisegno il filtro del Revisore: il risultato si tiene finche' incarichi e
-       anagrafica non cambiano. */
+       responsabile dell'incarico o della qualita', referente, coordinatore). Lo chiedono a
+       ogni ridisegno il filtro del Revisore e quello di coordinatore e vice (gli incarichi
+       propri fuori dal territorio): il risultato si tiene finche' incarichi e anagrafica
+       non cambiano. */
     let _memoMiei = { id: '', inc: null, pers: null, ids: new Set() };
     function idIncarichiDiPersona(p) {
         if (!p) return new Set();
@@ -1662,6 +1807,20 @@
         if (!Auth.regioniConsentite()) return null;
         const p = Auth.personaCorrente();
         return p ? regioniCoperte(p) : [];
+    }
+    /* Per coordinatore e vice: gli incarichi che vedono FUORI dal territorio perche' vi
+       compaiono di persona (Auth.incarichiPropri). null = il ruolo non e' limitato per
+       regione. Serve a chi dichiara il perimetro: i numeri di una pagina non sono piu'
+       solo quelli delle regioni assegnate, e va detto. */
+    function incarichiFuoriTerritorio() {
+        const reg = Auth.regioniConsentite();
+        if (!reg) return null;
+        return Incarichi.visibili().filter(i => !reg.includes(chiaveRegione(i.regione || '')));
+    }
+    // "N incarichi di altre regioni in cui compari di persona" ('' se non ce ne sono)
+    function testoFuoriTerritorio(n) {
+        if (!n) return '';
+        return n === 1 ? 'un incarico di un\'altra regione in cui compari di persona' : n + ' incarichi di altre regioni in cui compari di persona';
     }
 
     /* =========================================================
@@ -1858,7 +2017,10 @@
 
         // Invia una comunicazione libera: passa l'ID token dell'utente loggato,
         // che il server verifica (solo utenti abilitati possono inviare).
-        async inviaComunicazione(oggetto, testo, destinatari, formato) {
+        // opzioni.destinatariVisibili: un'unica mail a tutti con gli indirizzi in chiaro
+        // nel campo "A" (lo sceglie chi scrive nel compositore delle comunicazioni);
+        // senza, il servizio fa come sempre e nessuno vede gli altri destinatari.
+        async inviaComunicazione(oggetto, testo, destinatari, formato, opzioni) {
             let url = window.RV_COMUNICAZIONI_URL;
             if (!url && window.RV_EMAIL_SERVICE_URL) url = window.RV_EMAIL_SERVICE_URL.replace(/invia-email(\/?)$/, 'invia-comunicazione$1');
             if (!url) return { ok: false, msg: 'Servizio di invio non configurato.' };
@@ -1870,11 +2032,11 @@
             try {
                 const r = await fetch(url, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ idToken, oggetto, testo, destinatari, mittenteNome, formato })
+                    body: JSON.stringify({ idToken, oggetto, testo, destinatari, mittenteNome, formato, destinatariVisibili: !!(opzioni && opzioni.destinatariVisibili) })
                 });
                 const data = await r.json().catch(() => ({}));
                 if (!r.ok || !data.ok) return { ok: false, msg: (data && data.msg) || ('Invio non riuscito (' + r.status + ').'), falliti: (data && data.falliti) || [] };
-                return { ok: true, inviati: data.inviati, falliti: (data && data.falliti) || [] };
+                return { ok: true, inviati: data.inviati, falliti: (data && data.falliti) || [], modo: (data && data.modo) || '' };
             } catch (e) {
                 return { ok: false, msg: 'Servizio di invio non raggiungibile.' };
             }
@@ -2308,6 +2470,26 @@
         },
         async confrontaRadarBandi() {
             return this._chiamaNewsletter('radar-bandi', { azione: 'confronta' });
+        },
+        /* Il diario dei messaggi con chi ha mandato la richiesta
+           (email-service/lib/radar-diario.js). Lo usa chi vede la richiesta:
+           aprirlo segna come lette le risposte del cliente; scrivere salva il
+           messaggio e fa partire la mail che avvisa il cliente, con il
+           collegamento personale alla pagina dei messaggi (non il testo).
+           `eco` e' il contrassegno contro i doppioni: riprovare lo stesso invio
+           non scrive il messaggio due volte. Rigenerare il collegamento e'
+           dell'amministratore. I messaggi restano in memoria, come le richieste. */
+        async diarioRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario', id: id });
+        },
+        async scriviDiarioRadarBandi(id, testo, eco) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario-scrivi', id: id, testo: testo, eco: eco || '' });
+        },
+        async avvisaDiarioRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario-avvisa', id: id });
+        },
+        async rigeneraDiarioRadarBandi(id) {
+            return this._chiamaNewsletter('radar-bandi', { azione: 'diario-collegamento', id: id });
         },
         /* I collaboratori esterni del Radar Bandi: solo l'amministratore (lo controlla il servizio). */
         async radarEsterni() {
@@ -3170,10 +3352,39 @@
        su Firestore a blocchi e usate per generare i PDF compilati)
     ========================================================= */
     const Modelli = {
-        TIPI: { triennale: 'Revisione legale triennale', triennaleEts: 'Revisione legale triennale ETS', volontaria: 'Revisione limitata volontaria annuale' },
-        // modelli di cui si puo' fare a meno: senza, il mandato lo compone l'area (vedi generaPdfMandatoEts)
+        /* Ogni mandato ha tre versioni: quella di sempre (spese vive a pie' di lista),
+           quella con il rimborso delle spese entro un limite annuo e quella senza
+           rimborso. La seconda e la terza l'area le ricava da se' dal modello di sempre
+           (mandato-spese.js); solo per la seconda chi vuole puo' caricare un modello suo
+           (chiave + "Spese"). L'ordine e' quello di Dati e backup. */
+        TIPI: {
+            triennale: 'Revisione legale triennale',
+            triennaleSpese: 'Revisione legale triennale con rimborso spese limitato',
+            triennaleEts: 'Revisione legale triennale ETS',
+            triennaleEtsSpese: 'Revisione legale triennale ETS con rimborso spese limitato',
+            volontaria: 'Revisione limitata volontaria annuale',
+            volontariaSpese: 'Revisione limitata volontaria annuale con rimborso spese limitato'
+        },
+        // la chiave del modello per la versione del mandato: con un limite annuo, quello "Spese"
+        chiave(base, limitato) { return limitato ? base + 'Spese' : base; },
+        // il nome del campo del PDF in cui l'area scrive il limite annuo del rimborso spese
+        CAMPO_TETTO: 'RimborsoSpese',
+        /* Modelli di cui si puo' fare a meno. Quelli della seconda versione ("Spese"): senza,
+           l'area scrive il limite nella clausola delle spese del modello di sempre (vedi
+           modelloConClausolaSpese). Quelli degli ETS: senza, il mandato lo compone l'area
+           (vedi generaPdfMandatoEts). */
         FACOLTATIVI: {
-            triennaleEts: 'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) con la stessa impaginazione del triennale, e prende dal modello triennale qui sopra le due pagine di presentazione e gli allegati. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale, e il paragrafo sul Modello 231 resta quello scritto nel PDF (la risposta data nel wizard non lo cambia).'
+            triennaleSpese: 'Facoltativo: non serve caricarlo. Per gli incarichi con il rimborso delle spese entro un limite annuo l\'area ricava da sé la seconda versione dal modello triennale qui sopra: nella clausola delle spese vive, al posto di «... nella stessa misura in cui sono sostenute.», scrive «... sostenute, entro il limite massimo di euro (limite) per ciascun esercizio.», con il limite indicato sull\'incarico. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi del modello triennale e, al posto dell\'importo del limite, un campo di testo di nome RimborsoSpese.',
+            triennaleEts:'Facoltativo. Senza un modello caricato l\'area compone da sé il mandato per gli Enti del Terzo Settore (testo ex art. 31 D.Lgs. 117/2017) con la stessa impaginazione del triennale, e prende dal modello triennale qui sopra le due pagine di presentazione e gli allegati. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale, e il paragrafo sul Modello 231 resta quello scritto nel PDF (la risposta data nel wizard non lo cambia).',
+            triennaleEtsSpese: 'Facoltativo: non serve caricarlo. Senza, l\'area scrive da sé la clausola del rimborso delle spese entro il limite annuo indicato sull\'incarico: nel mandato che compone lei oppure, se qui sopra è caricato un tuo modello ETS, in quello. Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi compilabili del modello triennale e, per il limite, un campo di testo di nome RimborsoSpese.',
+            volontariaSpese: 'Facoltativo: non serve caricarlo. Per gli incarichi con il rimborso delle spese entro un limite annuo l\'area ricava da sé la seconda versione dal modello della volontaria qui sopra, scrivendo il limite nella clausola delle spese vive («... sostenute, entro il limite massimo di euro (limite) per ciascun esercizio.»). Carica un PDF solo se vuoi usare un tuo modello: deve avere gli stessi campi del modello della volontaria e, al posto dell\'importo del limite, un campo di testo di nome RimborsoSpese.'
+        },
+        // che cosa succede quando il modello facoltativo non e' caricato (Dati e backup)
+        SENZA: {
+            triennaleSpese: 'Nessun modello caricato: il limite lo scrive l\'area nel modello triennale.',
+            triennaleEts: 'Nessun modello caricato: il mandato lo compone l\'area.',
+            triennaleEtsSpese: 'Nessun modello caricato: la clausola del limite la scrive l\'area.',
+            volontariaSpese: 'Nessun modello caricato: il limite lo scrive l\'area nel modello della volontaria.'
         },
         _cache: {},
 
@@ -3388,7 +3599,9 @@
             // due limiti possibili: per regione (coordinatore e vice) e ai propri incarichi (revisore)
             const reg = Auth.regioniConsentite(), miei = Auth.incarichiMiei();
             if (!reg && !miei) return tutti;
-            return tutti.filter(i => (!reg || reg.includes(chiaveRegione(i.regione || ''))) && (!miei || miei.has(i.id)));
+            // coordinatore e vice: il territorio, piu' gli incarichi in cui compaiono di persona
+            const propri = reg ? Auth.incarichiPropri() : null;
+            return tutti.filter(i => (!reg || reg.includes(chiaveRegione(i.regione || '')) || (!!propri && propri.has(i.id))) && (!miei || miei.has(i.id)));
         },
         salva(lista) { Store.scrivi(CHIAVI.incarichi, lista); },
         trova(id) { return this.tutti().find(i => i.id === id) || null; },
@@ -4753,6 +4966,9 @@
             html += '<span class="regioni-assegnate">' + (regioni.length
                 ? 'Regioni assegnate: <strong>' + esc(regioni.join(', ')) + '</strong>'
                 : '<span class="badge rosso">nessuna regione assegnata</span>') + '</span>';
+            // coordinatore e vice vedono anche gli incarichi propri delle altre regioni: quanti sono
+            const nFuori = (incarichiFuoriTerritorio() || []).length;
+            if (nFuori) html += '<span class="regioni-assegnate">' + (regioni.length ? 'Più i tuoi incarichi in altre regioni' : 'Vedi solo i tuoi incarichi') + ': <strong>' + nFuori + '</strong></span>';
         }
         // il Revisore: quanti sono gli incarichi che vede (i suoi), sempre sott'occhio
         const miei = Auth.incarichiMiei();
@@ -5010,29 +5226,281 @@
     }
 
     /* =========================================================
+       IN CHE VESTE SI VEDE UN INCARICO
+       ------------------------------------------------------------
+       Lo stesso incarico si vede per ragioni diverse: perche' ci si lavora
+       (nel team, o come responsabile dell'incarico), perche' se ne e' il
+       responsabile della qualita', perche' sta nel territorio che si
+       coordina (coordinatore o vice), oppure solo perche' il proprio ruolo
+       di accesso vede tutto. Negli elenchi le quattro cose stavano
+       mescolate: chi apriva Incarichi non distingueva i lavori suoi da
+       quelli che segue per la qualita' o per il territorio.
+       Qui sta la regola, una sola per tutte le sezioni (Incarichi,
+       Cruscotto, Fatturazione, Report compensi, dettaglio dell'incarico):
+       - la persona e' la scheda di Aderenti Revilaw di chi e' collegato,
+         agganciata per email come per il Revisore e per i coordinatori;
+       - ogni incarico ha UNA veste, la piu' vicina al lavoro:
+         responsabile > team (o referente) > qualita' > coordinatore; chi
+         non ne ha nessuna lo vede "per il ruolo" (altri incarichi);
+       - gli elenchi si dividono in tre gruppi: nel team o come responsabile
+         (con il responsabile in evidenza), come responsabile della
+         qualita', come coordinatore o vice; in fondo, per chi vede tutto,
+         gli altri incarichi.
+       E' solo un modo di LEGGERE gli incarichi che si vedono gia': chi vede
+       che cosa lo decidono sempre Auth.vedeIncarico e, per il Revisore, il
+       servizio. Chi non ha una scheda, o non compare in nessun incarico,
+       non trova niente di diverso da prima.
+    ========================================================= */
+    const GRUPPI_VESTE = ['lavoro', 'qualita', 'coordinatore', 'altro'];
+    const GRUPPO_DI_VESTE = { responsabile: 'lavoro', team: 'lavoro', qualita: 'qualita', coordinatore: 'coordinatore' };
+    // le scelte della barra, nell'ordine in cui si leggono; '' = tutti. "responsabile"
+    // non e' un gruppo a se': e' la parte in evidenza di "lavoro"
+    const SCELTE_VESTE = ['lavoro', 'responsabile', 'qualita', 'coordinatore', 'altro'];
+    // la scelta fatta in ogni sezione: resta finche' si e' collegati, come gli altri filtri
+    const vesteScelta = { dashboard: '', incarichi: '', fatturazione: '', report: '' };
+
+    /* I nomi delle vesti: sulla pastiglia della riga, per esteso, come titolo del gruppo
+       e sul pulsante della barra. Il vice coordinatore si chiama con il suo nome. */
+    function nomiVeste(vice) {
+        const coord = vice ? 'Vice coordinatore' : 'Coordinatore';
+        return {
+            pastiglia: { responsabile: 'Responsabile', team: 'Team', qualita: 'Resp. qualità', coordinatore: coord },
+            esteso: { responsabile: 'responsabile dell\'incarico', team: 'nel team di revisione', qualita: 'responsabile della qualità', coordinatore: coord.toLowerCase() + ' territoriale' },
+            gruppo: { lavoro: 'Nel team o come responsabile', qualita: 'Come responsabile della qualità', coordinatore: 'Come ' + coord.toLowerCase() + ' territoriale', altro: 'Altri incarichi' },
+            scelta: { lavoro: 'Team e responsabile', responsabile: 'di cui responsabile', qualita: 'Responsabile qualità', coordinatore: coord, altro: 'Altri incarichi' }
+        };
+    }
+
+    /* Le vesti di una scheda su un incarico, dalla piu' vicina al lavoro. Le persone negli
+       incarichi sono scritte per etichetta: si risolvono con le stesse regole del resto
+       dell'area (risolutorePersone), cosi' due omonimi restano distinti.
+       `regioni`: le chiavi delle regioni che la persona coordina (vuoto = il territorio
+       non conta, come nell'elenco degli incarichi di una persona dell'anagrafica). */
+    function vestiSuIncarico(inc, idPersona, risolvi, regioni) {
+        const cita = campo => !!campo && dividiNomi(String(campo)).some(t => { const x = risolvi(t); return !!x && x.id === idPersona; });
+        const v = [];
+        if (cita(inc.respIncarico)) v.push('responsabile');
+        // il referente e' una persona del team: quella che tiene i contatti con il cliente
+        if (cita(inc.team) || cita(inc.referente)) v.push('team');
+        if (cita(inc.qualita)) v.push('qualita');
+        if (cita(inc.coordinatore) || (regioni && regioni.length && regioni.includes(chiaveRegione(inc.regione || '')))) v.push('coordinatore');
+        return v;
+    }
+
+    /* Il contesto con cui si leggono gli incarichi di UNA persona.
+       opz.regioni   le regioni che coordina (chiavi)
+       opz.vice      e' vice coordinatore: cambia solo il nome
+       opz.incarichi gli incarichi su cui dire se la divisione serve
+       Torna: attiva (la persona compare in almeno un incarico), divisa (ci sono almeno
+       due gruppi: ha senso dividere gli elenchi), barra (ha senso la barra delle
+       scelte), presenti (quali gruppi ci sono), nomi, e tre funzioni su un incarico:
+       di() tutte le vesti, prima() la principale, gruppo() il gruppo in cui cade. */
+    function vesteContestoDi(persona, opz) {
+        opz = opz || {};
+        const nomi = nomiVeste(!!opz.vice);
+        if (!persona) return { attiva: false, divisa: false, barra: false, persona: null, presenti: {}, nomi: nomi, di: () => [], prima: () => 'altro', gruppo: () => 'altro' };
+        const risolvi = opz.risolvi || risolutorePersone();
+        const regioni = opz.regioni || [];
+        const calcolate = new Map();
+        const di = inc => {
+            if (!inc) return [];
+            if (inc.id != null && calcolate.has(inc.id)) return calcolate.get(inc.id);
+            const v = vestiSuIncarico(inc, persona.id, risolvi, regioni);
+            if (inc.id != null) calcolate.set(inc.id, v);
+            return v;
+        };
+        const prima = inc => di(inc)[0] || 'altro';
+        const gruppo = inc => GRUPPO_DI_VESTE[prima(inc)] || 'altro';
+        const presenti = {};
+        (opz.incarichi || []).forEach(inc => {
+            const p = prima(inc);
+            presenti[GRUPPO_DI_VESTE[p] || 'altro'] = true;
+            if (p === 'responsabile' || p === 'team') presenti[p] = true;
+        });
+        const attiva = !!(presenti.lavoro || presenti.qualita || presenti.coordinatore);
+        const quanti = GRUPPI_VESTE.filter(g => presenti[g]).length;
+        return {
+            attiva: attiva, divisa: attiva && quanti > 1,
+            // con un gruppo solo la barra serve soltanto a isolare gli incarichi da responsabile
+            barra: attiva && (quanti > 1 || !!(presenti.responsabile && presenti.team)),
+            persona: persona, presenti: presenti, nomi: nomi, di: di, prima: prima, gruppo: gruppo
+        };
+    }
+
+    /* Il contesto di chi e' collegato, sugli incarichi che vede. Lo chiedono a ogni
+       ridisegno tutte le sezioni: si tiene finche' incarichi, anagrafica e utente non
+       cambiano (stesso criterio di idIncarichiDiPersona). */
+    let _memoVeste = { chiave: null, inc: null, pers: null, ctx: null };
+    function vesteContesto() {
+        const u = Auth.utenteCorrente;
+        const p = u ? Auth.personaCorrente() : null;
+        if (!p) return vesteContestoDi(null);
+        let inc = null, pers = null;
+        try { inc = localStorage.getItem(CHIAVI.incarichi); pers = localStorage.getItem(CHIAVI.persone); } catch (e) { inc = null; }
+        const chiave = p.id + '|' + (u.ruolo || '') + '|' + (u.email || '');
+        if (inc !== null && _memoVeste.ctx && _memoVeste.chiave === chiave && _memoVeste.inc === inc && _memoVeste.pers === pers) return _memoVeste.ctx;
+        /* Il territorio: le regioni spuntate sulla scheda, per chi sulla scheda e'
+           coordinatore o vice e per chi entra con quel ruolo (e' la stessa regola del
+           filtro dei permessi: Auth.regioniConsentite). */
+        const ruolo = Auth.ruoloCorrente();
+        const coordina = !!(p.coordinatore || p.viceCoordinatore || (ruolo && ruolo.coordinatore));
+        const ctx = vesteContestoDi(p, {
+            regioni: coordina ? Array.from(new Set(regioniCoperte(p).map(chiaveRegione).filter(Boolean))) : [],
+            vice: !p.coordinatore && !!(p.viceCoordinatore || u.ruolo === 'vicecoordinatore'),
+            incarichi: Incarichi.visibili()
+        });
+        _memoVeste = { chiave: chiave, inc: inc, pers: pers, ctx: ctx };
+        return ctx;
+    }
+
+    // l'incarico rientra nella scelta fatta sulla barra? ('' = tutti)
+    function vesteCorrisponde(inc, scelta, ctx) {
+        if (!scelta || !ctx.attiva) return true;
+        if (scelta === 'responsabile') return ctx.prima(inc) === 'responsabile';
+        return ctx.gruppo(inc) === scelta;
+    }
+    /* La scelta in vigore in una sezione. Una scelta rimasta da prima che non ha piu'
+       un gruppo dietro (la scheda e' cambiata, e' entrato un altro utente) si azzera:
+       altrimenti l'elenco resterebbe vuoto senza un pulsante acceso che spieghi perche'. */
+    // le scelte che la barra offre a questa persona: i gruppi che esistono davvero
+    function vesteScelteOfferte(ctx) {
+        if (!ctx.barra) return [];
+        // con un gruppo solo "Team e responsabile" sarebbe il doppione di "Tutti"
+        const unGruppo = GRUPPI_VESTE.filter(g => ctx.presenti[g]).length < 2;
+        return SCELTE_VESTE.filter(s => ctx.presenti[s] && (s !== 'responsabile' || ctx.presenti.team) && !(unGruppo && s === 'lavoro'));
+    }
+    function vesteSceltaIn(sezione, ctx) {
+        const s = vesteScelta[sezione] || '';
+        if (s && !vesteScelteOfferte(ctx).includes(s)) vesteScelta[sezione] = '';
+        return vesteScelta[sezione] || '';
+    }
+    // gli incarichi di una sezione, ristretti alla scelta fatta sulla sua barra
+    function vesteFiltra(lista, sezione, ctx) {
+        ctx = ctx || vesteContesto();
+        const s = vesteSceltaIn(sezione, ctx);
+        return s ? lista.filter(i => vesteCorrisponde(i, s, ctx)) : lista;
+    }
+
+    /* Le pastiglie con la veste, accanto al nome del cliente. Una sola quando basta:
+       chi e' responsabile non ha bisogno di leggere che e' anche nel team, e il
+       territorio si dice solo quando e' l'unica ragione per cui l'incarico si vede.
+       Resta in vista il caso da notare: responsabile dell'incarico e insieme della
+       qualita'. Senza veste (lo si vede per il ruolo) non c'e' pastiglia. */
+    function vesteDaMostrare(inc, ctx) {
+        const v = ctx.di(inc);
+        return v.filter(x => !(x === 'team' && v.includes('responsabile')) && !(x === 'coordinatore' && v.length > 1));
+    }
+    function vestePastiglie(inc, ctx) {
+        ctx = ctx || vesteContesto();
+        if (!ctx.attiva) return '';
+        return vesteDaMostrare(inc, ctx).map(x => '<span class="veste-past ' + x + '" title="In questo incarico sei ' + esc(ctx.nomi.esteso[x]) + '">' + esc(ctx.nomi.pastiglia[x]) + '</span>').join('');
+    }
+    // la stessa cosa in parole, per i file esportati
+    function vesteTesto(inc, ctx) {
+        if (!ctx.attiva) return '';
+        return vesteDaMostrare(inc, ctx).map(x => ctx.nomi.pastiglia[x]).join(', ');
+    }
+    // la classe che mette in evidenza la riga di un incarico di cui si e' responsabili
+    function vesteClasseRiga(inc, ctx) {
+        return ctx.attiva && ctx.prima(inc) === 'responsabile' ? ' riga-veste-resp' : '';
+    }
+
+    /* La barra delle scelte: "Tutti" e un pulsante per ogni gruppo che esiste, con il
+       numero degli incarichi di `lista` che vi cadono. `lista` e' l'elenco su cui la
+       sezione sta lavorando PRIMA di questa scelta: i numeri dicono che cosa si trova
+       premendo. Niente barra quando non c'e' niente da distinguere. */
+    function vesteBarraHtml(sezione, lista, ctx) {
+        ctx = ctx || vesteContesto();
+        if (!ctx.barra) return '';
+        const scelta = vesteSceltaIn(sezione, ctx);
+        const conta = s => lista.filter(i => vesteCorrisponde(i, s, ctx)).length;
+        const voci = [['', 'Tutti', lista.length]].concat(vesteScelteOfferte(ctx).map(s => [s, ctx.nomi.scelta[s], conta(s)]));
+        return '<div class="veste-barra no-stampa" role="group" aria-label="Dividi gli incarichi secondo il tuo ruolo" data-veste-sezione="' + esc(sezione) + '">'
+            + '<span class="veste-barra-et">Il tuo ruolo</span>'
+            + voci.map(([s, et, n]) => '<button type="button" class="veste-btn' + (s ? ' ' + s : '') + (scelta === s ? ' attivo' : '') + '" data-veste="' + esc(s) + '" aria-pressed="' + (scelta === s) + '">' + esc(et) + '<span>' + n + '</span></button>').join('')
+            + '</div>';
+    }
+    // collega i pulsanti della barra: cambia la scelta della sezione e ridisegna
+    function vesteCollegaBarra(dove, ridisegna) {
+        (dove || document).querySelectorAll('.veste-barra[data-veste-sezione] .veste-btn').forEach(b =>
+            b.addEventListener('click', () => {
+                vesteScelta[b.closest('.veste-barra').dataset.vesteSezione] = b.dataset.veste || '';
+                ridisegna();
+            }));
+    }
+    /* Quello che sta scritto sotto il titolo della sezione quando la barra e' su una
+       scelta: i numeri della pagina valgono per quella parte soltanto, e va detto. */
+    function vesteNotaScelta(sezione, ctx) {
+        ctx = ctx || vesteContesto();
+        const s = vesteSceltaIn(sezione, ctx);
+        if (!s) return '';
+        const cosa = s === 'altro' ? 'gli incarichi in cui non hai un ruolo'
+            : s === 'lavoro' ? 'gli incarichi in cui sei nel team o responsabile'
+                : 'gli incarichi in cui sei ' + ctx.nomi.esteso[s];
+        return ' <span class="veste-nota">Stai guardando solo <strong>' + esc(cosa) + '</strong>.</span>';
+    }
+
+    /* L'elenco riordinato per ruolo: prima gli incarichi da responsabile, poi quelli
+       in cui si e' nel team, poi qualita', territorio e gli altri. Dentro ogni ruolo
+       resta l'ordine in cui arrivano (quello scelto sulle colonne). */
+    const ORDINE_VESTE = ['responsabile', 'team', 'qualita', 'coordinatore', 'altro'];
+    function vesteOrdina(lista, ctx) {
+        if (!ctx.attiva) return lista;
+        return ORDINE_VESTE.reduce((out, v) => out.concat(lista.filter(i => (ctx.prima(i) || 'altro') === v)), []);
+    }
+
+    /* Le righe di una tabella divise per gruppo: un'intestazione per ogni gruppo che ha
+       righe (su tutta la larghezza: nColonne), poi le sue righe: prima quelle da
+       responsabile, per il resto nell'ordine in cui arrivano. Con una scelta fatta
+       sulla barra, o quando non c'e' niente da dividere, tornano le righe e basta
+       (sempre con quelle da responsabile in testa quando la scelta le mescola al team). */
+    function vesteRigheDivise(lista, riga, nColonne, ctx, scelta) {
+        if (!ctx.divisa || scelta) return (!scelta || scelta === 'lavoro' ? vesteOrdina(lista, ctx) : lista).map(riga).join('');
+        const quanti = n => n + (n === 1 ? ' incarico' : ' incarichi');
+        return GRUPPI_VESTE.map(g => {
+            const suoi = vesteOrdina(lista.filter(i => ctx.gruppo(i) === g), ctx);
+            if (!suoi.length) return '';
+            const daResp = g === 'lavoro' ? suoi.filter(i => ctx.prima(i) === 'responsabile').length : 0;
+            return '<tr class="riga-gruppo-veste ' + g + '"><td colspan="' + nColonne + '"><span class="rgv-nome">' + esc(ctx.nomi.gruppo[g]) + '</span>'
+                + '<span class="rgv-quanti">' + quanti(suoi.length) + (!daResp ? '' : daResp < suoi.length ? ', di cui ' + daResp + ' da responsabile' : suoi.length > 1 ? ', tutti da responsabile' : ', da responsabile') + '</span></td></tr>'
+                + suoi.map(riga).join('');
+        }).join('');
+    }
+
+    /* =========================================================
        VISTA: CRUSCOTTO
     ========================================================= */
     function vistaDashboard() {
-        const incarichi = Incarichi.visibili();
+        const vc = vesteContesto();
+        // gli incarichi che si vedono, e quelli della scelta fatta sulla barra del ruolo
+        const visibili = Incarichi.visibili();
+        const incarichi = vesteFiltra(visibili, 'dashboard', vc);
         const anno = annoCorrente();
         /* Perimetro dei numeri: un ruolo limitato per regione (coordinatore e vice) vede
            qui solo il proprio territorio, e il cruscotto deve dirlo. Prima la descrizione
            parlava di "quadro generale" a chiunque: gli stessi riquadri sembravano i totali
            dello studio. Per gli altri ruoli non cambia nulla. */
         const regioniRuolo = regioniDelRuolo();
+        // coordinatore e vice: gli incarichi propri fuori dal territorio entrano nei numeri, e va detto
+        const fuoriRuolo = regioniRuolo ? (incarichiFuoriTerritorio() || []).length : 0;
         const mieiRuolo = Auth.incarichiMiei();     // il Revisore: solo gli incarichi in cui compare
-        const descrizioneAmbito = mieiRuolo
+        const descrizioneAmbito = (mieiRuolo
             ? (Auth.personaCorrente()
                 ? 'Gli incarichi di revisione <strong>in cui compari tu</strong>, nel team o come responsabile: sono ' + mieiRuolo.size + '. Gli altri incarichi dello studio non entrano in questi riepiloghi.'
                 : 'Il tuo ruolo vede solo i propri incarichi, ma in Aderenti Revilaw non c\'è una scheda con il tuo indirizzo email: finché non viene sistemata non vedi alcun incarico.')
             : !regioniRuolo
             ? 'Quadro generale degli incarichi di revisione e dei compensi.'
             : regioniRuolo.length
-                ? `Incarichi di revisione e compensi delle regioni che ti sono assegnate: <strong>${esc(regioniRuolo.join(', '))}</strong>. Gli incarichi delle altre regioni non entrano in questi riepiloghi.`
-                : 'Il tuo ruolo è limitato alle regioni assegnate, ma sulla tua scheda non ne risulta spuntata nessuna: finché non le indica l\'amministratore non vedi alcun incarico.';
+                ? `Incarichi di revisione e compensi delle regioni che ti sono assegnate: <strong>${esc(regioniRuolo.join(', '))}</strong>${fuoriRuolo ? ', più <strong>' + testoFuoriTerritorio(fuoriRuolo) + '</strong>' : ''}. ${fuoriRuolo ? 'Gli altri incarichi' : 'Gli incarichi delle altre regioni'} non entrano in questi riepiloghi.`
+                : 'Il tuo ruolo è limitato alle regioni assegnate, ma sulla tua scheda non ne risulta spuntata nessuna: finché non le indica l\'amministratore '
+                    + (fuoriRuolo ? 'vedi solo <strong>gli incarichi in cui compari di persona</strong> (' + fuoriRuolo + ').' : 'non vedi alcun incarico.'))
+            + vesteNotaScelta('dashboard', vc);
+        // la barra del ruolo conta gli incarichi attivi: e' lo stesso numero del primo riquadro
+        const inEssere = i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'proposta' && i.stato !== 'nonAccettato';
+        const barraVeste = vesteBarraHtml('dashboard', visibili.filter(inEssere), vc);
         // le proposte stanno fuori dagli attivi: sono in attesa di conferma e non contano nei totali
         const proposte = incarichi.filter(i => i.stato === 'proposta');
-        const attivi = incarichi.filter(i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'proposta' && i.stato !== 'nonAccettato');
+        const attivi = incarichi.filter(inEssere);
         // compensoContabile azzera gli anni in proposta: totali e confronto restano su cio' che e' confermato
         const totAnno = incarichi.reduce((s, i) => s + compensoContabile(i, anno), 0);
         const totPrec = incarichi.reduce((s, i) => s + compensoContabile(i, anno - 1), 0);
@@ -5059,6 +5527,7 @@
                     ${Auth.puoScrivere('incarichi') ? '<button class="btn btn-primary" id="btn-nuovo-incarico">+ Nuovo incarico</button>' : ''}
                 </div>
             </header>
+            ${barraVeste}
             ${allerte.length ? `<div class="card" style="border-left:4px solid var(--rosso);">
                 <h2>${ICO_ALLERTA}Allerte (${allerte.length})</h2>
                 ${allerte.slice(0, 20).map(a => `<div class="storia-voce" style="border-left-color:var(--rosso);">
@@ -5085,7 +5554,7 @@
                 const periodo = anniP && anniP.length ? (anniP.length > 1 ? anniP[0] + '-' + anniP[anniP.length - 1] : String(anniP[0])) : '';
                 const compP = anniP && anniP.length ? anniP.reduce((s, a) => s + Incarichi.compensoAnno(i, a), 0) : 0;
                 return `<tr class="cliccabile riga-proposta" data-apri="${esc(i.id)}">
-                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}</td>
+                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}</td>
                         <td data-label="Tipo">${badgeTipoInc(i)}</td>
                         <td data-label="Periodo">${esc(periodo)}</td>
                         <td class="num" data-label="Compenso proposto">${compP ? eurFmt.format(compP) : ''}</td>
@@ -5100,9 +5569,10 @@
             </div>
             <div class="card" id="sez-scadenze-dash">
                 <h2>Incarichi in scadenza o scaduti</h2>
-                ${tabellaScadenze(scaduti.concat(inScadenza))}
+                ${tabellaScadenze(scaduti.concat(inScadenza), vc)}
             </div>`;
 
+        vesteCollegaBarra($vista(), vistaDashboard);
         { const bni = document.getElementById('btn-nuovo-incarico'); if (bni) bni.addEventListener('click', () => naviga('wizard', { modalita: 'nuovo' })); }
         $vista().querySelectorAll('.a-letta').forEach(b =>
             b.addEventListener('click', () => { Allerte.segnaLetta(b.dataset.id); vistaDashboard(); }));
@@ -5138,18 +5608,25 @@
             }));
         const tScad = $vista().querySelector('#sez-scadenze-dash table.dati');
         if (tScad) attrezzaTabella(tScad, { ricerca: true, nomeFile: 'incarichi-in-scadenza' });
-        disegnaGraficoCompensiSvg('grafico-compensi', anno);
+        disegnaGraficoCompensiSvg('grafico-compensi', anno, incarichi);
     }
 
-    function tabellaScadenze(lista) {
+    /* Gli incarichi in scadenza. A chi compare negli incarichi la tabella dice anche in
+       che veste (colonna "Il tuo ruolo", che ha il suo filtro come le altre): prima
+       quelli in cui lavora, poi quelli che segue per la qualita' o per il territorio.
+       Dentro ogni gruppo resta l'ordine di arrivo: prima gli scaduti. */
+    function tabellaScadenze(lista, vc) {
         if (!lista.length) return '<p class="tabella-vuota">Nessun incarico in scadenza nei prossimi sei mesi.</p>';
         const puoRinnovare = Auth.puoScrivere('incarichi');
+        vc = vc || vesteContesto();
+        lista = vesteOrdina(lista, vc);
         return `<div class="tabella-wrap"><table class="dati a-schede"><thead><tr>
-            <th>Cliente</th><th>Tipo</th><th>Scadenza</th><th>Resp. incarico</th><th>Qualità</th><th>Stato</th>${puoRinnovare ? '<th></th>' : ''}
+            <th>Cliente</th>${vc.attiva ? '<th>Il tuo ruolo</th>' : ''}<th>Tipo</th><th>Scadenza</th><th>Resp. incarico</th><th>Qualità</th><th>Stato</th>${puoRinnovare ? '<th></th>' : ''}
         </tr></thead><tbody>` + lista.map(i => {
             const s = Incarichi.statoScadenza(i);
-            return `<tr class="cliccabile" data-apri="${esc(i.id)}">
+            return `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
                 <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}</td>
+                ${vc.attiva ? `<td data-label="Il tuo ruolo">${vestePastiglie(i, vc)}</td>` : ''}
                 <td data-label="Tipo">${badgeTipoInc(i)}</td>
                 <td data-label="Scadenza">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                 <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
@@ -5187,7 +5664,7 @@
             <header>
                 <div>
                     <h1>Incarichi</h1>
-                    <p class="descrizione">Elenco completo degli incarichi con team, scadenze e compensi. Fai clic su una riga per aprire il dettaglio.</p>
+                    <p class="descrizione">Elenco completo degli incarichi con team, scadenze e compensi. Fai clic su una riga per aprire il dettaglio.${vesteContesto().attiva ? ' Accanto al cliente trovi <strong>il tuo ruolo</strong> nell\'incarico: quelli di cui sei responsabile sono in evidenza.' : ''}</p>
                 </div>
                 <div class="header-azioni">
                     <button class="btn btn-secondary" id="btn-esporta-csv">Esporta CSV</button>
@@ -5319,12 +5796,29 @@
         const menuAzioni = bottoni => (bottoni && bottoni.trim())
             ? `<button class="btn btn-sm btn-secondary menu-azioni-apri" data-menu aria-haspopup="true" aria-expanded="false" title="Azioni disponibili su questo incarico">Azioni<span class="menu-azioni-punti" aria-hidden="true">&#8942;</span></button><div class="menu-azioni">${bottoni}</div>`
             : '';
+        /* La divisione per ruolo di chi guarda (vedi "In che veste si vede un incarico"):
+           dentro ogni scheda l'elenco e' diviso in gruppi, e la barra sopra la tabella
+           ne isola uno. La scelta vale per tutte e quattro le schede; i numeri della
+           barra sono quelli della scheda aperta, prima della scelta. */
+        const vc = vesteContesto();
+        const sceltaVeste = vesteSceltaIn('incarichi', vc);
+        const perVeste = l => sceltaVeste ? l.filter(i => vesteCorrisponde(i, sceltaVeste, vc)) : l;
         // attivi: rispetta il filtro di stato (attivo/scadenza/scaduto). terminati: ignora il filtro di stato
         // (che riguarda solo gli attivi) cosi restano sempre visibili nella loro scheda.
-        const attivi = incarichiFiltrati(annoRif).filter(i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'nonAccettato');
-        const terminati = incarichiFiltrati(annoRif, 'cessato');
-        const dismessi = incarichiFiltrati(annoRif, 'dimesso');
-        const nonAccettati = incarichiFiltrati(annoRif, 'nonAccettato');
+        const perScheda = {
+            attivi: incarichiFiltrati(annoRif).filter(i => i.stato !== 'cessato' && i.stato !== 'dimesso' && i.stato !== 'nonAccettato'),
+            terminati: incarichiFiltrati(annoRif, 'cessato'),
+            dismessi: incarichiFiltrati(annoRif, 'dimesso'),
+            nonaccettati: incarichiFiltrati(annoRif, 'nonAccettato')
+        };
+        const attivi = perVeste(perScheda.attivi);
+        const terminati = perVeste(perScheda.terminati);
+        const dismessi = perVeste(perScheda.dismessi);
+        const nonAccettati = perVeste(perScheda.nonaccettati);
+        const barraVeste = vesteBarraHtml('incarichi', perScheda[incarichiTab] || perScheda.attivi, vc);
+        // righe divise per gruppo (nCol: le colonne della tabella, per l'intestazione del gruppo)
+        const righe = (lista, riga, nCol) => vesteRigheDivise(lista, riga, nCol + (colAzioni ? 1 : 0), vc, sceltaVeste);
+        const vuotoPerVeste = sceltaVeste ? ' Sulla barra del ruolo è scelto «' + vc.nomi.scelta[sceltaVeste] + '»: premi «Tutti» per vedere gli altri.' : '';
 
         // ogni gruppo (attivi / terminati / dismessi / non accettati) ha la sua scheda invece di stare in sequenza
         const tabBar = `<div class="tab-dest" style="margin-bottom:16px;">
@@ -5341,12 +5835,12 @@
                 <div class="tabella-wrap"><table class="dati a-schede compatta"><thead><tr>
                     <th>Cliente</th><th>Tipo</th><th>Periodo proposto</th><th class="num">Compenso proposto</th><th>Non accettato il</th><th>Motivo</th>${colAzioni ? '<th></th>' : ''}
                 </tr></thead><tbody>` +
-                nonAccettati.map(i => {
+                righe(nonAccettati, i => {
                     const anniP = anniPeriodoProposto(i);
                     const periodo = anniP && anniP.length ? (anniP.length > 1 ? anniP[0] + '-' + anniP[anniP.length - 1] : String(anniP[0])) : '';
                     const compP = anniP && anniP.length ? anniP.reduce((s, a) => s + Incarichi.compensoAnno(i, a), 0) : 0;
-                    return `<tr class="cliccabile" data-apri="${esc(i.id)}">
-                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                    return `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                     <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Periodo proposto">${esc(periodo)}</td>
                     <td class="num" data-label="Compenso proposto">${compP ? eurFmt.format(compP) : ''}</td>
@@ -5354,43 +5848,43 @@
                     <td data-label="Motivo">${esc((i.nonAccettato && i.nonAccettato.nota) || '')}</td>
                     ${colAzioni ? `<td data-label="" class="td-azioni td-menu">${menuAzioni((puoRinnovare ? `<button class="btn btn-sm btn-secondary" data-riproponi="${esc(i.id)}">Riporta in proposta</button>` : '') + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
                 </tr>`;
-                }).join('') +
+                }, 6) +
                 `</tbody></table></div></div>`
-                : '<div class="card tabella-vuota">Nessuna proposta non accettata.</div>';
+                : '<div class="card tabella-vuota">Nessuna proposta non accettata.' + esc(vuotoPerVeste) + '</div>';
         } else if (incarichiTab === 'dismessi') {
             corpo = dismessi.length ? `<div class="card" id="sez-dismessi">
                 <p class="descrizione" style="margin:0 0 12px;">Incarichi da cui il revisore si è dimesso, con la data delle dimissioni. Apri una riga per il dettaglio o premi <strong>Riattiva</strong> per riportarlo tra gli attivi.</p>
                 <div class="tabella-wrap"><table class="dati a-schede compatta"><thead><tr>
                     <th>Cliente</th><th>Tipo</th><th>Regione</th><th>Resp. incarico</th><th>Data dimissioni</th><th>Registrate il</th>${colAzioni ? '<th></th>' : ''}
                 </tr></thead><tbody>` +
-                dismessi.map(i => `<tr class="cliccabile" data-apri="${esc(i.id)}">
-                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                righe(dismessi, i => `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                     <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Regione">${esc(i.regione || '')}</td>
                     <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
                     <td data-label="Data dimissioni">${i.dimissioni && i.dimissioni.data ? esc(fmtData(i.dimissioni.data)) : ''}</td>
                     <td data-label="Registrate il">${i.dimissioni ? esc(fmtDataOra(i.dimissioni.il)) : ''}</td>
                     ${colAzioni ? `<td data-label="" class="td-azioni td-menu">${menuAzioni((puoRinnovare ? `<button class="btn btn-sm btn-secondary" data-riattiva="${esc(i.id)}">Riattiva</button>` : '') + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
-                </tr>`).join('') +
+                </tr>`, 6) +
                 `</tbody></table></div></div>`
-                : '<div class="card tabella-vuota">Nessun incarico dismesso.</div>';
+                : '<div class="card tabella-vuota">Nessun incarico dismesso.' + esc(vuotoPerVeste) + '</div>';
         } else if (incarichiTab === 'terminati') {
             corpo = terminati.length ? `<div class="card" id="sez-terminati">
                 <p class="descrizione" style="margin:0 0 12px;">Incarichi conclusi, tenuti fuori dall'elenco principale. Apri una riga per il dettaglio o premi <strong>Riattiva</strong> per riportarlo tra gli attivi.</p>
                 <div class="tabella-wrap"><table class="dati a-schede compatta"><thead><tr>
                     <th>Cliente</th><th>Tipo</th><th>Regione</th><th>Fine</th><th>Resp. incarico</th><th>Terminato il</th>${colAzioni ? '<th></th>' : ''}
                 </tr></thead><tbody>` +
-                terminati.map(i => `<tr class="cliccabile" data-apri="${esc(i.id)}">
-                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                righe(terminati, i => `<tr class="cliccabile${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                    <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                     <td data-label="Tipo">${badgeTipoInc(i)}</td>
                     <td data-label="Regione">${esc(i.regione || '')}</td>
                     <td data-label="Fine">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                     <td data-label="Resp. incarico">${esc(i.respIncarico || '')}</td>
                     <td data-label="Terminato il">${i.terminato ? esc(fmtDataOra(i.terminato.il)) : ''}</td>
                     ${colAzioni ? `<td data-label="" class="td-azioni td-menu">${menuAzioni((puoRinnovare ? `<button class="btn btn-sm btn-secondary" data-riattiva="${esc(i.id)}">Riattiva</button>` : '') + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
-                </tr>`).join('') +
+                </tr>`, 6) +
                 `</tbody></table></div></div>`
-                : '<div class="card tabella-vuota">Nessun incarico terminato.</div>';
+                : '<div class="card tabella-vuota">Nessun incarico terminato.' + esc(vuotoPerVeste) + '</div>';
         } else {
             // le proposte compaiono qui evidenziate, ma il loro compenso non entra nel totale
             const totale = attivi.reduce((s, i) => s + compensoContabile(i, annoRif), 0);
@@ -5412,11 +5906,11 @@
                 colonne.map(c => `<th class="${c.num ? 'num' : ''}" data-ordina="${c.chiave}">${c.nome}${filtriIncarichi.ordina === c.chiave ? (filtriIncarichi.verso > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') +
                 (colAzioni ? '<th></th>' : '') +
                 `</tr></thead><tbody>` +
-                attivi.map(i => {
+                righe(attivi, i => {
                     const s = Incarichi.statoScadenza(i);
                     const prop = inProposta(i);
-                    return `<tr class="cliccabile${prop ? ' riga-proposta' : ''}" data-apri="${esc(i.id)}">
-                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${badgiCalcolo(i)}</td>
+                    return `<tr class="cliccabile${prop ? ' riga-proposta' : ''}${vesteClasseRiga(i, vc)}" data-apri="${esc(i.id)}">
+                        <td class="cliente-cella" data-label="Cliente">${esc(i.cliente)}${vestePastiglie(i, vc)}${badgiCalcolo(i)}</td>
                         <td data-label="Tipo">${badgeTipoInc(i)}</td>
                         <td data-label="Inizio">${i.dataInizio ? esc(fmtData(i.dataInizio)) : esc(i.dataInizioNote || '')}</td>
                         <td data-label="Fine">${esc(fmtData(i.rinnovo || i.dataFine))}</td>
@@ -5431,12 +5925,13 @@
                         ? `<button class="btn btn-sm btn-primary" data-conferma="${esc(i.id)}">Conferma</button><button class="btn btn-sm btn-secondary" data-modifica="${esc(i.id)}">Modifica</button><button class="btn btn-sm btn-secondary" data-non-accettato="${esc(i.id)}">Non accettato</button>`
                         : `<button class="btn btn-sm btn-secondary" data-modifica="${esc(i.id)}">Modifica</button><button class="btn btn-sm btn-secondary" data-rinnova="${esc(i.id)}">Rinnova</button><button class="btn btn-sm btn-secondary" data-termina="${esc(i.id)}">Termina</button><button class="btn btn-sm btn-secondary" data-dimetti="${esc(i.id)}">Dimissioni</button>`)) + btnCalcolo(i) + btnElimina(i))}</td>` : ''}
                     </tr>`;
-                }).join('') +
+                }, 11) +
                 `</tbody><tfoot><tr><td colspan="9">Totale (${attivi.length} incarichi${nProposte ? ', ' + nProposte + (nProposte === 1 ? ' in proposta escluso' : ' in proposta esclusi') + ' dal totale' : ''})</td><td class="num">${eurFmt.format(totale)}</td><td></td>${colAzioni ? '<td></td>' : ''}</tr></tfoot></table></div>`
-                : '<div class="card tabella-vuota">Nessun incarico attivo corrisponde ai filtri.</div>';
+                : '<div class="card tabella-vuota">Nessun incarico attivo corrisponde ai filtri.' + esc(vuotoPerVeste) + '</div>';
         }
 
-        cont.innerHTML = tabBar + corpo;
+        cont.innerHTML = tabBar + barraVeste + corpo;
+        vesteCollegaBarra(cont, () => disegnaTabellaIncarichi(annoRif));
 
         // menu azioni a comparsa: si apre col pulsante "tre puntini" accanto alla riga
         cont.querySelectorAll('[data-menu]').forEach(b =>
@@ -5545,13 +6040,16 @@
 
     function esportaCsvIncarichi() {
         const anni = Incarichi.anniConCompensi();
-        const righe = [['Cliente', 'Tipo', 'Codice fiscale', 'Data inizio', 'Data fine', 'Rinnovo', 'Area', 'Regione', 'Qualità', 'Resp. incarico', 'Referente', 'Team', 'Fatturazione', 'Stato'].concat(anni.map(String))];
-        incarichiFiltrati(annoRiferimento()).forEach(i => {
+        // il file segue l'elenco a video: la scelta fatta sulla barra del ruolo vale anche qui,
+        // e chi compare negli incarichi trova la colonna con la sua veste
+        const vc = vesteContesto();
+        const righe = [['Cliente', 'Tipo', 'Codice fiscale', 'Data inizio', 'Data fine', 'Rinnovo', 'Area', 'Regione', 'Qualità', 'Resp. incarico', 'Referente', 'Team', 'Fatturazione', 'Stato'].concat(vc.attiva ? ['Il tuo ruolo'] : []).concat(anni.map(String))];
+        vesteFiltra(incarichiFiltrati(annoRiferimento()), 'incarichi', vc).forEach(i => {
             righe.push([
                 i.cliente, nomeTipoInc(i), i.codiceFiscale || '', i.dataInizio || i.dataInizioNote || '', i.dataFine || '',
                 i.rinnovo || '', i.area || '', i.regione || '', i.qualita || '', i.respIncarico || '',
                 i.referente || '', i.team || '', i.fatturazione || '', i.stato || ''
-            ].concat(anni.map(a => Incarichi.compensoAnno(i, a) || '')));
+            ].concat(vc.attiva ? [vesteTesto(i, vc)] : []).concat(anni.map(a => Incarichi.compensoAnno(i, a) || '')));
         });
         const csv = righe.map(r => r.map(v => {
             let s = String(v).replace(/"/g, '""');
@@ -5574,7 +6072,8 @@
     function vistaDettaglio() {
         const inc = Incarichi.trova(parametriVista && parametriVista.id);
         if (!inc) { naviga('incarichi'); return; }
-        // filtro regione: non si apre un incarico fuori dalle regioni consentite al ruolo
+        // filtro del ruolo: non si apre un incarico che non si vede (fuori dal territorio e
+        // non proprio, per coordinatore e vice; non proprio, per il revisore)
         if (!Auth.vedeIncarico(inc)) { naviga('incarichi'); return; }
         avvisaSeAltriModificano('incarico', inc.id);
         const s = Incarichi.statoScadenza(inc);
@@ -5594,6 +6093,7 @@
                         <span class="badge ${s.classe}">${esc(s.testo)}</span>
                         ${inc.calcoloCongelato ? '<span class="badge ambra">' + ICO_LUCCHETTO + 'Calcolo congelato</span>' : ''}
                         ${inc.sbloccoRichiesto ? '<span class="badge rosso">Sblocco richiesto</span>' : ''}
+                        ${(() => { const past = vestePastiglie(inc); return past ? '<span class="veste-mia">Il tuo ruolo ' + past + '</span>' : ''; })()}
                     </p>
                 </div>
                 <div class="header-azioni">
@@ -5690,7 +6190,7 @@
                             : '<button class="btn btn-sm btn-secondary" id="btn-sblocca-c">Chiedi lo sblocco</button>')
                         : (statoCongelabile(inc.stato) ? '<button class="btn btn-sm btn-secondary" id="btn-congela-c">' + ICO_LUCCHETTO + 'Congela calcolo</button>' : '')}
                         </div>` : ''}
-                        <p class="descrizione" style="margin-bottom:12px;">Fatturazione: <strong>${esc(descriviFatturazione(inc))}</strong>${inc.gruppoFatturazione ? ' &middot; Gruppo: <strong>' + esc(inc.gruppoFatturazione) + '</strong>' : ''} &middot; Spese generali: <strong>${spesePerc(inc) ? percTesto(spesePerc(inc)) + '% sugli onorari' : 'non addebitate'}</strong></p>
+                        <p class="descrizione" style="margin-bottom:12px;">Fatturazione: <strong>${esc(descriviFatturazione(inc))}</strong>${inc.gruppoFatturazione ? ' &middot; Gruppo: <strong>' + esc(inc.gruppoFatturazione) + '</strong>' : ''} &middot; Spese generali: <strong>${spesePerc(inc) ? percTesto(spesePerc(inc)) + '% sugli onorari' : 'non addebitate'}</strong>${haMandato(inc) ? ' &middot; Rimborso spese vive: <strong>' + esc(descriviRimborsoSpese(inc)) + '</strong>' : ''}</p>
                         ${anni.length ? `<div class="tabella-wrap"><table class="dati"><thead><tr><th>Esercizio</th><th class="num">Compenso annuo</th><th class="num">Scadenze</th><th class="num">Importo scadenza</th></tr></thead><tbody>` +
                             anni.map(a => {
                                 const rate = Fatture.rate(inc, a);
@@ -5826,6 +6326,7 @@
                 <h4>Fatturazione del periodo</h4>
                 ${rigaRiepilogo('Modalità', descriviFatturazione(inc))}
                 ${rigaRiepilogo('Spese generali', spesePerc(inc) ? percTesto(spesePerc(inc)) + '% sugli onorari' : 'non addebitate')}
+                ${haMandato(inc) ? rigaRiepilogo('Rimborso spese vive', descriviRimborsoSpese(inc)) : ''}
                 ${rigaRiepilogo('Compenso del periodo', eurFmt.format(compP) + (rate ? ' in ' + rate + (rate === 1 ? ' scadenza' : ' scadenze') : ''))}
             </div>
             <p class="descrizione">La fatturazione secondo il periodo è corretta, oppure va modificata?</p>
@@ -6102,6 +6603,11 @@
        VISTA: WIZARD nuovo / modifica / rinnovo
     ========================================================= */
     let wizard = null;
+    // la regione SALVATA dell'incarico aperto nel wizard, come chiave ('' per un incarico nuovo)
+    function regioneSalvataWizard() {
+        const e = wizard && wizard.idEsistente ? Incarichi.trova(wizard.idEsistente) : null;
+        return e ? chiaveRegione(e.regione || '') : '';
+    }
 
     function vistaWizard() {
         const modalita = (parametriVista && parametriVista.modalita) || 'nuovo';
@@ -6331,9 +6837,15 @@
                     <div class="campo"><label>Ragione sociale *</label><input id="w-cliente" value="${esc(d.cliente)}"></div>
                     <div class="campo"><label>Codice fiscale / P. IVA</label><input id="w-cf" value="${esc(d.codiceFiscale || '')}"></div>
                     <div class="campo"><label>Regione</label><select id="w-regione">${(() => {
-                        // un ruolo con filtro regione (coordinatore/vice) sceglie solo tra le SUE regioni
+                        // un ruolo con filtro regione (coordinatore/vice) sceglie solo tra le SUE regioni;
+                        // in piu', quando modifica un incarico proprio di un'altra regione, quella
+                        // regione resta fra le scelte: altrimenti la tendina gliela cambierebbe da sola
                         const cons = Auth.regioniConsentite();
-                        if (cons) return RV_ROSTER.regioni.filter(r => cons.includes(chiaveRegione(r))).map(r => `<option ${chiaveRegione(d.regione) === chiaveRegione(r) ? 'selected' : ''}>${r}</option>`).join('');
+                        if (cons) {
+                            const sua = regioneSalvataWizard();
+                            const fuoriElenco = sua && chiaveRegione(d.regione || '') === sua && !RV_ROSTER.regioni.some(r => chiaveRegione(r) === sua) ? `<option selected>${esc(d.regione)}</option>` : '';
+                            return fuoriElenco + RV_ROSTER.regioni.filter(r => cons.includes(chiaveRegione(r)) || (!!sua && chiaveRegione(r) === sua)).map(r => `<option ${chiaveRegione(d.regione) === chiaveRegione(r) ? 'selected' : ''}>${r}</option>`).join('');
+                        }
                         const extra = d.regione && !RV_ROSTER.regioni.includes(d.regione) ? `<option selected>${esc(d.regione)}</option>` : '';
                         return extra + RV_ROSTER.regioni.map(r => `<option ${d.regione === r ? 'selected' : ''}>${r}</option>`).join('');
                     })()}</select></div>
@@ -6545,6 +7057,19 @@
                     </div>
                     <div class="hint">Tecnologia, banche dati, software, segreteria e comunicazione: standard 5% degli onorari. La percentuale scelta vale sulle scadenze e nella clausola della lettera di incarico.</div>
                 </div>
+                ${haMandato(d) ? `<div class="campo">
+                    <label for="w-rimborso">Rimborso delle spese vive (viaggi, vitto, alloggio)</label>
+                    <select id="w-rimborso" style="max-width:440px;">
+                        <option value="lista" ${rimborsoScelto(d) === 'lista' ? 'selected' : ''}>A piè di lista, senza limite (mandato di sempre)</option>
+                        <option value="limite" ${rimborsoScelto(d) === 'limite' ? 'selected' : ''}>Con un limite annuo</option>
+                        <option value="nessuno" ${rimborsoScelto(d) === 'nessuno' ? 'selected' : ''}>Nessun rimborso: spese comprese nel corrispettivo</option>
+                    </select>
+                    <div class="campo" id="w-tetto-box" style="max-width:220px; margin:8px 0 0;">
+                        <label>Limite per esercizio (euro) *</label>
+                        <input type="text" inputmode="decimal" id="w-tetto-imp" value="${Number(d.speseTetto) > 0 ? fmtEuroInput(Number(d.speseTetto)) : ''}" placeholder="es. 1.500,00">
+                    </div>
+                    <div class="hint">Il mandato ha <strong>tre versioni</strong>, che cambiano solo nella clausola delle spese vive. <strong>A piè di lista</strong>: le spese si addebitano nella misura in cui sono sostenute, senza limite; è il mandato di sempre. <strong>Con un limite annuo</strong> (seconda versione): le spese sono rimborsate entro il limite indicato, per ciascun esercizio. <strong>Nessun rimborso</strong> (terza versione): le spese sono comprese nel corrispettivo e non vengono addebitate.</div>
+                </div>` : ''}
                 <div id="w-piano"></div>
                 <p class="hint" style="margin-top:12px;">I <strong>rimborsi delle spese vive</strong> (viaggi, vitto, alloggio) non si indicano qui: si aggiungono scadenza per scadenza nella sezione <strong>Fatturazione</strong>, dove il campo si può anche congelare.</p>`;
             const sincronizzaCampi = () => {
@@ -6552,6 +7077,8 @@
                 document.getElementById('w-finestra').style.display = per === 'specifica' ? 'none' : '';
                 document.getElementById('w-data-specifica').style.display = per === 'specifica' ? '' : 'none';
                 document.getElementById('w-spese-box').style.display = document.getElementById('w-spese').checked ? '' : 'none';
+                const rimborso = document.getElementById('w-rimborso');
+                if (rimborso) document.getElementById('w-tetto-box').style.display = rimborso.value === 'limite' ? '' : 'none';
             };
             // ogni ritocco alle condizioni rifa il piano: le righe nascono da periodicita,
             // finestra e compenso, quindi non possono restare quelle di prima
@@ -6568,6 +7095,13 @@
             ['w-fatt-inizio', 'w-fatt-fine', 'w-fatt-data'].forEach(idw => { const el = document.getElementById(idw); if (el) el.addEventListener('change', rifaiPiano); });
             document.getElementById('w-spese').addEventListener('change', () => { sincronizzaCampi(); leggiCampiFatturazione(); disegnaPianoWizard(); });
             document.getElementById('w-spese-perc').addEventListener('input', () => { leggiCampiFatturazione(); disegnaPianoWizard(); });
+            {
+                const rimborso = document.getElementById('w-rimborso');
+                if (rimborso) rimborso.addEventListener('change', () => {
+                    sincronizzaCampi();
+                    if (rimborso.value === 'limite') document.getElementById('w-tetto-imp').focus();
+                });
+            }
             sincronizzaCampi();
             preparaPianoWizard();
             ecoFinestra();
@@ -6612,6 +7146,7 @@
             }).join('')}
                     ${rigaRiepilogo('Fatturazione', descriviFatturazione(d))}
                     ${rigaRiepilogo('Spese generali', spesePerc(d) ? percTesto(spesePerc(d)) + '% sugli onorari' : 'non addebitate')}
+                    ${haMandato(d) ? rigaRiepilogo('Rimborso spese vive', descriviRimborsoSpese(d) + ({ limite: ': il mandato esce nella seconda versione', nessuno: ': il mandato esce nella terza versione' }[rimborsoSpese(d)] || '')) : ''}
                     ${w.modalita === 'modifica' && !w.compensoModificato ? '<p class="hint" style="font-size:0.78rem; color:var(--grigio-600); margin-top:6px;">Il passo 3 non è stato modificato: i compensi esistenti restano invariati.</p>' : ''}
                 </div>
                 ${(() => {
@@ -6659,6 +7194,20 @@
         d.speseGenerali = document.getElementById('w-spese').checked;
         // percentuale battuta a mano: si accetta sia 7.5 sia 7,5, e non si va oltre il 100%
         d.speseGeneraliPerc = Math.min(100, Math.max(0, parseEuro(document.getElementById('w-spese-perc').value)));
+        /* Rimborso delle spese vive: a pie' di lista (mandato di sempre), con un limite
+           annuo (seconda versione) o nessuno (terza). I campi si scrivono solo dove
+           servono: su un incarico che non li ha mai avuti restano assenti, cosi' il
+           registro modifiche non si riempie di voci "vuoto -> false" al primo
+           risalvataggio. Cambiata la scelta l'importo del limite resta, per ritrovarlo se
+           la si rimette: senza la scelta "con un limite" non conta (vedi tettoSpese). */
+        const rimborso = document.getElementById('w-rimborso');
+        const scelta = rimborso ? rimborso.value : 'lista';
+        if (scelta === 'limite') {
+            d.speseLimitate = true;
+            d.speseTetto = Math.max(0, Math.round(parseEuro(document.getElementById('w-tetto-imp').value) * 100) / 100);
+        } else if ('speseLimitate' in d) d.speseLimitate = false;
+        if (scelta === 'nessuno') d.speseEscluse = true;
+        else if ('speseEscluse' in d) d.speseEscluse = false;
     }
 
     // eco sotto i campi finestra: con quale periodo parte e con quale finisce
@@ -7013,6 +7562,16 @@
     }
 
     const MSG_MANCA_231 = 'Indica se il cliente ha un Modello 231 (D.Lgs. 231/2001): il mandato per gli ETS lo dichiara.';
+    // rimborso spese con limite annuo, ma l'importo del limite non c'e'
+    const MSG_MANCA_TETTO = 'Indica il limite annuo del rimborso spese (un importo maggiore di zero), oppure scegli un\'altra voce: il mandato lo riporta.';
+    function mancaTettoSpese(d) {
+        return haMandato(d) && d.speseLimitate === true && d.speseEscluse !== true && !tettoSpese(d);
+    }
+    // la voce della tendina del rimborso spese (passo Fatturazione) per i dati dell'incarico
+    function rimborsoScelto(d) {
+        if (d.speseEscluse === true) return 'nessuno';
+        return d.speseLimitate === true ? 'limite' : 'lista';
+    }
     // la voce scelta nella tendina "Tipo" del passo 2: il tipo vero e il segno ETS
     function tipoDalWizard() {
         const v = document.getElementById('w-tipo').value;
@@ -7121,6 +7680,7 @@
                 const anni = anniEsercizi();
                 const totale = anni.reduce((s, a) => s + totalePiano((w.piano || {})[a]), 0);
                 if (totale <= 0) { toast('Il piano di fatturazione è vuoto: aggiungi almeno un periodo con un importo.', 'rosso'); return false; }
+                if (mancaTettoSpese(d)) { toast(MSG_MANCA_TETTO, 'rosso'); return false; }
                 const aZero = anni.filter(a => totalePiano((w.piano || {})[a]) <= 0);
                 if (aZero.length) toast('Esercizi senza periodi: ' + aZero.join(', ') + '. Il loro compenso sarà zero.', 'ambra');
                 /* Il congelamento protegge il COMPENSO, non solo il passo 3. Qui il piano
@@ -7201,6 +7761,8 @@
         const totalePianoAnni = anni.reduce((s, a) => s + totalePiano((w.piano || {})[a]), 0);
         const compOk = (w.piano && totalePianoAnni > 0) || (!w.piano && Object.values(compensiRisultanti()).some(v => v > 0));
         if (!compOk) return { passo: w.piano ? 5 : 3, msg: 'Il compenso deve essere maggiore di zero: compila il calcolo o il piano di fatturazione.' };
+        // rimborso spese con limite annuo: senza l'importo il mandato non si puo' scrivere
+        if (mancaTettoSpese(d)) return { passo: 5, msg: MSG_MANCA_TETTO };
         if (!d.respIncarico || !d.qualita) return { passo: 4, msg: 'Indica responsabile incarico e responsabile qualità.' };
         if (w.modalita !== 'modifica' && d.respIncarico === d.qualita) return { passo: 4, msg: 'Il responsabile della qualità deve essere diverso dal responsabile dell\'incarico.' };
         return null;
@@ -7225,9 +7787,12 @@
         // il filtro per regione vale anche in scrittura: un ruolo limitato (coordinatore/vice)
         // non puo creare o spostare un incarico fuori dalle sue regioni, altrimenti lo
         // perderebbe subito di vista. Barriera lato programma (come il resto del filtro regione).
+        // Un incarico proprio di un'altra regione (lo vede perche' vi compare di persona) si
+        // puo' modificare lasciandogli la regione che ha.
         const consentite = Auth.regioniConsentite();
-        if (consentite && !consentite.includes(chiaveRegione(d.regione || ''))) {
-            toast('Puoi creare o modificare incarichi solo nelle tue regioni.', 'rosso');
+        if (consentite && !consentite.includes(chiaveRegione(d.regione || ''))
+            && !(w.idEsistente && chiaveRegione(d.regione || '') === regioneSalvataWizard())) {
+            toast('Puoi creare o spostare incarichi solo nelle tue regioni.', 'rosso');
             return;
         }
         // conferma esplicita prima di salvare (modifiche / rinnovi / nuovo incarico)
@@ -7322,6 +7887,9 @@
         d.esercizioPeriodo = anni[0];
 
         const haLettera = d.tipo === 'legale' || d.tipo === 'volontaria';
+        // il limite del rimborso spese vive nel mandato: cambiato il tipo in uno che non ne ha, decade
+        if (!haLettera && d.speseLimitate === true) d.speseLimitate = false;
+        if (!haLettera && d.speseEscluse === true) d.speseEscluse = false;
         if (w.modalita === 'rinnovo') {
             d.rinnovo = d.dataFine;
             // archivia il periodo PRECEDENTE (dati + lettera ricreabile) prima di sovrascrivere.
@@ -7341,6 +7909,8 @@
                     compensi: Object.assign({}, prec.compensi || {}),
                     piano: JSON.parse(JSON.stringify(pianoPrec)),
                     speseGenerali: prec.speseGenerali !== false, speseGeneraliPerc: spesePerc(prec),
+                    // la versione del mandato del periodo che si chiude: a pie' di lista, con limite annuo o senza rimborso
+                    speseLimitate: tettoSpese(prec) > 0, speseTetto: tettoSpese(prec), speseEscluse: senzaRimborsoSpese(prec),
                     calc: prec.calc ? Object.assign({}, prec.calc) : null,
                     qualita: prec.qualita, respIncarico: prec.respIncarico, referente: prec.referente, team: prec.team,
                     calcoloCongelato: !!prec.calcoloCongelato, congelamento: prec.congelamento || null
@@ -7428,10 +7998,21 @@
 
     function disegnaFatturazione() {
         const anno = annoFatturazione;
-        const rateAll = Fatture.tutteAnno(anno);
+        /* La barra del ruolo (vedi "In che veste si vede un incarico") restringe tutta la
+           pagina: riquadri, grafico e rate sono quelli degli incarichi della scelta. I
+           numeri sulla barra contano gli incarichi che hanno rate nell'esercizio. */
+        const vc = vesteContesto();
+        const rateVisibili = Fatture.tutteAnno(anno);
+        const sceltaVeste = vesteSceltaIn('fatturazione', vc);
+        const rateAll = sceltaVeste ? rateVisibili.filter(r => vesteCorrisponde(r.incarico, sceltaVeste, vc)) : rateVisibili;
+        const incarichiConRate = Array.from(new Map(rateVisibili.map(r => [r.incarico.id, r.incarico])).values());
+        const barraVeste = vesteBarraHtml('fatturazione', incarichiConRate, vc);
         const corpo = document.getElementById('fatturazione-corpo');
         if (!rateAll.length) {
-            corpo.innerHTML = '<div class="card tabella-vuota">Nessun compenso registrato per l\'esercizio ' + anno + '.</div>';
+            corpo.innerHTML = barraVeste + '<div class="card tabella-vuota">' + (rateVisibili.length
+                ? 'Nessuna rata nell\'esercizio ' + anno + ' per gli incarichi scelti sulla barra del ruolo: premi «Tutti» per vedere le altre.'
+                : 'Nessun compenso registrato per l\'esercizio ' + anno + '.') + '</div>';
+            vesteCollegaBarra(corpo, disegnaFatturazione);
             return;
         }
         const puoMod = Auth.puoScrivere('fatturazione');
@@ -7481,15 +8062,15 @@
             const rb = Fatture.rimborso(r.chiave);
             const base = r.importo + speseRata(r); // importo + spese generali (parte fissa del totale)
             return `<tr>
-                <td class="cliente-cella" data-label="Cliente"><span class="link-incarico" data-apri="${esc(r.incarico.id)}">${esc(r.incarico.cliente)}</span></td>
+                <td class="cliente-cella" data-label="Cliente"><span class="link-incarico" data-apri="${esc(r.incarico.id)}">${esc(r.incarico.cliente)}</span>${vestePastiglie(r.incarico, vc)}</td>
                 <td data-label="Rata">${r.numero} di ${r.totale}</td>
                 <td data-label="Mese">${mesi[r.mese - 1]}</td>
                 <td class="num" data-label="Importo">${eurFmt2.format(r.importo)}</td>
                 <td class="num" data-label="Spese generali" title="${spesePerc(r.incarico) ? percTesto(spesePerc(r.incarico)) + '% degli onorari' : 'non addebitate su questo incarico'}">${eurFmt2.format(speseRata(r))}</td>
                 <td data-label="Rimborsi spese"><span class="rimb-campo">
-                    <input type="text" inputmode="decimal" class="rimb-input" data-chiave="${esc(r.chiave)}" data-cliente="${esc(r.incarico.cliente)}" data-imp="${rb.importo || 0}" value="${fmtEuroInput(rb.importo)}" ${rb.congelato || !puoMod ? 'disabled' : ''} placeholder="0,00"><span class="rimb-eur">&euro;</span>
+                    <input type="text" inputmode="decimal" class="rimb-input" data-chiave="${esc(r.chiave)}" data-inc="${esc(r.incarico.id)}" data-cliente="${esc(r.incarico.cliente)}" data-imp="${rb.importo || 0}" value="${fmtEuroInput(rb.importo)}" ${rb.congelato || !puoMod ? 'disabled' : ''} placeholder="0,00"><span class="rimb-eur">&euro;</span>
                     ${puoMod ? `<button type="button" class="btn btn-sm btn-ghost rimb-lock" data-chiave="${esc(r.chiave)}" data-cliente="${esc(r.incarico.cliente)}" data-cong="${rb.congelato ? '1' : '0'}" title="${rb.congelato ? 'Campo congelato: clicca per sbloccare' : 'Congela il campo'}">${rb.congelato ? ICO_LUCCHETTO + 'Sblocca' : 'Congela'}</button>` : ''}
-                </span></td>
+                </span>${haRegolaRimborsi(r.incarico, r.anno) ? `<div class="rimb-tetto" data-inc="${esc(r.incarico.id)}">${statoTettoRimborsi(r.incarico, r.anno).html}</div>` : ''}</td>
                 <td class="num fatt-tot-riga" data-base="${base}" data-label="Totale">${eurFmt2.format(base + rb.importo)}</td>
                 <td data-label="Stato">${puoMod ? `<select class="stato-rata" data-chiave="${esc(r.chiave)}" data-cliente="${esc(r.incarico.cliente)}" style="padding:4px 8px; border-radius:6px; border:1px solid var(--grigio-200); font-size:0.8rem;">
                     <option value="da emettere" ${r.stato === 'da emettere' ? 'selected' : ''}>da emettere</option>
@@ -7524,6 +8105,7 @@
         const tabs = `<div class="tab-dest" style="margin-bottom:16px;">${presenti.map(p => `<button class="tab-btn ${fattTab === p ? 'attivo' : ''}" data-fatttab="${p}">${etichettaPer[p]} (${rateAll.filter(r => perDi(r) === p).length})</button>`).join('')}</div>`;
 
         corpo.innerHTML = `
+            ${barraVeste}
             <div class="kpi-griglia">
                 <div class="kpi"><div class="etichetta">Da fatturare ${anno}</div><div class="valore">${eurFmt.format(totaleAnno)}</div><div class="nota">${rateAll.length} rate totali</div></div>
                 <div class="kpi verde"><div class="etichetta">Rate emesse</div><div class="valore">${emesse.length} / ${rateAll.length}</div><div class="nota">${eurFmt.format(emesse.reduce((s, r) => s + r.importo, 0))}</div></div>
@@ -7535,12 +8117,13 @@
             </div>
             <div class="card">
                 <h2>Dettaglio rate ${anno}</h2>
-                <p class="hint" style="margin:-6px 0 12px;">Rate divise per periodicità (schede); il mensile e il trimestrale si dividono a loro volta in una finestra per ogni mese/trimestre. In ogni finestra gli incarichi sono raggruppati per gruppo di fatturazione: clicca un gruppo per vedere i singoli clienti; clicca il nome del cliente per aprire l'incarico. Le scadenze e gli importi arrivano dal piano concordato sull'incarico (passo Fatturazione del wizard). Colonna Spese gen. con la percentuale scelta sull'incarico, Totale = importo + spese generali + rimborsi; i rimborsi delle spese vive (in euro) si inseriscono qui e si possono congelare/sbloccare per campo.</p>
+                <p class="hint" style="margin:-6px 0 12px;">Rate divise per periodicità (schede); il mensile e il trimestrale si dividono a loro volta in una finestra per ogni mese/trimestre. In ogni finestra gli incarichi sono raggruppati per gruppo di fatturazione: clicca un gruppo per vedere i singoli clienti; clicca il nome del cliente per aprire l'incarico. Le scadenze e gli importi arrivano dal piano concordato sull'incarico (passo Fatturazione del wizard). Colonna Spese gen. con la percentuale scelta sull'incarico, Totale = importo + spese generali + rimborsi; i rimborsi delle spese vive (in euro) si inseriscono qui e si possono congelare/sbloccare per campo. Se il mandato prevede un limite annuo al rimborso delle spese, sotto il campo compaiono il limite e quanto è già a rimborso nell'esercizio; se non prevede rimborsi, sotto il campo c'è scritto.</p>
                 ${tabs}
                 ${subTabs}
                 ${gruppi.length ? '<div class="fatt-gruppi">' + gruppi.map(sezGruppo).join('') + '</div>' : '<p class="tabella-vuota">Nessuna rata per questa finestra.</p>'}
             </div>`;
 
+        vesteCollegaBarra(corpo, () => { fattSub = null; fattAperti = null; disegnaFatturazione(); });
         corpo.querySelectorAll('[data-fatttab]').forEach(b => b.addEventListener('click', () => { fattTab = b.dataset.fatttab; fattSub = null; fattAperti = null; disegnaFatturazione(); }));
         corpo.querySelectorAll('[data-fattsub]').forEach(b => b.addEventListener('click', () => { fattSub = Number(b.dataset.fattsub); fattAperti = null; disegnaFatturazione(); }));
         corpo.querySelectorAll('.fatt-gruppo').forEach(d => d.addEventListener('toggle', () => {
@@ -7575,6 +8158,18 @@
                         const ct = gr.querySelector('.fatt-tot-tot'); if (ct) ct.textContent = eurFmt2.format(tTot);
                         const ch = gr.querySelector('.fatt-gruppo-imp'); if (ch) ch.textContent = eurFmt2.format(tTot); // totale in intestazione del gruppo
                     }
+                    // incarico con il rimborso spese entro un limite annuo, o senza rimborso: il
+                    // conto si aggiorna su tutte le sue rate a video (anche qui senza ridisegnare)
+                    const incRimb = Incarichi.trova(inp.dataset.inc);
+                    if (incRimb && haRegolaRimborsi(incRimb, anno)) {
+                        const st = statoTettoRimborsi(incRimb, anno);
+                        corpo.querySelectorAll('.rimb-tetto').forEach(el => { if (el.dataset.inc === incRimb.id) el.innerHTML = st.html; });
+                        if (st.oltre) {
+                            toast('Rimborsi spese ' + anno + ' di ' + incRimb.cliente + ': ' + eurFmt2.format(st.somma) + (st.senza
+                                ? ', ma il mandato non prevede rimborsi: le spese sono comprese nel corrispettivo.'
+                                : ', oltre il limite annuo di ' + tettoEuro(st.tetto) + ' previsto dal mandato.'), 'ambra');
+                        }
+                    }
                 }
             }));
         corpo.querySelectorAll('.rimb-lock').forEach(b =>
@@ -7587,17 +8182,41 @@
         disegnaGraficoBarre('grafico-mesi', mesi, mesi.map((m, i) => perMese[i + 1] || 0));
     }
 
+    /* Incarico con il rimborso delle spese vive entro un limite annuo (seconda versione
+       del mandato) o senza rimborso (terza): quanto e' gia' stato messo a rimborso
+       nell'esercizio, su tutte le sue rate, e se e' piu' di quanto il mandato prevede. La
+       regola non blocca la scrittura: chi fattura la vede sotto il campo e viene avvisato
+       quando la passa. */
+    function haRegolaRimborsi(inc, anno) {
+        return tettoSpeseAnno(inc, anno) > 0 || senzaRimborsoSpeseAnno(inc, anno);
+    }
+    function statoTettoRimborsi(inc, anno) {
+        const senza = senzaRimborsoSpeseAnno(inc, anno);
+        const tetto = senza ? 0 : tettoSpeseAnno(inc, anno);
+        const somma = Math.round(Fatture.rate(inc, anno).reduce((s, r) => s + Fatture.rimborso(r.chiave).importo, 0) * 100) / 100;
+        const oltre = senza ? somma > 0.005 : (tetto > 0 && somma > tetto + 0.005);
+        const html = senza
+            ? '<span class="' + (oltre ? 'rimb-tetto-oltre' : '') + '" title="Il mandato dice che le spese vive sono comprese nel corrispettivo e non vengono addebitate">'
+                + 'Il mandato non prevede rimborsi' + (oltre ? ': a rimborso ' + esc(eurFmt2.format(somma)) : '') + '</span>'
+            : '<span class="' + (oltre ? 'rimb-tetto-oltre' : '') + '" title="Limite del rimborso delle spese vive per ciascun esercizio, indicato sull\'incarico e scritto nel mandato">'
+                + 'Limite annuo ' + esc(tettoEuro(tetto)) + ': a rimborso ' + esc(eurFmt2.format(somma)) + (oltre ? ', oltre il limite' : '') + '</span>';
+        return { tetto, somma, oltre, senza, html };
+    }
+
     function esportaCsvFatturazione() {
         const anno = annoFatturazione;
-        const rate = Fatture.tutteAnno(anno);
+        // come a video: le rate degli incarichi scelti sulla barra del ruolo, con la veste in colonna
+        const vc = vesteContesto();
+        const sceltaVeste = vesteSceltaIn('fatturazione', vc);
+        const rate = Fatture.tutteAnno(anno).filter(r => !sceltaVeste || vesteCorrisponde(r.incarico, sceltaVeste, vc));
         const mesi = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
-        const righe = [['Cliente', 'Gruppo di fatturazione', 'Periodicità', 'Rata', 'Mese', 'Scadenza', 'Importo', 'Spese generali', '% spese', 'Rimborsi spese', 'Totale', 'Stato']];
+        const righe = [['Cliente', 'Gruppo di fatturazione', 'Periodicità', 'Rata', 'Mese', 'Scadenza', 'Importo', 'Spese generali', '% spese', 'Rimborsi spese', 'Totale', 'Stato'].concat(vc.attiva ? ['Il tuo ruolo'] : [])];
         rate.forEach(r => {
             const rb = Fatture.rimborso(r.chiave);
             const spese = speseSu(r.importo, r.incarico);
             righe.push([r.incarico.cliente, r.incarico.gruppoFatturazione || '', r.incarico.fatturazione || 'annuale',
                 r.numero + ' di ' + r.totale, mesi[r.mese - 1], fmtData(r.scadenza), r.importo, spese, percTesto(spesePerc(r.incarico)),
-                rb.importo || 0, r.importo + spese + (rb.importo || 0), r.stato]);
+                rb.importo || 0, r.importo + spese + (rb.importo || 0), r.stato].concat(vc.attiva ? [vesteTesto(r.incarico, vc)] : []));
         });
         const csv = righe.map(r => r.map(v => {
             let s = String(v).replace(/"/g, '""');
@@ -7618,16 +8237,23 @@
     ========================================================= */
     let filtriReport = { anno: null };
     function vistaReport() {
-        const incarichi = Incarichi.visibili();
+        /* La barra del ruolo restringe tutto il report (totali, grafici, tabelle) agli
+           incarichi della scelta: vedi "In che veste si vede un incarico". */
+        const vc = vesteContesto();
+        const visibili = Incarichi.visibili();
+        const incarichi = vesteFiltra(visibili, 'report', vc);
         const anni = Incarichi.anniConCompensi();
         // anno di riferimento della schermata (selettore): default = anno corrente se presente, altrimenti l'ultimo
         const annoDefault = anni.includes(annoCorrente()) ? annoCorrente() : anni[anni.length - 1];
         const annoRif = (filtriReport.anno && anni.includes(filtriReport.anno)) ? filtriReport.anno : annoDefault;
         // compensoContabile esclude le proposte (per il loro periodo non ancora confermato)
         const elencoClienti = incarichi
-            .map(i => ({ cliente: i.cliente, id: i.id, importo: compensoContabile(i, annoRif) }))
+            .map(i => ({ cliente: i.cliente, id: i.id, inc: i, importo: compensoContabile(i, annoRif) }))
             .filter(x => x.importo > 0)
             .sort((a, b) => b.importo - a.importo);
+        // sulla barra, gli incarichi con un compenso nell'anno: sono quelli di cui parla il report
+        const barraVeste = vesteBarraHtml('report', visibili.filter(i => compensoContabile(i, annoRif) > 0), vc);
+        const sceltaVeste = vesteSceltaIn('report', vc);
         const totaleAnno = elencoClienti.reduce((s, x) => s + x.importo, 0);
         // confronto con l'anno prima: si mostra solo se quell'anno esiste e non era a zero
         const totalePrec = incarichi.reduce((s, i) => s + compensoContabile(i, annoRif - 1), 0);
@@ -7637,7 +8263,7 @@
            dove non e' compilato non sono stimabili, e l'incarico non puo' entrare nel grafico:
            va detto, non nascosto. */
         const oreTutti = incarichi.map(i => ({
-            id: i.id, cliente: i.cliente, tipo: i.tipo,
+            id: i.id, cliente: i.cliente, tipo: i.tipo, inc: i,
             ore: oreStimatePerAnno(i, annoRif), compenso: compensoContabile(i, annoRif)
         }));
         const oreDati = oreTutti.filter(x => x.ore > 0 && x.compenso > 0)
@@ -7662,7 +8288,7 @@
             <header>
                 <div>
                     <h1>Report compensi</h1>
-                    <p class="descrizione">Compensi per cliente e rapporto tra compenso e ore stimate. Scegli l'anno di riferimento.</p>
+                    <p class="descrizione">Compensi per cliente e rapporto tra compenso e ore stimate. Scegli l'anno di riferimento.${vesteNotaScelta('report', vc)}</p>
                 </div>
                 <div class="header-azioni">
                     <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--grigio-600);white-space:nowrap;">Anno di riferimento
@@ -7671,10 +8297,11 @@
                     <button class="btn btn-secondary" id="btn-stampa-report">Stampa report</button>
                 </div>
             </header>
+            ${barraVeste}
             <div class="intest-stampa">
                 <div class="is-marchio">Revilaw S.p.A.</div>
                 <div class="is-tit">Report compensi ${annoRif}</div>
-                <div class="is-meta">${elencoClienti.length} clienti con compenso &middot; totale ${eurFmt.format(totaleAnno)} &middot; stampato il ${fmtData(oggiISO())}</div>
+                <div class="is-meta">${elencoClienti.length} clienti con compenso &middot; totale ${eurFmt.format(totaleAnno)}${sceltaVeste ? ' &middot; solo incarichi: ' + esc(vc.nomi.scelta[sceltaVeste] === 'di cui responsabile' ? 'da responsabile' : vc.nomi.scelta[sceltaVeste].toLowerCase()) : ''} &middot; stampato il ${fmtData(oggiISO())}</div>
             </div>
             <div class="kpi-griglia">
                 <div class="kpi">
@@ -7718,12 +8345,13 @@
                 </div>` : ''}
                 ${peggiori.length ? `<h3 style="margin:16px 0 6px;font-size:0.95rem;">Compenso più basso per ora</h3>
                 <div class="tabella-wrap"><table class="dati"><thead><tr>
-                    <th>Cliente</th><th class="num">Ore stimate</th><th class="num">Compenso ${annoRif}</th><th class="num">Per ora</th>${confrontabile ? '<th class="num">Rispetto alla mediana</th>' : ''}
+                    <th>Cliente</th>${vc.attiva ? '<th>Il tuo ruolo</th>' : ''}<th class="num">Ore stimate</th><th class="num">Compenso ${annoRif}</th><th class="num">Per ora</th>${confrontabile ? '<th class="num">Rispetto alla mediana</th>' : ''}
                 </tr></thead><tbody>` +
                 peggiori.map(p => {
                     const scarto = confrontabile ? (p.eurH - tariffaRif) / tariffaRif * 100 : 0;
-                    return `<tr class="cliccabile" data-apri="${esc(p.id)}">
+                    return `<tr class="cliccabile${vesteClasseRiga(p.inc, vc)}" data-apri="${esc(p.id)}">
                         <td class="cliente-cella">${esc(p.cliente)}</td>
+                        ${vc.attiva ? `<td>${vestePastiglie(p.inc, vc)}</td>` : ''}
                         <td class="num">${numFmt.format(p.ore)} h</td>
                         <td class="num">${eurFmt.format(p.compenso)}</td>
                         <td class="num"><strong>${eurFmt.format(Math.round(p.eurH))}</strong></td>
@@ -7734,11 +8362,12 @@
             <div class="card">
                 <h2>Compensi per cliente ${annoRif}</h2>
                 <p class="hint" style="margin:-6px 0 12px;">${elencoClienti.length} clienti con compenso nel ${annoRif} · totale ${eurFmt.format(totaleAnno)}</p>
-                <div class="tabella-wrap"><table class="dati"><thead><tr><th>Cliente</th><th class="num">Compenso ${annoRif}</th></tr></thead><tbody>` +
-            elencoClienti.map(t => `<tr class="cliccabile" data-apri="${t.id}"><td class="cliente-cella">${esc(t.cliente)}</td><td class="num">${eurFmt.format(t.importo)}</td></tr>`).join('') +
+                <div class="tabella-wrap"><table class="dati"><thead><tr><th>Cliente</th>${vc.attiva ? '<th>Il tuo ruolo</th>' : ''}<th class="num">Compenso ${annoRif}</th></tr></thead><tbody>` +
+            elencoClienti.map(t => `<tr class="cliccabile${vesteClasseRiga(t.inc, vc)}" data-apri="${t.id}"><td class="cliente-cella">${esc(t.cliente)}</td>${vc.attiva ? `<td>${vestePastiglie(t.inc, vc)}</td>` : ''}<td class="num">${eurFmt.format(t.importo)}</td></tr>`).join('') +
             `</tbody></table></div>
             </div>`;
 
+        vesteCollegaBarra($vista(), vistaReport);
         const selAnno = document.getElementById('f-anno-report');
         if (selAnno) selAnno.addEventListener('change', () => { filtriReport.anno = Number(selAnno.value); vistaReport(); });
         document.getElementById('btn-stampa-report').addEventListener('click', () => window.print());
@@ -12898,20 +13527,26 @@
         const nomeVis = (persona.nomeProprio ? persona.nomeProprio + ' ' : '') + persona.nome;
         // per un ruolo limitato a certe regioni: dice QUANTI incarichi restano fuori, senza nominarli
         const fuori = Auth.regioniConsentite() ? incarichiDellaPersona(persona, Incarichi.tutti()).length - voci.length : 0;
-        const righe = voci.map(v => {
-            const i = v.inc;
+        /* Stessa divisione degli elenchi (vedi "In che veste si vede un incarico"), letta
+           sulla persona della scheda: prima gli incarichi in cui lavora, con quelli da
+           responsabile in evidenza, poi quelli che segue per la qualita'. Qui conta solo
+           chi e' scritto nell'incarico: il territorio di un coordinatore sta nella
+           sezione Coordinatori e vice. */
+        const vp = vesteContestoDi(persona, { incarichi: voci.map(v => v.inc) });
+        const ruoliDi = new Map(voci.map(v => [v.inc.id, v.ruoli]));
+        const righe = vesteRigheDivise(voci.map(v => v.inc), i => {
             const stato = i.stato === 'cessato'
                 ? '<span class="badge neutro">terminato</span>'
                 : (() => { const s = Incarichi.statoScadenza(i); return '<span class="badge ' + s.classe + '">' + esc(s.testo) + '</span>'; })();
-            return `<tr class="cliccabile" data-apri="${esc(i.id)}">
+            return `<tr class="cliccabile${vesteClasseRiga(i, vp)}" data-apri="${esc(i.id)}">
                 <td>${esc(i.cliente || '')}</td>
                 <td>${badgeTipoInc(i)}</td>
                 <td>${esc(i.regione || '')}</td>
-                <td>${v.ruoli.map(r => '<span class="badge neutro">' + esc(r) + '</span>').join(' ')}</td>
+                <td>${(ruoliDi.get(i.id) || []).map(r => '<span class="badge neutro">' + esc(r) + '</span>').join(' ')}</td>
                 <td>${esc(fmtData(i.rinnovo || i.dataFine))}</td>
                 <td>${stato}</td>
             </tr>`;
-        }).join('');
+        }, 6, vp, '');
         apriModale(`<h2>Incarichi di ${esc(nomeVis)}</h2>
             ${voci.length ? `<p class="hint" style="margin:-4px 0 10px;">${voci.length} ${voci.length === 1 ? 'incarico' : 'incarichi'} &middot; clicca una riga per aprire l'incarico.</p>
             <div class="tabella-wrap"><table class="dati"><thead><tr>
@@ -14641,7 +15276,7 @@
                 <label style="display:flex; gap:8px; align-items:center; font-weight:500;"><input type="checkbox" id="m-p-founding" ${p && p.foundingPartner ? 'checked' : ''} style="width:auto;">Founding partner</label>
                 <div class="hint" style="margin:2px 0 6px 26px;">Gli <strong>equity partner</strong> sono i destinatari selezionabili delle richieste di correzione dati: per comparire nella tendina la scheda deve essere attiva e avere l'email. Equity e <strong>founding partner</strong> vedono <strong>tutte</strong> le richieste, non solo le proprie, e le lavorano.</div>
                 <div id="m-p-coord-box" class="${p && (p.coordinatore || p.viceCoordinatore) ? '' : 'nascosto'}" style="margin:2px 0 6px 26px;">
-                    <div class="hint" style="margin:0 0 6px;">Se questa persona accede con il ruolo "Coordinatore territoriale" o "Vice coordinatore territoriale", vede in sola visualizzazione gli incarichi delle regioni spuntate qui sotto. Senza alcuna spunta non vede alcun incarico.</div>
+                    <div class="hint" style="margin:0 0 6px;">Se questa persona accede con il ruolo "Coordinatore territoriale" o "Vice coordinatore territoriale", vede gli incarichi delle regioni spuntate qui sotto, anche nelle procedure degli Strumenti di revisione (lì in sola visualizzazione). Senza alcuna spunta vede soltanto gli incarichi in cui compare di persona.</div>
                     <div class="hint" style="margin:0 0 4px;"><strong>Regioni coordinate</strong> (l'elenco completo: la Regione qui sopra è la sede, spuntala anche qui se la coordina):</div>
                     <div class="regcoord-grid">${chipsRegioni || '<span class="hint">Nessuna regione disponibile.</span>'}</div>
                 </div>
@@ -15167,16 +15802,7 @@
        in-app iOS, PWA) ripiega su un riquadro dentro la pagina. La usano sia le
        comunicazioni sia l'annuncio degli aggiornamenti dell'area. */
     function apriAnteprimaMail(oggetto, corpoHtml, nota) {
-        oggetto = senzaTrattiniLunghi(oggetto);
-        corpoHtml = senzaTrattiniLunghi(corpoHtml);
-        const doc = '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anteprima mail</title><base target="_blank">'
-            /* stessa impaginazione della mail vera (email-service/lib/mail-layout.js):
-               larghezza 620, carattere Arial e testo giustificato, cosi' l'anteprima
-               non promette qualcosa di diverso da quello che arriva */
-            + '<style>body{margin:0;background:#F1F5F9;font-family:Inter,system-ui,sans-serif;color:#1E293B;padding:24px;}.wrap{max-width:620px;margin:0 auto;}.nota{font-size:13px;color:#164068;background:#E8EFF6;border:1px solid #CFE0EE;border-radius:6px;padding:8px 12px;margin-bottom:14px;}.card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;}.intest{background:#F1F5F9;border-bottom:1px solid #E2E8F0;padding:12px 16px;font-size:13px;color:#475569;}.intest strong{color:#0A2844;}.corpo{padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1E293B;text-align:justify;}.corpo p,.corpo div,.corpo li{margin:0 0 10px;text-align:justify;}.corpo h1,.corpo h2,.corpo h3,.corpo h4{text-align:left;}.rv-firma td,.rv-firma div{text-align:left;}.corpo ul,.corpo ol{margin:0 0 10px 22px;}.corpo a{color:#164068;}</style></head><body><div class="wrap">'
-            + (nota ? '<div class="nota">' + esc(nota) + '</div>' : '')
-            + '<div class="card"><div class="intest"><div><strong>Da:</strong> Revilaw S.p.A. &lt;noreply@nextgenerationbusiness.it&gt;</div><div><strong>Oggetto:</strong> ' + esc(oggetto || '(nessun oggetto)') + '</div></div>'
-            + '<div class="corpo">' + corpoHtml + FIRMA_MAIL_HTML + '</div></div></div></body></html>';
+        const doc = documentoAnteprimaMail(oggetto, corpoHtml, nota);
         const inPagina = () => {
             const ov = document.createElement('div');
             ov.style.cssText = 'position:fixed;inset:0;top:0;right:0;bottom:0;left:0;background:rgba(10,40,68,0.55);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;';
@@ -15194,6 +15820,20 @@
         if (!w) { inPagina(); return; }
         try { w.document.open(); w.document.write(doc); w.document.close(); w.focus(); }
         catch (_) { try { w.close(); } catch (e) { } inPagina(); }   // finestra navigata altrove/cross-origin
+    }
+    /* La pagina dell'anteprima, come testo: la usa apriAnteprimaMail e chi la mail
+       la mostra dentro una finestra dell'area (i dettagli di un invio effettuato). */
+    function documentoAnteprimaMail(oggetto, corpoHtml, nota) {
+        oggetto = senzaTrattiniLunghi(oggetto);
+        corpoHtml = senzaTrattiniLunghi(corpoHtml);
+        return '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anteprima mail</title><base target="_blank">'
+            /* stessa impaginazione della mail vera (email-service/lib/mail-layout.js):
+               larghezza 620, carattere Arial e testo giustificato, cosi' l'anteprima
+               non promette qualcosa di diverso da quello che arriva */
+            + '<style>body{margin:0;background:#F1F5F9;font-family:Inter,system-ui,sans-serif;color:#1E293B;padding:24px;}.wrap{max-width:620px;margin:0 auto;}.nota{font-size:13px;color:#164068;background:#E8EFF6;border:1px solid #CFE0EE;border-radius:6px;padding:8px 12px;margin-bottom:14px;}.card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;}.intest{background:#F1F5F9;border-bottom:1px solid #E2E8F0;padding:12px 16px;font-size:13px;color:#475569;}.intest strong{color:#0A2844;}.corpo{padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1E293B;text-align:justify;}.corpo p,.corpo div,.corpo li{margin:0 0 10px;text-align:justify;}.corpo h1,.corpo h2,.corpo h3,.corpo h4{text-align:left;}.rv-firma td,.rv-firma div{text-align:left;}.corpo ul,.corpo ol{margin:0 0 10px 22px;}.corpo a{color:#164068;}</style></head><body><div class="wrap">'
+            + (nota ? '<div class="nota">' + esc(nota) + '</div>' : '')
+            + '<div class="card"><div class="intest"><div><strong>Da:</strong> Revilaw S.p.A. &lt;noreply@nextgenerationbusiness.it&gt;</div><div><strong>Oggetto:</strong> ' + esc(oggetto || '(nessun oggetto)') + '</div></div>'
+            + '<div class="corpo">' + corpoHtml + FIRMA_MAIL_HTML + '</div></div></div></body></html>';
     }
 
     /* Sposta un timestamp al periodo successivo (uguale al cron, lato app). */
@@ -36674,6 +37314,7 @@
                 newsletter: false, newsletterEsito: '', notaInterna: '', aggiornato: 0, aggiornatoDa: '', avvisati: 2, confermato: true,
                 riservata: false, riservataDal: 0, riscontri: [], riscontriQuando: 0,
                 daSmistare: false, smistata: ora - giorni * g, daInoltrare: false, inoltrata: ora - giorni * g,
+                diario: { messaggi: 0, ultimo: 0, ultimoDa: '', ultimoCliente: 0, daLeggere: false },
                 storia: [{ quando: ora - giorni * g, stato: 'nuova', da: 'sito' }]
             }, campi);
             // i bandi riconducibili: nel servizio li trova il confronto giornaliero, qui sono esempi
@@ -36698,6 +37339,8 @@
                     note: 'Nuovo gestionale e sito per vendere online.',
                     nome: 'Marco', cognome: 'Prova', azienda: 'Studio Prova', email: 'marco@prova.it', origine: 'newsletter',
                     notaInterna: 'Sentito al telefono: aspettiamo il voucher digitalizzazione della Regione.',
+                    // ha un diario aperto (vedi _diario), con una risposta del cliente ancora da leggere
+                    diario: { messaggi: 4, ultimo: ora - 5 * 3600000, ultimoDa: 'cliente', ultimoCliente: ora - 5 * 3600000, daLeggere: true },
                     riscontriQuando: ora - 3 * 3600000, riscontri: [
                         b('mimit-voucher-cloud-cybersecurity', 'Voucher Cloud & Cybersecurity 2026', 'MIMIT · piattaforma Invitalia', 'aperto', '2026-11-10', '2027-01-20', ['digitale'], ['Digitalizzazione e cybersecurity'], 4)
                     ],
@@ -36763,7 +37406,65 @@
             x.aggiornato = Date.now(); x.aggiornatoDa = chi;
             return { ok: true, richiesta: JSON.parse(JSON.stringify(x)) };
         },
-        async elimina(id) { this._r = this._lista().filter(r => r.id !== id); return { ok: true }; },
+        async elimina(id) { this._r = this._lista().filter(r => r.id !== id); if (this._d) delete this._d[id]; return { ok: true }; },
+        /* Il diario dei messaggi: in dimostrazione resta in memoria e non parte
+           nessuna mail. Una richiesta d'esempio ne ha gia' uno, con una risposta. */
+        _d: null,
+        _diario(id) {
+            if (!this._d) {
+                const ora = Date.now(), h = 3600000;
+                this._d = {
+                    'demo-radar-0002': {
+                        aperto: true, apertoIl: ora - 4 * 86400000, apertoDa: 'demo', lettoCliente: ora - 6 * h, avvisoCliente: ora - 26 * h, clienteDaAvvisare: false,
+                        collegamentoDal: ora - 4 * 86400000, collegamentoRigenerato: false, massimo: 3000, pieno: false,
+                        messaggi: [
+                            { id: 'demo-m1', quando: ora - 4 * 86400000, da: 'studio', autore: 'demo', nome: 'Studio Demo', testo: 'Buongiorno Marco,\nabbiamo ricevuto la sua richiesta. Per il gestionale e il sito il bando più adatto è il Voucher Cloud & Cybersecurity: copre fino al 50% della spesa.\n\nHa già un preventivo del fornitore?' },
+                            { id: 'demo-m2', quando: ora - 3 * 86400000, da: 'cliente', autore: '', nome: 'Marco Prova', testo: 'Buongiorno, sì: ho il preventivo del gestionale (9.800 euro più IVA). Per il sito sto ancora aspettando.' },
+                            { id: 'demo-m3', quando: ora - 26 * h, da: 'studio', autore: 'consulente@esempio.it', nome: 'Paola Esempio', testo: 'Perfetto. Il voucher si chiede entro il 20 gennaio: le serve anche il preventivo del sito, altrimenti presentiamo solo il gestionale.' },
+                            { id: 'demo-m4', quando: ora - 5 * h, da: 'cliente', autore: '', nome: 'Marco Prova', testo: 'Il preventivo del sito arriva lunedì. Posso mandarvelo qui?' }
+                        ]
+                    }
+                };
+            }
+            if (!this._d[id]) this._d[id] = { aperto: false, apertoIl: 0, apertoDa: '', messaggi: [], lettoCliente: 0, avvisoCliente: 0, clienteDaAvvisare: false, collegamentoDal: 0, collegamentoRigenerato: false, massimo: 3000, pieno: false };
+            return this._d[id];
+        },
+        _sintesiDiario(x, d, letto) {
+            const ultimo = d.messaggi[d.messaggi.length - 1] || null;
+            const ultimoCliente = d.messaggi.reduce((t, m) => (m.da === 'cliente' && m.quando > t ? m.quando : t), 0);
+            x.diario = { messaggi: d.messaggi.length, ultimo: ultimo ? ultimo.quando : 0, ultimoDa: ultimo ? ultimo.da : '', ultimoCliente: ultimoCliente, daLeggere: letto ? false : x.diario.daLeggere };
+        },
+        async diario(id) {
+            const x = this._lista().find(r => r.id === id);
+            if (!x) return { ok: false, msg: 'Richiesta non trovata.' };
+            const d = this._diario(id);
+            this._sintesiDiario(x, d, true);
+            return { ok: true, demo: true, diario: JSON.parse(JSON.stringify(d)), richiesta: JSON.parse(JSON.stringify(x)) };
+        },
+        async scriviDiario(id, testo) {
+            const x = this._lista().find(r => r.id === id);
+            if (!x) return { ok: false, msg: 'Richiesta non trovata.' };
+            const t = String(testo || '').trim();
+            if (!t) return { ok: false, campo: 'testo', msg: 'Scrivi il messaggio.' };
+            const d = this._diario(id), ora = Date.now(), u = Auth.utenteCorrente || {};
+            if (!d.aperto) { d.aperto = true; d.apertoIl = ora; d.apertoDa = u.email || 'demo'; d.collegamentoDal = ora; }
+            d.messaggi.push({ id: 'demo-m' + ora, quando: ora, da: 'studio', autore: u.email || 'demo', nome: u.nome || 'Studio Demo', testo: t });
+            d.avvisoCliente = ora; d.clienteDaAvvisare = false;
+            this._sintesiDiario(x, d, true);
+            return { ok: true, demo: true, avviso: 'fatto', diario: JSON.parse(JSON.stringify(d)), richiesta: JSON.parse(JSON.stringify(x)) };
+        },
+        async avvisaDiario(id) {
+            const d = this._diario(id);
+            if (!d.messaggi.some(m => m.da === 'studio')) return { ok: false, msg: 'Nel diario non c\'è ancora nessun messaggio: scrivine uno, e l\'avviso parte da solo.' };
+            d.avvisoCliente = Date.now(); d.clienteDaAvvisare = false;
+            return { ok: true, demo: true, avviso: 'fatto', diario: JSON.parse(JSON.stringify(d)) };
+        },
+        async rigeneraDiario(id) {
+            const d = this._diario(id);
+            if (!d.aperto) return { ok: false, msg: 'Il diario non è ancora stato aperto: non c\'è un collegamento da rigenerare.' };
+            d.collegamentoDal = Date.now(); d.collegamentoRigenerato = true;
+            return { ok: true, demo: true, diario: JSON.parse(JSON.stringify(d)) };
+        },
         // i collaboratori esterni: in dimostrazione restano in memoria, come le richieste
         _e: null,
         _esterni() {
@@ -36797,6 +37498,10 @@
         elimina(id) { return Cloud.attivo ? Cloud.eliminaRadarBandi(id) : RadarDemo.elimina(id); },
         riserva(id, si) { return Cloud.attivo ? Cloud.riservaRadarBandi(id, si) : RadarDemo.riserva(id, si); },
         confronta() { return Cloud.attivo ? Cloud.confrontaRadarBandi() : RadarDemo.confronta(); },
+        diario(id) { return Cloud.attivo ? Cloud.diarioRadarBandi(id) : RadarDemo.diario(id); },
+        scriviDiario(id, testo, eco) { return Cloud.attivo ? Cloud.scriviDiarioRadarBandi(id, testo, eco) : RadarDemo.scriviDiario(id, testo); },
+        avvisaDiario(id) { return Cloud.attivo ? Cloud.avvisaDiarioRadarBandi(id) : RadarDemo.avvisaDiario(id); },
+        rigeneraDiario(id) { return Cloud.attivo ? Cloud.rigeneraDiarioRadarBandi(id) : RadarDemo.rigeneraDiario(id); },
         esterni() { return Cloud.attivo ? Cloud.radarEsterni() : RadarDemo.esterni(); },
         salvaEsterno(campi) { return Cloud.attivo ? Cloud.salvaRadarEsterno(campi) : RadarDemo.salvaEsterno(campi); },
         eliminaEsterno(email) { return Cloud.attivo ? Cloud.eliminaRadarEsterno(email) : RadarDemo.eliminaEsterno(email); }
@@ -36809,7 +37514,7 @@
     let _rdInFlight = false;
     let _rdLetto = 0;              // quando si e' letto (o provato a leggere) l'ultima volta
     let _rdAggiornato = 0;
-    let rdFiltro = 'tutte';        // 'tutte', uno stato, 'con-bandi', 'da-smistare' oppure 'riservate'
+    let rdFiltro = 'tutte';        // 'tutte', uno stato, 'con-bandi', 'da-leggere', 'da-smistare' oppure 'riservate'
     function caricaRadar(poi) {
         if (_rdInFlight) return;
         _rdInFlight = true; _rdLetto = Date.now();
@@ -36921,6 +37626,20 @@
         return r.daSmistare ? riserva + condividi : (r.riservata ? condividi : riserva);
     }
 
+    /* Il diario dei messaggi con chi ha mandato la richiesta. Sulla richiesta
+       arriva solo la sintesi (quanti messaggi, l'ultimo e di chi, se c'e' una
+       risposta del cliente che chi guarda non ha ancora letto): i messaggi si
+       leggono aprendo il diario. */
+    const radarDiario = r => (r && r.diario) || { messaggi: 0, ultimo: 0, ultimoDa: '', ultimoCliente: 0, daLeggere: false };
+    const radarNMessaggi = n => n === 1 ? '1 messaggio' : n + ' messaggi';
+    // il cartellino nella riga: una risposta da leggere, oppure quanti messaggi. Apre il diario
+    function radarCartellinoDiario(r) {
+        const d = radarDiario(r);
+        if (!d.messaggi) return '';
+        return '<button type="button" class="rd-con-diario' + (d.daLeggere ? ' rd-diario-attn' : '') + '" data-diario-radar="' + esc(r.id) + '" title="Apri il diario dei messaggi con il cliente">'
+            + (d.daLeggere ? 'Risposta da leggere' : 'Diario: ' + radarNMessaggi(d.messaggi)) + '</button>';
+    }
+
     function radarEsternoFuori() {
         _rdDati = null; _rdMsg = ''; _rdLetto = 0;
         Auth.esci();
@@ -36955,11 +37674,14 @@
         // da smistare: arrivate solo a chi smista, che non ha ancora deciso chi le vede
         const nDaSmistare = tutte.filter(r => r.daSmistare === true).length;
         const nConBandi = tutte.filter(r => radarBandi(r).length).length;
+        // le richieste con una risposta del cliente, nel diario, che chi guarda non ha ancora letto
+        const nDaLeggere = tutte.filter(r => radarDiario(r).daLeggere).length;
         const viste = rdFiltro === 'tutte' ? tutte
             : rdFiltro === 'riservate' ? tutte.filter(r => r.riservata === true)
                 : rdFiltro === 'da-smistare' ? tutte.filter(r => r.daSmistare === true)
                     : rdFiltro === 'con-bandi' ? tutte.filter(r => radarBandi(r).length)
-                        : tutte.filter(r => radarStato(r.stato).id === rdFiltro);
+                        : rdFiltro === 'da-leggere' ? tutte.filter(r => radarDiario(r).daLeggere)
+                            : tutte.filter(r => radarStato(r.stato).id === rdFiltro);
 
         const kpi = '<div class="kpi-griglia rd-kpi">'
             + RADAR_STATI.map(s => '<button type="button" class="kpi rd-kpi-' + s.id + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">'
@@ -36970,6 +37692,7 @@
             + '<button type="button" class="tab-btn' + (rdFiltro === 'tutte' ? ' attivo' : '') + '" data-filtro="tutte">Tutte (' + tutte.length + ')</button>'
             + RADAR_STATI.map(s => '<button type="button" class="tab-btn' + (rdFiltro === s.id ? ' attivo' : '') + '" data-filtro="' + s.id + '">' + esc(s.plurale) + ' (' + conti[s.id] + ')</button>').join('')
             + '<button type="button" class="tab-btn rd-tab-bandi' + (rdFiltro === 'con-bandi' ? ' attivo' : '') + '" data-filtro="con-bandi">Con bandi riconducibili (' + nConBandi + ')</button>'
+            + '<button type="button" class="tab-btn rd-tab-diario' + (rdFiltro === 'da-leggere' ? ' attivo' : '') + (nDaLeggere ? ' rd-tab-attn' : '') + '" data-filtro="da-leggere">Risposte da leggere (' + nDaLeggere + ')</button>'
             + (puoRiservare ? '<button type="button" class="tab-btn rd-tab-smistare' + (rdFiltro === 'da-smistare' ? ' attivo' : '') + (nDaSmistare ? ' rd-tab-attn' : '') + '" data-filtro="da-smistare">Da smistare (' + nDaSmistare + ')</button>' : '')
             + (puoRiservare ? '<button type="button" class="tab-btn rd-tab-riservate' + (rdFiltro === 'riservate' ? ' attivo' : '') + '" data-filtro="riservate">Riservate a me (' + nRiservate + ')</button>' : '')
             + '</div>';
@@ -36983,6 +37706,18 @@
             + ' Decidi, per ciascuna, se <b>riservarla a te</b> o <b>condividerla</b> con chi ha accesso al Radar Bandi'
             + (altri.length ? ': quando la condividi, la mail della richiesta parte anche a ' + radarIndirizzi(altri) : '') + '.</div></div>'
             + (rdFiltro === 'da-smistare' ? '' : '<button class="btn btn-secondary" data-filtro="da-smistare">Mostra solo queste</button>') + '</div>'
+            : '';
+
+        /* Le risposte dei clienti, nel diario dei messaggi, che chi guarda non ha
+           ancora letto: in alto, con i nomi, perche' sono quelle che aspettano. */
+        const conRisposta = tutte.filter(r => radarDiario(r).daLeggere);
+        const daLeggere = nDaLeggere
+            ? '<div class="card rd-smista-avviso rd-diario-avviso" id="rd-diario-avviso"><div><strong>' + (nDaLeggere === 1 ? '1 risposta da leggere' : nDaLeggere + ' risposte da leggere') + '</strong>'
+            + '<div class="hint">' + (nDaLeggere === 1 ? 'Ha risposto nel diario dei messaggi: ' : 'Hanno risposto nel diario dei messaggi: ')
+            + conRisposta.slice(0, 4).map(r => '<b>' + esc(r.azienda || radarPersona(r) || 'una richiesta') + '</b>').join(', ') + (nDaLeggere > 4 ? ' e altri ' + (nDaLeggere - 4) : '')
+            + '. Apri il diario dalla riga per leggere e rispondere.</div></div>'
+            + (nDaLeggere === 1 ? '<button class="btn btn-secondary" data-diario-radar="' + esc(conRisposta[0].id) + '">Apri il diario</button>'
+                : (rdFiltro === 'da-leggere' ? '' : '<button class="btn btn-secondary" data-filtro="da-leggere">Mostra solo queste</button>')) + '</div>'
             : '';
 
         const dest = (_rdDati && _rdDati.destinatari) || [];
@@ -37038,7 +37773,9 @@
                 ? 'Non hai riservato nessuna richiesta.<br><span class="hint">Per riservarne una usa "Riserva a me", nella sua riga o nella sua scheda: da quel momento la vedi solo tu.</span>'
                 : rdFiltro === 'da-smistare'
                     ? 'Nessuna richiesta da smistare.<br><span class="hint">Quando ne arriva una nuova la trovi qui: la vedi solo tu finché non decidi se riservarla a te o condividerla.</span>'
-                    : rdFiltro === 'con-bandi' ? 'Nessuna richiesta ha, per ora, un bando riconducibile.' : 'Nessuna richiesta in questo stato.') + '</div>';
+                    : rdFiltro === 'con-bandi' ? 'Nessuna richiesta ha, per ora, un bando riconducibile.'
+                        : rdFiltro === 'da-leggere' ? 'Nessuna risposta da leggere.<br><span class="hint">Quando un cliente risponde nel diario dei messaggi la sua richiesta compare qui, finché non apri il diario.</span>'
+                            : 'Nessuna richiesta in questo stato.') + '</div>';
         } else {
             corpo = '<div class="card tabella-wrap" id="rd-tab"><table class="dati rd-tabella"><thead><tr>'
                 + '<th>Ricevuta il</th><th>Azienda</th><th>Referente</th><th>Investimento</th><th>Importo</th><th>Regione</th><th>Tempi</th><th>Stato</th><th></th>'
@@ -37055,7 +37792,8 @@
                     + '<td>' + esc(radarEt('regioni', r.regione)) + '</td>'
                     + '<td>' + esc(radarEt('tempi', r.tempi)) + '</td>'
                     + '<td>' + radarBadge(r.stato) + (r.notaInterna ? '<div class="hint rd-con-nota" title="' + esc(r.notaInterna) + '">con nota interna</div>' : '')
-                    + (radarBandi(r).length ? '<div class="rd-con-bandi" title="' + esc(radarBandi(r).map(b => b.titolo).join(' · ')) + '">' + radarNBandi(radarBandi(r).length) + '</div>' : '') + '</td>'
+                    + (radarBandi(r).length ? '<div class="rd-con-bandi" title="' + esc(radarBandi(r).map(b => b.titolo).join(' · ')) + '">' + radarNBandi(radarBandi(r).length) + '</div>' : '')
+                    + (radarDiario(r).messaggi ? '<div>' + radarCartellinoDiario(r) + '</div>' : '') + '</td>'
                     + '<td class="td-azioni"><button class="btn btn-sm btn-secondary" data-apri-radar="' + esc(r.id) + '">Apri</button>'
                     + (puoRiservare ? radarPulsantiSmista(r, 'btn-ghost') : '')
                     + '</td>'
@@ -37070,7 +37808,7 @@
             /* Prima le richieste, che sono il lavoro; i riquadri di servizio (da dove
                arrivano, chi vede la sezione) stanno sotto, dove non spingono giu'
                l'elenco a ogni apertura. */
-            + kpi + demo + avviso + daSmistare + schede
+            + kpi + demo + avviso + daSmistare + daLeggere + schede
             + '<div id="rd-corpo">' + corpo + '</div>'
             + '<div class="rd-servizio">' + confronto + comeArrivano + gestione + '</div>';
 
@@ -37099,6 +37837,7 @@
         }, { testo: 'Confronto...' }));
         $vista().querySelectorAll('[data-riserva-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); radarRiserva(b.dataset.riservaRadar, b.dataset.si === '1', b); }));
         $vista().querySelectorAll('[data-apri-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); modaleRadar(b.dataset.apriRadar); }));
+        $vista().querySelectorAll('[data-diario-radar]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); modaleRadarDiario(b.dataset.diarioRadar); }));
         $vista().querySelectorAll('tr.rd-riga').forEach(tr => tr.addEventListener('click', e => {
             if (e.target.closest('a, button, input, select, textarea')) return;
             modaleRadar(tr.dataset.id);
@@ -37178,6 +37917,17 @@
                         + ' Se la riservi a te sparisce dall\'elenco degli altri e gli avvisi arrivano solo a te' + (r.daInoltrare ? '.' : '; quello che gli altri hanno già letto o ricevuto, invece, resta a loro.'))
             + '</p><div class="rd-riserva-azioni">' + radarPulsantiSmista(r, 'btn-secondary') + '</div></div></section>'
             : '';
+        /* Il diario dei messaggi: qui la sintesi e il pulsante che lo apre. */
+        const dia = radarDiario(r);
+        const sezDiario = '<section class="rd-diario-sez' + (dia.daLeggere ? ' rd-diario-sez-attn' : '') + '" id="rd-diario-sez"><h3>Diario con il cliente'
+            + (dia.messaggi ? ' <span class="rd-leggero">(' + dia.messaggi + ')</span>' : '') + '</h3><div class="rd-riserva-riga"><p class="hint">'
+            + (dia.messaggi
+                ? (dia.daLeggere ? '<b>C\'è una risposta da leggere.</b> ' : '')
+                    + radarNMessaggi(dia.messaggi) + ', l\'ultimo ' + (dia.ultimoDa === 'cliente' ? 'del cliente' : 'dello studio') + ' il ' + esc(fmtDataOra(dia.ultimo)) + '.'
+                    + (dia.ultimoDa === 'studio' ? ' Si aspetta la risposta del cliente.' : '')
+                : 'Nessun messaggio, per ora. Dal diario scrivi a ' + esc(radarPersona(r) || 'chi ha mandato la richiesta') + ': riceve una mail che lo avvisa, e legge e risponde da una pagina sua, senza nome utente e password. '
+                    + 'Le risposte arrivano qui e, per email, a chi ha scritto nel diario.')
+            + '</p><div class="rd-riserva-azioni"><button class="btn btn-sm ' + (dia.daLeggere ? 'btn-primary' : 'btn-secondary') + '" id="rd-apri-diario">' + (dia.messaggi ? 'Apri il diario' : 'Scrivi nel diario') + '</button></div></div></section>';
         const storia = (r.storia || []).slice().reverse().map(s => '<li>' + radarBadge(s.stato)
             + '<span class="rd-storia-chi">' + esc(fmtDataOra(s.quando)) + ' &middot; ' + (s.da === 'sito' ? 'ricevuta dal sito' : esc(radarChi(s.da))) + '</span></li>').join('');
 
@@ -37215,6 +37965,8 @@
             + (r.note ? '<div class="rd-note">' + esc(r.note) + '</div>' : '<p class="hint" style="margin:0;">Non ha aggiunto una descrizione.</p>')
             + '</section>'
 
+            + sezDiario
+
             + sezBandi
 
             + '<section><h3>A che punto siamo</h3>'
@@ -37236,7 +37988,7 @@
 
             + '<div class="modale-azioni">'
             + (admin ? '<button class="btn btn-ghost rd-elimina" id="rd-elimina">Elimina la richiesta</button>' : '')
-            + '<a class="btn btn-secondary" href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '">Scrivi al cliente</a>'
+            + '<a class="btn btn-secondary" href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent(oggetto) + '" title="Apre il programma di posta: quello che scrivi così non finisce nel diario">Scrivi per email</a>'
             + '<button class="btn btn-primary" id="rd-chiudi">Chiudi</button></div>'
             + '</div>', { classe: 'larga', titolo: 'Radar Bandi' });
 
@@ -37245,6 +37997,7 @@
             if (i >= 0) _rdDati.richieste[i] = nuova;
         };
         document.getElementById('rd-chiudi').addEventListener('click', chiudiModale);
+        document.getElementById('rd-apri-diario').addEventListener('click', () => modaleRadarDiario(id));
         document.querySelectorAll('#rd-chi-la-vede [data-riserva-radar]').forEach(b => b.addEventListener('click', () => radarRiserva(id, b.dataset.si === '1', b, true)));
         document.querySelectorAll('.rd-passo').forEach(b => b.addEventListener('click', () => {
             const stato = b.dataset.stato;
@@ -37282,6 +38035,182 @@
                 if (vistaCorrente === 'radar') vistaRadar();
             }, { testo: 'Elimino...' }),
             'Elimina'));
+    }
+
+    /* IL DIARIO DEI MESSAGGI di una richiesta: la conversazione scritta con chi
+       l'ha mandata. Lo apre chi vede la richiesta. Il cliente non ha un accesso:
+       a ogni messaggio riceve una mail che lo avvisa (senza il testo), con il
+       collegamento personale a una pagina del sito da cui legge e risponde. Le
+       sue risposte arrivano qui e, per email, a chi ha scritto nel diario.
+       Tutto passa dal servizio (email-service/lib/radar-diario.js): qui si
+       chiede, si scrive e si ridisegna. Aprire il diario segna come lette le
+       risposte del cliente, per chi lo apre. */
+    const _rdBozze = {};       // per richiesta: { testo, eco }, quello che si stava scrivendo finche' non parte
+    // il contrassegno di un messaggio: se l'invio si ripete (la risposta del servizio si e' persa) non viene scritto due volte
+    function radarEco() {
+        const a = new Uint8Array(12);
+        if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+        else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+        return Array.from(a).map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    function modaleRadarDiario(id) {
+        const trova = () => ((_rdDati && _rdDati.richieste) || []).find(x => x.id === id);
+        if (!trova()) { toast('Richiesta non trovata: aggiorna l\'elenco.', 'rosso'); return; }
+        const admin = Auth.eAdmin() || Auth.eProprietario();
+        const io = String((Auth.utenteCorrente && Auth.utenteCorrente.email) || '').toLowerCase();
+        const demo = !!(_rdDati && _rdDati.demo);
+        const bozza = _rdBozze[id] || (_rdBozze[id] = { testo: '', eco: '' });
+        const applica = nuova => {
+            if (!nuova || !_rdDati) return;
+            const i = _rdDati.richieste.findIndex(x => x.id === id);
+            if (i >= 0) _rdDati.richieste[i] = nuova;
+            if (vistaCorrente === 'radar') vistaRadar();
+        };
+        const testa = r => '<div class="rd-testa"><div><h2>Diario con ' + esc(r.azienda || radarPersona(r) || 'il cliente') + '</h2>'
+            + '<p class="hint" style="margin:2px 0 0;">' + esc(radarPersona(r) || 'Referente') + ' &middot; ' + esc(r.email || 'senza indirizzo email') + '</p></div>'
+            + '<div>' + radarCartellino(r) + ' ' + radarBadge(r.stato) + '</div></div>';
+        const piede = altro => '<div class="modale-azioni">' + (altro || '')
+            + '<button class="btn btn-secondary" id="rd-diario-scheda">Torna alla scheda</button>'
+            + '<button class="btn btn-primary" id="rd-diario-chiudi">Chiudi</button></div>';
+        const comuni = () => {
+            document.getElementById('rd-diario-scheda').addEventListener('click', () => modaleRadar(id));
+            document.getElementById('rd-diario-chiudi').addEventListener('click', chiudiModale);
+        };
+        const apri = html => apriModale('<div class="rd-scheda rd-diario">' + html + '</div>', { classe: 'larga', titolo: 'Radar Bandi · diario dei messaggi' });
+        // un collaboratore esterno sospeso o tolto mentre ha il diario aperto: fuori, come dall'elenco
+        const fuori = res => {
+            if (!(res && res.http === 403 && Auth.utenteCorrente && Auth.utenteCorrente.esterno === true)) return false;
+            chiudiModale(); radarEsternoFuori();
+            return true;
+        };
+
+        function disegna(d) {
+            const r = trova();
+            if (!r) { chiudiModale(); return; }
+            const messaggi = d.messaggi || [];
+            const ultimoStudio = messaggi.reduce((t, m) => (m.da === 'studio' && m.quando > t ? m.quando : t), 0);
+            const massimo = Number(d.massimo) || 3000;
+            const elenco = messaggi.length
+                ? messaggi.map(m => {
+                    const studio = m.da === 'studio';
+                    const chi = studio ? ((m.autore && String(m.autore).toLowerCase() === io) ? 'Tu' : (m.nome || m.autore || 'Studio')) : (m.nome || radarPersona(r) || 'Cliente');
+                    return '<div class="rd-msg rd-msg-' + (studio ? 'studio' : 'cliente') + '" data-da="' + (studio ? 'studio' : 'cliente') + '">'
+                        + '<div class="rd-msg-chi"' + (studio && m.autore ? ' title="' + esc(m.autore) + '"' : '') + '><b>' + esc(chi) + '</b>' + (studio ? '' : ' <span class="rd-msg-ruolo">cliente</span>')
+                        + ' &middot; ' + esc(fmtDataOra(m.quando)) + '</div><div class="rd-msg-testo">' + esc(m.testo) + '</div></div>';
+                }).join('')
+                : '<div class="rd-diario-vuoto">Nessun messaggio, per ora.<br><span class="hint">Scrivi qui sotto il primo: ' + esc(radarPersona(r) || 'il cliente') + ' riceve una mail che lo avvisa.</span></div>';
+            // a che punto e' il cliente: ha letto? L'avviso e' partito?
+            const stato = !ultimoStudio ? ''
+                : d.clienteDaAvvisare
+                    ? '<span class="rd-attn">La mail che avvisa il cliente non è partita.</span> Rimandala con «Rimanda l\'avviso»: altrimenti viene ritentata domattina.'
+                    : (d.lettoCliente >= ultimoStudio
+                        ? 'Il cliente ha aperto il diario il <b>' + esc(fmtDataOra(d.lettoCliente)) + '</b>: l\'ultimo messaggio l\'ha visto.'
+                        : 'Il cliente non ha ancora aperto l\'ultimo messaggio' + (d.avvisoCliente ? ': l\'avviso per email è partito il ' + esc(fmtDataOra(d.avvisoCliente)) + '.' : '.'));
+            const scrivi = d.pieno
+                ? '<div class="card tabella-vuota" id="rd-diario-pieno">Il diario ha raggiunto il numero massimo di messaggi: per continuare scrivi al cliente per email.</div>'
+                : '<div class="campo rd-diario-scrivi"><label for="rd-diario-testo">' + (messaggi.length ? 'Nuovo messaggio' : 'Primo messaggio') + '</label>'
+                    + '<textarea id="rd-diario-testo" rows="3" maxlength="' + massimo + '" placeholder="Scrivi il messaggio per ' + esc(radarPersona(r) || 'il cliente') + '">' + esc(bozza.testo) + '</textarea>'
+                    + '<div class="rd-diario-riga"><span class="hint" id="rd-diario-conta"></span>'
+                    + '<button class="btn btn-primary" id="rd-diario-invia">Invia al cliente</button></div></div>';
+            apri(testa(r)
+                // come funziona: aperto finche' il diario e' vuoto, poi resta a portata di clic senza togliere spazio ai messaggi
+                + '<details class="rd-diario-come"' + (messaggi.length ? '' : ' open') + '><summary>Come funziona il diario</summary><p class="hint">'
+                + esc(radarPersona(r) || 'Il cliente') + ' non ha un accesso: a ogni tuo messaggio riceve una mail che lo avvisa (il testo non c\'è), con un collegamento personale a una pagina del sito da cui legge e risponde, senza nome utente e password. '
+                + 'Le sue risposte arrivano qui e, per email, a chi ha scritto in questo diario. Quello che vi scrivete per email, fuori da qui, nel diario non entra.'
+                + ((r.riservata || r.daSmistare) ? ' La richiesta la vedi solo tu: anche il diario.' : ' Il diario lo legge e lo scrive chi ha accesso alla richiesta.') + '</p></details>'
+                + (demo ? '<div class="card tabella-vuota rd-demo">Modalità dimostrativa: i messaggi sono <strong>esempi inventati</strong>, non parte nessuna mail e quello che scrivi non viene conservato.</div>' : '')
+                + '<div class="rd-diario-messaggi" id="rd-diario-messaggi" role="log" aria-label="Messaggi">' + elenco + '</div>'
+                + (stato ? '<p class="rd-diario-stato" id="rd-diario-stato">' + stato + '</p>' : '')
+                + scrivi
+                + piede((admin && d.aperto ? '<button class="btn btn-ghost rd-elimina" id="rd-diario-rigenera" title="I collegamenti già spediti al cliente smettono di funzionare">Rigenera il collegamento</button>' : '')
+                    + '<button class="btn btn-secondary" id="rd-diario-aggiorna">Aggiorna</button>'
+                    + (ultimoStudio ? '<button class="btn btn-secondary" id="rd-diario-avvisa" title="Rimanda al cliente la mail con il collegamento al diario">Rimanda l\'avviso</button>' : '')));
+            comuni();
+            const box = document.getElementById('rd-diario-messaggi');
+            box.scrollTop = box.scrollHeight;
+            document.getElementById('rd-diario-aggiorna').addEventListener('click', e => conAttesa(e.currentTarget, carica, { testo: 'Aggiorno...' }));
+
+            const campo = document.getElementById('rd-diario-testo');
+            if (campo) {
+                const conta = () => {
+                    const resto = massimo - campo.value.length;
+                    document.getElementById('rd-diario-conta').textContent = campo.value.length ? resto + ' caratteri ancora disponibili' : 'Al massimo ' + massimo + ' caratteri. Ctrl+Invio per inviare.';
+                };
+                conta();
+                campo.addEventListener('input', () => { bozza.testo = campo.value; if (!campo.value) bozza.eco = ''; conta(); });
+                const bInvia = document.getElementById('rd-diario-invia');
+                const invia = () => {
+                    const testo = campo.value.trim();
+                    if (!testo) { toast('Scrivi il messaggio prima di inviarlo.', 'ambra'); campo.focus(); return; }
+                    // lo stesso contrassegno finche' QUESTO messaggio non e' partito
+                    if (!bozza.eco) bozza.eco = radarEco();
+                    conAttesa(bInvia, async () => {
+                        const res = await RadarServizio.scriviDiario(id, testo, bozza.eco);
+                        if (!res || !res.ok) {
+                            if (fuori(res)) return;
+                            toast('Messaggio non inviato: ' + msgRadar(res), 'rosso');
+                            if (res && res.pieno) carica();
+                            return;
+                        }
+                        bozza.testo = ''; bozza.eco = '';
+                        applica(res.richiesta);
+                        const rr = trova() || r;
+                        try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: messaggio al cliente nel diario', 'sistema', id, null, radarNomeRegistro(rr)); } catch (e) { }
+                        const aChi = radarPersona(rr) || 'Il cliente';
+                        if (res.avviso === 'non-partito') toast('Messaggio salvato, ma la mail che avvisa il cliente non è partita. Riprova con «Rimanda l\'avviso».', 'ambra');
+                        else if (res.avviso === 'senza-indirizzo') toast('Messaggio salvato, ma la richiesta non ha un indirizzo email valido: il cliente non viene avvisato.', 'ambra');
+                        else if (res.avviso === 'gia-avvisato') toast('Messaggio salvato. ' + aChi + ' ha già un avviso di pochi minuti fa e non ha ancora aperto il diario: non ne parte un altro.', 'verde');
+                        else if (res.avviso === 'doppione') toast('Il messaggio era già stato inviato.', 'verde');
+                        else toast('Messaggio inviato: ' + aChi + ' riceve una mail con il collegamento al diario.' + (demo ? ' (In dimostrazione non parte niente.)' : ''), 'verde');
+                        disegna(res.diario || d);
+                    }, { testo: 'Invio...' });
+                };
+                bInvia.addEventListener('click', invia);
+                campo.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); invia(); } });
+            }
+            const bAvv = document.getElementById('rd-diario-avvisa');
+            if (bAvv) bAvv.addEventListener('click', () => conAttesa(bAvv, async () => {
+                const res = await RadarServizio.avvisaDiario(id);
+                if (!res || !res.ok) { if (fuori(res)) return; toast(msgRadar(res), (res && res.http === 429) ? 'ambra' : 'rosso'); if (res && res.diario) disegna(res.diario); return; }
+                toast('Avviso rimandato: ' + (radarPersona(r) || 'il cliente') + ' riceve di nuovo la mail con il collegamento al diario.', 'verde');
+                disegna(res.diario || d);
+            }, { testo: 'Invio...' }));
+            const bRig = document.getElementById('rd-diario-rigenera');
+            if (bRig) bRig.addEventListener('click', () => {
+                confermaNewsletter('Rigenerare il collegamento del cliente?',
+                    'Tutti i collegamenti al diario spediti finora a ' + (radarPersona(r) || 'questo cliente') + ' smettono di funzionare: serve se la mail è finita a qualcun altro o l\'indirizzo era sbagliato. I messaggi restano. '
+                    + 'Non parte nessuna mail: il collegamento nuovo arriva al cliente con il prossimo messaggio, oppure con «Rimanda l\'avviso».',
+                    bSi => conAttesa(bSi, async () => {
+                        const res = await RadarServizio.rigeneraDiario(id);
+                        if (!res || !res.ok) { toast('Non riuscito: ' + msgRadar(res), 'rosso'); modaleRadarDiario(id); return; }
+                        try { Audit.registra(Auth.utenteCorrente, 'Radar Bandi: collegamento del diario rigenerato', 'sistema', id, null, radarNomeRegistro(trova() || r)); } catch (e) { }
+                        toast('Collegamento rigenerato: quelli spediti prima non funzionano più.', 'verde');
+                        disegna(res.diario || d);
+                    }, { testo: 'Attendi...' }),
+                    'Rigenera');
+                // "Annulla" riporta al diario, non chiude tutto
+                document.getElementById('nlc-no').addEventListener('click', () => disegna(d));
+            });
+        }
+        // legge il diario dal servizio e lo disegna; se non riesce lo dice, con il modo di riprovare
+        async function carica() {
+            const res = await RadarServizio.diario(id);
+            if (!document.querySelector('.rd-diario')) return;       // nel frattempo la finestra e' stata chiusa o cambiata
+            if (!res || !res.ok) {
+                if (fuori(res)) return;
+                const r = trova();
+                apri((r ? testa(r) : '') + '<div class="card tabella-vuota" id="rd-diario-errore">' + esc(msgRadar(res)) + '<br><span class="hint">Il diario non si è aperto: riprova.</span></div>'
+                    + piede('<button class="btn btn-secondary" id="rd-diario-riprova">Riprova</button>'));
+                comuni();
+                document.getElementById('rd-diario-riprova').addEventListener('click', e => conAttesa(e.currentTarget, carica, { testo: 'Apro...' }));
+                return;
+            }
+            applica(res.richiesta);
+            disegna(res.diario || {});
+        }
+        apri(testa(trova()) + '<div class="card tabella-vuota" id="rd-diario-attesa">Apro il diario...</div>' + piede(''));
+        comuni();
+        carica();
     }
 
     /* Chi puo' vedere la sezione, oltre all'amministratore. Due strade:
@@ -37624,7 +38553,9 @@
         const invii = [];
         lista.forEach(c => {
             const storia = (c.invii && c.invii.length) ? c.invii : (c.inviata ? [{ il: c.inviata.il, n: c.inviata.n, da: c.inviata.da, falliti: c.inviata.falliti, dettaglioFalliti: c.inviata.dettaglioFalliti }] : []);
-            storia.forEach(s => invii.push({ contesto: c.contesto, nome: c.nome, oggetto: c.oggetto || '(senza oggetto)', il: s.il, n: s.n, da: s.da || '', collab: s.collab || '', falliti: s.falliti || 0, dettaglioFalliti: s.dettaglioFalliti || [] }));
+            // com e voce: la comunicazione e l'invio da cui viene la riga, per la finestra "Dettagli".
+            // L'oggetto e' quello di QUELL'invio (periodo compreso), non quello che la comunicazione ha oggi.
+            storia.forEach(s => invii.push({ com: c, voce: s, contesto: c.contesto, nome: c.nome, oggetto: fotoInvio(c, s).oggetto, il: s.il, n: s.n, da: s.da || '', collab: s.collab || '', falliti: s.falliti || 0, dettaglioFalliti: s.dettaglioFalliti || [] }));
         });
         invii.sort((a, b) => (b.il || 0) - (a.il || 0));
 
@@ -37665,7 +38596,7 @@
                     <span class="comm-dest-inline">${(c.destinatari || []).length} dest.${grp}</span>
                     <span class="comm-azioni-inline">${azioniInline}</span>
                 </summary>
-                <div class="comm-dettaglio">${(c.nome && c.oggetto) ? '<div class="comm-ogg-riga">Oggetto: ' + esc(c.oggetto) + '</div>' : ''}${dettaglio}</div>
+                <div class="comm-dettaglio">${(c.nome && c.oggetto) ? '<div class="comm-ogg-riga">Oggetto: ' + esc(c.oggetto) + '</div>' : ''}${c.destinatariVisibili ? '<div class="comm-ogg-riga">Invio: un\'unica mail a tutti, con i destinatari visibili fra loro</div>' : ''}${dettaglio}</div>
             </details>`;
         };
         const sezProgrammate = programmate.length ? `<div class="card" id="sez-programmate">
@@ -37700,8 +38631,9 @@
 
         const sezInvii = invii.length ? `<div class="card" id="sez-invii">
             <h2>Invii effettuati (${invii.length})</h2>
+            <p class="hint" style="margin:-6px 0 12px;">Premi <strong>Dettagli</strong> su una riga per rivedere l'invio: a chi è andato, come è arrivato e il messaggio partito.</p>
             <div class="tabella-wrap"><table class="dati a-schede"><thead><tr>
-                <th>Contesto</th><th>Nome</th><th>Inviata il</th><th class="num">Inviati</th><th>Esito</th><th>Tipo</th><th>Da</th>
+                <th>Contesto</th><th>Nome</th><th>Inviata il</th><th class="num">Inviati</th><th>Esito</th><th>Tipo</th><th>Da</th><th></th>
             </tr></thead><tbody>` +
             invii.map((s, idx) => `<tr>
                 <td data-label="Contesto">${badgeContesto(s.contesto)}</td>
@@ -37711,6 +38643,7 @@
                 <td data-label="Esito">${s.falliti ? '<button type="button" class="btn btn-sm btn-danger inv-falliti" data-idx="' + idx + '">' + s.falliti + ' fallit' + (s.falliti === 1 ? 'o' : 'i') + '</button>' : '<span class="badge verde">tutti ok</span>'}</td>
                 <td data-label="Tipo">${s.da === 'programmato' ? '<span class="badge legale">programmato</span>' : '<span class="badge neutro">manuale</span>'}</td>
                 <td data-label="Da">${htmlConCollab(s.da, s.collab)}</td>
+                <td data-label="" style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-secondary inv-dettagli" data-idx="${idx}">Dettagli</button></td>
             </tr>`).join('') + `</tbody></table></div></div>`
             : '<div class="card tabella-vuota">Nessun invio effettuato finora.</div>';
 
@@ -37817,6 +38750,11 @@
                 + '<div class="modale-azioni"><button class="btn btn-primary" id="m-ok">Chiudi</button></div>', { classe: 'larga' });
             document.getElementById('m-ok').addEventListener('click', chiudiModale);
         }));
+        // tutti i dettagli di un invio: destinatari, modo, esito, messaggio
+        $vista().querySelectorAll('.inv-dettagli').forEach(b => b.addEventListener('click', () => {
+            const s = invii[Number(b.dataset.idx)];
+            if (s) modaleDettagliInvio(s.com, s.voce);
+        }));
         $vista().querySelectorAll('.c-apri').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); modaleComunicazione(b.dataset.id); }));
         $vista().querySelectorAll('.c-sospendi').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); sospendiComunicazione(b.dataset.id); }));
         $vista().querySelectorAll('.c-riattiva').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); riattivaComunicazione(b.dataset.id); }));
@@ -37879,6 +38817,176 @@
 
     /* Duplica una comunicazione: crea una copia modificabile tra quelle "in preparazione"
        (nessun invio parte da sola) e apre subito il compositore. */
+    /* ---- Dettagli di un invio effettuato ----
+       Lo storico dice quando, quanti e l'esito. Che cosa e' partito e a chi lo si
+       ricostruisce qui: dalla voce dell'invio per quel che ha di suo (modo,
+       periodo, elenco), e per il resto dalla comunicazione, oppure dalla versione
+       messa da parte quando la comunicazione e' cambiata (Comunicazioni.salvaUna).
+       Dove un dato non e' piu' quello di allora, o non si puo' sapere, lo si dice:
+       un dettaglio sbagliato mostrato come certo e' peggio di uno mancante. */
+    function fotoInvio(c, v) {
+        const programmato = v.da === 'programmato';
+        const ver = v.ver != null ? ((c.versioni || []).find(x => x && x.id === v.ver) || null) : null;
+        const versionePersa = v.ver != null && !ver;       // messa da parte e poi uscita dal tetto delle versioni
+        const base = ver || c;
+        const aGruppi = ver ? !!ver.gruppi : !!(c.gruppi && c.gruppi.length);
+        /* I destinatari: l'elenco dell'invio se c'e'; altrimenti quello della
+           comunicazione (o della sua versione di allora). Un invio programmato di una
+           comunicazione a gruppi senza elenco suo non si sa a chi e' andato: i gruppi
+           si risolvono al momento, e l'elenco in archivio e' di quando e' stata scritta. */
+        let destinatari, elencoCerto = true;
+        if (Array.isArray(v.destinatari)) destinatari = v.destinatari;
+        else if (programmato && aGruppi) { destinatari = c.destinatari || []; elencoCerto = false; }
+        else { destinatari = base.destinatari || []; if (versionePersa) elencoCerto = false; }
+        // il periodo: lo scrive il servizio; per gli invii piu' vecchi lo si ricava dalla data
+        const prog = c.programmazione || {};
+        let periodo = v.periodo || '';
+        if (!periodo && programmato && !v.modo && prog.frequenza && prog.frequenza !== 'unica') periodo = etichettaPeriodo(prog.frequenza, v.il);
+        let oggetto = base.oggetto || '(senza oggetto)';
+        if (programmato && prog.periodoNelOggetto && periodo) oggetto += ' - ' + periodo;   // vecchi record: periodo in coda all'oggetto
+        const html = String(base.formato || '') === 'html';
+        oggetto = sostituisciPeriodo(oggetto, periodo);
+        const testo = sostituisciPeriodo(base.testo || '', html ? esc(periodo) : periodo);
+        const modo = v.modo || modoInvioPresunto(oggetto, testo, Array.isArray(v.destinatari) ? v.destinatari.length : ((v.n || 0) + (v.falliti || 0)));
+        /* Il contenuto e' certo se l'invio dice com'e' partito (da allora ogni modifica
+           mette da parte la versione vecchia), oppure se e' l'ultimo invio di una
+           comunicazione "inviata" mai piu' toccata. Degli altri invii, piu' vecchi, si
+           ha solo la comunicazione com'e' adesso. */
+        const tutti = c.invii || [];
+        const ultimo = tutti.reduce((m, x) => (x && (!m || (x.il || 0) > (m.il || 0))) ? x : m, null);
+        const eUltimo = !ultimo || ultimo === v || (ultimo.il || 0) === (v.il || 0);
+        const contenutoCerto = !versionePersa && (!!v.modo || (v.ver == null && c.stato === 'inviata' && eUltimo));
+        return { programmato, oggetto, testo, html, destinatari, elencoCerto, periodo, modo, contenutoCerto, versionePersa, conVariabili: haVariabili(oggetto) || haVariabili(testo) };
+    }
+    // la mail di un invio com'e' arrivata a UN destinatario (d: i suoi dati, da datiDestinatari)
+    function mailDiInvio(f, d) {
+        const personale = f.conVariabili && d;
+        const oggetto = (personale ? applicaVariabili(f.oggetto, d) : f.oggetto).trim() || '(senza oggetto)';
+        const testo = personale ? (f.html ? applicaVariabiliHtml(f.testo, d) : applicaVariabili(f.testo, d)) : f.testo;
+        return { oggetto: oggetto, corpo: f.html ? testo : esc(testo).replace(/\n/g, '<br>') };
+    }
+    function modaleDettagliInvio(c, v) {
+        if (!c || !v) return;
+        const f = fotoInvio(c, v);
+        const nFalliti = v.falliti || 0;
+        const motivi = {};
+        (v.dettaglioFalliti || []).forEach(x => { if (x && x.email) motivi[String(x.email).toLowerCase()] = x.motivo || 'errore'; });
+        // i destinatari con il loro nome; in coda i falliti che non fossero nell'elenco
+        const dest = datiDestinatari(f.destinatari);
+        const inElenco = new Set(dest.map(d => d.email));
+        Object.keys(motivi).forEach(em => { if (!inElenco.has(em)) datiDestinatari([em]).forEach(d => dest.push(d)); });
+        const nomeDi = d => (d.nome && d.cognome && d.nome !== d.cognome) ? (d.nome + ' ' + d.cognome) : (d.nome || d.cognome || '');
+        const riga = (etichetta, valoreHtml) => valoreHtml ? '<div class="riepilogo-riga"><span class="etichetta">' + esc(etichetta) + '</span><span class="valore">' + valoreHtml + '</span></div>' : '';
+        const COME = {
+            personale: ['Una mail a testa, personalizzata', 'Il testo usa le variabili: ognuno ha ricevuto la sua mail, con i propri dati al posto di {nome}, {incarichi} e delle altre.'],
+            visibile: ['Un\'unica mail a tutti, destinatari visibili', 'Una sola mail con tutti gli indirizzi nel campo «A»: ognuno ha visto chi altro l\'ha ricevuta. Chi l\'ha ' + (f.programmato ? 'preparata' : 'inviata') + ' era in copia, se non era già fra i destinatari.'],
+            nascosta: ['In copia nascosta', 'Ognuno l\'ha ricevuta senza vedere gli indirizzi degli altri destinatari.'],
+            singola: ['Una mail al solo destinatario', '']
+        };
+        const come = COME[f.modo] || COME.nascosta;
+        const inviati = v.n || 0;
+        const esito = 'Inviata a ' + inviati + (inviati === 1 ? ' destinatario' : ' destinatari') + ', '
+            + (nFalliti ? ('<span class="inv-dett-ko">' + nFalliti + (nFalliti === 1 ? ' fallito' : ' falliti') + '</span>') : 'tutti ok');
+        const titolo = c.nome || c.oggetto || '(senza nome)';
+        const bloccoInvio = '<div class="riepilogo-blocco"><h4>Invio</h4>'
+            + riga('Inviata il', esc(fmtDataOra(v.il)))
+            + riga('Tipo', f.programmato ? 'Programmato' : 'Manuale')
+            + (f.programmato
+                ? riga('Preparata da', c.creato ? htmlTimbro(c.creato) : '')
+                : riga('Inviata da', htmlConCollab(v.da || '', v.collab || '')))
+            + riga('Periodo', esc(f.periodo))
+            + riga('Come è arrivata', esc(come[0]))
+            + riga('Esito', esito)
+            + (come[1] ? '<p class="hint" style="margin:8px 0 0;">' + esc(come[1]) + '</p>' : '')
+            + '</div>';
+        const notaElenco = f.elencoCerto ? ''
+            : '<p class="avviso-ruoli" style="margin-bottom:10px;">L\'elenco esatto di questo invio non è conservato: ' + (f.programmato ? 'i gruppi si compongono al momento di ogni invio. ' : '') + 'Qui sotto ci sono i destinatari che la comunicazione ha adesso.</p>';
+        const righeDest = dest.map(d => {
+            const nome = nomeDi(d), motivo = motivi[d.email];
+            return '<li>' + (nome ? '<span class="inv-dett-nome">' + esc(nome) + '</span>' : '')
+                + '<span class="inv-dett-mail">' + esc(d.email) + '</span>'
+                + (motivo ? '<span class="badge rosso">fallito</span><span class="inv-dett-motivo">' + esc(motivo) + '</span>' : '')
+                + '</li>';
+        }).join('');
+        /* Gli indirizzi si copiano per incollarli nel campo dei destinatari di una mail
+           nuova, scritta fuori da qui: separati da punto e virgola, che e' la forma che
+           i programmi di posta accettano tutti (Outlook non prende la virgola). Se
+           qualcuno non l'ha ricevuta, si possono copiare anche solo quelli. */
+        const indirizzi = dest.map(d => d.email);
+        const indirizziFalliti = dest.filter(d => motivi[d.email]).map(d => d.email);
+        const pulsantiCopia = !indirizzi.length ? ''
+            : '<span class="inv-dett-copie">'
+            + (indirizziFalliti.length && indirizziFalliti.length < indirizzi.length ? '<button type="button" class="btn btn-sm btn-secondary" id="inv-dett-copia-falliti">Copia solo i falliti (' + indirizziFalliti.length + ')</button>' : '')
+            + '<button type="button" class="btn btn-sm btn-secondary" id="inv-dett-copia">Copia gli indirizzi</button></span>';
+        const bloccoDest = '<div class="riepilogo-blocco"><div class="inv-dett-testa"><h4>Destinatari (' + dest.length + ')</h4>' + pulsantiCopia + '</div>' + notaElenco
+            + (dest.length ? '<ul class="inv-dett-dest">' + righeDest + '</ul>' : '<p class="hint" style="margin:0;">Nessun destinatario in archivio per questo invio.</p>')
+            + ((nFalliti && !Object.keys(motivi).length) ? '<p class="hint" style="margin:8px 0 0;">Il numero dei falliti è registrato, ma non a quali destinatari si riferisce.</p>' : '')
+            + '</div>';
+        // la mail: se e' personalizzata si sceglie di chi vederla
+        const scegli = (f.conVariabili && dest.length > 1)
+            ? '<div class="campo" style="margin-bottom:10px;"><label for="inv-dett-chi">Vedi la mail arrivata a</label><select id="inv-dett-chi">'
+                + dest.map((d, i) => '<option value="' + i + '">' + esc(nomeDi(d) ? nomeDi(d) + ' (' + d.email + ')' : d.email) + '</option>').join('') + '</select></div>'
+            : '';
+        const notaContenuto = f.contenutoCerto ? ''
+            : f.versionePersa ? '<p class="avviso-ruoli" style="margin-bottom:10px;">Il testo di questo invio non è più conservato: di ogni comunicazione si tengono le ultime ' + MAX_VERSIONI_COMUNICAZIONE + ' versioni. Oggetto e testo qui sotto sono quelli che la comunicazione ha adesso.</p>'
+            : '<p class="avviso-ruoli" style="margin-bottom:10px;">Di questo invio, fatto prima che i dettagli venissero conservati, restano data, numero ed esito. Oggetto e testo qui sotto sono quelli della comunicazione com\'è in archivio: se dopo è stata modificata, possono non essere quelli partiti allora.</p>';
+        const notaVariabili = f.conVariabili
+            ? '<p class="hint" style="margin:8px 0 0;">Nome e incarichi al posto delle variabili sono quelli di oggi: se dopo l\'invio sono cambiati, la mail arrivata aveva quelli di allora.</p>' : '';
+        const bloccoMail = '<div class="riepilogo-blocco"><h4>Messaggio</h4>' + notaContenuto + scegli
+            + '<iframe class="inv-dett-anteprima" id="inv-dett-frame" title="Il messaggio inviato" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>'
+            + notaVariabili + '</div>';
+
+        /* Da qui si va avanti in due modi. Una comunicazione ancora in corso (programmata,
+           sospesa, in preparazione) si riapre com'e'. Una gia' "inviata" e' chiusa e resta
+           agli atti cosi': per rimandarla se ne fa una copia, che parte da quel testo e da
+           quei destinatari e finisce tra quelle in preparazione. */
+        const chiusa = c.stato === 'inviata';
+        const altro = chiusa
+            ? (Auth.puoScrivere('comunicazioni') ? '<button type="button" class="btn btn-secondary" id="inv-dett-duplica">Duplica per un nuovo invio</button>' : '')
+            : '<button type="button" class="btn btn-secondary" id="inv-dett-apri">Apri la comunicazione</button>';
+        apriModale('<h2>Dettagli dell\'invio</h2>'
+            + '<p class="inv-dett-titolo">' + badgeContesto(c.contesto) + ' <strong>' + esc(titolo) + '</strong></p>'
+            + bloccoInvio + bloccoDest + bloccoMail
+            + '<div class="modale-azioni">' + altro
+            + '<button type="button" class="btn btn-primary" id="inv-dett-chiudi">Chiudi</button></div>', { classe: 'larga' });
+        const frame = document.getElementById('inv-dett-frame'), chi = document.getElementById('inv-dett-chi');
+        const mostra = () => {
+            const m = mailDiInvio(f, dest[chi ? Number(chi.value) : 0] || null);
+            // nel riquadro stretto del telefono l'intestazione va a capo e i margini si riducono
+            // (i collegamenti del messaggio si aprono in un'altra scheda: lo dice gia' il documento)
+            frame.srcdoc = documentoAnteprimaMail(m.oggetto, m.corpo, '')
+                .replace('</head>', '<style>.intest{overflow-wrap:anywhere;}@media (max-width:480px){body{padding:10px;}.corpo{padding:16px;}}</style></head>');
+        };
+        if (chi) chi.addEventListener('change', mostra);
+        mostra();
+        const copia = lista => {
+            const testo = lista.join('; ');
+            const fatto = () => toast(lista.length === 1
+                ? '1 indirizzo copiato: incollalo fra i destinatari della nuova email.'
+                : lista.length + ' indirizzi copiati: incollali fra i destinatari della nuova email.', 'verde');
+            // senza gli appunti del browser (pagina non sicura, permesso negato) si ripiega
+            // sulla copia di una casella di testo; se nemmeno quella va, il testo si mostra
+            const classica = () => {
+                const t = document.createElement('textarea');
+                t.value = testo; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+                document.body.appendChild(t); t.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+                t.remove();
+                if (ok) fatto(); else window.prompt('Copia gli indirizzi:', testo);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(testo).then(fatto).catch(classica);
+            else classica();
+        };
+        const bCopia = document.getElementById('inv-dett-copia'), bCopiaFalliti = document.getElementById('inv-dett-copia-falliti');
+        if (bCopia) bCopia.addEventListener('click', () => copia(indirizzi));
+        if (bCopiaFalliti) bCopiaFalliti.addEventListener('click', () => copia(indirizziFalliti));
+        document.getElementById('inv-dett-chiudi').addEventListener('click', chiudiModale);
+        const bApri = document.getElementById('inv-dett-apri'), bDuplica = document.getElementById('inv-dett-duplica');
+        if (bApri) bApri.addEventListener('click', () => { chiudiModale(); modaleComunicazione(c.id); });
+        if (bDuplica) bDuplica.addEventListener('click', () => { chiudiModale(); duplicaComunicazione(c.id); });
+    }
+
     function duplicaComunicazione(id) {
         if (!Auth.puoScrivere('comunicazioni')) return;
         const orig = Comunicazioni.trova(id);
@@ -37890,6 +38998,7 @@
         copia.sospesa = false;
         copia.invii = [];
         delete copia.inviata;
+        delete copia.versioni;   // le versioni passate servono agli invii dell'originale, che la copia non ha
         // la copia non deve poter partire da sola: niente stato attivo e nessuna data d'invio ereditata (si reimposta a mano)
         if (copia.programmazione) copia.programmazione = Object.assign({}, copia.programmazione, { attiva: false, ultimoInvio: null, prossimoInvio: null });
         copia.creato = timbroEmail();
@@ -37909,6 +39018,8 @@
         // avevano solo "destinatari": lo usiamo come base individuale
         const dest = new Set((c && c.destinatariManuali) || (c && c.destinatari) || []);
         const gruppiIniziali = new Set((c && c.gruppi) || []);
+        // come arriva: separatamente (nessuno vede gli altri) o un'unica mail con tutti in chiaro
+        const visibiliIniziale = !!(c && c.destinatariVisibili);
         let utentiAbilitati = []; // caricati dal cloud per risolvere il gruppo "Utenti abilitati"
         const reEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
         const prog = (c && c.programmazione) || null;
@@ -37960,6 +39071,17 @@
                 </div>
                 <div class="comp-scelta-riep" id="c-riep-dest"></div>
             </div>
+            <div class="campo" id="c-campo-modo">
+                <label>Come arriva ai destinatari</label>
+                <label class="inv-canale${visibiliIniziale ? '' : ' attiva'}">
+                    <input type="radio" name="c-modo" value="separata" ${visibiliIniziale ? '' : 'checked'}>
+                    <span><b>A ogni destinatario separatamente</b><br><span class="hint">Nessuno vede gli altri destinatari. È l'invio di sempre: una mail a testa se usi le variabili, altrimenti un invio solo in copia nascosta.</span></span>
+                </label>
+                <label class="inv-canale${visibiliIniziale ? ' attiva' : ''}">
+                    <input type="radio" name="c-modo" value="visibile" ${visibiliIniziale ? 'checked' : ''}>
+                    <span><b>Un'unica mail a tutti</b><br><span class="hint">Tutti gli indirizzi stanno nel campo «A»: ognuno vede chi l'ha ricevuta e può rispondere a tutti. Chi invia è in copia. Non si possono usare le variabili {nome}, {cognome}, {nome_completo} e {incarichi}.</span></span>
+                </label>
+            </div>
             <div class="griglia-2">
                 <div class="campo"><label>Contesto</label><select id="c-contesto">${CONTESTI.map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></div>
                 <div class="campo"><label>Nome della comunicazione</label><input id="c-nome" value="${esc((c && c.nome) || '')}" placeholder="es. Promemoria scadenze trimestrali"><div class="hint">Etichetta interna per riconoscerla in elenco e nel calendario.</div></div>
@@ -37983,7 +39105,7 @@
                 </div>
                 <div id="c-testo" class="rte-editor" contenteditable="true" data-ph="Scrivi qui il testo della mail. Usa la barra sopra per grassetto, corsivo, elenchi...">${testoInizialeHtml}</div>
                 <div class="var-chips"><span class="hint" style="margin-right:4px;">Variabili (clic per inserire):</span>${VARIABILI_MAIL.map(v => '<button type="button" class="chip-var' + (v.chiave === 'periodo' ? ' chip-var-periodo' : '') + '" data-var="' + v.chiave + '" title="' + esc(v.desc) + '">{' + v.chiave + '}</button>').join('')}</div>
-                <div class="hint"><strong>{nome} {cognome} {incarichi}</strong> cambiano per ogni destinatario: se le usi, ognuno riceve una mail personalizzata; altrimenti un unico invio in copia nascosta. <strong>{incarichi}</strong> nel testo diventa una tabella (cliente, resp. qualità, resp. incarico).</div>
+                <div class="hint"><strong>{nome} {cognome} {incarichi}</strong> cambiano per ogni destinatario: se le usi, ognuno riceve una mail personalizzata (per questo non vanno con «Un'unica mail a tutti»); altrimenti un unico invio in copia nascosta. <strong>{incarichi}</strong> nel testo diventa una tabella (cliente, resp. qualità, resp. incarico).</div>
                 <div class="spiega-periodo">
                     <div class="sp-tit">Come funziona {periodo}</div>
                     <p>Negli <strong>invii programmati ricorrenti</strong> scrivi <code>{periodo}</code> nell'oggetto o nel testo: ad <strong>ogni invio</strong> viene sostituito in automatico con il periodo di riferimento, calcolato dalla frequenza scelta e dalla data di quell'invio.</p>
@@ -38086,6 +39208,11 @@
         // anteprima della mail: si apre in una NUOVA FINESTRA del browser
         const CAMPIONE_VAR = { email: 'mario.rossi@esempio.it', nome: 'Mario', cognome: 'Rossi', incarichi: 'Alpha S.r.l., Beta S.p.A.', incarichiHtml: tabellaIncarichiHtml([{ cliente: 'Alpha S.r.l.', qualita: 'Bianchi', respIncarico: 'Verdi' }, { cliente: 'Beta S.p.A.', qualita: 'Neri', respIncarico: 'Gialli' }]) };
         const editor = $('c-testo');
+        // la scelta "Come arriva ai destinatari": true = un'unica mail con tutti in chiaro
+        const unicaVisibile = () => { const r = document.querySelector('input[name="c-modo"]:checked'); return !!r && r.value === 'visibile'; };
+        // oggetto o testo usano variabili che cambiano da persona a persona ({periodo} no: e' uguale per tutti)
+        const usaVariabiliPersonali = () => haVariabili($('c-oggetto').value) || haVariabili(editor.innerHTML);
+        const MSG_UNICA_VARIABILI = 'Con «Un\'unica mail a tutti» il testo è uno solo: non puoi usare le variabili {nome}, {cognome}, {nome_completo} e {incarichi}, che cambiano da persona a persona. Toglile dall\'oggetto e dal messaggio, oppure scegli «A ogni destinatario separatamente».';
         // separatore paragrafo coerente (Blink/Gecko), placeholder robusto (non dipende da :empty), selezione salvata (iOS)
         try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (_) { }
         const aggiornaPh = () => editor.classList.toggle('rte-vuoto', !editor.textContent.trim());
@@ -38109,7 +39236,12 @@
             }
             const oggFinale = applicaVariabili(sostituisciPeriodo(oggRaw, periodoAnt), CAMPIONE_VAR).trim() || '(nessun oggetto)';
             const corpoHtml = editor.textContent.trim() ? applicaVariabiliHtml(sostituisciPeriodo(testoRaw, esc(periodoAnt)), CAMPIONE_VAR) : '<span style="color:#94A3B8;">(nessun testo)</span>';
-            const nota = usaPersonal ? 'Anteprima con dati di esempio (Mario Rossi). Ogni destinatario riceverà la sua versione.' : (usaPeriodo ? 'Anteprima con un periodo di esempio; {periodo} cambia a ogni invio programmato.' : '');
+            let nota = usaPersonal ? 'Anteprima con dati di esempio (Mario Rossi). Ogni destinatario riceverà la sua versione.' : (usaPeriodo ? 'Anteprima con un periodo di esempio; {periodo} cambia a ogni invio programmato.' : '');
+            if (unicaVisibile()) {
+                nota = usaPersonal
+                    ? 'Hai scelto «Un\'unica mail a tutti», ma il testo usa variabili che cambiano da persona a persona: così non può partire. Togli le variabili oppure scegli l\'invio separato.'
+                    : ('Un\'unica mail a tutti: nel campo «A» compariranno gli indirizzi di tutti i destinatari, visibili fra loro.' + (nota ? ' ' + nota : ''));
+            }
             apriAnteprimaMail(senzaTrattiniLunghi(oggFinale), senzaTrattiniLunghi(corpoHtml), nota);
         };
         const btnAnt = $('c-anteprima-btn');
@@ -38248,6 +39380,7 @@
             gruppi: gruppiSel(),                  // gruppi dinamici (risolti all'invio)
             destinatariManuali: manuali(),        // scelte singole statiche
             destinatari: tuttiDestinatari(),      // snapshot risolto ora (per invio immediato e conteggio)
+            destinatariVisibili: unicaVisibile(), // true = un'unica mail a tutti, indirizzi in chiaro (lo legge anche il cron)
             stato: (c && c.stato) || 'bozza',
             creato: (c && c.creato) || timbroEmail(),
             // storico degli invii effettuati (migra i vecchi record che avevano solo "inviata")
@@ -38375,16 +39508,31 @@
             const bp = $('c-btn-prog'); if (bp) bp.textContent = chkProg.checked ? 'Modifica la programmazione' : 'Programma l\'invio';
             const esito = $('c-esito-invio');
             if (!esito) return;
-            if (chkProg.checked) {
+            // con un destinatario solo la scelta non cambia niente: non se ne parla
+            const unica = unicaVisibile() && (nDest > 1 || nGruppi > 0);
+            const comeArriva = unica ? ' con <strong>un\'unica mail</strong>: tutti vedono gli altri destinatari' : '';
+            // i clienti scelti dalla scheda "Clienti": con l'unica mail vedrebbero gli indirizzi degli altri.
+            // Non e' vietato (puo' essere voluto), ma va detto prima di premere, non scoperto dopo.
+            const nClienti = unica ? spuntati('cc-lista') : 0;
+            const avvisoClienti = nClienti ? ' <strong>Attenzione:</strong> fra i destinatari ' + (nClienti === 1 ? 'c\'è 1 cliente, che vedrà' : 'ci sono ' + nClienti + ' clienti, che vedranno') + ' gli indirizzi degli altri.' : '';
+            if (unica && usaVariabiliPersonali()) {
+                // la stessa cosa che direbbe il pulsante di invio, detta prima di premerlo
+                esito.className = 'comp-esito vuoto';
+                esito.innerHTML = '<strong>Un\'unica mail a tutti</strong> non può contenere le variabili {nome}, {cognome}, {nome_completo} e {incarichi}: toglile dal testo oppure scegli «A ogni destinatario separatamente».';
+            } else if (chkProg.checked) {
                 const lp = leggiProg();
                 const descr = (lp && lp.prog) ? descriviProgrammazione(lp.prog) : 'da completare';
                 if (nDest === 0 && nGruppi === 0) { esito.className = 'comp-esito vuoto'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong> (' + esc(descr) + '), ma <strong>nessun destinatario</strong>: apri "Destinatari" e scegli persone o un gruppo.'; }
-                else { esito.className = 'comp-esito prog'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong>: ' + esc(descr) + ' &middot; ' + (nDest ? dstr : gstr) + '.'; }
+                else { esito.className = 'comp-esito prog'; esito.innerHTML = 'Invio <strong>PROGRAMMATO</strong>: ' + esc(descr) + ' &middot; ' + (nDest ? dstr : gstr) + comeArriva + '.' + avvisoClienti; }
             } else {
                 if (nDest === 0) { esito.className = 'comp-esito vuoto'; esito.innerHTML = '<strong>Nessun destinatario</strong> selezionato: apri "Destinatari" e scegline almeno uno prima di inviare.'; }
-                else { esito.className = 'comp-esito subito'; esito.innerHTML = 'Invio <strong>SUBITO</strong> a ' + dstr + ', appena premi "Invia subito".'; }
+                else { esito.className = 'comp-esito subito'; esito.innerHTML = 'Invio <strong>SUBITO</strong> a ' + dstr + comeArriva + ', appena premi "Invia subito".' + avvisoClienti; }
             }
         };
+        document.querySelectorAll('input[name="c-modo"]').forEach(r => r.addEventListener('change', () => {
+            document.querySelectorAll('#c-campo-modo .inv-canale').forEach(l => l.classList.toggle('attiva', !!l.querySelector('input:checked')));
+            aggiornaScelte();
+        }));
         if ($('c-btn-dest')) $('c-btn-dest').addEventListener('click', () => apriFinestraScelta('c-vista-dest', 'Destinatari'));
         if ($('c-btn-prog')) $('c-btn-prog').addEventListener('click', () => apriFinestraScelta('c-vista-prog', 'Programma l\'invio'));
         chkProg.addEventListener('change', () => { $('c-prog-box').classList.toggle('nascosto', !chkProg.checked); relabel(); aggiornaRiepilogo(); });
@@ -38427,6 +39575,9 @@
             if (lp.errore) { mostraErrSu('c-card-prog', lp.errore); return; }
             // per una programmata basta aver scelto un gruppo (anche se ora e vuoto): si popolera all'invio
             if (!rec.destinatari.length && !(lp.prog && haGruppi)) { mostraErrSu('c-card-dest', 'Seleziona almeno un destinatario o un gruppo.'); return; }
+            // un'unica mail a tutti: il testo e' uno solo, le variabili personali non ci possono stare.
+            // Con un destinatario solo (e nessun gruppo) la scelta non ha effetto e non si blocca niente.
+            if (rec.destinatariVisibili && (rec.destinatari.length > 1 || haGruppi) && usaVariabiliPersonali()) { mostraErrSu(null, MSG_UNICA_VARIABILI); return; }
 
             if (lp.prog) {
                 // PROGRAMMA: non invia ora, sara' il server a inviare (una volta al giorno, la mattina).
@@ -38436,7 +39587,8 @@
                 rec.stato = 'programmata';
                 Comunicazioni.salvaUna(rec);
                 Audit.registra(Auth.utenteCorrente, 'Comunicazione programmata', 'comunicazione', rec.id, rec.oggetto,
-                    [{ campo: 'Primo invio', prima: '', dopo: fmtGiorno(lp.prog.prossimoInvio) }, { campo: 'Frequenza', prima: '', dopo: lp.prog.frequenza }]);
+                    [{ campo: 'Primo invio', prima: '', dopo: fmtGiorno(lp.prog.prossimoInvio) }, { campo: 'Frequenza', prima: '', dopo: lp.prog.frequenza }]
+                        .concat(rec.destinatariVisibili ? [{ campo: 'Invio', prima: '', dopo: 'Un\'unica mail a tutti, destinatari visibili' }] : []));
                 chiudiModale();
                 toast('Comunicazione programmata dal ' + fmtGiorno(lp.prog.prossimoInvio) + ' (parte la mattina).', 'verde');
                 vistaComunicazioni();
@@ -38447,18 +39599,21 @@
             if (!Cloud.attivo) { mostraErr('L\'invio richiede l\'accesso protetto attivo. Puoi comunque salvarla in preparazione.'); return; }
             rec.programmazione = null;
             Comunicazioni.salvaUna(rec); // salva prima: non si perde nulla se l'invio fallisce
-            const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(rec.destinatari), rec.formato);
+            const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(rec.destinatari), rec.formato, { destinatariVisibili: rec.destinatariVisibili });
             const falliti = (esito && esito.falliti) || [];
             if (!esito.ok) { mostraErr('Invio non riuscito: ' + esito.msg + (falliti.length ? ' (' + falliti.length + ' destinatari rifiutati)' : '')); return; }
             const ora = Date.now();
             rec.stato = 'inviata';
-            const voceInv = timbroEmail({ il: ora, n: esito.inviati });
+            // com'e' partita lo dice il servizio; se non lo dice (servizio non ancora aggiornato) lo si ricava
+            const modoInv = esito.modo || ((rec.destinatariVisibili && rec.destinatari.length > 1 && !usaVariabiliPersonali()) ? 'visibile' : modoInvioPresunto(rec.oggetto, rec.testo, rec.destinatari.length));
+            const voceInv = timbroEmail({ il: ora, n: esito.inviati, modo: modoInv });
             if (falliti.length) { voceInv.falliti = falliti.length; voceInv.dettaglioFalliti = falliti.slice(0, 100); }
             rec.inviata = Object.assign({}, voceInv, { da: Auth.utenteCorrente.email });
             rec.invii = (rec.invii || []).concat([voceInv]);
             Comunicazioni.salvaUna(rec);
             Audit.registra(Auth.utenteCorrente, 'Comunicazione inviata', 'comunicazione', rec.id, rec.oggetto,
-                [{ campo: 'Destinatari', prima: '', dopo: String(esito.inviati) }].concat(falliti.length ? [{ campo: 'Falliti', prima: '', dopo: String(falliti.length) }] : []));
+                [{ campo: 'Destinatari', prima: '', dopo: String(esito.inviati) }].concat(falliti.length ? [{ campo: 'Falliti', prima: '', dopo: String(falliti.length) }] : [])
+                    .concat(rec.destinatariVisibili && rec.destinatari.length > 1 ? [{ campo: 'Invio', prima: '', dopo: 'Un\'unica mail a tutti, destinatari visibili' }] : []));
             chiudiModale();
             toast(falliti.length
                 ? ('Inviata a ' + esito.inviati + ' destinatari, ' + falliti.length + ' falliti (vedi "Invii effettuati").')
@@ -38646,7 +39801,7 @@
             const esito = await Cloud.inviaComunicazione(rec.oggetto, rec.testo, datiDestinatari(dest), 'html');
             const falliti = (esito && esito.falliti) || [];
             if (!esito || !esito.ok) { err('Invio non riuscito: ' + ((esito && esito.msg) || 'errore') + (falliti.length ? ' (' + falliti.length + ' destinatari rifiutati)' : '')); return; }
-            const voce = timbroEmail({ n: esito.inviati });
+            const voce = timbroEmail({ n: esito.inviati, modo: esito.modo || modoInvioPresunto(rec.oggetto, rec.testo, dest.length) });
             if (falliti.length) { voce.falliti = falliti.length; voce.dettaglioFalliti = falliti.slice(0, 100); }
             rec.stato = 'inviata';
             rec.inviata = Object.assign({}, voce);
@@ -38765,10 +39920,13 @@
        documenti Word brevi in strumenti-revisione/testi.json (al primo "Leggi").
     ========================================================= */
     /* La sezione e' APERTA A TUTTI (dal 23/11/2026): l'elenco e' vuoto, e la vede
-       chiunque lavori nell'area. Nelle circolarizzazioni via PEC ognuno vede poi
-       i suoi incarichi (team, responsabile dell'incarico o della qualita'),
-       equity e founding partner anche gli altri in sola visualizzazione,
-       amministratore e supervisori tutto: lo decide il servizio.
+       chiunque lavori nell'area. Nelle procedure per incarico (circolarizzazioni
+       via PEC, verifica di magazzino e quelle che verranno) ognuno vede poi i suoi
+       incarichi (team, responsabile dell'incarico o della qualita'); in sola
+       visualizzazione equity e founding partner anche tutti gli altri, e
+       coordinatore e vice coordinatore territoriale quelli del loro territorio;
+       amministratore e supervisori tutto: lo decide il servizio (vedi "Gli
+       incarichi di una procedura, divisi per ruolo").
        Per rimetterla in prova basta scrivere qui gli indirizzi di accesso che
        devono vederla (in minuscolo; conta la persona che entra davvero, non
        l'utente per cui lavora un collaboratore), per esempio
@@ -39539,7 +40697,9 @@
        coda degli invii, i solleciti e la lettura della casella stanno
        nel servizio (email-service/api/circolarizzazioni.js): ognuno
        vede gli incarichi in cui e' nel team, responsabile dell'incarico
-       o della qualita'; l'amministratore e i supervisori che indica
+       o della qualita'; equity e founding partner anche gli altri, e
+       coordinatore e vice quelli del loro territorio, in sola
+       visualizzazione; l'amministratore e i supervisori che indica
        vedono tutto. Nessun dato di questa sezione passa da Firestore
        nel browser.
 
@@ -39550,7 +40710,96 @@
        ========================================================= */
     const PC = { stato: null, quando: 0, ambito: 'obbligatorie', scheda: 'incarichi', tab: 'invii', filtri: { q: '', stato: '' }, elenco: null, timer: null, senzaLettere: false, ruolo: '', cercaInc: '', registro: null };
     const PC_RUOLI = { responsabile: 'Responsabile dell\'incarico', qualita: 'Responsabile della qualità', team: 'Team' };
-    const PC_ORDINE_RUOLI = ['responsabile', 'qualita', 'team'];       // dal ruolo piu' alto: e' l'ordine dei gruppi nell'elenco
+    /* L'ordine dei gruppi nell'elenco, lo stesso delle altre sezioni (vedi "In che veste
+       si vede un incarico"): prima gli incarichi in cui si lavora - da responsabile, poi
+       nel team - e dopo quelli che si seguono come responsabile della qualita'. */
+    const PC_ORDINE_RUOLI = ['responsabile', 'team', 'qualita'];
+
+    /* =========================================================
+       GLI INCARICHI DI UNA PROCEDURA, DIVISI PER RUOLO
+       ---------------------------------------------------------
+       UNA regola per tutte le procedure per incarico degli Strumenti di
+       revisione - le circolarizzazioni, la verifica di magazzino e QUELLE
+       CHE VERRANNO - ed e' la stessa delle altre sezioni dell'area (vedi
+       "In che veste si vede un incarico"):
+       - chi vede quali incarichi, e quali soltanto da leggere, lo decide
+         il servizio (profilo() in email-service/lib/circ-dati.js). Ogni
+         incarico arriva con `ruoli` (responsabile, team, qualita: i ruoli
+         di lavoro), `territorio` (e' del territorio di chi guarda, da
+         coordinatore o da vice) e `soloLettura`;
+       - a video l'elenco si divide in gruppi, in quest'ordine:
+         responsabile dell'incarico (in evidenza), team, responsabile
+         della qualita', coordinatore o vice coordinatore territoriale,
+         altri incarichi. Ogni incarico sta in UN gruppo solo, il piu'
+         vicino al lavoro;
+       - il gruppo che si puo' solo leggere lo dice nel titolo.
+       Una procedura nuova NON riscrive niente di tutto questo: prende gli
+       incarichi dal servizio e disegna l'elenco con procDivisione(),
+       procRuoliHtml() e procClasseRiga(), come fanno le due di oggi.
+       ========================================================= */
+    const PROC_GRUPPI = PC_ORDINE_RUOLI.concat(['territorio', 'altro']);
+    // l'incarico e' di questo gruppo? "territorio" e "altro" sono di chi sull'incarico non ha un ruolo di lavoro
+    function procHaRuolo(i, r) {
+        const lavoro = (i.ruoli || []).length > 0;
+        if (r === 'territorio') return !lavoro && !!i.territorio;
+        if (r === 'altro') return !lavoro && !i.territorio;
+        return (i.ruoli || []).indexOf(r) >= 0;
+    }
+    function procGruppoDi(i) { return PROC_GRUPPI.find(r => procHaRuolo(i, r)) || 'altro'; }
+    // chi guarda vede il territorio per il suo ruolo di accesso (coordinatore o vice), non perche' vede tutto
+    function procCoordina(p) { return !!(p && p.territorio && p.territorio.vede); }
+    function procNomeTerritorio(p) { return (p && p.territorio && p.territorio.vice) ? 'Vice coordinatore' : 'Coordinatore'; }
+    // le pastiglie della colonna "Il tuo ruolo"
+    function procRuoliHtml(i, p) {
+        if ((i.ruoli || []).length) return i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('');
+        const sola = i.soloLettura ? '<span class="pc-ruolo altro">Sola visualizzazione</span>' : '';
+        if (i.territorio) return '<span class="pc-ruolo territorio">' + esc(procNomeTerritorio(p)) + '</span>' + sola;
+        return sola || '<span class="pc-ruolo altro">' + (p.admin ? 'Amministratore' : 'Supervisore') + '</span>';
+    }
+    // la riga dell'incarico di cui si e' responsabile e' in evidenza, come negli altri elenchi
+    function procClasseRiga(i) { return (i.ruoli || []).indexOf('responsabile') >= 0 ? ' riga-veste-resp' : ''; }
+    /* L'elenco diviso. `base`: gli incarichi da mostrare; `p`: il profilo di chi guarda.
+       opz.ruolo    il gruppo scelto sulla barra ('' = tutti)
+       opz.cerca    il testo della ricerca
+       opz.ordina   (x, y) => ordine delle righe dentro un gruppo
+       opz.tabella  lista => la tabella di quegli incarichi
+       Torna: gruppi (quelli che ci sono), ruolo (la scelta, tolta se il suo gruppo non
+       c'e' piu'), sezioni (una tabella per gruppo), filtro (la barra delle scelte: vuota
+       quando il gruppo e' uno solo). I pulsanti della barra hanno la classe
+       .pc-ruolo-btn e il gruppo in data-ruolo. */
+    function procDivisione(base, p, opz) {
+        const gruppi = PROC_GRUPPI.filter(r => base.some(i => procHaRuolo(i, r)));
+        const ruolo = opz.ruolo && gruppi.indexOf(opz.ruolo) >= 0 ? opz.ruolo : '';
+        const cerca = String(opz.cerca || '').trim().toLowerCase();
+        const mostra = base.filter(i => (!ruolo || procHaRuolo(i, ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
+            .sort(opz.ordina);
+        const nomi = {};
+        gruppi.forEach(r => {
+            const nome = r === 'altro' ? 'Altri incarichi' : r === 'territorio' ? procNomeTerritorio(p) + ' territoriale' : r === 'team' ? 'Team di revisione' : PC_RUOLI[r];
+            // un gruppo che si puo' solo leggere lo dice nel titolo (il territorio di coordinatore e vice, gli altri incarichi dei partner)
+            const suoi = base.filter(i => procGruppoDi(i) === r);
+            nomi[r] = nome + ((r === 'territorio' || r === 'altro') && suoi.length && suoi.every(i => i.soloLettura) ? ' · sola visualizzazione' : '');
+        });
+        const incarichi = k => k + (k === 1 ? ' incarico' : ' incarichi');
+        // con «Tutti» una tabella per gruppo; scelto un ruolo, la sua tabella sola (con dentro anche gli incarichi in cui se ne ha un altro)
+        const sezioni = (ruolo ? [ruolo] : gruppi).map(r => {
+            const suoi = mostra.filter(i => ruolo ? true : procGruppoDi(i) === r);
+            return suoi.length ? '<section class="pc-tipo"><h3 class="pc-tipo-tit pc-gruppo-ruolo ' + esc(r) + '">' + esc(nomi[r]) + '<span>' + incarichi(suoi.length) + '</span></h3>' + opz.tabella(suoi) + '</section>' : '';
+        }).join('');
+        const filtro = gruppi.length > 1 ? '<div class="pc-ruoli" role="group" aria-label="Mostra gli incarichi per ruolo">'
+            + [['', 'Tutti', base.length]].concat(gruppi.map(r => [r, nomi[r], base.filter(i => procHaRuolo(i, r)).length]))
+                .map(([r, et, quanti]) => '<button type="button" class="pc-ruolo-btn' + (r ? ' ' + esc(r) : '') + (ruolo === r ? ' attivo' : '') + '" data-ruolo="' + esc(r) + '" aria-pressed="' + (ruolo === r) + '">' + esc(et) + '<span>' + quanti + '</span></button>').join('')
+            + '</div>' : '';
+        return { gruppi: gruppi, ruolo: ruolo, sezioni: sezioni, filtro: filtro };
+    }
+    /* Che cosa dire a coordinatore e vice in testa all'elenco di una procedura.
+       `cosa`: che cosa si vede degli incarichi ("le circolarizzazioni", "la check list di magazzino"). */
+    function procTestoTerritorio(p, cosa, vuoto) {
+        const t = p.territorio || {}, chi = procNomeTerritorio(p).toLowerCase() + ' territoriale';
+        const propri = 'Sugli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team lavori come sempre, in qualunque regione siano.';
+        if (!(t.regioni || []).length) return 'Entri come ' + chi + ', ma sulla tua scheda in Aderenti Revilaw non è spuntata nessuna regione coordinata: vedi solo gli incarichi in cui hai un ruolo. ' + propri;
+        return 'Come ' + chi + ' vedi anche ' + cosa + ' degli incarichi ' + (t.regioni.length === 1 ? 'della tua regione' : 'delle tue regioni') + ' (' + t.regioni.join(', ') + '), in sola visualizzazione' + (vuoto ? '. ' : ': sono in fondo all\'elenco. ') + propri;
+    }
     // gli orari fra cui scegliere quando parte un sollecito (ogni mezz'ora, dalle 6 alle 21) e quello di sempre
     const PC_ORA_SOLITA = '09:00';
     const PC_ORARI = (() => { const l = []; for (let h = 6; h <= 21; h++) { l.push(String(h).padStart(2, '0') + ':00'); if (h < 21) l.push(String(h).padStart(2, '0') + ':30'); } return l; })();
@@ -39927,34 +41176,28 @@
             if (p.vedeTutto && PC.scheda === 'registro') { pcSchedaRegistro(dentro, st); return; }
             if (p.admin && PC.scheda === 'impostazioni') { pcSchedaImpostazioni(dentro, st); return; }
             PC.scheda = 'incarichi';
-            /* L'elenco e' diviso per il ruolo che chi guarda ha sull'incarico:
-               responsabile dell'incarico, responsabile della qualita', team. Chi ha
-               piu' ruoli sullo stesso incarico lo trova una volta sola, sotto il
-               piu' alto, con tutti i suoi ruoli scritti nella riga. Chi vede tutto
-               ha in fondo anche gli incarichi su cui non ha un ruolo. */
-            const haRuolo = (i, r) => r === 'altro' ? !(i.ruoli || []).length : (i.ruoli || []).indexOf(r) >= 0;
-            const gruppoDi = i => PC_ORDINE_RUOLI.find(r => haRuolo(i, r)) || 'altro';
+            /* L'elenco e' diviso per il ruolo che chi guarda ha sull'incarico, con la
+               regola di tutte le procedure (procDivisione): responsabile dell'incarico,
+               team, responsabile della qualita', territorio di coordinatore e vice.
+               Chi ha piu' ruoli sullo stesso incarico lo trova una volta sola, sotto il
+               piu' alto, con tutti i suoi ruoli scritti nella riga. Chi vede tutto ha
+               in fondo anche gli incarichi su cui non ha un ruolo. */
             // chi vede tutto ha centinaia di incarichi: di norma solo quelli con lettere
-            /* Equity e founding partner vedono anche gli incarichi in cui non
-               hanno un ruolo, in sola visualizzazione: di norma, come chi vede
-               tutto, solo quelli con lettere (i loro restano sempre). */
-            const tanti = p.vedeTutto || p.partner;
+            /* Equity e founding partner vedono anche gli incarichi in cui non hanno un
+               ruolo, coordinatore e vice quelli del loro territorio, in sola
+               visualizzazione: di norma, come chi vede tutto, solo quelli con lettere
+               (i loro restano sempre). */
+            const coordina = procCoordina(p);
+            const tanti = p.vedeTutto || p.partner || coordina;
             const base = !tanti || PC.senzaLettere ? tutti : (p.vedeTutto ? conLettere : tutti.filter(i => (i.ruoli || []).length || conLettere.indexOf(i) >= 0));
-            const gruppi = PC_ORDINE_RUOLI.concat(['altro']).filter(r => base.some(i => haRuolo(i, r)));
-            if (PC.ruolo && gruppi.indexOf(PC.ruolo) < 0) PC.ruolo = '';
-            const cerca = String(PC.cercaInc || '').trim().toLowerCase();
-            const mostra = base.filter(i => (!PC.ruolo || haRuolo(i, PC.ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
-                .sort((x, y) => ((y.conteggi ? 1 : 0) - (x.conteggi ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it'));
-            const nomeGruppo = r => r === 'altro' ? (p.partner ? 'Altri incarichi · sola visualizzazione' : 'Altri incarichi') : (r === 'team' ? 'Team di revisione' : PC_RUOLI[r]);
             const n = v => v ? String(v) : '<span class="pc-muto">0</span>';
-            const incarichi = k => k + (k === 1 ? ' incarico' : ' incarichi');
             const rigaDi = i => {
                 const c = i.conteggi || pcSomma([]);
                 const prog = c.sollecito1.programmati + c.sollecito2.programmati;
-                return '<tr class="cliccabile" data-inc="' + esc(i.id) + '">'
+                return '<tr class="cliccabile' + procClasseRiga(i) + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '')
                     + (i.committente ? '<span class="pc-nota">per conto di: ' + esc(i.committente.nome) + '</span>' : '') + '</td>'
-                    + '<td data-label="Il tuo ruolo">' + ((i.ruoli || []).length ? i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('') : '<span class="pc-ruolo altro">' + (i.soloLettura ? 'Sola visualizzazione' : (p.admin ? 'Amministratore' : 'Supervisore')) + '</span>') + '</td>'
+                    + '<td data-label="Il tuo ruolo">' + procRuoliHtml(i, p) + '</td>'
                     + '<td data-label="Lettere" class="pc-num">' + n(c.totale) + (c.inCoda ? '<span class="pc-nota">' + c.inCoda + ' in coda</span>' : '') + '</td>'
                     + '<td data-label="Consegnate" class="pc-num">' + n(c.consegnate) + '</td>'
                     + '<td data-label="Non consegnate" class="pc-num">' + (c.errori ? pcBadge('rosso', String(c.errori)) : n(0)) + '</td>'
@@ -39964,24 +41207,23 @@
                     + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
             };
             const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab pc-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Lettere</th><th>Consegnate</th><th>Non consegnate</th><th>Risposte</th><th>Senza risposta</th><th>Solleciti in programma</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
-            // con «Tutti» una tabella per ruolo; scelto un ruolo, la sua tabella sola (con dentro anche gli incarichi in cui se ne ha un altro)
-            const sezioni = (PC.ruolo ? [PC.ruolo] : gruppi).map(r => {
-                const suoi = mostra.filter(i => PC.ruolo ? true : gruppoDi(i) === r);
-                return suoi.length ? '<section class="pc-tipo"><h3 class="pc-tipo-tit pc-gruppo-ruolo ' + esc(r) + '">' + esc(nomeGruppo(r)) + '<span>' + incarichi(suoi.length) + '</span></h3>' + tabella(suoi) + '</section>' : '';
-            }).join('');
-            const filtroRuoli = gruppi.length > 1 ? '<div class="pc-ruoli" role="group" aria-label="Mostra gli incarichi per ruolo">'
-                + [['', 'Tutti', base.length]].concat(gruppi.map(r => [r, nomeGruppo(r), base.filter(i => haRuolo(i, r)).length]))
-                    .map(([r, et, quanti]) => '<button type="button" class="pc-ruolo-btn' + (r ? ' ' + esc(r) : '') + (PC.ruolo === r ? ' attivo' : '') + '" data-ruolo="' + esc(r) + '" aria-pressed="' + (PC.ruolo === r) + '">' + esc(et) + '<span>' + quanti + '</span></button>').join('')
-                + '</div>' : '';
+            const div = procDivisione(base, p, {
+                ruolo: PC.ruolo, cerca: PC.cercaInc, tabella: tabella,
+                ordina: (x, y) => ((y.conteggi ? 1 : 0) - (x.conteggi ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it')
+            });
+            PC.ruolo = div.ruolo;
+            const sezioni = div.sezioni, filtroRuoli = div.filtro;
             const ricerca = base.length >= 8 ? '<div class="campo ricerca pc-cerca-inc"><label for="pc-cerca-inc">Ricerca</label><input type="search" id="pc-cerca-inc" placeholder="Società, responsabile, componente del team…" value="' + esc(PC.cercaInc || '') + '"></div>' : '';
             dentro.innerHTML = '<div class="card">'
                 + '<h2>' + (tanti ? 'Incarichi' : 'I tuoi incarichi') + '</h2>'
                 + (base.length ? '<p class="hint">' + (p.vedeTutto ? 'Vedi le circolarizzazioni di tutti gli incarichi; quelli in cui hai un ruolo sono in cima, divisi per ruolo.'
                     : p.partner ? 'Come equity o founding partner vedi le circolarizzazioni di tutti gli incarichi: quelli in cui sei responsabile dell\'incarico, responsabile della qualità o nel team sono in cima, e ci lavori; gli altri sono in fondo, in sola visualizzazione.'
-                        : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per preparare le lettere e seguire ricevute e risposte.</p>'
+                        : coordina ? procTestoTerritorio(p, 'le circolarizzazioni')
+                            : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per preparare le lettere e seguire ricevute e risposte.</p>'
                     + ((filtroRuoli || ricerca) ? '<div class="pc-barra-ruoli no-stampa">' + filtroRuoli + ricerca + '</div>' : '')
                     + (sezioni || '<p class="hint">Nessun incarico corrisponde alla ricerca.</p>')
-                    : '<p class="descrizione">' + (tanti ? 'Nessun incarico ha ancora lettere in «' + esc(pcNomeAmbito(st, amb)) + '».' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
+                    : '<p class="descrizione">' + (coordina && !p.partner && !tutti.length ? procTestoTerritorio(p, 'le circolarizzazioni', true) + ' Per ora non c\'è nessun incarico da mostrare.'
+                        : tanti ? 'Nessun incarico ha ancora lettere in «' + esc(pcNomeAmbito(st, amb)) + '».' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
                 + (tanti ? '<p class="pc-sotto"><label class="pc-spunta"><input type="checkbox" id="pc-senza"' + (PC.senzaLettere ? ' checked' : '') + '> Mostra anche gli incarichi senza lettere (' + (tutti.length - (PC.senzaLettere ? conLettere.length : base.length)) + ')</label></p>' : '')
                 + '</div>';
             pcIncolonna(dentro);
@@ -41981,10 +43223,6 @@
         if (inizio && fine && inizio !== fine) return (inizio.slice(0, 4) === fine.slice(0, 4) ? fmtData(inizio).slice(0, 5) : fmtData(inizio)) + ' - ' + fmtData(fine);
         return fmtData(inizio || fine);
     }
-    function mgRuoliHtml(i, p) {
-        return (i.ruoli || []).length ? i.ruoli.map(r => '<span class="pc-ruolo ' + esc(r) + '">' + esc(PC_RUOLI[r] || r) + '</span>').join('')
-            : '<span class="pc-ruolo altro">' + (i.soloLettura ? 'Sola visualizzazione' : (p.admin ? 'Amministratore' : 'Supervisore')) + '</span>';
-    }
     function mgNonDisponibile(indietro) {
         $vista().innerHTML = pcIntestazione('Verifica di magazzino', '', indietro)
             + '<div class="card"><p class="descrizione">La check list di magazzino è disponibile solo con l\'accesso protetto attivo: in modalità dimostrativa non si salva niente.</p></div>';
@@ -42038,20 +43276,14 @@
             const dentro = document.getElementById('mg-scheda');
             if (p.vedeTutto && MG.scheda === 'registro') { mgSchedaRegistro(dentro); return; }
             MG.scheda = 'incarichi';
-            /* Come nelle circolarizzazioni: l'elenco e' diviso per il ruolo di chi
-               guarda; chi vede tutto (o e' equity o founding partner) di norma ha
-               solo gli incarichi con la check list avviata, piu' i propri. */
-            const haRuolo = (i, r) => r === 'altro' ? !(i.ruoli || []).length : (i.ruoli || []).indexOf(r) >= 0;
-            const gruppoDi = i => PC_ORDINE_RUOLI.find(r => haRuolo(i, r)) || 'altro';
-            const tanti = p.vedeTutto || p.partner;
+            /* Come nelle circolarizzazioni, con la regola di tutte le procedure
+               (procDivisione): l'elenco e' diviso per il ruolo di chi guarda; chi vede
+               tutto, i partner e coordinatore e vice di norma hanno solo gli incarichi
+               con la check list avviata, piu' i propri. */
+            const coordina = procCoordina(p);
+            const tanti = p.vedeTutto || p.partner || coordina;
             const conScheda = tutti.filter(i => i.magazzino);
             const base = !tanti || MG.tutti ? tutti : tutti.filter(i => i.magazzino || (!p.vedeTutto && (i.ruoli || []).length));
-            const gruppi = PC_ORDINE_RUOLI.concat(['altro']).filter(r => base.some(i => haRuolo(i, r)));
-            if (MG.ruolo && gruppi.indexOf(MG.ruolo) < 0) MG.ruolo = '';
-            const cerca = String(MG.cerca || '').trim().toLowerCase();
-            const mostra = base.filter(i => (!MG.ruolo || haRuolo(i, MG.ruolo)) && (!cerca || (i.cliente + ' ' + (i.responsabile || '') + ' ' + (i.qualita || '') + ' ' + (i.team || '')).toLowerCase().includes(cerca)))
-                .sort((x, y) => ((y.magazzino ? 1 : 0) - (x.magazzino ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it'));
-            const nomeGruppo = r => r === 'altro' ? (p.partner ? 'Altri incarichi · sola visualizzazione' : 'Altri incarichi') : (r === 'team' ? 'Team di revisione' : PC_RUOLI[r]);
             const muto = t => '<span class="pc-muto">' + esc(t || '-') + '</span>';
             const rigaDi = i => {
                 const m = i.magazzino;
@@ -42061,31 +43293,30 @@
                         + '<td data-label="Passi">' + mgAvanzamento(m.passiFatti, m.passiTotali) + '</td>'
                         + '<td data-label="Documenti" class="pc-num">' + m.documentiArrivati + ' di ' + m.documentiChiesti + (m.documentiChiesti > m.documentiArrivati ? '<span class="pc-nota">' + (m.documentiChiesti - m.documentiArrivati) + ' in attesa</span>' : '') + '</td>'
                         + '<td data-label="Solleciti" class="pc-num">' + (m.solleciti ? m.solleciti + '<span class="pc-nota">ultimo il ' + esc(fmtGiorno(m.ultimoSollecito)) + '</span>' : muto('0')) + '</td>';
-                return '<tr class="cliccabile" data-inc="' + esc(i.id) + '">'
+                return '<tr class="cliccabile' + procClasseRiga(i) + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '') + '</td>'
-                    + '<td data-label="Il tuo ruolo">' + mgRuoliHtml(i, p) + '</td>' + stato
+                    + '<td data-label="Il tuo ruolo">' + procRuoliHtml(i, p) + '</td>' + stato
                     + '<td data-label="Ultima modifica">' + (m && m.aggiornato ? esc(fmtGiorno(m.aggiornato)) + '<span class="pc-nota">' + esc(m.aggiornatoDa) + '</span>' : muto('-')) + '</td>'
                     + '<td data-label=""><button type="button" class="btn btn-sm btn-secondary">Apri</button></td></tr>';
             };
             const tabella = lista => '<div class="tabella-wrap"><table class="dati pc-tab mg-tab-incarichi"><thead><tr><th>Società</th><th>Il tuo ruolo</th><th>Inventario</th><th>Passi</th><th>Documenti</th><th>Solleciti</th><th>Ultima modifica</th><th></th></tr></thead><tbody>' + lista.map(rigaDi).join('') + '</tbody></table></div>';
-            const incarichi = n => n + (n === 1 ? ' incarico' : ' incarichi');
-            const sezioni = (MG.ruolo ? [MG.ruolo] : gruppi).map(r => {
-                const suoi = mostra.filter(i => MG.ruolo ? true : gruppoDi(i) === r);
-                return suoi.length ? '<section class="pc-tipo"><h3 class="pc-tipo-tit pc-gruppo-ruolo ' + esc(r) + '">' + esc(nomeGruppo(r)) + '<span>' + incarichi(suoi.length) + '</span></h3>' + tabella(suoi) + '</section>' : '';
-            }).join('');
-            const filtroRuoli = gruppi.length > 1 ? '<div class="pc-ruoli" role="group" aria-label="Mostra gli incarichi per ruolo">'
-                + [['', 'Tutti', base.length]].concat(gruppi.map(r => [r, nomeGruppo(r), base.filter(i => haRuolo(i, r)).length]))
-                    .map(([r, et, quanti]) => '<button type="button" class="pc-ruolo-btn' + (r ? ' ' + esc(r) : '') + (MG.ruolo === r ? ' attivo' : '') + '" data-ruolo="' + esc(r) + '" aria-pressed="' + (MG.ruolo === r) + '">' + esc(et) + '<span>' + quanti + '</span></button>').join('')
-                + '</div>' : '';
+            const div = procDivisione(base, p, {
+                ruolo: MG.ruolo, cerca: MG.cerca, tabella: tabella,
+                ordina: (x, y) => ((y.magazzino ? 1 : 0) - (x.magazzino ? 1 : 0)) || String(x.cliente).localeCompare(String(y.cliente), 'it')
+            });
+            MG.ruolo = div.ruolo;
+            const sezioni = div.sezioni, filtroRuoli = div.filtro;
             const ricerca = base.length >= 8 ? '<div class="campo ricerca pc-cerca-inc"><label for="mg-cerca">Ricerca</label><input type="search" id="mg-cerca" placeholder="Società, responsabile, componente del team…" value="' + esc(MG.cerca || '') + '"></div>' : '';
             dentro.innerHTML = '<div class="card">'
                 + '<h2>' + (tanti ? 'Incarichi' : 'I tuoi incarichi') + '</h2>'
                 + (base.length ? '<p class="hint">' + (p.vedeTutto ? 'Vedi la check list di magazzino di tutti gli incarichi; quelli in cui hai un ruolo sono in cima, divisi per ruolo.'
                     : p.partner ? 'Come equity o founding partner vedi la check list di tutti gli incarichi: in quelli in cui hai un ruolo ci lavori, gli altri sono in sola visualizzazione.'
-                        : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per seguire passo per passo la verifica di magazzino dell\'esercizio ' + esc(st.esercizio) + '.</p>'
+                        : coordina ? procTestoTerritorio(p, 'la check list di magazzino')
+                            : 'Gli incarichi in cui sei responsabile dell\'incarico, responsabile della qualità o nel team, divisi per ruolo.') + ' Apri un incarico per seguire passo per passo la verifica di magazzino dell\'esercizio ' + esc(st.esercizio) + '.</p>'
                     + ((filtroRuoli || ricerca) ? '<div class="pc-barra-ruoli no-stampa">' + filtroRuoli + ricerca + '</div>' : '')
                     + (sezioni || '<p class="hint">Nessun incarico corrisponde alla ricerca.</p>')
-                    : '<p class="descrizione">' + (tanti ? 'Nessun incarico ha ancora la check list di magazzino dell\'esercizio ' + esc(st.esercizio) + '.' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
+                    : '<p class="descrizione">' + (coordina && !p.partner && !tutti.length ? procTestoTerritorio(p, 'la check list di magazzino', true) + ' Per ora non c\'è nessun incarico da mostrare.'
+                        : tanti ? 'Nessun incarico ha ancora la check list di magazzino dell\'esercizio ' + esc(st.esercizio) + '.' : 'Non risulti nel team, responsabile dell\'incarico o responsabile della qualità di nessun incarico: se manca un incarico, chiedi di aggiornare la sua scheda.') + '</p>')
                 + (tanti ? '<p class="pc-sotto"><label class="pc-spunta"><input type="checkbox" id="mg-tutti"' + (MG.tutti ? ' checked' : '') + '> Mostra anche gli incarichi senza check list (' + (tutti.length - conScheda.length) + ')</label></p>' : '')
                 + '</div>';
             pcIncolonna(dentro);
@@ -43870,7 +45101,7 @@
                 </div>
                 <div class="ruolo-sez">${riepSez(r)}</div>
                 ${r.id === RUOLO_VICE_ADMIN ? '<div class="ruolo-reg">Può fare <strong>tutto quello che può fare l\'amministratore</strong>: ogni sezione in scrittura, Eventi e Newsletter, e anche <strong>Utenti</strong> e <strong>Ruoli e permessi</strong>. Non è modificabile e non può avere collaboratori. «Dati e backup» resta del solo titolare.</div>' : ''}
-                ${r.id === 'coordinatore' || r.id === 'vicecoordinatore' ? '<div class="ruolo-reg">Vede solo gli incarichi delle <strong>sue regioni</strong> (la Regione della sua scheda in Aderenti Revilaw più le eventuali altre regioni coordinate). I permessi per sezione qui sopra li imposta l\'amministratore.</div>' : ''}
+                ${r.id === 'coordinatore' || r.id === 'vicecoordinatore' ? '<div class="ruolo-reg">Vede gli incarichi delle <strong>sue regioni</strong> (le regioni coordinate spuntate sulla sua scheda in Aderenti Revilaw) e, fuori da quelle, solo gli incarichi <strong>in cui compare di persona</strong>: nel team, come responsabile dell\'incarico o della qualità. Nelle procedure degli Strumenti di revisione (circolarizzazioni via PEC, verifica di magazzino) gli incarichi delle sue regioni li ha <strong>in sola visualizzazione</strong>, e lavora su quelli in cui ha un ruolo. I permessi per sezione qui sopra li imposta l\'amministratore.</div>' : ''}
                 ${r.id === RUOLO_REVISORE ? '<div class="ruolo-reg">Vede solo gli <strong>incarichi in cui compare</strong> la sua scheda di Aderenti Revilaw (team, responsabile dell\'incarico o della qualità), sempre in <strong>sola visualizzazione</strong>. Qui scegli quali sezioni gli compaiono; Aderenti Revilaw, Verifica merito creditizio, Comunicazione teams e Sondaggi gli restano nascoste, perché non si possono restringere ai suoi incarichi. Lo possono assegnare anche responsabili della qualità, equity partner e founding partner, dalla sezione <strong>Nuovi accessi</strong>.</div>' + htmlProtezioneRevisori() : ''}
                 ${r.id === RUOLO_MARKETING ? '<div class="ruolo-reg">Non è limitato al territorio: vede gli incarichi di tutte le regioni. Parte con tutto in sola lettura; la scrittura si concede sezione per sezione. Sulle richieste di correzione resta osservatore.</div>' : ''}
             </div>`).join('') +
@@ -43948,7 +45179,7 @@
                 : '<p class="descrizione">L\'amministratore ha sempre accesso completo a tutte le sezioni: non è modificabile.</p>') : `
             ${profiloRevisore ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto quali sezioni vede. Vede comunque SOLO gli incarichi in cui compare la sua scheda di Aderenti Revilaw (team, responsabile dell\'incarico o della qualità) ed è sempre in <strong>sola lettura</strong>: per questo la scrittura non è tra le scelte, e le sezioni che non si possono restringere ai suoi incarichi restano nascoste.</p>'
                 : profiloMarketing ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto quali sezioni vede e dove può anche scrivere. Nasce con tutto in <strong>sola lettura</strong>, ma la <strong>scrittura si può concedere</strong> sezione per sezione. Non è limitato al territorio: vede gli incarichi di tutte le regioni. Sulle <strong>richieste di correzione</strong> resta osservatore: vede tutto quello che vede un equity partner, ma non ne riceve, non le prende in carico e non risponde.</p>'
-                : diSistema ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto cosa vede e cosa può modificare. Vede comunque SOLO gli incarichi delle sue regioni, cioè la <strong>Regione</strong> della sua scheda in <strong>Aderenti Revilaw</strong> (agganciata all\'utente tramite email) più le eventuali <strong>altre regioni coordinate</strong> spuntate lì. Senza alcuna regione, non vede alcun incarico.</p>' : ''}
+                : diSistema ? '<p class="descrizione"><strong>' + esc(r.nome) + '</strong>: scegli qui sotto cosa vede e cosa può modificare. Vede comunque SOLO gli incarichi delle sue regioni, cioè le <strong>regioni coordinate</strong> spuntate sulla sua scheda in <strong>Aderenti Revilaw</strong> (agganciata all\'utente tramite email), più quelli di altre regioni <strong>in cui compare di persona</strong>: nel team, come responsabile dell\'incarico o della qualità. Senza alcuna regione vede soltanto questi ultimi.</p>' : ''}
             <h3 style="margin:14px 0 6px;font-size:0.95rem;">Cosa vede e cosa può toccare</h3>
             <div class="ruolo-sezgrid">${SEZIONI_RUOLO.map(s => `<div class="campo"><label>${esc(s.nome)}</label>
                 <select data-sez="${s.id}"${livelliPer(s.id).length === 1 ? ' disabled title="Non si può restringere ai suoi incarichi: resta nascosta"' : ''}>${livelliPer(s.id).map(liv => '<option value="' + liv + '"' + ((r.sezioni[s.id] || 'no') === liv ? ' selected' : '') + '>' + LIVELLI_SEZIONE[liv] + '</option>').join('')}</select></div>`).join('')}</div>`}
@@ -44567,6 +45798,7 @@
                 <h2>Modelli PDF delle lettere di incarico</h2>
                 ${Cloud.attivo
                     ? `<p class="descrizione" style="margin-bottom:12px;">Carica qui i PDF originali con i campi modulo: vengono archiviati su Firestore (visibili solo agli utenti abilitati) e usati dal pulsante "Scarica PDF ufficiale" della lettera. L'app compila i dati dell'incarico rendendoli definitivi (non modificabili) e lascia compilabili solo i campi riservati al cliente.</p>
+                       <p class="descrizione" style="margin-bottom:12px;">Ogni mandato ha <strong>tre versioni</strong>, che cambiano solo nella clausola delle spese vive: quella di sempre, in cui le spese si addebitano senza limite; quella con il <strong>rimborso entro un limite annuo</strong>; quella <strong>senza rimborso</strong>, in cui le spese sono comprese nel corrispettivo. Quale esce lo decide la scelta fatta sull'incarico (wizard, passo Fatturazione). Per la seconda e la terza <strong>non serve caricare nulla</strong>: l'area le ricava dal modello di sempre, riscrivendo la clausola. I modelli «con rimborso spese limitato» sono facoltativi.</p>
                        <div id="modelli-stato" class="tabella-vuota">Caricamento stato modelli...</div>`
                     : '<p class="descrizione">Disponibile con l\'accesso al cloud condiviso.</p>'}
             </div>` : ''}
@@ -44849,7 +46081,7 @@
                 <h4>${esc(Modelli.TIPI[tipo])}</h4>
                 <p class="descrizione" style="margin-bottom:8px;">${meta
                     ? 'Caricato: ' + esc(meta.nome) + ' (' + Math.round((meta.dimensione || 0) / 1024) + ' KB)'
-                    : (Modelli.FACOLTATIVI[tipo] ? 'Nessun modello caricato: il mandato lo compone l\'area.' : 'Non ancora caricato.')}</p>
+                    : esc(Modelli.SENZA[tipo] || 'Non ancora caricato.')}</p>
                 ${Modelli.FACOLTATIVI[tipo] ? '<p class="hint" style="margin-bottom:8px;">' + esc(Modelli.FACOLTATIVI[tipo]) + '</p>' : ''}
                 <div class="campo" style="margin-bottom:8px;"><input type="file" id="m-file-${tipo}" accept="application/pdf"></div>
                 <button class="btn btn-sm btn-primary" data-carica="${tipo}">${meta ? 'Sostituisci modello' : 'Carica modello'}</button>
@@ -44899,7 +46131,8 @@
         // il segno ETS e' quello del periodo: i periodi archiviati prima che esistesse non lo
         // hanno, e non devono ereditare quello di oggi (un incarico convertito al rinnovo
         // ha i periodi precedenti con il mandato delle societa')
-        const incL = snap ? Object.assign({}, inc, snap, { ets: snap.ets === true, modello231: risposta231(snap) }) : inc;
+        // (lo stesso vale per il rimborso spese con limite annuo: e' del periodo, non dell'incarico)
+        const incL = snap ? Object.assign({}, inc, snap, { ets: snap.ets === true, modello231: risposta231(snap), speseLimitate: snap.speseLimitate === true, speseTetto: Number(snap.speseTetto) || 0, speseEscluse: snap.speseEscluse === true }) : inc;
         if (incL.tipo !== 'legale' && incL.tipo !== 'volontaria') {
             toast('Il modello di lettera è disponibile solo per revisione legale e revisione volontaria.', 'rosso');
             naviga('dettaglio', { id: inc.id });
@@ -44933,6 +46166,11 @@
                 <p class="descrizione" style="margin-bottom:16px;">${esc(nomeTipoInc(incL))}${periodoTesto ? ' &middot; esercizi ' + esc(periodoTesto) : ''}${incL.respIncarico ? ' &middot; responsabile ' + esc(Persone.nomeCompleto(incL.respIncarico)) : ''}</p>
                 <p class="descrizione" style="max-width:520px; margin:0 auto 22px;">Il PDF viene scaricato con i dati dell'incarico resi definitivi (non modificabili) e i campi riservati al cliente compilabili.${snap ? '' : ' Prima della generazione puoi caricare o cambiare la firma del responsabile.'}</p>
                 ${eEts(incL) ? '<p class="descrizione" style="max-width:520px; margin:-10px auto 22px;"><strong>Mandato per Ente del Terzo Settore</strong>: proposta di revisione legale ex art. 13 D.Lgs. 39/2010 e art. 31 D.Lgs. 117/2017, con il lessico degli ETS (Ente, relazione di missione, rendiconto gestionale, Organo di Controllo). Stessa impaginazione del mandato triennale, con le stesse pagine di presentazione in testa e gli stessi allegati per il cliente in coda.<br>Modello 231 del cliente: <strong>' + testo231(incL).toLowerCase() + '</strong>' + (risposta231(incL) === null ? ' (il paragrafo 16 esce in forma condizionale: indicalo da <strong>Modifica incarico</strong>)' : '') + '.</p>' : ''}
+                <p class="descrizione" style="max-width:520px; margin:-10px auto 22px;">Rimborso delle spese vive: ${senzaRimborsoSpese(incL)
+                ? '<strong>nessuno</strong>, le spese sono comprese nel corrispettivo. Il mandato esce nella <strong>terza versione</strong>, con la clausola che lo dice.'
+                : tettoSpese(incL)
+                ? '<strong>entro ' + esc(tettoEuro(tettoSpese(incL))) + ' per esercizio</strong>. Il mandato esce nella <strong>seconda versione</strong>, con la clausola del limite annuo.'
+                : '<strong>a piè di lista, senza limite</strong> (mandato di sempre).' + ((!snap && Auth.puoScrivere('incarichi')) ? ' Per un limite annuo, o per nessun rimborso, cambia la scelta modificando l\'incarico, al passo Fatturazione.' : '')}</p>
                 <button class="btn btn-primary" id="btn-pdf-ufficiale" style="font-size:1.08rem; padding:15px 34px; font-weight:700;">${snap ? 'Scarica il PDF del mandato' : 'Stampa il mandato (PDF)'}</button>
                 <div style="margin-top:16px;">
                     <button class="btn btn-secondary" id="btn-lettera-fine" title="Concludi e torna all'elenco incarichi">Fine</button>
@@ -45089,11 +46327,40 @@
         if (window.RV_MANDATO_ETS) return Promise.resolve(window.RV_MANDATO_ETS);
         return new Promise((ok, ko) => {
             const s = document.createElement('script');
-            s.src = 'mandato-ets.js?v=20261129a';
+            s.src = 'mandato-ets.js?v=20261213a';
             s.onload = () => window.RV_MANDATO_ETS ? ok(window.RV_MANDATO_ETS) : ko(new Error('Il mandato per gli ETS non si è caricato: ricarica la pagina.'));
             s.onerror = () => ko(new Error('Mandato per gli ETS non raggiungibile: verifica la connessione.'));
             document.head.appendChild(s);
         });
+    }
+
+    /* Il modulo che ricava la seconda e la terza versione di un mandato dal modello di
+       sempre (mandato-spese.js): riscrive la clausola delle spese vive. Si scarica solo
+       quando serve. */
+    function caricaMandatoSpese() {
+        if (window.RV_MANDATO_SPESE) return Promise.resolve(window.RV_MANDATO_SPESE);
+        return new Promise((ok, ko) => {
+            const s = document.createElement('script');
+            s.src = 'mandato-spese.js?v=20261213a';
+            s.onload = () => window.RV_MANDATO_SPESE ? ok(window.RV_MANDATO_SPESE) : ko(new Error('La clausola delle spese del mandato non si è caricata: ricarica la pagina.'));
+            s.onerror = () => ko(new Error('Clausola delle spese del mandato non raggiungibile: verifica la connessione.'));
+            document.head.appendChild(s);
+        });
+    }
+
+    /* Seconda e terza versione di un mandato: dal modello di sempre (i suoi byte) si ricava
+       quello con la clausola delle spese vive riscritta. Con tetto > 0 la seconda (il limite
+       annuo scritto nella clausola), altrimenti la terza (nessun rimborso). Se nel modello la
+       clausola non si trova o il nuovo testo non ci sta, l'errore ha clausolaSpese = true e
+       dice perche'. */
+    async function modelloConClausolaSpese(modello, tetto) {
+        const PDFLib = await caricaPdfLib();
+        await rbCaricaPdfJs();
+        const spese = await caricaMandatoSpese();
+        const esito = tetto > 0
+            ? await spese.scriviLimite(PDFLib, window.pdfjsLib, modello, { importo: tettoTesto(tetto) })
+            : await spese.scriviSenzaRimborso(PDFLib, window.pdfjsLib, modello);
+        return esito.bytes;
     }
 
     // ore e corrispettivi della tabella della lettera: a) bilancio, b) verifiche
@@ -45146,6 +46413,10 @@
                 // primo esercizio piu' caro (attivita' non ricorrenti): la lettera lo dice
                 primoAnno: diverso ? { ore: d.orePrimo, compenso: d.compensoPrimo } : null,
                 spesePerc: spesePerc(inc),
+                // seconda versione del mandato: rimborso delle spese vive entro un limite annuo (0 = senza limite)
+                speseTetto: tettoSpese(inc),
+                // terza versione: nessun rimborso, le spese vive sono comprese nei corrispettivi
+                speseEscluse: senzaRimborsoSpese(inc),
                 fatturazione: inc.fatturazione || 'annuale',
                 fattData: inc.fattData ? fmtData(inc.fattData) : '',
                 modello231: risposta231(inc),
@@ -45173,15 +46444,56 @@
     async function generaPdfIncarico(inc, opzioni) {
         if (!inc) throw new Error('Incarico non trovato.');
         const tipo = inc.tipo === 'volontaria' ? 'volontaria' : 'triennale';
-        let modello = null;
+        /* Ogni mandato ha tre versioni, che cambiano nella clausola delle spese vive: di
+           sempre (a pie' di lista), con un limite annuo, senza rimborso. Per le ultime due
+           il modello di sempre cosi' com'e' non va bene: la sua clausola dice che le spese
+           si addebitano senza limite. Si ricavano dal modello di sempre riscrivendo la
+           clausola (clausolaScritta). Solo per la seconda lo studio puo' aver caricato un
+           modello suo: allora si compila quello (stessi campi, piu' quello del limite). */
+        const tetto = tettoSpese(inc);
+        const senza = senzaRimborsoSpese(inc);
+        const cheCosa = senza ? 'la clausola senza rimborso delle spese' : 'il limite del rimborso spese';
+        let modello = null, chiaveModello = '', clausolaScritta = false;
         if (eEts(inc)) {
             // Ente del Terzo Settore: se lo studio ha caricato un suo modello ETS si compila
             // quello (ha gli stessi campi del triennale); altrimenti il mandato lo compone l'area
-            modello = await Modelli.leggi('triennaleEts');
+            chiaveModello = Modelli.chiave('triennaleEts', tetto > 0);
+            modello = senza ? null : await Modelli.leggi(chiaveModello);
+            if (!modello && (tetto || senza)) {
+                const base = await Modelli.leggi('triennaleEts');
+                if (base) {
+                    try { modello = await modelloConClausolaSpese(base, tetto); clausolaScritta = true; chiaveModello = 'triennaleEts'; }
+                    catch (e) {
+                        if (!e.clausolaSpese) throw e;
+                        // nel modello ETS dello studio la clausola non si riesce a riscrivere: lo compone l'area
+                        console.warn('Clausola delle spese non riscritta nel modello ETS dello studio:', e.message);
+                        if (!(opzioni && opzioni.restituisciBytes)) {
+                            toast('Nel modello "' + Modelli.TIPI.triennaleEts + '" non sono riuscito a scrivere ' + cheCosa + ' (' + e.message + '): questo mandato lo ha composto l\'area.', 'ambra');
+                        }
+                    }
+                }
+            }
             if (!modello) return consegnaPdfIncarico(inc, await generaPdfMandatoEts(inc, opzioni), opzioni);
         } else {
-            modello = await Modelli.leggi(tipo);
-            if (!modello) throw new Error('Modello "' + Modelli.TIPI[tipo] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.');
+            chiaveModello = Modelli.chiave(tipo, tetto > 0);
+            modello = senza ? null : await Modelli.leggi(chiaveModello);
+            if (!modello && (tetto || senza)) {
+                const base = await Modelli.leggi(tipo);
+                if (base) {
+                    try { modello = await modelloConClausolaSpese(base, tetto); clausolaScritta = true; chiaveModello = tipo; }
+                    catch (e) {
+                        if (!e.clausolaSpese) throw e;
+                        throw new Error('Non sono riuscito a scrivere ' + cheCosa + ' nel modello "' + Modelli.TIPI[tipo] + '": ' + e.message + '. '
+                            + (senza
+                                ? 'Il mandato senza rimborso delle spese si ricava dal modello di sempre: controlla in Dati e backup > Modelli PDF che sia caricato il modello originale.'
+                                : 'Carica in Dati e backup > Modelli PDF il modello "' + Modelli.TIPI[Modelli.chiave(tipo, true)]
+                                    + '": è il modello di sempre con la clausola delle spese riscritta e, al posto dell\'importo del limite, un campo di testo di nome ' + Modelli.CAMPO_TETTO + '.'));
+                    }
+                }
+            }
+            if (!modello) {
+                throw new Error('Modello "' + Modelli.TIPI[tipo] + '" non ancora caricato: vai in Dati e backup > Modelli PDF.');
+            }
         }
         const PDFLib = await caricaPdfLib();
         const pdf = await PDFLib.PDFDocument.load(modello.slice(0));
@@ -45241,6 +46553,23 @@
             scrivi('Testo13', '3');                        // allegati: sempre 3, non modificabile
             /* riga extra della tabella (Testo11) lasciata alla chiusura
                automatica qui sotto; la firma si compila nel blocco firma */
+        }
+
+        /* Seconda versione del mandato su un modello dedicato: il limite annuo del rimborso
+           spese va nel campo che il modello gli riserva nella clausola delle spese. Se il
+           campo non c'e' il PDF non esce: un mandato con l'importo in bianco non deve
+           partire. (Nel modello ricavato da quello di sempre il limite e' gia' scritto.) */
+        if (tetto && !clausolaScritta) {
+            const campiTetto = campiRimborsoSpese(PDFLib, form);
+            if (!campiTetto.length) {
+                throw new Error('Nel modello "' + Modelli.TIPI[chiaveModello] + '" manca il campo per il limite del rimborso spese: '
+                    + 'aggiungi al PDF, nella clausola delle spese, un campo di testo di nome ' + Modelli.CAMPO_TETTO + ' e ricarica il modello da Dati e backup > Modelli PDF.');
+            }
+            campiTetto.forEach(campo => {
+                campo.setText(tettoTesto(tetto));
+                campo.enableReadOnly();
+                compilati.push(campo);
+            });
         }
 
         // Firma del responsabile a PAGINA 20 del triennale e PAGINA 17 della
@@ -45322,6 +46651,20 @@
             .replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'societa';
         return base + '_' + Modelli.TIPI[tipo].replace(/\s+/g, '_')
             + '_' + d.primo + (d.ultimo !== d.primo ? '-' + d.ultimo : '') + '.pdf';
+    }
+
+    /* I campi del modello in cui va il limite annuo del rimborso spese: i campi di testo
+       che si chiamano RimborsoSpese (Modelli.CAMPO_TETTO). Il nome si confronta senza
+       badare a maiuscole, spazi e trattini, e vale anche quando Acrobat lo completa da
+       se' (RimborsoSpese.0, Rimborso spese 2): basta che contenga "rimborsospese". */
+    function campiRimborsoSpese(PDFLib, form) {
+        const cercato = Modelli.CAMPO_TETTO.toLowerCase();
+        return form.getFields().filter(campo => {
+            if (!(campo instanceof PDFLib.PDFTextField)) return false;
+            let nome = '';
+            try { nome = campo.getName() || ''; } catch (e) { return false; }
+            return nome.toLowerCase().replace(/[^a-z]/g, '').includes(cercato);
+        });
     }
 
     // primo campo testo VUOTO dall'alto della pagina indicata (indice 0-based):
@@ -45499,13 +46842,19 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
         return 'La fatturazione dei corrispettivi avverrà in un\'unica soluzione annuale, per l\'importo complessivo sopra indicato';
     }
 
-    /* Clausola delle spese: le vive sempre a piu, le generali solo se l'incarico le
-       prevede e con la percentuale scelta (5% se non e stata toccata). */
+    /* Clausola delle spese: le vive sempre a piu (senza limite, oppure entro il limite
+       annuo indicato sull'incarico), le generali solo se l'incarico le prevede e con la
+       percentuale scelta (5% se non e stata toccata). */
     function testoSpeseLettera(inc, soloRevisione) {
         const perc = spesePerc(inc);
-        return 'I corrispettivi sopra indicati ' + (soloRevisione ? 'riguardano esclusivamente le prestazioni professionali per la revisione legale e non comprendono' : 'non comprendono')
-            + ' le spese sostenute per lo svolgimento del lavoro (viaggi, vitto e alloggio), che verranno addebitate alla Società nella stessa misura in cui sono sostenute.'
-            + (perc ? ' Saranno inoltre addebitate le spese accessorie relative a tecnologia, banche dati, software e servizi di segreteria e comunicazione, nella misura forfettaria del ' + percTesto(perc) + '% degli onorari fatturati, oltre IVA.' : '');
+        const vive = senzaRimborsoSpese(inc)
+            ? 'I corrispettivi sopra indicati ' + (soloRevisione ? 'riguardano le prestazioni professionali per la revisione legale e comprendono' : 'comprendono')
+                + ' le spese sostenute per lo svolgimento del lavoro (viaggi, vitto e alloggio), che restano a carico di REVILAW S.p.A. e non verranno pertanto addebitate alla Società.'
+            : 'I corrispettivi sopra indicati ' + (soloRevisione ? 'riguardano esclusivamente le prestazioni professionali per la revisione legale e non comprendono' : 'non comprendono')
+                + ' le spese sostenute per lo svolgimento del lavoro (viaggi, vitto e alloggio), che verranno addebitate alla Società nella stessa misura in cui sono sostenute'
+                + (tettoSpese(inc) ? ', entro il limite massimo di euro ' + tettoTesto(tettoSpese(inc)) + ' per ciascun esercizio.' : '.');
+        return vive
+            + (perc ? ' Saranno ' + (senzaRimborsoSpese(inc) ? 'invece' : 'inoltre') + ' addebitate le spese accessorie relative a tecnologia, banche dati, software e servizi di segreteria e comunicazione, nella misura forfettaria del ' + percTesto(perc) + '% degli onorari fatturati, oltre IVA.' : '');
     }
 
     function firmeLettera(inc) {
@@ -45649,10 +46998,12 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
 
     // Grafico SVG interattivo dei compensi per anno (cruscotto): tooltip al passaggio,
     // barra dell'anno in corso segmentata per evidenziare il fatturato in scadenza / scaduto.
-    function disegnaGraficoCompensiSvg(containerId, annoCorr) {
+    // `lista`: gli incarichi da sommare (il cruscotto passa quelli della scelta fatta sulla
+    // barra del ruolo); senza, tutti quelli che l'utente vede.
+    function disegnaGraficoCompensiSvg(containerId, annoCorr, lista) {
         const cont = document.getElementById(containerId);
         if (!cont) return;
-        const incarichi = Incarichi.visibili();
+        const incarichi = lista || Incarichi.visibili();
         const anni = Incarichi.anniConCompensi();
         if (!anni.length) { cont.innerHTML = '<p class="tabella-vuota">Nessun compenso registrato.</p>'; return; }
         // le proposte non entrano nell'andamento finche' non sono confermate
@@ -46040,8 +47391,11 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
         // concesso la scrittura su qualche sezione (sezione Ruoli e permessi)
         const scrivibili = SEZIONI_RUOLO.filter(s => Auth.puoScrivere(s.id)).map(s => s.nome);
         const accesso = scrivibili.length
-            ? `Il tuo accesso è in <strong>sola visualizzazione</strong> su tutto, tranne che su ${esc(elencoIt(scrivibili))}, dove puoi anche operare - sempre e solo entro le regioni qui sopra.`
-            : 'Il tuo accesso è in <strong>sola visualizzazione</strong>: puoi consultare i dati del tuo territorio, non modificarli.';
+            ? `Il tuo accesso è in <strong>sola visualizzazione</strong> su tutto, tranne che su ${esc(elencoIt(scrivibili))}, dove puoi anche operare - sempre e solo su ciò che vedi.`
+            : 'Il tuo accesso è in <strong>sola visualizzazione</strong>: puoi consultare i dati che vedi, non modificarli.';
+        // gli incarichi propri delle altre regioni: si vedono anche quelli, e l'avviso lo dice
+        const nFuori = (incarichiFuoriTerritorio() || []).length;
+        const oggiFuori = nFuori ? ' (oggi ' + (nFuori === 1 ? 'è uno' : 'sono ' + nFuori) + ')' : '';
         apriModale(`<h2>${esc(nomeR)}</h2>
             <p class="descrizione" style="margin:-6px 0 14px;">Il tuo accesso all'area riservata è legato al territorio che ti è stato assegnato.</p>
             <div class="riquadro-ambito">
@@ -46052,11 +47406,13 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
             </div>
             ${regioni.length
                 ? `<ul class="elenco-ambito">
-                        <li>Vedi <strong>solo gli incarichi</strong> di queste regioni: quelli delle altre non compaiono in alcuna schermata, nemmeno nei totali del cruscotto.</li>
+                        <li>Vedi <strong>gli incarichi di queste regioni</strong> e, delle altre, soltanto quelli <strong>in cui compari di persona</strong>: nel team, come responsabile dell'incarico o della qualità${oggiFuori}. Tutti gli altri non compaiono in alcuna schermata, nemmeno nei totali del cruscotto.</li>
                         <li>${accesso}</li>
                    </ul>`
                 : `<ul class="elenco-ambito">
-                        <li>Finché non ti viene assegnata almeno una regione <strong>non vedi alcun incarico</strong>: non è un guasto, è la regola di sicurezza.</li>
+                        <li>Finché non ti viene assegnata almeno una regione ${nFuori
+                    ? 'vedi <strong>solo gli incarichi in cui compari di persona</strong>' + oggiFuori
+                    : '<strong>non vedi alcun incarico</strong>'}: non è un guasto, è la regola di sicurezza.</li>
                         <li>Chiedi all'amministratore di spuntare le tue regioni sulla tua scheda, nella sezione Aderenti Revilaw.</li>
                    </ul>`}
             <p class="nota-riferimento">Eventuali <strong>modifiche e correzioni</strong> ai dati non si eseguono da qui: si chiedono a un <strong>equity partner</strong> dalla sezione <strong>Richieste di correzione</strong>, nel menu a sinistra. La richiesta resta scritta e la vedi anche tu, insieme all'altro coordinatore o vice del tuo territorio.</p>

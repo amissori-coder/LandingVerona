@@ -15,7 +15,8 @@
    OGNI 5 MINUTI (giroCron in lib/diretta-invio.js, PRIMA delle code:
    cosi' le password che nascono qui partono nello stesso giro), per ogni
    evento della diretta con l'interruttore iscrizioniAutomatiche acceso,
-   non terminato e non ancora finito:
+   non terminato e non ancora finito (o concluso, con la differita
+   attiva: chi si iscrive dopo guarda la registrazione):
      1. si leggono dal progetto dello STUDIO, in sola lettura
         (lib/sito-iscrizioni.js: la chiave del sito, un'app firebase-admin
         a parte, una query con un solo filtro di intervallo su `ricevuto`),
@@ -108,8 +109,9 @@ function eTimestamp(v) {
     return !!(v && typeof v.toMillis === 'function' && typeof v.seconds === 'number');
 }
 
-/* Gli eventi con l'interruttore acceso, non terminati e non finiti, con
-   una pagina: sono quelli fra cui dalModulo sceglie. -> [{ id, dati, riservati }] */
+/* Gli eventi con l'interruttore acceso, non terminati e non finiti (o
+   conclusi con la differita attiva: I.accettaIscrizioni), con una
+   pagina: sono quelli fra cui dalModulo sceglie. -> [{ id, dati, riservati }] */
 async function eventiAccesi(ctx) {
     const accesi = await ctx.db.collection('eventiRiservati').where('iscrizioniAutomatiche', '==', true).get();
     if (accesi.empty) return [];
@@ -119,8 +121,7 @@ async function eventiAccesi(ctx) {
     pubblici.forEach((s, i) => {
         if (!s.exists) return;
         const d = s.data();
-        const fine = D.ms(d.fine);
-        if (d.stato === 'terminato' || (fine != null && fine < ora) || !D.percorsoPagina(d.paginaEvento)) return;
+        if (!I.accettaIscrizioni(d, ora) || !D.percorsoPagina(d.paginaEvento)) return;
         out.push({ id: s.id, dati: d, riservati: accesi.docs[i].data() });
     });
     return out;

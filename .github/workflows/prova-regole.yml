@@ -15,7 +15,9 @@ name: Prova delle regole del database
 # newsletter al questionario del sito, alle mail, fino alla sezione dell'area
 # riservata dove la si lavora (scripts/regole/prova-radar.cjs). Lì prova anche
 # i collaboratori esterni: entrano, vedono solo il Radar Bandi, e dal database e
-# dalle altre porte del servizio non ottengono niente.
+# dalle altre porte del servizio non ottengono niente. E il diario dei messaggi: lo
+# studio scrive dalla scheda, il cliente legge e risponde dalla sua pagina senza
+# accesso, le mail di avviso partono a chi devono.
 #
 # Non tocca il database vero e non usa chiavi: l'emulatore gira sulla macchina di
 # GitHub con dati finti. Se una regola e' sbagliata il controllo risulta fallito,
@@ -37,6 +39,8 @@ on:
       - 'email-service/api/radar-bandi.js'
       - 'email-service/lib/radar-bandi.js'
       - 'email-service/lib/radar-esterni.js'
+      - 'email-service/api/radar-diario.js'
+      - 'email-service/lib/radar-diario.js'
       - 'email-service/api/radar-riscontri.js'
       - 'email-service/lib/radar-riscontri.js'
       - 'email-service/lib/newsletter.js'
@@ -54,6 +58,8 @@ on:
       - 'email-service/api/radar-bandi.js'
       - 'email-service/lib/radar-bandi.js'
       - 'email-service/lib/radar-esterni.js'
+      - 'email-service/api/radar-diario.js'
+      - 'email-service/lib/radar-diario.js'
       - 'email-service/api/radar-riscontri.js'
       - 'email-service/lib/radar-riscontri.js'
       - 'email-service/lib/newsletter.js'

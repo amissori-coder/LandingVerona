@@ -24,8 +24,9 @@
       servizio, ma NON e' un utente dell'area. Il database non gli
       da' e non gli lascia scrivere niente: le richieste gliele
       porge il servizio (email-service/api/radar-bandi.js). Le
-      raccolte del Radar Bandi, poi, dal browser non le legge
-      nessuno, nemmeno l'amministratore.
+      raccolte del Radar Bandi (le richieste, l'elenco degli
+      esterni, i diari dei messaggi con i clienti), poi, dal
+      browser non le legge nessuno, nemmeno l'amministratore.
    4. TUTTI GLI ALTRI: ogni operazione di ogni ruolo da'
       l'esito scritto in attesi.json. E' una fotografia: se una
       modifica alle regole cambia anche un solo esito, la prova
@@ -113,6 +114,9 @@ function operazioni(chi) {
     ops['leggi un esterno del Radar Bandi'] = db => getDoc(doc(db, 'radarEsterni', ESTERNO));
     ops['si aggiunge agli esterni del Radar Bandi'] = db => setDoc(doc(db, 'radarEsterni', chi), { attivo: true, nome: 'Da solo' }, { merge: true });
     ops['toglie un esterno del Radar Bandi'] = db => deleteDoc(doc(db, 'radarEsterni', ESTERNO));
+    // il diario dei messaggi con chi ha mandato la richiesta: anche quello e' solo del servizio
+    ops['leggi il diario di una richiesta del Radar Bandi'] = db => getDoc(doc(db, 'radarDiari', 'x'));
+    ops['scrivi nel diario di una richiesta del Radar Bandi'] = db => setDoc(doc(db, 'radarDiari', 'x'), { messaggi: [{ da: 'studio', testo: 'Da solo' }] }, { merge: true });
     return ops;
 }
 
@@ -133,6 +137,7 @@ async function matrice() {
             await setDoc(doc(db, 'iscrizioni', 'x'), { a: 1 });
             await setDoc(doc(db, 'radarBandi', 'x'), { stato: 'nuova', email: 'cliente@azienda.example' });
             await setDoc(doc(db, 'radarEsterni', ESTERNO), { attivo: true, nome: 'Consulente Di Fuori', creato: 1 });
+            await setDoc(doc(db, 'radarDiari', 'x'), { richiesta: 'x', giro: 1, messaggi: [{ da: 'studio', testo: 'Buongiorno' }] });
         });
     };
     const esiti = {};
@@ -196,7 +201,7 @@ async function matrice() {
         for (const op of tutte) controllo(ESTERNO, op, 'no');
         // e le raccolte del Radar Bandi dal browser non le tocca nessuno, amministratore compreso
         const radar = tutte.filter(op => /Radar Bandi/.test(op));
-        verifica('le operazioni sul Radar Bandi provate sono sette', radar.length === 7, radar);
+        verifica('le operazioni sul Radar Bandi provate sono nove', radar.length === 9, radar);
         for (const chi of Object.keys(UTENTI).concat([ESTRANEO, '(senza accesso)'])) for (const op of radar) controllo(chi, op, 'no');
     }
 

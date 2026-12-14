@@ -1308,9 +1308,16 @@
                giro automatico ogni 5 minuti). Un evento acceso prima che il
                servizio lo registrasse non ha la data: niente frase. */
             const da = ev.iscrizioniAutomaticheDa ? ' Vale per chi si è iscritto dal ' + dataOra(ev.iscrizioniAutomaticheDa) + '.' : '';
-            testo = ev.stato === 'terminato'
-                ? 'Acceso, ma l\'evento è terminato: il modulo del sito non iscrive più nessuno alla diretta.'
-                : 'Acceso: chi si iscrive online dal modulo di ' + (ev.paginaEvento || 'questa pagina') + ' riceve la password appena conferma il suo indirizzo.' + da;
+            /* A evento terminato il modulo iscrive ancora solo con la
+               differita attiva (accettaIscrizioni in
+               email-service/lib/diretta-iscrizione.js): la password serve
+               a guardare la registrazione. */
+            const pagina = ev.paginaEvento || 'questa pagina';
+            testo = ev.stato !== 'terminato'
+                ? 'Acceso: chi si iscrive online dal modulo di ' + pagina + ' riceve la password appena conferma il suo indirizzo.' + da
+                : ev.differitaAttiva
+                    ? 'Acceso: l\'evento è terminato e la differita è attiva, quindi chi si iscrive online dal modulo di ' + pagina + ' riceve la password per guardarla appena conferma il suo indirizzo.' + da
+                    : 'Acceso, ma l\'evento è terminato e la differita non è attiva: il modulo del sito non iscrive più nessuno alla diretta.';
         } else {
             tono = 'spento';
             testo = 'Spento: chi si iscrive dal modulo del sito non riceve niente dalla diretta. Gli account li crei tu dalla scheda Partecipanti.';
