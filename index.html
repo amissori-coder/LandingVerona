@@ -49,6 +49,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css?v=38">
     <link rel="stylesheet" href="/assets/testo.css?v=4">
+    <link rel="stylesheet" href="/assets/finiture.css?v=1">
 
     <!-- Structured Data (JSON-LD): Organization + WebSite -->
     <script type="application/ld+json">
@@ -256,11 +257,11 @@
                         <!-- Il webinar del 10 dicembre: la scheda c'e' (come gli altri
                              eventi), ma la diretta resta senza popup ne' pillola in
                              home (assets/diretta-stato.js, EVENTO.riservato). Dal
-                             giorno dopo va da sola nel gruppo «In differita», che
-                             porta alla differita nella sua pagina (#diretta), fino al
-                             31 gennaio 2027 (data-event-replay-until); poi passa fra
-                             gli eventi passati (script.js). -->
-                        <a href="webinar_dicembre_2026/" class="event-card event-upcoming" data-event-date="2026-12-10" data-event-badge-upcoming="Prossimo evento" data-event-badge-past="Evento concluso" data-event-link-upcoming="Iscrizioni aperte" data-event-link-past="Vai alla pagina" data-event-replay-until="2027-01-31" data-event-badge-replay="Differita disponibile" data-event-link-replay="Guarda la differita" data-event-href-replay="webinar_dicembre_2026/#diretta">
+                             giorno dopo passa da sola fra gli eventi passati
+                             (script.js). In home la differita non si annuncia: dal
+                             14 dicembre 2026 la scheda non ha piu' gli attributi
+                             data-event-replay-* ne' la nota .event-replay-note. -->
+                        <a href="webinar_dicembre_2026/" class="event-card event-upcoming" data-event-date="2026-12-10" data-event-badge-upcoming="Prossimo evento" data-event-badge-past="Evento concluso" data-event-link-upcoming="Iscrizioni aperte" data-event-link-past="Vai alla pagina">
                             <div class="event-date-col">
                                 <span class="event-day">10</span>
                                 <div class="event-date-meta">
@@ -283,7 +284,6 @@
                                     </svg>
                                     Online, dalle 15.00 alle 17.00
                                 </p>
-                                <p class="event-replay-note">Per guardarla serve l&rsquo;iscrizione: chi non &egrave; ancora iscritto si iscrive dalla pagina del webinar e riceve la password per email.</p>
                                 <span class="event-link">
                                     <span class="event-link-text">Iscrizioni aperte</span>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
