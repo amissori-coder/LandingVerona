@@ -28,7 +28,7 @@
    modifica cambiare SR_DATI_VERSIONE in app.js (e la ?v= di app.js in index.html).
 ========================================================= */
 window.RV_STRUMENTI_REVISIONE = {
- "aggiornato": "2026-12-11",
+ "aggiornato": "2026-12-15",
  "fasi": {
   "interim": "Fase interim",
   "final": "Fase final",
@@ -2656,7 +2656,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "L'attestazione 2026 in cui la società elenca banche, finanziatori, leasing, factoring, posta, consulenti, assicurazioni, depositari e tutte le carte prepagate, firmata dal legale rappresentante.",
    "file": "strumenti-revisione/allegati/attestazione-dei-soggetti-obbligatori-2026-con-carte-prepagate.pdf",
    "tipo": "pdf",
-   "kb": 242
+   "kb": 107
   },
   "autocertificazione-rischi-legali": {
    "nome": "Autocertificazione rischi legali",
@@ -3314,4 +3314,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=19b1f51b4e", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=f6f1e25904", "pagine": 40, "kb": 835, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=c32deb6f2b", "pagine": 37, "kb": 1358, "documenti": 11}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=19b1f51b4e", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=a5a762e333", "pagine": 40, "kb": 789, "documenti": 18}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=c32deb6f2b", "pagine": 37, "kb": 1358, "documenti": 11}}};
