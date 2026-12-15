@@ -28,7 +28,7 @@
    modifica cambiare SR_DATI_VERSIONE in app.js (e la ?v= di app.js in index.html).
 ========================================================= */
 window.RV_STRUMENTI_REVISIONE = {
- "aggiornato": "2026-12-11",
+ "aggiornato": "2026-12-15",
  "fasi": {
   "interim": "Fase interim",
   "final": "Fase final",
@@ -2656,7 +2656,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "descrizione": "L'attestazione 2026 in cui la società elenca banche, finanziatori, leasing, factoring, posta, consulenti, assicurazioni, depositari e tutte le carte prepagate, firmata dal legale rappresentante.",
    "file": "strumenti-revisione/allegati/attestazione-dei-soggetti-obbligatori-2026-con-carte-prepagate.pdf",
    "tipo": "pdf",
-   "kb": 242
+   "kb": 107
   },
   "autocertificazione-rischi-legali": {
    "nome": "Autocertificazione rischi legali",
