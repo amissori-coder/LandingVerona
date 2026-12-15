@@ -52,6 +52,20 @@ function tettoByte() {
     return Math.round((Number.isFinite(n) && n >= 1 && n <= 18 ? n : 10) * 1024 * 1024);
 }
 
+/* A chi inoltrare le risposte di un incarico: quelli del "per conto di" e
+   quelli impostati dal team per l'incarico (copie.inoltro), che valgono per
+   tutti gli incarichi. Dalle impostazioni della sezione (meta/circolarizzazioni). */
+async function destinatariDi(db, incaricoId) {
+    try {
+        const s = await db.collection('meta').doc('circolarizzazioni').get();
+        const d = (s.exists ? s.data() : {}) || {};
+        const com = (d.committenti || {})[String(incaricoId)];
+        const cp = (d.copie || {})[String(incaricoId)];
+        const a = [].concat(com && com.nome ? (com.inoltro || []) : []).concat(cp ? (cp.inoltro || []) : [])
+            .map(x => String(x || '').trim().toLowerCase()).filter(x => EMAIL_RE.test(x));
+        return { a: a.filter((x, i) => a.indexOf(x) === i), committente: com && com.nome ? com : null };
+    } catch (_) { return { a: [], committente: null }; }
+}
 /* Chi ha la revisione legale di un incarico, e a chi inoltrare: dalle
    impostazioni della sezione (meta/circolarizzazioni). */
 async function committenteDi(db, incaricoId) {
@@ -70,15 +84,15 @@ async function committenteDi(db, incaricoId) {
 async function accoda(db, inv, idInvio, r) {
     try {
         if (!inv || !r || r.automatica || !Number(r.uid)) return false;
-        const com = await committenteDi(db, inv.incaricoId);
-        const a = ((com && com.inoltro) || []).map(x => String(x || '').toLowerCase()).filter(x => EMAIL_RE.test(x));
+        const dest = await destinatariDi(db, inv.incaricoId);
+        const com = dest.committente, a = dest.a;
         if (!a.length) return false;
         const id = crypto.createHash('sha1').update(String(idInvio) + '~' + String(r.chiave)).digest('hex').slice(0, 28);
         const rif = db.collection(COLL).doc(id);
         // gia' in coda, o gia' inoltrata: la stessa risposta non parte due volte
         if ((await rif.get()).exists) return false;
         await rif.set({
-            stato: 'attesa', a: a, committente: riga(com.nome, 160),
+            stato: 'attesa', a: a, committente: riga(com ? com.nome : '', 160),
             incaricoId: riga(inv.incaricoId, 120), cliente: riga(inv.cliente, 200), invio: String(idInvio),
             destinatario: riga(inv.destinatario, 200), pec: riga(inv.pec, 200), codice: riga(inv.codice, 20), categoria: riga(inv.categoria, 40),
             bilancio: riga(inv.bilancio, 10),
@@ -125,7 +139,8 @@ function messaggio(v, testo, file, mancanti, parte, parti) {
     const html = '<p style="' + P + '">Buongiorno,</p>'
         + '<p style="' + P + '">' + (parte > 1
             ? 'segue la risposta alla richiesta di conferma esterna indicata qui sotto: in questa email gli altri allegati.'
-            : 'Vi inoltriamo la risposta alla richiesta di conferma esterna inviata a mezzo PEC per conto di <strong>' + esc(v.committente) + '</strong>, arrivata nella casella da cui è partita la richiesta.') + '</p>'
+            : v.committente ? 'Vi inoltriamo la risposta alla richiesta di conferma esterna inviata a mezzo PEC per conto di <strong>' + esc(v.committente) + '</strong>, arrivata nella casella da cui è partita la richiesta.'
+                : 'Vi inoltriamo la risposta alla richiesta di conferma esterna inviata a mezzo PEC da Revilaw S.p.A., arrivata nella casella da cui è partita la richiesta.') + '</p>'
         + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-top:2px solid #0A2844;">'
         + righe.map(([a, b]) => '<tr><td style="' + TH + '">' + esc(a) + '</td><td style="' + TD + '"><strong>' + esc(b) + '</strong></td></tr>').join('')
         + '</table>'
@@ -137,7 +152,8 @@ function messaggio(v, testo, file, mancanti, parte, parti) {
         + diMancanti
         + '<p style="' + P + '">Cordiali saluti,<br>Revilaw S.p.A.</p>';
     const testoSemplice = 'Buongiorno,\n\n' + (parte > 1 ? 'segue la risposta alla richiesta di conferma esterna indicata qui sotto: in questa email gli altri allegati.'
-        : 'Vi inoltriamo la risposta alla richiesta di conferma esterna inviata a mezzo PEC per conto di ' + v.committente + ', arrivata nella casella da cui è partita la richiesta.') + '\n\n'
+        : v.committente ? 'Vi inoltriamo la risposta alla richiesta di conferma esterna inviata a mezzo PEC per conto di ' + v.committente + ', arrivata nella casella da cui è partita la richiesta.'
+            : 'Vi inoltriamo la risposta alla richiesta di conferma esterna inviata a mezzo PEC da Revilaw S.p.A., arrivata nella casella da cui è partita la richiesta.') + '\n\n'
         + righe.map(([a, b]) => a + ': ' + b).join('\n')
         + (parte === 1 && testo ? '\n\nIl testo della risposta:\n' + testo : '')
         + (file.length ? '\n\nIn allegato' + su + ':\n' + file.map(x => '- ' + x.filename + ' (' + peso(x.content.length) + ')').join('\n') : '')
@@ -204,7 +220,7 @@ async function spedisci(db, opz) {
             if (vecchio > ERRORE_DOPO_MS) {
                 try {
                     await ERRORI.segna(db, {
-                        chiave: 'inoltro~' + v.id, tipo: 'servizio', titolo: campi.stato === 'abbandonato' ? 'Risposta non inoltrata a chi ha la revisione legale' : 'Una risposta non si riesce a inoltrare a chi ha la revisione legale',
+                        chiave: 'inoltro~' + v.id, tipo: 'servizio', titolo: campi.stato === 'abbandonato' ? 'Risposta non inoltrata' : 'Una risposta non si riesce a inoltrare',
                         incaricoId: v.incaricoId, cliente: v.cliente, invio: v.invio, destinatario: v.destinatario, pec: v.pec, codice: v.codice,
                         dettaglio: 'Risposta di ' + (v.da || '?') + ' per ' + v.destinatario + ' (' + v.codice + '), da inoltrare a ' + (v.a || []).join(', ') + ': ' + motivo + (campi.stato === 'abbandonato' ? '. Dopo tre giorni di tentativi il servizio ha smesso: va inoltrata a mano.' : '. Il servizio continua a riprovare.')
                     });
@@ -248,7 +264,7 @@ async function spedisci(db, opz) {
         try {
             await REGISTRO.scrivi(db, null, {
                 azione: 'risposta-inoltrata', incaricoId: v.incaricoId, cliente: v.cliente, ambito: '', invio: v.invio, codice: v.codice, destinatario: v.destinatario, pec: v.pec,
-                dettaglio: 'Risposta di ' + (v.da || 'mittente non indicato') + ' del ' + quando(v.quando) + ' inoltrata per email a ' + (v.a || []).join(', ') + ' (' + v.committente + '), '
+                dettaglio: 'Risposta di ' + (v.da || 'mittente non indicato') + ' del ' + quando(v.quando) + ' inoltrata per email a ' + (v.a || []).join(', ') + (v.committente ? ' (' + v.committente + ')' : '') + ', '
                     + (fatto.file ? fatto.file + (fatto.file === 1 ? ' file allegato' : ' file allegati') : 'senza allegati') + (fatto.email > 1 ? ' in ' + fatto.email + ' email' : '') + '.'
                     + (pesanti.length ? ' Non allegati perché troppo pesanti: ' + pesanti.map(x => x.nome).join(', ') + '.' : '')
                     + (partite < lotti.length ? ' Le altre email non sono partite: ' + errore + '.' : '')
@@ -267,4 +283,4 @@ async function spedisci(db, opz) {
     return { ok: true, inoltrate: inoltrate, rimandate: rimandate, email: email };
 }
 
-module.exports = { COLL, accoda, spedisci, committenteDi, _interni: { messaggio, gruppi, tettoByte } };
+module.exports = { COLL, accoda, spedisci, committenteDi, destinatariDi, _interni: { messaggio, gruppi, tettoByte } };

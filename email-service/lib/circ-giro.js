@@ -314,9 +314,12 @@ async function giro(db, opz) {
             // a nome di chi: chi ha la revisione legale, negli incarichi "per conto di"
             const nome = String((inv.committente && inv.committente.nome) || x.cfg.nome).replace(/[\r\n"]/g, ' ').slice(0, 80);
             try {
+                const copia = C.copiaDi(inv);
                 await x.posta.sendMail({
                     from: '"' + nome + '" <' + x.cfg.mittente + '>',
                     to: inv.pec,
+                    // in copia (per esempio il revisore del gruppo), al primo invio e ai solleciti
+                    cc: copia.length ? copia.join(', ') : undefined,
                     subject: m.oggetto, text: m.testo, html: m.html,
                     // il filo per ritrovare le ricevute: il gestore lo ricopia in ognuna
                     messageId: '<' + lavoro.riferimento + '>',
