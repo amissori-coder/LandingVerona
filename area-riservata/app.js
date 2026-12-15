@@ -39935,7 +39935,7 @@
     /* I dati si scaricano solo quando si apre la sezione: chi non la vede non li
        carica. Va cambiata a ogni modifica di strumenti-revisione.js, come la "v="
        degli script in index.html. */
-    const SR_DATI_VERSIONE = '20261215a';
+    const SR_DATI_VERSIONE = '20261215b';
     /* L'indirizzo di un documento con la versione dei dati: dopo ogni
        aggiornamento il browser scarica la copia nuova, non quella in memoria. */
     function srFile(f) {
