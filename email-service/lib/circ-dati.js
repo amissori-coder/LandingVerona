@@ -108,7 +108,7 @@ function ruoliSuIncarico(inc, idPersone, risolvi) {
     return r;
 }
 const STATI_ESCLUSI = ['proposta', 'nonAccettato'];     // un incarico mai partito non ha circolarizzazioni
-function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio) {
+function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio, copie) {
     const nomi = campo => dividiNomi(campo).map(t => nomePersona(risolvi(t)) || t).join(', ');
     const out = {
         id: String(inc.id), cliente: String(inc.cliente || ''), stato: String(inc.stato || 'attivo'),
@@ -120,7 +120,16 @@ function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio
     // e' del territorio di chi guarda (coordinatore o vice): non e' un ruolo di lavoro, e non sta in `ruoli`
     if (territorio) out.territorio = true;
     if (committente) out.committente = committenteBreve(committente);
+    if (copie) out.copie = copieBreve(copie);
     return out;
+}
+/* Copie, inoltri e indirizzi per la risposta di un incarico, come li vede
+   l'area riservata (lib/circ-dati.js, impostaCopie). */
+function copieBreve(x) {
+    const lista = v => Array.isArray(v) ? v.map(String) : [];
+    const rispondi = {};
+    Object.keys((x && x.rispondi) || {}).forEach(k => { if (C.CATEGORIE[k] && x.rispondi[k]) rispondi[k] = String(x.rispondi[k]); });
+    return { cc: lista(x && x.cc), inoltro: lista(x && x.inoltro), rispondi: rispondi, aggiornato: Number(x && x.aggiornato) || 0, da: String((x && x.da) || '') };
 }
 /* Per conto di chi si lavora su un incarico, come lo vede l'area riservata:
    chi, da quale casella partono le lettere e a chi si inoltrano le risposte. */
@@ -179,7 +188,15 @@ async function impostazioni(db) {
         const x = d.committenti[k];
         if (x && typeof x === 'object' && x.nome) committenti[k] = x;
     });
-    return { supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti };
+    /* Copie, inoltri e indirizzi per la risposta: incarico -> { cc, inoltro,
+       rispondi }. Valgono per tutti gli incarichi, anche quelli che lo studio
+       revisiona direttamente; uno tolto resta con valore null. */
+    const copie = {};
+    Object.keys(d.copie || {}).forEach(k => {
+        const x = d.copie[k];
+        if (x && typeof x === 'object') copie[k] = x;
+    });
+    return { supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti, copie: copie };
 }
 /* `ue` e' il risultato di utenteEffettivo(): per un collaboratore valgono i
    permessi del suo utente di riferimento, e nei timbri resta chi ha agito. */
@@ -224,7 +241,7 @@ async function profilo(db, ue, base) {
         const ruoli = mie.size ? ruoliSuIncarico(inc, mie, risolvi) : [];
         const lavora = admin || supervisore || ruoli.length > 0;
         const territorio = citato(inc.coordinatore) || (!!terr && terr.chiavi.has(chiaveRegione(inc.regione)));
-        if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio));
+        if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio, (imp.copie || {})[String(inc.id)]));
     });
     const nome = String((ue.sessione && ue.sessione.nome) || (ue.dati && ue.dati.nome) || sessione);
     return {
@@ -491,6 +508,15 @@ async function crea(db, prof, inc, dati, opz) {
     if (com && com.nome) {
         inv.committente = { tipo: com.tipo, nome: com.nome };
         if (C.idCasella(com.casella) !== C.STUDIO) inv.casella = C.idCasella(com.casella);
+    }
+    /* Chi va in copia e a quale altro indirizzo chiedere la risposta (per la
+       tipologia di questa lettera): si fissa ADESSO, come il committente, e
+       vale anche per i solleciti. */
+    const cp = inc.copie;
+    if (cp && !dati.esterna) {
+        const cc = (cp.cc || []).map(x => String(x).toLowerCase()).filter(x => C.EMAIL_RE.test(x) && x !== String(dati.pec || '').toLowerCase());
+        const rispondi = String((cp.rispondi || {})[dati.categoria] || '').toLowerCase();
+        if (cc.length || rispondi) inv.copie = { cc: cc, rispondi: C.EMAIL_RE.test(rispondi) ? rispondi : '' };
     }
     /* La manda un altro soggetto: non parte dal portale. Si registra per sapere
        chi la manda e quando arriva la risposta: niente PDF, niente coda. */
@@ -854,6 +880,10 @@ async function registraRisposta(db, idInvio, r) {
             return { ok: true, cambiato: false, incaricoId: inv.incaricoId };
         }
         const ora = Date.now();
+        /* Un messaggio di chi e' IN COPIA della lettera (per esempio il revisore
+           del gruppo che risponde a tutti): resta sulla lettera, ma non e' la
+           risposta del destinatario. Non ferma i solleciti, non si inoltra. */
+        const daCopia = C.copiaDi(inv).indexOf(String(r.da || '').trim().toLowerCase()) >= 0;
         const voce = {
             chiave: r.chiave, uid: r.uid, uidValidity: r.uidValidity, quando: r.quando || ora,
             da: String(r.da || '').slice(0, 200), oggetto: String(r.oggetto || '').slice(0, 250),
@@ -861,12 +891,13 @@ async function registraRisposta(db, idInvio, r) {
             allegati: (r.allegati || []).slice(0, 20), dimensione: Number(r.dimensione) || 0,
             associataDa: r.associataDa || null
         };
+        if (daCopia) voce.copia = true;
         // in quale casella sta il messaggio (manca per quella dello studio)
         if (C.idCasella(r.casella) !== C.STUDIO) voce.casella = C.idCasella(r.casella);
         risposte.push(voce);
         risposte.sort((a, b) => (a.quando || 0) - (b.quando || 0));
         inv.risposte = risposte.slice(-30);
-        if (!r.automatica) {
+        if (!r.automatica && !daCopia) {
             const prima = inv.risposta;
             if (!prima || prima.modo === 'manuale' || (r.quando || ora) < (prima.il || 0)) {
                 inv.risposta = { il: r.quando || ora, modo: r.certificata ? 'pec' : 'email', da: String(r.da || '').slice(0, 200) };
@@ -876,10 +907,10 @@ async function registraRisposta(db, idInvio, r) {
         chiudi(inv, ora);
         tx.set(rif, inv);
         segnaSporco(tx, db, inv);
-        return { ok: true, cambiato: true, incaricoId: inv.incaricoId, cliente: inv.cliente, scheda: inv };
+        return { ok: true, cambiato: true, incaricoId: inv.incaricoId, cliente: inv.cliente, scheda: inv, copia: daCopia };
     });
     // chi ha preparato la lettera viene a sapere che la risposta e' arrivata (non per un "sono assente")
-    if (esito.cambiato && !r.automatica) {
+    if (esito.cambiato && !r.automatica && !esito.copia) {
         await AVVISI.accoda(db, esito.scheda, String(idInvio), {
             tipo: 'risposta', chiave: 'risposta~' + idInvio + '~' + r.chiave, quando: r.quando, da: r.da, oggetto: r.oggetto,
             certificata: !!r.certificata, allegati: (r.allegati || []).map(a => a.nome)
@@ -1032,6 +1063,55 @@ async function impostaCommittente(db, incaricoId, x, prof) {
     }
     const prima = (await impostazioni(db)).committenti[incaricoId] || null;
     await docImpostazioni(db).set({ committenti: { [incaricoId]: dopo }, aggiornato: Date.now(), da: prof.firma }, { merge: true });
+    return { ok: true, prima: prima, dopo: dopo };
+}
+
+/* ============================================================
+   COPIE, INOLTRI E INDIRIZZI PER LA RISPOSTA DI UN INCARICO
+   Per tutti gli incarichi: li imposta chi lavora sull'incarico
+   (api/circolarizzazioni.js). `x`: { cc: [indirizzi], inoltro:
+   [indirizzi], rispondi: { tipologia: indirizzo } }; tutto vuoto (o null)
+   toglie l'impostazione. Torna { ok, prima, dopo } oppure
+   { ok: false, stato, msg }.
+     cc        in copia a ogni lettera nuova, al primo invio e ai solleciti;
+     inoltro   a chi inoltrare, per posta ordinaria, le risposte che
+               arrivano (insieme a quelli del "per conto di");
+     rispondi  per tipologia di lettera, l'altro indirizzo a cui il
+               destinatario deve mandare la risposta (si legge nella PEC).
+   Valgono per le lettere preparate DOPO: quelle gia' pronte restano come
+   sono (l'inoltro invece vale per ogni risposta che arriva da adesso).
+   ============================================================ */
+const MAX_COPIE = 5;
+function indirizziPuliti(v, nome) {
+    const grezzi = (Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/)).map(x => C.unaRiga(x, 200).toLowerCase()).filter(Boolean);
+    const sbagliato = grezzi.find(x => !C.EMAIL_RE.test(x));
+    if (sbagliato) return { errore: 'Indirizzo non valido in «' + nome + '»: ' + sbagliato };
+    const unici = grezzi.filter((x, i) => grezzi.indexOf(x) === i);
+    if (unici.length > MAX_COPIE) return { errore: 'Al massimo ' + MAX_COPIE + ' indirizzi in «' + nome + '».' };
+    return { lista: unici };
+}
+async function impostaCopie(db, incaricoId, x, prof) {
+    incaricoId = String(incaricoId || '');
+    if (!incaricoId) return { ok: false, stato: 400, msg: 'Incarico non indicato.' };
+    x = x || {};
+    const cc = indirizziPuliti(x.cc, 'In copia a ogni lettera');
+    if (cc.errore) return { ok: false, stato: 400, msg: cc.errore };
+    const ino = indirizziPuliti(x.inoltro, 'Inoltra le risposte a');
+    if (ino.errore) return { ok: false, stato: 400, msg: ino.errore };
+    const rispondi = {};
+    for (const k of Object.keys(x.rispondi || {})) {
+        if (!C.CATEGORIE[k]) return { ok: false, stato: 400, msg: 'Tipologia di lettera sconosciuta.' };
+        const v = C.unaRiga(x.rispondi[k], 200).toLowerCase();
+        if (!v) continue;
+        if (!C.EMAIL_RE.test(v)) return { ok: false, stato: 400, msg: 'Indirizzo per la risposta non valido (' + C.CATEGORIE[k].nome + '): ' + v };
+        rispondi[k] = v;
+    }
+    const vuoto = !cc.lista.length && !ino.lista.length && !Object.keys(rispondi).length;
+    const dopo = vuoto ? null : { cc: cc.lista, inoltro: ino.lista, rispondi: rispondi, aggiornato: Date.now(), da: prof.firma };
+    const prima = (await impostazioni(db)).copie[incaricoId] || null;
+    // la mappa delle tipologie si sostituisce intera (con merge, una tipologia svuotata resterebbe)
+    if (dopo) await docImpostazioni(db).set({ copie: { [incaricoId]: null } }, { merge: true });
+    await docImpostazioni(db).set({ copie: { [incaricoId]: dopo }, aggiornato: Date.now(), da: prof.firma }, { merge: true });
     return { ok: true, prima: prima, dopo: dopo };
 }
 
@@ -1204,7 +1284,7 @@ async function pulizia(db, ora, max) {
 
 module.exports = {
     INVII, RIF, MSG, INC, PROPRIETARIO, VERIFICA_MS, RIPROVA_MS, MAX_TENTATIVI,
-    profilo, profiloBreve, leggiBase, incaricoDi, impostazioni, docImpostazioni, impostaCommittente, committenteBreve,
+    profilo, profiloBreve, leggiBase, incaricoDi, impostazioni, docImpostazioni, impostaCommittente, committenteBreve, impostaCopie, copieBreve,
     statoDi, prossimoDi, passoDovuto, conteggi, conteggiPerAmbito, passo, inviato, esitoPasso,
     schedeIncarico, leggi, riepiloghi, crea, caricaPezzo, caricaIntero, leggiAllegato,
     chiaviMsgId, trovaRiferimento, prendi, esitoInvio, rifiutoProprio, respintaInAttesa,

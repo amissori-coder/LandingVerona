@@ -5381,3 +5381,16 @@ table.dati tbody tr.riga-veste-resp .cliente-cella { font-weight: 700; }
 .proc-ns-avviso > strong { display: block; color: var(--blu-900); margin-bottom: 6px; }
 .proc-ns-avviso p { margin: 6px 0 0; }
 .proc-ns { white-space: nowrap; }
+
+/* Copie, inoltri e indirizzi per la risposta di un incarico (circolarizzazioni) */
+.pc-copie-voci { margin: 6px 0 4px; padding-left: 18px; }
+.pc-copie-voci li { margin: 2px 0; text-align: left; overflow-wrap: anywhere; }
+.pc-copie .hint { margin-top: 6px; }
+.pc-copie-avviso { margin: 0 0 12px; }
+.pc-cp-rispondi { border: 1px solid var(--grigio-200); border-radius: var(--raggio); padding: 10px 14px 4px; margin: 6px 0 12px; }
+.pc-cp-rispondi legend { font-weight: 700; color: var(--blu-900); padding: 0 6px; }
+.pc-cp-tutte { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.pc-cp-tutte input { flex: 1 1 240px; min-width: 0; }
+.pc-cp-riga { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr; gap: 4px 12px; align-items: center; margin-bottom: 6px; }
+.pc-cp-riga label { margin: 0; }
+@media (max-width: 640px) { .pc-cp-riga { grid-template-columns: 1fr; } }

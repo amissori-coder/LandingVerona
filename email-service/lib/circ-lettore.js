@@ -221,6 +221,19 @@ async function lavora(db, client, m, uidValidity, conto, casella) {
             fatto = { genere: 'consegnata', quando: momento, destinatario: dichiarato || atteso };
         } else if (tipo === 'presa-in-carico' || tipo === 'sconosciuta') {
             return { stato: 'ignorato', tipo: tipo, invio: dove.invio };
+        } else if (dc && dc.consegna && dove.destinatario && String(dc.consegna).toLowerCase() !== String(dove.destinatario).toLowerCase()) {
+            /* Un problema di recapito di chi e' IN COPIA (la ricevuta dice a chi
+               non e' arrivata): la lettera al destinatario resta com'e'. Lo
+               studio lo viene a sapere dal registro degli errori, come avviso. */
+            try {
+                await ERRORI.segna(db, {
+                    chiave: 'copia~' + dove.invio + '~' + dove.passo + '~' + dc.consegna, tipo: 'recapito', gravita: 'avviso',
+                    titolo: 'La copia di una lettera non è stata consegnata', invio: dove.invio, passo: dove.passo, pec: dc.consegna,
+                    dettaglio: 'Ricevuta «' + tipo + '» per ' + dc.consegna + ', che era in copia: ' + ((dc && dc.erroreEsteso) || D.oggettoPulito(h['subject'])) + '. La lettera al destinatario non cambia.'
+                });
+            } catch (_) { /* resta il messaggio nella casella */ }
+            conto.estranei++;
+            return { stato: 'ignorato', tipo: 'copia-non-consegnata', invio: dove.invio };
         } else {
             const gr = D.gravitaProblema(tipo, dc ? dc.erroreEsteso : '');
             fatto = { genere: 'problema', quando: momento, tipo: tipo, motivo: (dc && dc.erroreEsteso) || D.oggettoPulito(h['subject']), definitivo: gr.definitivo, gravita: gr.gravita };

@@ -102,6 +102,8 @@ function perArea(inv) {
         // da quale casella parte, a nome di chi, e se la manda un altro soggetto
         casella: C.idCasella(inv.casella), casellaIndirizzo: C.configurazione(inv.casella).mittente || '',
         committente: inv.committente || null, esterna: inv.esterna || null,
+        // chi e' in copia e l'altro indirizzo per la risposta, fissati quando la lettera e' stata preparata
+        copie: inv.copie ? { cc: (inv.copie.cc || []).slice(), rispondi: inv.copie.rispondi || '' } : null,
         passi: { primo: passo(passi.primo), sollecito1: passo(passi.sollecito1), sollecito2: passo(passi.sollecito2) },
         risposta: inv.risposta || null,
         risposte: (inv.risposte || []).map(r => ({
@@ -331,9 +333,11 @@ const AZIONI = {
             casella: C.configurazione(com ? com.casella : '').mittente || (com ? 'la casella PEC indicata per questo incarico' : 'la casella PEC di Revilaw'),
             scadenza: C.giornoValido(b.scadenza) ? b.scadenza : C.aggiungiGiorni(oggi, 10),
             scadenzaPrima: C.giornoValido(b.scadenzaPrima) ? b.scadenzaPrima : '', inviatoIl: oggi,
-            sollecito1Il: passo === 'sollecito2' && C.giornoValido(b.sollecito1Il) ? b.sollecito1Il : ''
+            sollecito1Il: passo === 'sollecito2' && C.giornoValido(b.sollecito1Il) ? b.sollecito1Il : '',
+            // come sara' fissato sulla lettera: l'indirizzo in piu' per la risposta di questa tipologia
+            rispondiAnche: ((inc.copie || {}).rispondi || {})[String(b.categoria)] || ''
         };
-        return { ok: true, oggetto: C.oggetto(passo, d), html: C.html(passo, d), testo: C.testoSemplice(passo, d), da: (com ? com.nome : C.configurazione().nome) + ' <' + (C.configurazione(com ? com.casella : '').mittente || '') + '>' };
+        return { ok: true, copia: ((inc.copie || {}).cc || []).filter(x => x !== String(b.destinatarioPec || '').toLowerCase()), oggetto: C.oggetto(passo, d), html: C.html(passo, d), testo: C.testoSemplice(passo, d), da: (com ? com.nome : C.configurazione().nome) + ' <' + (C.configurazione(com ? com.casella : '').mittente || '') + '>' };
     },
     /* Una lettera nuova: la scheda nasce in bozza, poi arriva il PDF a pezzi. */
     async crea(db, prof, b) {
@@ -567,6 +571,29 @@ const AZIONI = {
         ].filter(x => x.prima !== x.dopo);
         if (campi.length) await traccia(db, prof, 'committente', { incaricoId: inc.id, cliente: inc.cliente, campi: campi, dettaglio: 'Vale per le lettere preparate da adesso: quelle già preparate restano sulla casella da cui sono partite, e a nome di chi erano.' });
         return { ok: true, committente: r.dopo ? DATI.committenteBreve(r.dopo) : null };
+    },
+    /* Copie, inoltri e indirizzi per la risposta di un incarico: per tutti gli
+       incarichi, li imposta chi ci lavora (non chi ha la sola visualizzazione).
+       Valgono per le lettere preparate da adesso; l'inoltro per ogni risposta
+       che arriva da adesso. Ogni cambio va nel registro dell'incarico. */
+    async copie(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        const r = daEsito(await DATI.impostaCopie(db, inc.id, b.copie || null, prof));
+        const lista = x => (x || []).join(', ') || 'nessuno';
+        const pr = r.prima || {}, dp = r.dopo || {};
+        const campi = [
+            { campo: 'In copia a ogni lettera', prima: lista(pr.cc), dopo: lista(dp.cc) },
+            { campo: 'Inoltra le risposte a', prima: lista(pr.inoltro), dopo: lista(dp.inoltro) }
+        ].concat(Object.keys(C.CATEGORIE).map(k => ({
+            campo: 'Rispondere anche a (' + C.CATEGORIE[k].nome + ')', prima: (pr.rispondi || {})[k] || 'nessuno', dopo: (dp.rispondi || {})[k] || 'nessuno'
+        }))).filter(x => x.prima !== x.dopo);
+        if (campi.length) {
+            await traccia(db, prof, 'copie-incarico', {
+                incaricoId: inc.id, cliente: inc.cliente, campi: campi,
+                dettaglio: 'Copie e indirizzi per la risposta valgono per le lettere preparate da adesso; l\'inoltro per le risposte che arrivano da adesso.'
+            });
+        }
+        return { ok: true, copie: r.dopo ? DATI.copieBreve(r.dopo) : null };
     },
     async supervisori(db, prof, b) {
         soloAdmin(prof);

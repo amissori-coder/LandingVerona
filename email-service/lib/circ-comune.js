@@ -413,9 +413,13 @@ function istruzioni(passo, d) {
                 : 'Vi invitiamo a rispondere entro e non oltre il ' + dataEstesa(d.scadenza) + '.'),
         come: [
             'a mezzo PEC, rispondendo direttamente a questo messaggio (' + d.casella + ');',
+        ].concat(d.rispondiAnche ? [
+            // l'indirizzo in piu' indicato per l'incarico (per esempio l'organo di controllo di un gruppo)
+            'inviandola anche all\'indirizzo ' + unaRiga(d.rispondiAnche, 200) + ';'
+        ] : []).concat([
             'lasciando invariato l\'oggetto: contiene il riferimento ' + d.codice + ', che ci permette di abbinare la Vostra risposta alla richiesta;',
             'allegando la lettera compilata e firmata, in formato PDF.'
-        ],
+        ]),
         perche: d.committente
             ? 'La risposta va inviata direttamente al soggetto incaricato della revisione legale (' + unaRiga(d.committente.nome, 160) + ') e non alla Società: è questo che ne garantisce l\'attendibilità come elemento probativo ai fini della revisione.'
             : 'La risposta va inviata direttamente a Revilaw S.p.A. e non alla Società: è questo che ne garantisce l\'attendibilità come elemento probativo ai fini della revisione.',
@@ -501,6 +505,12 @@ function html(passo, d) {
         + '</table></td></tr></table></body></html>';
 }
 
+/* Chi e' in copia di una lettera: fissato sulla lettera quando e' stata
+   preparata, vale per il primo invio e per i solleciti. */
+function copiaDi(invio) {
+    const cc = (invio && invio.copie && Array.isArray(invio.copie.cc)) ? invio.copie.cc : [];
+    return cc.map(x => String(x || '').trim().toLowerCase()).filter(x => EMAIL_RE.test(x));
+}
 /* I dati del messaggio di un passo, presi dalla scheda dell'invio. */
 function datiMessaggio(invio, passo) {
     const p = (invio.passi || {})[passo] || {};
@@ -510,6 +520,8 @@ function datiMessaggio(invio, passo) {
         bilancio: invio.bilancio, codice: invio.codice, casella: configurazione(invio.casella).mittente,
         // a nome di chi: quello fissato sulla lettera quando e' stata preparata
         committente: invio.committente && invio.committente.nome ? { tipo: invio.committente.tipo, nome: invio.committente.nome } : null,
+        // l'indirizzo in piu' a cui mandare la risposta, fissato sulla lettera quando e' stata preparata
+        rispondiAnche: (invio.copie && invio.copie.rispondi) || '',
         scadenza: passo === 'primo' ? invio.scadenza : (p.scadenza || invio.scadenza),
         scadenzaPrima: invio.scadenza,
         inviatoIl: primo.inviatoIl ? giornoRoma(primo.inviatoIl) : giornoRoma(),
@@ -527,5 +539,5 @@ module.exports = {
     LIMITI, CATEGORIE, AMBITI, ambitoDi, PASSI, NOME_PASSO, EMAIL_RE,
     giornoValido, orarioValido, giornoRoma, istanteRoma, oraBreve, aggiungiGiorni, dataEstesa, dataBreve,
     codiceNuovo, codiceDa, riferimentoNuovo, unaRiga, nomeFile, megabyte,
-    controllaRichiesta, oggetto, testoSemplice, html, datiMessaggio, messaggio
+    controllaRichiesta, oggetto, testoSemplice, html, datiMessaggio, messaggio, copiaDi
 };
