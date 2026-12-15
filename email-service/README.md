@@ -1699,6 +1699,37 @@ riprova al giro dopo; dopo due ore l'inoltro va nel registro degli errori, e si
 continua a provare per tre giorni. L'inoltro fatto resta scritto sulla
 risposta ("inoltrata a … il …") e nel registro (`risposta-inoltrata`).
 
+### Copie, inoltri e indirizzi per la risposta (tutti gli incarichi)
+
+Per ogni incarico chi ci lavora (team, responsabile dell'incarico e della
+qualita'; non chi ha la sola visualizzazione) puo' indicare, con l'azione
+`copie` (`{ incaricoId, copie: { cc, inoltro, rispondi } }`, `null` per
+togliere):
+
+| Campo | Che cosa fa |
+|---|---|
+| `cc` (fino a 5) | la PEC parte in copia a questi indirizzi, al primo invio e ai solleciti |
+| `inoltro` (fino a 5) | ogni risposta del destinatario si inoltra per posta ordinaria (lib/circ-inoltri.js), anche se l'incarico non e' "per conto di"; si sommano a quelli del committente |
+| `rispondi` (tipologia -> indirizzo) | il testo della PEC chiede di inviare la risposta anche a quell'indirizzo (per esempio l'organo di controllo di un gruppo); l'anteprima lo mostra |
+
+Stanno in `meta/circolarizzazioni`, campo `copie`. Copie e indirizzo si
+**fissano sulla lettera** quando e' preparata (`copie` della scheda in
+`circInvii`): cambiarli vale per le lettere nuove, i solleciti di quelle gia'
+preparate partono come il loro primo invio. L'inoltro vale per ogni risposta
+che arriva. Ogni cambio va nel registro (`copie-incarico`), campo per campo.
+
+**Chi e' in copia non e' il destinatario**:
+
+- la ricevuta di consegna di una copia si ignora (come prima); quella di
+  mancata consegna (`<consegna>` diversa dal destinatario) non tocca la
+  lettera e diventa un avviso nel registro degli errori;
+- un messaggio che arriva da chi e' in copia (per esempio un «rispondi a
+  tutti» del revisore del gruppo) resta sulla lettera con `copia: true`, ma
+  non e' la risposta: i solleciti restano, niente avviso a chi ha preparato la
+  lettera e niente inoltro.
+
+    node prove/circ-copie.prove.js
+
 ### I dati non restano sul portale
 
 Ai team l'area riservata lo dice in ogni pagina: ricevute e risposte vanno

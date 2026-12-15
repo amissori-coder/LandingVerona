@@ -40886,9 +40886,15 @@
         const x = ((st.giro || {}).caselle || {})[casella] || {};
         return Object.assign({}, st, { giro: Object.assign({}, st.giro, { sospesoFino: x.sospesoFino || 0, rifiuti: x.rifiuti || 0, rifiuto: x.rifiuto || null }) });
     }
-    /* Una risposta inoltrata (o da inoltrare) a chi ha la revisione legale. */
+    /* A chi si inoltrano le risposte di un incarico: quelli del «per conto di» e
+       quelli delle impostazioni dell'incarico («Inoltra le risposte a»). */
+    function pcInoltroDi(inc) {
+        const a = [].concat((inc && inc.committente && inc.committente.inoltro) || [], (inc && inc.copie && inc.copie.inoltro) || []);
+        return { inoltro: a.filter((x, i) => a.indexOf(x) === i) };
+    }
+    /* Una risposta inoltrata (o da inoltrare) per email. */
     function pcInoltroHtml(r, com) {
-        if (!r || r.automatica) return '';
+        if (!r || r.automatica || r.copia) return '';
         if (r.inoltrata) return '<span class="pc-nota">inoltrata a ' + esc((r.inoltrata.a || []).join(', ')) + ' il ' + esc(fmtDataOra(r.inoltrata.il))
             + ((r.inoltrata.mancanti || []).length ? ' · senza ' + esc(r.inoltrata.mancanti.join(', ')) + ' (troppo pesant' + (r.inoltrata.mancanti.length === 1 ? 'e' : 'i') + ')' : '') + '</span>';
         return com && (com.inoltro || []).length ? '<span class="pc-nota">da inoltrare a ' + esc(com.inoltro.join(', ')) + ': parte entro pochi minuti</span>' : '';
@@ -41059,7 +41065,7 @@
             nome: base + ' - ' + pcNomeFile((PC_PASSI[m.passo] || '') + ' ' + (PC_RICEVUTE[m.tipo] || m.tipo)) + '.eml'
         }));
         (s.risposte || []).forEach((r, i) => {
-            const n = base + ' - Risposta' + ((s.risposte || []).length > 1 ? ' ' + (i + 1) : '') + (r.automatica ? ' automatica' : '');
+            const n = base + ' - Risposta' + ((s.risposte || []).length > 1 ? ' ' + (i + 1) : '') + (r.automatica ? ' automatica' : (r.copia ? ' da chi era in copia' : ''));
             file.push({ corpo: { id: s.id, chiave: r.chiave }, peso: r.dimensione, nome: n + '.eml' });
             (r.allegati || []).forEach(a => file.push({ corpo: { id: s.id, chiave: r.chiave, parte: a.parte }, peso: a.dimensione, nome: n + ' - ' + pcNomeFile(a.nome) }));
         });
@@ -41096,7 +41102,7 @@
         const colonne = [['Società revisionata', 28], ['Destinatario', 34], ['PEC', 30], ['Tipo', 22], ['Inviata da', 30], ['Riferimento', 14], ['Saldo', 14], ['Note', 28], ['Lettera', 30], ['Inviata il', 17], ['Recapito', 20], ['Accettata il', 17], ['Consegnata il', 17],
             ['Problema di recapito', 34], ['Rispondere entro', 15], ['Primo sollecito', 30], ['Secondo sollecito', 30], ['Risposta', 16], ['Risposta ricevuta il', 17], ['Risposta da', 30], ['Allegati della risposta', 34], ['Preparata da', 22]];
         const righe = schede.map(s => {
-            const p = s.passi.primo, r = pcRecapito(p), vere = (s.risposte || []).filter(x => !x.automatica);
+            const p = s.passi.primo, r = pcRecapito(p), vere = (s.risposte || []).filter(x => !x.automatica && !x.copia);
             const da = s.esterna ? pcEsternoDetto(s.esterna) : (s.committente ? 'Revilaw per conto di: ' + s.committente.nome : 'Revilaw');
             return [s.cliente, s.destinatario, s.pec, pcCategoria(s.categoria), da, s.codice, s.saldo == null ? '' : pcEuro(s.saldo), s.nota || '', (s.allegato || {}).nome || '', quando(p.inviatoIl), s.stato === 'annullata' ? 'Annullata' : (s.esterna ? 'A cura di altri' : r.testo), quando(p.accettata), quando(p.consegnata),
                 p.errore || (p.problema || {}).motivo || '', fmtData(s.scadenza), sol(s.passi.sollecito1), sol(s.passi.sollecito2),
@@ -41640,7 +41646,7 @@
                 && (!PC.filtri.stato || (PC.filtri.stato === 'senza' ? (!s.risposta && s.passi.primo.stato === 'inviato' && s.stato !== 'errore')
                     : PC.filtri.stato === 'risposta' ? !!s.risposta : PC.filtri.stato === 'esterna' ? !!s.esterna && s.stato !== 'annullata' : s.stato === PC.filtri.stato));
             const viste = schede.filter(passa);
-            const dest = s => '<td data-label="Destinatario"><strong>' + esc(s.destinatario) + '</strong><span class="pc-nota">' + [s.pec, s.esterna ? 'la invia ' + pcEsternoDetto(s.esterna) : '', s.nota].filter(Boolean).map(esc).join(' · ') + '</span></td>';
+            const dest = s => '<td data-label="Destinatario"><strong>' + esc(s.destinatario) + '</strong><span class="pc-nota">' + [s.pec, s.esterna ? 'la invia ' + pcEsternoDetto(s.esterna) : '', s.copie && (s.copie.cc || []).length ? 'in copia: ' + s.copie.cc.join(', ') : '', s.nota].filter(Boolean).map(esc).join(' · ') + '</span></td>';
             const apri = '<td data-label=""><button type="button" class="btn btn-sm btn-secondary pc-apri">Apri</button></td>';
             const riga = (s, celle) => '<tr class="cliccabile' + (s.stato === 'annullata' ? ' pc-annullata' : '') + '" data-id="' + esc(s.id) + '">' + celle + '</tr>';
             /* Una tabella per tipologia, SEMPRE: anche quando per quella
@@ -41680,7 +41686,7 @@
                     lettere.forEach(s => {
                         (s.risposte || []).forEach(r => righe.push(riga(s, dest(s)
                             + '<td data-label="Ricevuta il">' + esc(fmtDataOra(r.quando)) + '</td>'
-                            + '<td data-label="Da">' + esc(r.da) + '<span class="pc-nota">' + (r.automatica ? 'risposta automatica' : (r.certificata ? 'PEC' : 'posta ordinaria')) + (r.via === 'manuale' ? ' · associata a mano' : '') + '</span>' + pcInoltroHtml(r, inc.committente) + '</td>'
+                            + '<td data-label="Da">' + esc(r.da) + '<span class="pc-nota">' + (r.copia ? 'da chi è in copia: non è la risposta del destinatario' : r.automatica ? 'risposta automatica' : (r.certificata ? 'PEC' : 'posta ordinaria')) + (r.via === 'manuale' ? ' · associata a mano' : '') + '</span>' + pcInoltroHtml(r, pcInoltroDi(inc)) + '</td>'
                             + '<td data-label="Oggetto">' + esc(r.oggetto || '(senza oggetto)') + '</td>'
                             + '<td data-label="Allegati">' + ((r.allegati || []).length ? esc(r.allegati.map(a => a.nome).join(', ')) : '<span class="pc-muto">nessuno</span>') + '</td>' + apri)));
                         if (s.risposta && s.risposta.modo === 'manuale') righe.push(riga(s, dest(s)
@@ -41712,7 +41718,7 @@
                     : '<strong>Le tabelle sono pronte, una per tipologia di lettera.</strong><span>Con «Nuove lettere» compili per ogni tipologia l\'elenco dei destinatari, alleghi a ciascuno la sua lettera in PDF e scegli le date della risposta e dei solleciti. Lo stesso pulsante servirà poi per integrare gli invii.</span>')
                 + '</div><button type="button" class="btn btn-primary pc-nuove-btn">' + piu + 'Nuove lettere</button></div>';
             const avvisoSola = sola ? '<div class="pc-avviso pc-sola" role="note"><strong>Sola visualizzazione.</strong> Di questo incarico vedi invii, ricevute e risposte, li puoi scaricare e puoi stampare il report. Le lettere le prepara e le modifica chi è nel team, il responsabile dell\'incarico o il responsabile della qualità.</div>' : '';
-            const nRisposte = schede.reduce((t, s) => t + (s.risposte || []).filter(r => !r.automatica).length + (s.risposta && s.risposta.modo === 'manuale' ? 1 : 0), 0);
+            const nRisposte = schede.reduce((t, s) => t + (s.risposte || []).filter(r => !r.automatica && !r.copia).length + (s.risposta && s.risposta.modo === 'manuale' ? 1 : 0), 0);
             const opz = (v, t) => '<option value="' + v + '"' + (PC.filtri.stato === v ? ' selected' : '') + '>' + t + '</option>';
             const area = pcNomeAmbito(st, amb);
             // il registro di questa societa': le operazioni dell'area aperta e quelle che riguardano tutto l'incarico
@@ -41732,6 +41738,7 @@
                     .map(([a, b]) => '<div class="sr-fatto"><span class="sr-oggi-et">' + esc(a) + '</span><span class="sr-fatto-riga"><strong>' + esc(b || '-') + '</strong></span></div>').join('')
                 + '</div>'
                 + pcCommittenteHtml(inc, st)
+                + pcCopieHtml(inc, st, amb)
                 + avvisoSola + pcAvvisoHtml() + pcSospesoHtml(pcStatoDellaCasella(st, com && com.casella)) + pcKpi(c)
                 + '<div class="card" id="pc-lettere">'
                 + '<div class="tab-dest pc-schede" role="tablist">'
@@ -41788,6 +41795,7 @@
             if (canc) canc.addEventListener('click', () => pcModaleCancella(inc));
             const bCom = document.getElementById('pc-committente');
             if (bCom) bCom.addEventListener('click', () => pcModaleCommittente(inc, st, carica));
+            document.querySelectorAll('.pc-copie-btn').forEach(b => b.addEventListener('click', () => pcModaleCopie(inc, st, amb, carica)));
             // finche' c'e' qualcosa in coda la pagina si aggiorna da sola
             pcFermaTimer();
             if (schede.some(s => s.stato === 'coda')) PC.timer = setTimeout(() => { if (qui() && !document.querySelector('#modale-contenitore .modale')) carica(); else if (qui()) PC.timer = setTimeout(carica, 6000); }, 5000);
@@ -41821,6 +41829,74 @@
             + ((com.inoltro || []).length ? ' Ogni risposta gli viene inoltrata per email, con il testo e gli allegati, a <strong>' + esc(com.inoltro.join(', ')) + '</strong>.' : '') + '</p>'
             + (com.casellaPronta === false ? '<p class="pc-errore-riga">Questa casella non è configurata sul servizio: finché l\'amministratore non la configura, le lettere restano in coda.</p>' : '')
             + '</div>' + (puo ? '<button type="button" class="btn btn-sm btn-secondary no-stampa" id="pc-committente">Modifica</button>' : '') + '</div>';
+    }
+    /* Copie, inoltri e indirizzi per la risposta dell'incarico: per tutti gli
+       incarichi, li imposta chi ci lavora. Il riquadro mostra quelli dell'area
+       aperta (l'indirizzo per la risposta e' per tipologia di lettera). */
+    function pcCopieRispondi(inc, st, amb) {
+        const r = (inc.copie && inc.copie.rispondi) || {}, per = {};
+        (st.categorie || []).filter(x => x.ambito === amb && r[x.id]).forEach(x => { (per[r[x.id]] = per[r[x.id]] || []).push(x.nome); });
+        return Object.keys(per).map(a => esc(a) + ' <span class="pc-muto">(' + esc(per[a].join(', ')) + ')</span>');
+    }
+    function pcCopieHtml(inc, st, amb) {
+        const cp = inc.copie, sola = !!inc.soloLettura;
+        if (!cp) return sola ? '' : '<p class="pc-committente-vuoto no-stampa">Qualcuno va messo in copia delle lettere (per esempio il revisore del gruppo), vuole le risposte o va indicato come altro indirizzo per la risposta? <button type="button" class="pc-link pc-copie-btn">Imposta copie e indirizzi per la risposta</button></p>';
+        const risp = pcCopieRispondi(inc, st, amb);
+        const voci = [];
+        if ((cp.cc || []).length) voci.push('<strong>In copia a ogni lettera:</strong> ' + esc(cp.cc.join(', ')) + ', al primo invio e ai solleciti.');
+        if ((cp.inoltro || []).length) voci.push('<strong>Risposte inoltrate a:</strong> ' + esc(cp.inoltro.join(', ')) + ', per email, con il testo e gli allegati.');
+        if (risp.length) voci.push('<strong>Rispondere anche a:</strong> ' + risp.join('; ') + '. La PEC chiede al destinatario di mandare la risposta anche lì.');
+        return '<div class="pc-committente pc-copie"><div class="pc-committente-testo"><strong>Copie e indirizzi per la risposta</strong>'
+            + (voci.length ? '<ul class="pc-copie-voci">' + voci.map(v => '<li>' + v + '</li>').join('') + '</ul>' : '<p class="pc-muto">Niente per «' + esc(pcNomeAmbito(st, amb)) + '»: le impostazioni riguardano le tipologie dell\'altra area.</p>')
+            + '<p class="hint">Valgono per le lettere preparate da adesso; l\'inoltro per ogni risposta che arriva. Impostato da ' + esc(String(cp.da || '').replace(/\s*<.*$/, '')) + (cp.aggiornato ? ' il ' + esc(fmtDataOra(cp.aggiornato)) : '') + '.</p>'
+            + '</div>' + (sola ? '' : '<button type="button" class="btn btn-sm btn-secondary no-stampa pc-copie-btn">Modifica</button>') + '</div>';
+    }
+    function pcCopieAvviso(inc, st, amb) {
+        const cp = inc.copie;
+        if (!cp) return '';
+        const risp = pcCopieRispondi(inc, st, amb), cc = cp.cc || [];
+        if (!cc.length && !risp.length) return '';
+        return '<p class="pc-avviso pc-copie-avviso">' + (cc.length ? 'Queste lettere partono <strong>in copia a ' + esc(cc.join(', ')) + '</strong>, anche nei solleciti. ' : '')
+            + (risp.length ? 'La PEC chiede di rispondere anche a: ' + risp.join('; ') + '.' : '') + '</p>';
+    }
+    function pcModaleCopie(inc, st, amb, fatto) {
+        const cp = inc.copie || { cc: [], inoltro: [], rispondi: {} };
+        const cats = (st.categorie || []).filter(x => x.ambito === amb);
+        apriModale('<h2>Copie e indirizzi per la risposta · ' + esc(inc.cliente) + '</h2>'
+            + '<p class="descrizione" style="text-align:justify;">Per gli incarichi in cui qualcuno va tenuto informato delle circolarizzazioni: per esempio il revisore del gruppo, che vuole essere in copia e ricevere le risposte, o l\'organo di controllo a cui i destinatari devono rispondere anche direttamente. Copie e indirizzi valgono per le lettere preparate da adesso, al primo invio e ai solleciti; l\'inoltro per ogni risposta che arriva da adesso. Chi è in copia non conta come destinatario: le sue ricevute e i suoi messaggi non cambiano lo stato delle lettere.</p>'
+            + '<div class="campo"><label for="pc-cp-cc">In copia a ogni lettera</label><input id="pc-cp-cc" value="' + esc((cp.cc || []).join(', ')) + '" placeholder="revisore@gruppo.it" spellcheck="false">'
+            + '<div class="hint">Fino a cinque indirizzi, PEC o email, separati da virgola.</div></div>'
+            + '<div class="campo"><label for="pc-cp-ino">Inoltra le risposte a</label><input id="pc-cp-ino" value="' + esc((cp.inoltro || []).join(', ')) + '" placeholder="revisore@gruppo.it" spellcheck="false">'
+            + '<div class="hint">Fino a cinque indirizzi email. Ogni risposta del destinatario arriva anche lì, con il testo e gli allegati; chi riceve può rispondere a chi ha preparato la lettera.</div></div>'
+            + '<fieldset class="pc-cp-rispondi"><legend>Rispondere anche a, per tipologia di lettera («' + esc(pcNomeAmbito(st, amb)) + '»)</legend>'
+            + '<p class="hint">La PEC chiede al destinatario di mandare la risposta anche a questo indirizzo. Lascia vuote le tipologie che non lo richiedono.</p>'
+            + '<div class="pc-cp-tutte"><input id="pc-cp-tutte" placeholder="Stesso indirizzo per tutte le tipologie" spellcheck="false"><button type="button" class="btn btn-sm btn-secondary" id="pc-cp-applica">Applica a tutte</button></div>'
+            + cats.map(c => '<div class="campo pc-cp-riga"><label for="pc-cp-r-' + esc(c.id) + '">' + esc(c.nome) + '</label><input id="pc-cp-r-' + esc(c.id) + '" data-cat="' + esc(c.id) + '" value="' + esc((cp.rispondi || {})[c.id] || '') + '" spellcheck="false"></div>').join('')
+            + '</fieldset>'
+            + '<p class="msg-errore hidden" id="pc-cp-err"></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="pc-cp-no">Annulla</button>'
+            + (inc.copie ? '<button type="button" class="btn btn-ghost pc-pericolo" id="pc-cp-togli">Togli tutto</button>' : '')
+            + '<button type="button" class="btn btn-primary" id="pc-cp-si">Salva</button></div>', { classe: 'larga' });
+        const $ = id => document.getElementById(id);
+        const err = t => { $('pc-cp-err').textContent = t || ''; $('pc-cp-err').classList.toggle('hidden', !t); };
+        const lista = v => String(v || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+        const manda = async (copie, detto) => {
+            const r = await pcChiama('copie', { incaricoId: inc.id, copie: copie });
+            if (!r.ok) { err(r.msg || 'Non salvato.'); return; }
+            chiudiModale(); toast(detto, 'verde'); PC.quando = 0; fatto();
+        };
+        $('pc-cp-applica').addEventListener('click', () => { const v = $('pc-cp-tutte').value.trim(); document.querySelectorAll('.pc-cp-riga input').forEach(i => { i.value = v; }); });
+        $('pc-cp-no').addEventListener('click', chiudiModale);
+        $('pc-cp-si').addEventListener('click', ev => conAttesa(ev.currentTarget, () => {
+            // le tipologie dell'altra area restano come sono
+            const rispondi = Object.assign({}, cp.rispondi || {});
+            document.querySelectorAll('.pc-cp-riga input').forEach(i => { const v = i.value.trim(); if (v) rispondi[i.dataset.cat] = v; else delete rispondi[i.dataset.cat]; });
+            return manda({ cc: lista($('pc-cp-cc').value), inoltro: lista($('pc-cp-ino').value), rispondi: rispondi }, 'Salvato: vale per le lettere preparate da adesso.');
+        }, { testo: 'Salvo…' }));
+        if ($('pc-cp-togli')) $('pc-cp-togli').addEventListener('click', ev => {
+            if (!window.confirm('Le nuove lettere di questo incarico partiranno senza copie e senza altri indirizzi per la risposta, e le risposte non verranno più inoltrate. Quelle già preparate restano come sono.\n\nProcedere?')) return;
+            conAttesa(ev.currentTarget, () => manda(null, 'Tolte copie, inoltri e indirizzi per la risposta.'), { testo: 'Salvo…' });
+        });
     }
     function pcModaleCommittente(inc, st, fatto) {
         const com = inc.committente || null;
@@ -41961,7 +42037,9 @@
         const area = pcNomeAmbito(st, amb), adesso = Date.now();
         const com = inc.committente || null;
         const dati = [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team di revisione', inc.team]]
-            .concat(com ? [['Per conto di', com.nome]] : []).concat([['Casella PEC di invio e di risposta', com ? com.casellaIndirizzo : st.casella]]);
+            .concat(com ? [['Per conto di', com.nome]] : []).concat([['Casella PEC di invio e di risposta', com ? com.casellaIndirizzo : st.casella]])
+            .concat(inc.copie && (inc.copie.cc || []).length ? [['In copia a ogni lettera', inc.copie.cc.join(', ')]] : [])
+            .concat(pcInoltroDi(inc).inoltro.length ? [['Risposte inoltrate a', pcInoltroDi(inc).inoltro.join(', ')]] : []);
         const sollInviati = c.sollecito1.inviati + c.sollecito2.inviati, sollProgr = c.sollecito1.programmati + c.sollecito2.programmati;
         const numeri = [
             ['', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (c.esterne ? c.esterne + ' a cura di altri' : (c.totale ? 'tutte partite' : ''))],
@@ -42071,7 +42149,7 @@
             });
             if (!f.corpo.isConnected) return;
             f.corpo.innerHTML = '<div class="tab-dest">' + disponibili.map(p => '<button type="button" class="tab-btn' + (p === passo ? ' attivo' : '') + '" data-passo="' + p + '">' + esc(PC_PASSI[p]) + '</button>').join('') + '</div>'
-                + (r.ok ? (r.da ? '<p class="pc-casella"><strong>Da:</strong> ' + esc(r.da) + '</p>' : '') + '<p class="pc-casella"><strong>Oggetto:</strong> ' + esc(r.oggetto) + '</p><iframe class="pc-anteprima" title="Anteprima della PEC" sandbox=""></iframe>'
+                + (r.ok ? (r.da ? '<p class="pc-casella"><strong>Da:</strong> ' + esc(r.da) + '</p>' : '') + ((r.copia || []).length ? '<p class="pc-casella"><strong>In copia:</strong> ' + esc(r.copia.join(', ')) + '</p>' : '') + '<p class="pc-casella"><strong>Oggetto:</strong> ' + esc(r.oggetto) + '</p><iframe class="pc-anteprima" title="Anteprima della PEC" sandbox=""></iframe>'
                     + '<p class="hint">Il riferimento RVL-XXXXXX è un segnaposto: ogni lettera riceve il suo al momento dell\'invio. In allegato parte il PDF della lettera.</p>'
                     : '<p class="msg-errore">' + esc(r.msg) + '</p>');
             if (r.ok) f.corpo.querySelector('iframe').srcdoc = r.html;
@@ -42193,6 +42271,7 @@
 
         apriModale('<h2>Nuove lettere · ' + esc(inc.cliente) + '</h2>'
             + '<div class="pc-nuove">'
+            + pcCopieAvviso(inc, st, amb)
             + '<p class="pc-bozza" id="pc-n-bozza">Cerco la bozza salvata…</p>'
             + '<div class="pc-n-testa">'
             + '<div class="campo"><label for="pc-n-bil">Bilancio al</label><input type="date" id="pc-n-bil" value="' + ((Number(oggi.slice(5, 7)) <= 9 ? anno - 1 : anno) + '-12-31') + '"></div>'
@@ -43017,9 +43096,10 @@
             + '<td data-label="Inviata il">' + quando(p.inviatoIl) + '</td><td data-label="Accettata il">' + quando(p.accettata) + '</td><td data-label="Consegnata il">' + quando(p.consegnata) + '</td>'
             + '<td data-label="Ricevute">' + ricevute(passo) + '</td></tr>';
         const risposte = (s.risposte || []).map((r, i) => '<li class="pc-risposta" data-i="' + i + '">'
-            + '<div class="pc-risposta-testa"><strong>' + esc(fmtDataOra(r.quando)) + '</strong> · ' + esc(r.da) + ' ' + pcBadge(r.automatica ? 'grigio' : (r.certificata ? 'verde' : 'ambra'), r.automatica ? 'Risposta automatica' : (r.certificata ? 'PEC' : 'Posta ordinaria'))
+            + '<div class="pc-risposta-testa"><strong>' + esc(fmtDataOra(r.quando)) + '</strong> · ' + esc(r.da) + ' ' + (r.copia ? pcBadge('grigio', 'Da chi è in copia', 'Messaggio di chi è in copia della lettera: resta qui, ma non è la risposta del destinatario e non ferma i solleciti')
+                : pcBadge(r.automatica ? 'grigio' : (r.certificata ? 'verde' : 'ambra'), r.automatica ? 'Risposta automatica' : (r.certificata ? 'PEC' : 'Posta ordinaria')))
             + (r.via === 'manuale' ? ' ' + pcBadge('neutro', 'Associata a mano', r.associataDa ? 'da ' + r.associataDa.da : '') : '') + '</div>'
-            + '<div class="pc-risposta-ogg">' + esc(r.oggetto || '(senza oggetto)') + pcInoltroHtml(r, ((PC.elenco || {}).incarico || {}).committente) + '</div>'
+            + '<div class="pc-risposta-ogg">' + esc(r.oggetto || '(senza oggetto)') + pcInoltroHtml(r, pcInoltroDi((PC.elenco || {}).incarico)) + '</div>'
             + '<div class="pc-azioni"><button type="button" class="btn btn-sm btn-secondary pc-l-leggi">Leggi</button>'
             + '<button type="button" class="btn btn-sm btn-ghost pc-l-eml" data-chiave="' + esc(r.chiave) + '">Scarica il messaggio (.eml)</button>'
             + (r.allegati || []).map(a => '<button type="button" class="btn btn-sm btn-ghost pc-l-all" data-parte="' + esc(a.parte) + '">' + esc(a.nome) + ' <span class="pc-muto">' + esc(pcPeso(a.dimensione / 1.37)) + '</span></button>').join('')

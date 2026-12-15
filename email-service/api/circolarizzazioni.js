@@ -102,6 +102,8 @@ function perArea(inv) {
         // da quale casella parte, a nome di chi, e se la manda un altro soggetto
         casella: C.idCasella(inv.casella), casellaIndirizzo: C.configurazione(inv.casella).mittente || '',
         committente: inv.committente || null, esterna: inv.esterna || null,
+        // chi e' in copia e l'altro indirizzo per la risposta, fissati quando la lettera e' stata preparata
+        copie: inv.copie ? { cc: (inv.copie.cc || []).slice(), rispondi: inv.copie.rispondi || '' } : null,
         passi: { primo: passo(passi.primo), sollecito1: passo(passi.sollecito1), sollecito2: passo(passi.sollecito2) },
         risposta: inv.risposta || null,
         risposte: (inv.risposte || []).map(r => ({
