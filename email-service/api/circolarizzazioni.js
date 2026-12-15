@@ -578,6 +578,7 @@ const AZIONI = {
        che arriva da adesso. Ogni cambio va nel registro dell'incarico. */
     async copie(db, prof, b) {
         const inc = incaricoScrivibile(prof, b.incaricoId);
+        if (!inc.copieAttive) esci(403, 'Copie e indirizzi per la risposta non sono attivi per questo incarico: li attiva l\'amministratore.');
         const r = daEsito(await DATI.impostaCopie(db, inc.id, b.copie || null, prof));
         const lista = x => (x || []).join(', ') || 'nessuno';
         const pr = r.prima || {}, dp = r.dopo || {};
@@ -594,6 +595,24 @@ const AZIONI = {
             });
         }
         return { ok: true, copie: r.dopo ? DATI.copieBreve(r.dopo) : null };
+    },
+    /* L'amministratore attiva copie e indirizzi per la risposta su un incarico
+       (o li disattiva). Gli incarichi non attivati restano con la gestione
+       normale. */
+    async 'copie-attiva'(db, prof, b) {
+        soloAdmin(prof);
+        const inc = DATI.incaricoDi(prof, b.incaricoId);
+        if (!inc) esci(404, 'Incarico non trovato.');
+        const r = daEsito(await DATI.impostaCopieAttive(db, inc.id, b.attive === true, prof));
+        if (r.prima !== r.dopo) {
+            await traccia(db, prof, 'copie-attivate', {
+                incaricoId: inc.id, cliente: inc.cliente,
+                campi: [{ campo: 'Copie e indirizzi per la risposta', prima: r.prima ? 'attivi' : 'non attivi', dopo: r.dopo ? 'attivi' : 'non attivi' }],
+                dettaglio: r.dopo ? 'Chi lavora sull\'incarico può indicare chi va in copia delle lettere, a chi inoltrare le risposte e gli altri indirizzi per la risposta.'
+                    : 'Le lettere nuove partono senza copie e le risposte non si inoltrano più per questa via; quelle già preparate restano come sono. I valori restano salvati.'
+            });
+        }
+        return { ok: true, copieAttive: r.dopo };
     },
     async supervisori(db, prof, b) {
         soloAdmin(prof);

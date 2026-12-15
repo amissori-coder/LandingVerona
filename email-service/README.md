@@ -1699,12 +1699,19 @@ riprova al giro dopo; dopo due ore l'inoltro va nel registro degli errori, e si
 continua a provare per tre giorni. L'inoltro fatto resta scritto sulla
 risposta ("inoltrata a … il …") e nel registro (`risposta-inoltrata`).
 
-### Copie, inoltri e indirizzi per la risposta (tutti gli incarichi)
+### Copie, inoltri e indirizzi per la risposta (incarichi attivati dall'amministratore)
 
-Per ogni incarico chi ci lavora (team, responsabile dell'incarico e della
-qualita'; non chi ha la sola visualizzazione) puo' indicare, con l'azione
-`copie` (`{ incaricoId, copie: { cc, inoltro, rispondi } }`, `null` per
-togliere):
+Sono un'opzione per incarico che **attiva solo l'amministratore** (azione
+`copie-attiva`, `{ incaricoId, attive }`; campo `copieAttive` di
+`meta/circolarizzazioni`; registro `copie-attivate`). Negli incarichi non
+attivati non si usano (gestione normale): il profilo non le porta, le lettere
+non le fissano, le risposte non si inoltrano per questa via, l'azione `copie`
+risponde 403. Disattivate, i valori restano salvati e tornano riattivandole.
+
+Negli incarichi attivati chi ci lavora (team, responsabile dell'incarico e
+della qualita'; non chi ha la sola visualizzazione) puo' indicare, con
+l'azione `copie` (`{ incaricoId, copie: { cc, inoltro, rispondi } }`, `null`
+per togliere i valori):
 
 | Campo | Che cosa fa |
 |---|---|

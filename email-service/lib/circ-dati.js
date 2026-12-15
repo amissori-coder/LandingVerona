@@ -108,7 +108,7 @@ function ruoliSuIncarico(inc, idPersone, risolvi) {
     return r;
 }
 const STATI_ESCLUSI = ['proposta', 'nonAccettato'];     // un incarico mai partito non ha circolarizzazioni
-function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio, copie) {
+function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio, copie, copieAttive) {
     const nomi = campo => dividiNomi(campo).map(t => nomePersona(risolvi(t)) || t).join(', ');
     const out = {
         id: String(inc.id), cliente: String(inc.cliente || ''), stato: String(inc.stato || 'attivo'),
@@ -120,7 +120,10 @@ function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio
     // e' del territorio di chi guarda (coordinatore o vice): non e' un ruolo di lavoro, e non sta in `ruoli`
     if (territorio) out.territorio = true;
     if (committente) out.committente = committenteBreve(committente);
-    if (copie) out.copie = copieBreve(copie);
+    /* Copie, inoltri e indirizzi per la risposta valgono SOLO negli incarichi in
+       cui li ha attivati l'amministratore: negli altri non ci sono (gestione
+       normale), anche se nelle impostazioni fossero rimasti dei valori. */
+    if (copieAttive) { out.copieAttive = true; out.copie = copieBreve(copie || {}); }
     return out;
 }
 /* Copie, inoltri e indirizzi per la risposta di un incarico, come li vede
@@ -196,7 +199,13 @@ async function impostazioni(db) {
         const x = d.copie[k];
         if (x && typeof x === 'object') copie[k] = x;
     });
-    return { supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti, copie: copie };
+    // gli incarichi in cui l'amministratore li ha attivati: incarico -> { il, da }
+    const copieAttive = {};
+    Object.keys(d.copieAttive || {}).forEach(k => {
+        const x = d.copieAttive[k];
+        if (x && typeof x === 'object') copieAttive[k] = x;
+    });
+    return { supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti, copie: copie, copieAttive: copieAttive };
 }
 /* `ue` e' il risultato di utenteEffettivo(): per un collaboratore valgono i
    permessi del suo utente di riferimento, e nei timbri resta chi ha agito. */
@@ -241,7 +250,7 @@ async function profilo(db, ue, base) {
         const ruoli = mie.size ? ruoliSuIncarico(inc, mie, risolvi) : [];
         const lavora = admin || supervisore || ruoli.length > 0;
         const territorio = citato(inc.coordinatore) || (!!terr && terr.chiavi.has(chiaveRegione(inc.regione)));
-        if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio, (imp.copie || {})[String(inc.id)]));
+        if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio, (imp.copie || {})[String(inc.id)], !!(imp.copieAttive || {})[String(inc.id)]));
     });
     const nome = String((ue.sessione && ue.sessione.nome) || (ue.dati && ue.dati.nome) || sessione);
     return {
@@ -1090,6 +1099,18 @@ function indirizziPuliti(v, nome) {
     if (unici.length > MAX_COPIE) return { errore: 'Al massimo ' + MAX_COPIE + ' indirizzi in «' + nome + '».' };
     return { lista: unici };
 }
+/* L'amministratore attiva (o disattiva) copie e indirizzi per la risposta per
+   un incarico. Disattivati, i valori restano salvati ma non si usano: le
+   lettere nuove partono senza copie e le risposte non si inoltrano piu' per
+   questa via. Torna { ok, prima, dopo } (vero/falso). */
+async function impostaCopieAttive(db, incaricoId, attive, prof) {
+    incaricoId = String(incaricoId || '');
+    if (!incaricoId) return { ok: false, stato: 400, msg: 'Incarico non indicato.' };
+    const prima = !!(await impostazioni(db)).copieAttive[incaricoId];
+    const dopo = attive === true;
+    if (prima !== dopo) await docImpostazioni(db).set({ copieAttive: { [incaricoId]: dopo ? { il: Date.now(), da: prof.firma } : null }, aggiornato: Date.now(), da: prof.firma }, { merge: true });
+    return { ok: true, prima: prima, dopo: dopo };
+}
 async function impostaCopie(db, incaricoId, x, prof) {
     incaricoId = String(incaricoId || '');
     if (!incaricoId) return { ok: false, stato: 400, msg: 'Incarico non indicato.' };
@@ -1284,7 +1305,7 @@ async function pulizia(db, ora, max) {
 
 module.exports = {
     INVII, RIF, MSG, INC, PROPRIETARIO, VERIFICA_MS, RIPROVA_MS, MAX_TENTATIVI,
-    profilo, profiloBreve, leggiBase, incaricoDi, impostazioni, docImpostazioni, impostaCommittente, committenteBreve, impostaCopie, copieBreve,
+    profilo, profiloBreve, leggiBase, incaricoDi, impostazioni, docImpostazioni, impostaCommittente, committenteBreve, impostaCopie, impostaCopieAttive, copieBreve,
     statoDi, prossimoDi, passoDovuto, conteggi, conteggiPerAmbito, passo, inviato, esitoPasso,
     schedeIncarico, leggi, riepiloghi, crea, caricaPezzo, caricaIntero, leggiAllegato,
     chiaviMsgId, trovaRiferimento, prendi, esitoInvio, rifiutoProprio, respintaInAttesa,

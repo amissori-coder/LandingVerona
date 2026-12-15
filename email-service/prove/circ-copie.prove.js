@@ -9,6 +9,9 @@
    codice provato e' quello vero.
 
    COSA DIMOSTRANO
+     - si usano solo negli incarichi in cui l'amministratore li ha
+       attivati (gli altri restano con la gestione normale): li attiva
+       e disattiva solo lui, e resta nel registro;
      - chi lavora sull'incarico imposta chi va in copia, a chi si
        inoltrano le risposte e, per tipologia, l'altro indirizzo a
        cui chiedere la risposta; chi ha la sola visualizzazione e chi
@@ -86,9 +89,29 @@ const registro = azione => [...dati.keys()].filter(k => /^circRegistro\//.test(k
 const EY = 'revisore.gruppo@ey-prova.it', ORGANO = 'organo.controllo@legalmail-prova.it', LEGALI = 'conferme@bc-prova.it';
 
 (async () => {
-    /* ============ 1. chi imposta, e che cosa ============ */
+    /* ============ 0. l'attivazione, solo dell'amministratore ============ */
     const imposta = (chi, copie, inc) => chiama(chi, { azione: 'copie', incaricoId: inc || 'inc-alfa', copie: copie });
-    let r = await imposta('marta@studio.it', { cc: 'non-e-un-indirizzo' });
+    const attiva = (chi, si, inc) => chiama(chi, { azione: 'copie-attiva', incaricoId: inc || 'inc-alfa', attive: si });
+    let r = await imposta('marta@studio.it', { cc: [EY] });
+    verifica('finché non sono attivi il team non imposta niente', r.http === 403 && /amministratore/.test(r.msg), r);
+    let st = await chiama('marta@studio.it', { azione: 'stato' });
+    verifica('e l\'incarico ha la gestione normale', !st.incarichi.find(i => i.id === 'inc-alfa').copieAttive && !st.incarichi.find(i => i.id === 'inc-alfa').copie);
+    r = await attiva('marta@studio.it', true);
+    verifica('il team non li attiva', r.http === 403, r);
+    r = await attiva('giulia@studio.it', true);
+    verifica('il partner nemmeno', r.http === 403, r);
+    r = await attiva('admin@studio.it', true);
+    verifica('l\'amministratore li attiva', r.ok && r.copieAttive === true, r);
+    const regA = registro('copie-attivate');
+    verifica('nel registro dell\'incarico', regA.length === 1 && regA[0].incaricoId === 'inc-alfa' && regA[0].campi[0].prima === 'non attivi' && regA[0].campi[0].dopo === 'attivi', regA);
+    r = await attiva('admin@studio.it', true);
+    verifica('attivarli di nuovo non scrive niente', r.ok && registro('copie-attivate').length === 1);
+    st = await chiama('marta@studio.it', { azione: 'stato' });
+    const alfaA = st.incarichi.find(i => i.id === 'inc-alfa');
+    verifica('attivi e ancora vuoti', alfaA.copieAttive === true && alfaA.copie.cc.length === 0 && Object.keys(alfaA.copie.rispondi).length === 0, alfaA);
+
+    /* ============ 1. chi imposta, e che cosa ============ */
+    r = await imposta('marta@studio.it', { cc: 'non-e-un-indirizzo' });
     verifica('un indirizzo sbagliato è respinto', r.http === 400 && /non valido/.test(r.msg), r);
     r = await imposta('marta@studio.it', { cc: ['a@x.it', 'b@x.it', 'c@x.it', 'd@x.it', 'e@x.it', 'f@x.it'] });
     verifica('più di cinque indirizzi in copia sono respinti', r.http === 400 && /cinque|5/.test(r.msg), r);
@@ -106,7 +129,7 @@ const EY = 'revisore.gruppo@ey-prova.it', ORGANO = 'organo.controllo@legalmail-p
         && reg[0].campi.some(c => c.campo === 'Rispondere anche a (Istituti di credito)' && c.dopo === ORGANO) && reg[0].campi.length === 5, reg[0] && reg[0].campi);
     r = await imposta('marta@studio.it', { cc: [EY], inoltro: [EY], rispondi: { banca: ORGANO, factor: ORGANO, legale: LEGALI } });
     verifica('salvato uguale non scrive di nuovo nel registro', r.ok && registro('copie-incarico').length === 1);
-    let st = await chiama('marta@studio.it', { azione: 'stato' });
+    st = await chiama('marta@studio.it', { azione: 'stato' });
     verifica('l\'incarico la porta nello stato', st.incarichi.find(i => i.id === 'inc-alfa').copie.cc.join() === EY);
     st = await chiama('giulia@studio.it', { azione: 'stato' });
     verifica('chi ha la sola visualizzazione la vede; l\'incarico senza impostazione non ha niente', st.incarichi.find(i => i.id === 'inc-alfa').copie.rispondi.legale === LEGALI && !st.incarichi.find(i => i.id === 'inc-beta').copie);
@@ -198,7 +221,31 @@ const EY = 'revisore.gruppo@ey-prova.it', ORGANO = 'organo.controllo@legalmail-p
     verifica('la lettera con la consegna non riuscita non manda solleciti', !posta.slice(p1).some(m => m.to === 'cliente.uno@pec.it'));
     r = await imposta('anna@studio.it', { cc: [], inoltro: [], rispondi: {} });
     st = await chiama('anna@studio.it', { azione: 'stato' });
-    verifica('tutto vuoto toglie l\'impostazione', r.ok && r.copie === null && !st.incarichi.find(i => i.id === 'inc-alfa').copie);
+    const vuote = st.incarichi.find(i => i.id === 'inc-alfa').copie;
+    verifica('tutto vuoto toglie i valori (restano attivi)', r.ok && r.copie === null && vuote.cc.length === 0 && vuote.inoltro.length === 0 && Object.keys(vuote.rispondi).length === 0, vuote);
+
+    /* ============ 7. disattivati: si torna alla gestione normale ============ */
+    await imposta('anna@studio.it', { cc: [EY], inoltro: [EY], rispondi: { banca: ORGANO } });
+    r = await attiva('admin@studio.it', false);
+    verifica('l\'amministratore li disattiva', r.ok && r.copieAttive === false && registro('copie-attivate').length === 2 && registro('copie-attivate')[1].campi[0].dopo === 'non attivi');
+    st = await chiama('marta@studio.it', { azione: 'stato' });
+    verifica('l\'incarico torna alla gestione normale', !st.incarichi.find(i => i.id === 'inc-alfa').copieAttive && !st.incarichi.find(i => i.id === 'inc-alfa').copie);
+    r = await imposta('marta@studio.it', { cc: [EY] });
+    verifica('e il team non li modifica più', r.http === 403);
+    const lDopo = await nuova('marta@studio.it', 'inc-alfa', { destinatario: 'Banca Cinque S.p.A.', pec: 'banca.cinque@pec.it' });
+    verifica('la lettera nuova parte senza copie né indirizzo per la risposta, anche se i valori sono salvati', lDopo.ok && !(await scheda(lDopo.id)).copie);
+    const p2 = posta.length;
+    await giroProgrammato();
+    const pecDopo = posta.slice(p2).find(m => m.to === 'banca.cinque@pec.it');
+    verifica('e la PEC esce senza copia e senza «inviandola anche»', !!pecDopo && !pecDopo.cc && pecDopo.text.indexOf('inviandola anche') < 0);
+    const i2 = inoltri.length;
+    risposta({ da: 'banca.cinque@pec.it', oggetto: 'R: ' + pecDopo.subject, inRisposta: rifDi(pecDopo), testo: 'Confermiamo.' });
+    await chiama('marta@studio.it', { azione: 'controlla' });
+    await giroProgrammato();
+    verifica('le risposte non si inoltrano più', inoltri.length === i2 && (await scheda(lDopo.id)).stato === 'risposta');
+    r = await attiva('admin@studio.it', true);
+    st = await chiama('marta@studio.it', { azione: 'stato' });
+    verifica('riattivati, i valori salvati tornano', r.ok && st.incarichi.find(i => i.id === 'inc-alfa').copie.cc.join() === EY);
 
     console.log('\ncopie, inoltri e indirizzi per la risposta: ' + passate + ' verifiche passate' + (fallite ? ', ' + fallite + ' FALLITE' : ''));
     process.exit(fallite ? 1 : 0);
