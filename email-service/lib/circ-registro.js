@@ -57,6 +57,7 @@ const AZIONI = {
     'lettera-esterna': 'Lettera a cura di un altro soggetto registrata',
     'risposta-inoltrata': 'Risposta inoltrata per email',
     'copie-incarico': 'Copie, inoltri e indirizzi per la risposta cambiati',
+    'copie-attivate': 'Copie e indirizzi per la risposta attivati o disattivati dall\'amministratore',
     'magazzino-modifica': 'Verifica di magazzino aggiornata',
     'magazzino-sollecito': 'Verifica di magazzino: sollecito alla società segnato come inviato',
     'magazzino-applicabile': 'Verifica di magazzino: si svolge o non si svolge',

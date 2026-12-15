@@ -60,7 +60,8 @@ async function destinatariDi(db, incaricoId) {
         const s = await db.collection('meta').doc('circolarizzazioni').get();
         const d = (s.exists ? s.data() : {}) || {};
         const com = (d.committenti || {})[String(incaricoId)];
-        const cp = (d.copie || {})[String(incaricoId)];
+        // le impostazioni dell'incarico contano solo se l'amministratore le ha attivate
+        const cp = (d.copieAttive || {})[String(incaricoId)] ? (d.copie || {})[String(incaricoId)] : null;
         const a = [].concat(com && com.nome ? (com.inoltro || []) : []).concat(cp ? (cp.inoltro || []) : [])
             .map(x => String(x || '').trim().toLowerCase()).filter(x => EMAIL_RE.test(x));
         return { a: a.filter((x, i) => a.indexOf(x) === i), committente: com && com.nome ? com : null };

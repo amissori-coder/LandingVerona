@@ -41434,12 +41434,22 @@
             + [['Casella PEC di invio e di risposta', st.casella], ['Dimensione massima della lettera in PDF', pcPeso(st.limiti.pdfMaxByte)], ['Il PDF della lettera resta sul portale', (st.limiti.pdfGiorni || 365) + ' giorni dalla preparazione'], ['Dimensione massima di un allegato di risposta scaricabile da qui', pcPeso(st.limiti.rispostaMaxByte)], ['PEC all\'ora, al massimo', String(st.limiti.perOra)], ['Orario dei solleciti', 'lo sceglie chi invia, riga per riga (senza indicarlo: alle 9:00)']]
                 .map(([a, b]) => '<tr><td>' + esc(a) + '</td><td class="sr-dove-carta">' + esc(b) + '</td></tr>').join('')
             + '</tbody></table><p class="hint" style="margin-top:10px">Si cambiano nelle variabili del servizio su Vercel (README del servizio, «Circolarizzazioni via PEC»).</p></div>'
+            + (function () {
+                const att = (st.incarichi || []).filter(i => i.copieAttive).sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'it'));
+                return '<div class="card"><h2>Copie e indirizzi per la risposta</h2><p class="hint" style="text-align:justify;">Solo negli incarichi in cui li attivi tu, dalla pagina della società (nelle circolarizzazioni), chi ci lavora può mettere qualcuno in copia delle lettere, far inoltrare le risposte e chiedere la risposta anche a un altro indirizzo. Gli altri incarichi restano con la gestione normale.</p>'
+                    + (att.length ? '<table class="sr-dove"><tbody>' + att.map(i => {
+                        const cp = i.copie || {};
+                        const det = [(cp.cc || []).length ? 'in copia: ' + cp.cc.join(', ') : '', (cp.inoltro || []).length ? 'inoltro: ' + cp.inoltro.join(', ') : '', Object.keys(cp.rispondi || {}).length ? 'indirizzi per la risposta: ' + Object.keys(cp.rispondi).length + ' tipologie' : ''].filter(Boolean).join(' · ');
+                        return '<tr><td><button type="button" class="pc-link pc-cp-apri" data-inc="' + esc(i.id) + '">' + esc(i.cliente) + '</button></td><td class="sr-dove-carta">' + esc(det || 'attivi, ancora senza valori') + '</td></tr>';
+                    }).join('') + '</tbody></table>' : '<p class="descrizione">Non sono attivi per nessun incarico.</p>') + '</div>';
+            })()
             + '<div class="card"><h2>Le caselle PEC</h2><p class="hint" style="text-align:justify;">Oltre a quella dello studio, le caselle da cui partono le lettere degli incarichi «per conto di» (il collegio sindacale, il sindaco unico o un\'altra società di revisione). Si aggiungono sul servizio, con le variabili CIRC_PEC2_USER e CIRC_PEC2_PASS (poi 3, 4… fino a 9); per quale incarico si usano lo indichi nella pagina dell\'incarico, con «Indica per conto di chi».</p>'
             + '<table class="sr-dove"><tbody>' + (st.caselle || []).map(x => {
                 const usi = (st.incarichi || []).filter(i => i.committente && i.committente.casella === x.id).map(i => i.cliente);
                 return '<tr><td>' + esc(x.etichetta) + '</td><td class="sr-dove-carta">' + esc(x.indirizzo || '-') + (x.configurata ? '' : ' · non configurata')
                     + (x.id !== 'studio' ? '<span class="pc-nota">' + (usi.length ? 'Per ' + esc(usi.join(', ')) : 'Non è ancora indicata per nessun incarico') + '</span>' : '') + '</td></tr>';
             }).join('') + '</tbody></table></div>';
+        dentro.querySelectorAll('.pc-cp-apri').forEach(b => b.addEventListener('click', () => naviga('strumentiPecIncarico', { incaricoId: b.dataset.inc })));
         document.getElementById('pc-sup-salva').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
             const err = document.getElementById('pc-sup-err');
             err.hidden = true;
@@ -41796,6 +41806,9 @@
             const bCom = document.getElementById('pc-committente');
             if (bCom) bCom.addEventListener('click', () => pcModaleCommittente(inc, st, carica));
             document.querySelectorAll('.pc-copie-btn').forEach(b => b.addEventListener('click', () => pcModaleCopie(inc, st, amb, carica)));
+            const cpAtt = document.getElementById('pc-copie-attiva'), cpDis = document.getElementById('pc-copie-disattiva');
+            if (cpAtt) cpAtt.addEventListener('click', () => pcCopieAttiva(inc, true, carica));
+            if (cpDis) cpDis.addEventListener('click', () => pcCopieAttiva(inc, false, carica));
             // finche' c'e' qualcosa in coda la pagina si aggiorna da sola
             pcFermaTimer();
             if (schede.some(s => s.stato === 'coda')) PC.timer = setTimeout(() => { if (qui() && !document.querySelector('#modale-contenitore .modale')) carica(); else if (qui()) PC.timer = setTimeout(carica, 6000); }, 5000);
@@ -41838,18 +41851,38 @@
         (st.categorie || []).filter(x => x.ambito === amb && r[x.id]).forEach(x => { (per[r[x.id]] = per[r[x.id]] || []).push(x.nome); });
         return Object.keys(per).map(a => esc(a) + ' <span class="pc-muto">(' + esc(per[a].join(', ')) + ')</span>');
     }
+    /* Si usano solo negli incarichi in cui li ha attivati l'amministratore: gli
+       altri restano con la gestione normale, e chi ci lavora non vede niente. */
+    function pcCopieVuote(cp) { return !cp || (!(cp.cc || []).length && !(cp.inoltro || []).length && !Object.keys(cp.rispondi || {}).length); }
     function pcCopieHtml(inc, st, amb) {
-        const cp = inc.copie, sola = !!inc.soloLettura;
-        if (!cp) return sola ? '' : '<p class="pc-committente-vuoto no-stampa">Qualcuno va messo in copia delle lettere (per esempio il revisore del gruppo), vuole le risposte o va indicato come altro indirizzo per la risposta? <button type="button" class="pc-link pc-copie-btn">Imposta copie e indirizzi per la risposta</button></p>';
+        const admin = !!(st.profilo && st.profilo.admin);
+        if (!inc.copieAttive) return admin ? '<p class="pc-committente-vuoto no-stampa">Copie e indirizzi per la risposta (il revisore del gruppo in copia delle lettere, l\'inoltro delle risposte, altri indirizzi a cui chiedere la risposta) non sono attivi per questo incarico: le lettere seguono la gestione normale. <button type="button" class="pc-link" id="pc-copie-attiva">Attivali per questo incarico</button></p>' : '';
+        const cp = inc.copie || { cc: [], inoltro: [], rispondi: {} }, sola = !!inc.soloLettura;
         const risp = pcCopieRispondi(inc, st, amb);
         const voci = [];
         if ((cp.cc || []).length) voci.push('<strong>In copia a ogni lettera:</strong> ' + esc(cp.cc.join(', ')) + ', al primo invio e ai solleciti.');
         if ((cp.inoltro || []).length) voci.push('<strong>Risposte inoltrate a:</strong> ' + esc(cp.inoltro.join(', ')) + ', per email, con il testo e gli allegati.');
         if (risp.length) voci.push('<strong>Rispondere anche a:</strong> ' + risp.join('; ') + '. La PEC chiede al destinatario di mandare la risposta anche lì.');
-        return '<div class="pc-committente pc-copie"><div class="pc-committente-testo"><strong>Copie e indirizzi per la risposta</strong>'
-            + (voci.length ? '<ul class="pc-copie-voci">' + voci.map(v => '<li>' + v + '</li>').join('') + '</ul>' : '<p class="pc-muto">Niente per «' + esc(pcNomeAmbito(st, amb)) + '»: le impostazioni riguardano le tipologie dell\'altra area.</p>')
-            + '<p class="hint">Valgono per le lettere preparate da adesso; l\'inoltro per ogni risposta che arriva. Impostato da ' + esc(String(cp.da || '').replace(/\s*<.*$/, '')) + (cp.aggiornato ? ' il ' + esc(fmtDataOra(cp.aggiornato)) : '') + '.</p>'
-            + '</div>' + (sola ? '' : '<button type="button" class="btn btn-sm btn-secondary no-stampa pc-copie-btn">Modifica</button>') + '</div>';
+        const vuote = pcCopieVuote(cp);
+        return '<div class="pc-committente pc-copie"><div class="pc-committente-testo"><strong>Copie e indirizzi per la risposta</strong> <span class="badge neutro">attivati dall\'amministratore</span>'
+            + (voci.length ? '<ul class="pc-copie-voci">' + voci.map(v => '<li>' + v + '</li>').join('') + '</ul>'
+                : '<p class="pc-muto">' + (vuote ? 'Ancora niente: chi lavora sull\'incarico indica chi va in copia delle lettere, a chi inoltrare le risposte e gli altri indirizzi per la risposta.' : 'Niente per «' + esc(pcNomeAmbito(st, amb)) + '»: le impostazioni riguardano le tipologie dell\'altra area.') + '</p>')
+            + '<p class="hint">Valgono per le lettere preparate da adesso; l\'inoltro per ogni risposta che arriva.' + (cp.da ? ' Impostato da ' + esc(String(cp.da || '').replace(/\s*<.*$/, '')) + (cp.aggiornato ? ' il ' + esc(fmtDataOra(cp.aggiornato)) : '') + '.' : '') + '</p>'
+            + '</div><span class="pc-azioni no-stampa">' + (sola ? '' : '<button type="button" class="btn btn-sm btn-secondary pc-copie-btn">' + (vuote ? 'Imposta' : 'Modifica') + '</button>')
+            + (admin ? '<button type="button" class="btn btn-sm btn-ghost" id="pc-copie-disattiva" title="L\'incarico torna alla gestione normale">Disattiva</button>' : '') + '</span></div>';
+    }
+    /* L'amministratore li attiva o li disattiva per un incarico. */
+    function pcCopieAttiva(inc, si, fatto) {
+        confermaNewsletter(si ? 'Attivare copie e indirizzi per la risposta?' : 'Disattivare copie e indirizzi per la risposta?',
+            si ? 'Per ' + (inc.cliente || 'questo incarico') + ' chi lavora sull\'incarico potrà indicare chi va in copia delle lettere, a chi inoltrare le risposte e gli altri indirizzi a cui chiedere la risposta. Gli altri incarichi restano con la gestione normale.'
+                : 'Le lettere nuove di ' + (inc.cliente || 'questo incarico') + ' partiranno senza copie né altri indirizzi per la risposta, e le risposte non verranno più inoltrate per questa via. Le lettere già preparate restano come sono. I valori restano salvati: riattivando tornano.',
+            async () => {
+                const r = await pcChiama('copie-attiva', { incaricoId: inc.id, attive: si });
+                chiudiModale();
+                if (!r.ok) { toast(r.msg || 'Non salvato.', 'rosso'); return; }
+                toast(si ? 'Attivati per ' + (inc.cliente || 'l\'incarico') + '.' : 'Disattivati: l\'incarico torna alla gestione normale.', 'verde');
+                PC.quando = 0; fatto();
+            }, si ? 'Attiva' : 'Disattiva');
     }
     function pcCopieAvviso(inc, st, amb) {
         const cp = inc.copie;
@@ -41875,7 +41908,7 @@
             + '</fieldset>'
             + '<p class="msg-errore hidden" id="pc-cp-err"></p>'
             + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="pc-cp-no">Annulla</button>'
-            + (inc.copie ? '<button type="button" class="btn btn-ghost pc-pericolo" id="pc-cp-togli">Togli tutto</button>' : '')
+            + (!pcCopieVuote(inc.copie) ? '<button type="button" class="btn btn-ghost pc-pericolo" id="pc-cp-togli">Togli tutto</button>' : '')
             + '<button type="button" class="btn btn-primary" id="pc-cp-si">Salva</button></div>', { classe: 'larga' });
         const $ = id => document.getElementById(id);
         const err = t => { $('pc-cp-err').textContent = t || ''; $('pc-cp-err').classList.toggle('hidden', !t); };
