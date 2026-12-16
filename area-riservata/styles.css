@@ -5395,5 +5395,4 @@ table.dati tbody tr.riga-veste-resp .cliente-cella { font-weight: 700; }
 .pc-cp-riga label { margin: 0; }
 @media (max-width: 640px) { .pc-cp-riga { grid-template-columns: 1fr; } }
 /* Autorizzazione della società (circolarizzazioni): il riquadro nella pagina dell'incarico */
-.pc-aut-manca { margin: 6px 0 2px; color: var(--rosso); text-align: justify; }
 .pc-aut .pc-copie-voci .badge { margin-right: 4px; }

@@ -8,16 +8,18 @@
    direttamente al revisore. Il portale allega quel PDF, sempre lo
    stesso, a ogni PEC dell'incarico: al primo invio e ai solleciti.
 
-   Vale SOLO negli incarichi in cui l'amministratore la attiva;
-   negli altri le lettere partono come sempre (gestione normale).
-   In un incarico attivato:
-     - chi ci lavora carica il PDF dell'autorizzazione, con la data,
-       il firmatario e il suo ruolo (legale rappresentante o
-       procuratore);
-     - qualcuno del team spunta "poteri del firmatario verificati";
-     - finche' l'autorizzazione non c'e', ed e' verificata, le
-       lettere nuove non si preparano ("nessun invio senza
-       autorizzazione firmata e poteri verificati").
+   Vale per TUTTI gli incarichi, senza niente da attivare: chi
+   lavora sull'incarico carica il PDF quando la societa' lo
+   restituisce firmato, e da quel momento parte con ogni PEC delle
+   lettere preparate (tutte e due le aree, primo invio e solleciti).
+     - Con il PDF si indicano la data, il firmatario e il suo ruolo
+       (legale rappresentante o procuratore);
+     - qualcuno del team spunta "poteri del firmatario verificati":
+       finche' l'autorizzazione caricata non e' verificata, le lettere
+       nuove dell'incarico non si preparano ("nessun invio senza
+       autorizzazione firmata e poteri verificati");
+     - dove non c'e' un'autorizzazione le lettere partono come sempre,
+       con la lettera firmata dalla societa'.
    Ogni lettera si FISSA l'autorizzazione con cui e' nata (come il
    committente e le copie): i solleciti allegano la stessa, anche se
    poi l'autorizzazione dell'incarico viene sostituita o tolta.
@@ -32,8 +34,7 @@
          poteri { il, da, nome } | null }
      circAutorizzazioni/<id>/pezzi/<n> il PDF a pezzi (come le lettere)
      meta/circolarizzazioni
-       autorizzazioneAttiva { <incarico>: { il, da } | null }
-       autorizzazioni       { <incarico>: breve(...) | null }  quella in uso
+       autorizzazioni { <incarico>: breve(...) | null }  quella in uso
    Come le altre raccolte delle circolarizzazioni, dal browser non si
    legge e non si scrive: passa tutto dal servizio.
    ============================================================ */
@@ -69,35 +70,14 @@ function detta(a) {
     return '«' + a.nome + '» del ' + C.dataBreve(a.data) + ', firmata da ' + firmaDetta(a) + (a.poteri ? '; poteri verificati da ' + a.poteri.nome : '; poteri non ancora verificati');
 }
 
-/* Dalle impostazioni: in quali incarichi e' attiva e quale e' in uso. */
+/* Dalle impostazioni: quella in uso, incarico per incarico. */
 function daImpostazioni(d) {
-    const attive = {}, correnti = {};
-    Object.keys((d && d.autorizzazioneAttiva) || {}).forEach(k => {
-        const x = d.autorizzazioneAttiva[k];
-        if (x && typeof x === 'object') attive[k] = x;
-    });
+    const correnti = {};
     Object.keys((d && d.autorizzazioni) || {}).forEach(k => {
         const x = breve(d.autorizzazioni[k]);
         if (x) correnti[k] = x;
     });
-    return { attive: attive, correnti: correnti };
-}
-async function leggiImpostazioni(db) {
-    let d = {};
-    try { const s = await docImpostazioni(db).get(); d = s.exists ? (s.data() || {}) : {}; } catch (_) { d = {}; }
-    return daImpostazioni(d);
-}
-
-/* L'amministratore la attiva (o la disattiva) su un incarico. Disattivata,
-   l'autorizzazione caricata resta salvata ma le lettere nuove partono senza:
-   quelle gia' preparate restano come sono. Torna { ok, prima, dopo }. */
-async function attiva(db, incaricoId, si, prof) {
-    incaricoId = String(incaricoId || '');
-    if (!incaricoId) return no(400, 'Incarico non indicato.');
-    const prima = !!(await leggiImpostazioni(db)).attive[incaricoId];
-    const dopo = si === true;
-    if (prima !== dopo) await docImpostazioni(db).set({ autorizzazioneAttiva: { [incaricoId]: dopo ? { il: Date.now(), da: prof.firma || prof.email } : null }, aggiornato: Date.now(), da: prof.firma || prof.email }, { merge: true });
-    return { ok: true, prima: prima, dopo: dopo };
+    return { correnti: correnti };
 }
 
 /* Un'autorizzazione nuova: prima la scheda, poi il PDF a pezzi. Diventa
@@ -258,16 +238,16 @@ function nomeAllegato(aut) {
 }
 
 /* Che cosa fissare su una lettera nuova di questo incarico. { ok, dati }:
-   dati null se l'autorizzazione non e' attiva (gestione normale). */
+   dati null se l'incarico non ha un'autorizzazione (la lettera parte come
+   sempre, firmata dalla societa'). */
 function perLettera(inc) {
-    if (!inc || !inc.autorizzazioneAttiva) return { ok: true, dati: null };
-    const a = inc.autorizzazione;
-    if (!a) return no(409, 'In questo incarico le lettere partono con l\'autorizzazione della società: caricala nel riquadro «Autorizzazione della società» prima di preparare le lettere.');
-    if (!a.poteri) return no(409, 'In questo incarico le lettere partono con l\'autorizzazione della società: prima di preparare le lettere va spuntato «Poteri del firmatario verificati».');
+    const a = inc && inc.autorizzazione;
+    if (!a) return { ok: true, dati: null };
+    if (!a.poteri) return no(409, 'Per questo incarico è caricata l\'autorizzazione della società, che parte con ogni PEC: prima di preparare le lettere va spuntato «Ho verificato i poteri» nel riquadro «Autorizzazione della società».');
     return { ok: true, dati: { id: a.id, nome: a.nome, byte: a.byte, pezzi: a.pezzi, sha256: a.sha256, data: a.data, firmatario: a.firmatario, ruolo: a.ruolo } };
 }
 
 module.exports = {
-    RACCOLTA, RUOLI, breve, firmaDetta, detta, daImpostazioni, leggiImpostazioni,
-    attiva, nuova, pezzo, verifica, togli, leggiPezzo, file, nomeAllegato, perLettera, dimenticaIncarico
+    RACCOLTA, RUOLI, breve, firmaDetta, detta, daImpostazioni,
+    nuova, pezzo, verifica, togli, leggiPezzo, file, nomeAllegato, perLettera, dimenticaIncarico
 };

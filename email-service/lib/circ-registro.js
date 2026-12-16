@@ -58,7 +58,6 @@ const AZIONI = {
     'risposta-inoltrata': 'Risposta inoltrata per email',
     'copie-incarico': 'Copie, inoltri e indirizzi per la risposta cambiati',
     'copie-attivate': 'Copie e indirizzi per la risposta attivati o disattivati dall\'amministratore',
-    'autorizzazione-attivata': 'Autorizzazione della società attivata o disattivata dall\'amministratore',
     'autorizzazione-caricata': 'Autorizzazione della società caricata',
     'autorizzazione-verificata': 'Autorizzazione della società: poteri del firmatario',
     'autorizzazione-tolta': 'Autorizzazione della società tolta',

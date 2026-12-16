@@ -41444,13 +41444,13 @@
                     }).join('') + '</tbody></table>' : '<p class="descrizione">Non sono attivi per nessun incarico.</p>') + '</div>';
             })()
             + (function () {
-                const att = (st.incarichi || []).filter(i => i.autorizzazioneAttiva).sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'it'));
-                return '<div class="card"><h2>Autorizzazione della società</h2><p class="hint" style="text-align:justify;">Solo negli incarichi in cui la attivi tu, dalla pagina della società (nelle circolarizzazioni), il cliente firma un\'unica autorizzazione che il portale allega a ogni PEC, al posto delle singole lettere firmate. Senza autorizzazione caricata e poteri del firmatario verificati le lettere di quell\'incarico non si preparano. Gli altri incarichi restano con la gestione normale.</p>'
+                const att = (st.incarichi || []).filter(i => i.autorizzazione).sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'it'));
+                return '<div class="card"><h2>Autorizzazione della società</h2><p class="hint" style="text-align:justify;">Per tutti gli incarichi: quando la società firma un\'unica autorizzazione alla circolarizzazione, chi lavora sull\'incarico la carica nella pagina della società e il portale la allega a ogni PEC, al posto delle singole lettere firmate. Finché i poteri del firmatario non sono verificati le lettere di quell\'incarico non si preparano. Dove non è caricata le lettere partono come sempre.</p>'
                     + (att.length ? '<table class="sr-dove"><tbody>' + att.map(i => {
                         const a = i.autorizzazione;
-                        const det = !a ? 'attiva, autorizzazione da caricare' : a.nome + ' del ' + fmtData(a.data) + ', firmata da ' + pcAutFirma(a) + (a.poteri ? ' · poteri verificati' : ' · poteri da verificare');
+                        const det = a.nome + ' del ' + fmtData(a.data) + ', firmata da ' + pcAutFirma(a) + (a.poteri ? ' · poteri verificati' : ' · poteri da verificare');
                         return '<tr><td><button type="button" class="pc-link pc-cp-apri" data-inc="' + esc(i.id) + '">' + esc(i.cliente) + '</button></td><td class="sr-dove-carta">' + esc(det) + '</td></tr>';
-                    }).join('') + '</tbody></table>' : '<p class="descrizione">Non è attiva per nessun incarico.</p>') + '</div>';
+                    }).join('') + '</tbody></table>' : '<p class="descrizione">Non è ancora caricata per nessun incarico.</p>') + '</div>';
             })()
             + '<div class="card"><h2>Le caselle PEC</h2><p class="hint" style="text-align:justify;">Oltre a quella dello studio, le caselle da cui partono le lettere degli incarichi «per conto di» (il collegio sindacale, il sindaco unico o un\'altra società di revisione). Si aggiungono sul servizio, con le variabili CIRC_PEC2_USER e CIRC_PEC2_PASS (poi 3, 4… fino a 9); per quale incarico si usano lo indichi nella pagina dell\'incarico, con «Indica per conto di chi».</p>'
             + '<table class="sr-dove"><tbody>' + (st.caselle || []).map(x => {
@@ -41906,54 +41906,38 @@
     /* ---------- l'autorizzazione della società (email-service/lib/circ-autorizzazioni.js) ----------
        Con la nuova procedura il cliente firma UNA lettera di autorizzazione, che il
        portale allega a ogni PEC dell'incarico al posto delle singole lettere firmate.
-       Solo negli incarichi in cui la attiva l'amministratore: gli altri restano con
-       la gestione normale, e chi ci lavora non vede niente. */
+       Vale per tutti gli incarichi: dove non e' caricata le lettere partono come
+       sempre, con la lettera firmata dalla societa'. */
     const PC_RUOLI_FIRMA = { legale: 'legale rappresentante', procuratore: 'procuratore' };
     function pcAutFirma(a) { return a ? a.firmatario + ', ' + (PC_RUOLI_FIRMA[a.ruolo] || PC_RUOLI_FIRMA.legale) : ''; }
     function pcAutHtml(inc, st) {
-        const admin = !!(st.profilo && st.profilo.admin);
-        if (!inc.autorizzazioneAttiva) return admin ? '<p class="pc-committente-vuoto no-stampa">L\'autorizzazione della società (un\'unica lettera firmata dal cliente, allegata a ogni PEC al posto delle singole lettere firmate) non è attiva per questo incarico: le lettere seguono la gestione normale. <button type="button" class="pc-link" id="pc-aut-attiva">Attivala per questo incarico</button></p>' : '';
         const a = inc.autorizzazione || null, sola = !!inc.soloLettura;
-        let corpo;
-        if (!a) {
-            corpo = '<p class="pc-aut-manca"><strong>Ancora da caricare.</strong> Carica il PDF dell\'autorizzazione firmata dalla società: finché non c\'è, e finché non sono verificati i poteri del firmatario, le lettere di questo incarico non si preparano.</p>';
-        } else {
-            corpo = '<ul class="pc-copie-voci">'
+        // senza autorizzazione: una riga, e le lettere partono come sempre
+        if (!a) return '<p class="pc-committente-vuoto pc-aut-vuota">Autorizzazione della società: non caricata. Le lettere partono come sempre, con la lettera firmata dalla società. Se la società ha firmato l\'autorizzazione alla circolarizzazione, '
+            + (sola ? 'la carica chi lavora sull\'incarico.' : '<button type="button" class="pc-link" id="pc-aut-carica">caricala</button>: il portale la allega a ogni PEC delle lettere di questo incarico, e in ogni riga basta la lettera su carta Revilaw.') + '</p>';
+        const corpo = '<ul class="pc-copie-voci">'
                 + '<li><strong>' + esc(a.nome) + '</strong> (' + esc(pcPeso(a.byte)) + '), del ' + esc(fmtData(a.data)) + ', firmata da ' + esc(pcAutFirma(a)) + '.'
                 + (a.caricata ? ' Caricata da ' + esc(a.caricata.nome) + ' il ' + esc(fmtDataOra(a.caricata.il)) + '.' : '') + '</li>'
                 + '<li>' + (a.poteri ? '<span class="badge verde">Poteri del firmatario verificati</span> da ' + esc(a.poteri.nome) + ' il ' + esc(fmtDataOra(a.poteri.il)) + '.'
                     + (sola ? '' : ' <button type="button" class="pc-link" id="pc-aut-nonver">Togli la verifica</button>')
                     : '<span class="badge ambra">Poteri del firmatario da verificare</span> Le lettere non si preparano finché qualcuno del team non li ha verificati (visura camerale o procura).') + '</li></ul>';
-        }
-        return '<div class="pc-committente pc-copie pc-aut"><div class="pc-committente-testo"><strong>Autorizzazione della società</strong> <span class="badge neutro">attivata dall\'amministratore</span>'
+        return '<div class="pc-committente pc-copie pc-aut"><div class="pc-committente-testo"><strong>Autorizzazione della società</strong>'
             + corpo
             + '<p class="hint">Il portale la allega a ogni PEC delle lettere preparate da adesso, al primo invio e ai solleciti, e il testo della PEC dice chi l\'ha firmata e quando. Ogni lettera tiene quella con cui è stata preparata, anche se poi viene sostituita.</p>'
             + '</div><span class="pc-azioni no-stampa">'
-            + (a ? '<button type="button" class="btn btn-sm btn-secondary" id="pc-aut-apri">Apri</button>' : '')
-            + (sola ? '' : (a && !a.poteri ? '<button type="button" class="btn btn-sm btn-primary" id="pc-aut-ver">Ho verificato i poteri</button>' : '')
-                + '<button type="button" class="btn btn-sm ' + (a ? 'btn-ghost' : 'btn-primary') + '" id="pc-aut-carica">' + (a ? 'Sostituisci' : 'Carica') + '</button>'
-                + (a ? '<button type="button" class="btn btn-sm btn-ghost" id="pc-aut-togli">Togli</button>' : ''))
-            + (admin ? '<button type="button" class="btn btn-sm btn-ghost" id="pc-aut-disattiva" title="L\'incarico torna alla gestione normale">Disattiva</button>' : '') + '</span></div>';
+            + '<button type="button" class="btn btn-sm btn-secondary" id="pc-aut-apri">Apri</button>'
+            + (sola ? '' : (!a.poteri ? '<button type="button" class="btn btn-sm btn-primary" id="pc-aut-ver">Ho verificato i poteri</button>' : '')
+                + '<button type="button" class="btn btn-sm btn-ghost" id="pc-aut-carica">Sostituisci</button>'
+                + '<button type="button" class="btn btn-sm btn-ghost" id="pc-aut-togli">Togli</button>')
+            + '</span></div>';
     }
     /* L'avviso in «Nuove lettere»: con quale autorizzazione partono, o perché non possono partire. */
     function pcAutAvviso(inc) {
-        if (!inc.autorizzazioneAttiva) return '';
         const a = inc.autorizzazione;
-        if (!a || !a.poteri) return '<div class="pc-avviso pc-problema" role="alert"><strong>Le lettere di questo incarico partono con l\'autorizzazione della società.</strong> '
-            + (a ? 'Prima di inviarle va spuntato «Ho verificato i poteri» nel riquadro «Autorizzazione della società» della pagina dell\'incarico.' : 'Prima di inviarle carica l\'autorizzazione firmata nel riquadro «Autorizzazione della società» della pagina dell\'incarico.') + '</div>';
+        if (!a) return '';
+        if (!a.poteri) return '<div class="pc-avviso pc-problema" role="alert"><strong>Le lettere di questo incarico partono con l\'autorizzazione della società.</strong> '
+            + 'Prima di inviarle va spuntato «Ho verificato i poteri» nel riquadro «Autorizzazione della società» della pagina dell\'incarico.</div>';
         return '<p class="pc-avviso pc-copie-avviso">A ogni PEC si allega anche <strong>l\'autorizzazione della società</strong> «' + esc(a.nome) + '» del ' + esc(fmtData(a.data)) + ', firmata da ' + esc(pcAutFirma(a)) + '. In ogni riga basta la lettera su carta Revilaw, senza la firma del cliente.</p>';
-    }
-    function pcAutAttiva(inc, si, fatto) {
-        confermaNewsletter(si ? 'Attivare l\'autorizzazione della società?' : 'Disattivare l\'autorizzazione della società?',
-            si ? 'Per ' + (inc.cliente || 'questo incarico') + ' le lettere partiranno con l\'autorizzazione firmata dalla società allegata a ogni PEC: chi lavora sull\'incarico la carica e ne verifica i poteri, e senza di lei le lettere non si preparano. Gli altri incarichi restano con la gestione normale.'
-                : 'Le lettere nuove di ' + (inc.cliente || 'questo incarico') + ' partiranno senza l\'autorizzazione, con la gestione normale. Le lettere già preparate restano come sono. L\'autorizzazione caricata resta salvata: riattivando torna.',
-            async () => {
-                const r = await pcChiama('autorizzazione-attiva', { incaricoId: inc.id, attiva: si });
-                chiudiModale();
-                if (!r.ok) { toast(r.msg || 'Non salvato.', 'rosso'); return; }
-                toast(si ? 'Attivata per ' + (inc.cliente || 'l\'incarico') + '.' : 'Disattivata: l\'incarico torna alla gestione normale.', 'verde');
-                PC.quando = 0; fatto();
-            }, si ? 'Attiva' : 'Disattiva');
     }
     /* Il PDF dell'autorizzazione, a pezzi come le lettere. */
     async function pcAutScarica(incaricoId, id, nome, pulsante) {
@@ -41980,7 +41964,7 @@
             + '<div class="campo"><label for="pc-aut-data">Data dell\'autorizzazione</label><input type="date" id="pc-aut-data" max="' + esc(oggi) + '"></div>'
             + '<div class="campo"><label for="pc-aut-firm">Firmata da (nome e cognome)</label><input id="pc-aut-firm" maxlength="120" autocomplete="off"></div>'
             + '<div class="campo"><label for="pc-aut-ruolo">In qualità di</label><select id="pc-aut-ruolo"><option value="legale">Legale rappresentante</option><option value="procuratore">Procuratore</option></select></div>'
-            + '<p class="hint">Dopo il caricamento qualcuno del team spunta «Ho verificato i poteri»: fino ad allora le lettere non si preparano. Tutto resta nel registro dell\'incarico.</p>'
+            + '<p class="hint">Dopo il caricamento qualcuno del team spunta «Ho verificato i poteri»: fino ad allora le lettere di questo incarico non si preparano. Tutto resta nel registro dell\'incarico.</p>'
             + '<p class="msg-errore hidden" id="pc-aut-err"></p>'
             + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="pc-aut-no">Annulla</button><button type="button" class="btn btn-primary" id="pc-aut-si">Carica</button></div>');
         const $ = id => document.getElementById(id);
@@ -42009,12 +41993,10 @@
     function pcAutCollega(inc, st, fatto) {
         const b = id => document.getElementById(id);
         const a = inc.autorizzazione || null;
-        if (b('pc-aut-attiva')) b('pc-aut-attiva').addEventListener('click', () => pcAutAttiva(inc, true, fatto));
-        if (b('pc-aut-disattiva')) b('pc-aut-disattiva').addEventListener('click', () => pcAutAttiva(inc, false, fatto));
         if (b('pc-aut-carica')) b('pc-aut-carica').addEventListener('click', () => pcAutModale(inc, st, fatto));
         if (b('pc-aut-apri') && a) b('pc-aut-apri').addEventListener('click', ev => pcAutScarica(inc.id, a.id, a.nome, ev.currentTarget));
         const verifica = si => confermaNewsletter(si ? 'Poteri del firmatario verificati?' : 'Togliere la verifica dei poteri?',
-            si ? 'Confermi di aver verificato che ' + pcAutFirma(a) + ' ha i poteri per firmare l\'autorizzazione per ' + (inc.cliente || 'la società') + ' (per esempio dalla visura camerale o dalla procura)? Resta nel registro con il tuo nome; da adesso le lettere si possono preparare.'
+            si ? 'Confermi di aver verificato che ' + pcAutFirma(a) + ' ha i poteri per firmare l\'autorizzazione per ' + (inc.cliente || 'la società') + ' (per esempio dalla visura camerale o dalla procura)? Resta nel registro con il tuo nome; da adesso le lettere si preparano con l\'autorizzazione allegata.'
                 : 'Le lettere nuove non si prepareranno finché i poteri non saranno verificati di nuovo. Quelle già preparate restano come sono.',
             async () => {
                 const r = await pcChiama('autorizzazione-verifica', { incaricoId: inc.id, verificati: si });
@@ -42026,7 +42008,7 @@
         if (b('pc-aut-ver')) b('pc-aut-ver').addEventListener('click', () => verifica(true));
         if (b('pc-aut-nonver')) b('pc-aut-nonver').addEventListener('click', () => verifica(false));
         if (b('pc-aut-togli')) b('pc-aut-togli').addEventListener('click', () => confermaNewsletter('Togliere l\'autorizzazione?',
-            'Le lettere già preparate continuano ad allegare la loro; le nuove non si prepareranno finché non ne carichi un\'altra. Il PDF resta salvato e l\'operazione va nel registro.',
+            'Le lettere già preparate continuano ad allegare la loro; le nuove partiranno come sempre, con la lettera firmata dalla società, finché non ne carichi un\'altra. Il PDF resta salvato e l\'operazione va nel registro.',
             async () => {
                 const r = await pcChiama('autorizzazione-togli', { incaricoId: inc.id });
                 chiudiModale();
@@ -42216,7 +42198,7 @@
             .concat(com ? [['Per conto di', com.nome]] : []).concat([['Casella PEC di invio e di risposta', com ? com.casellaIndirizzo : st.casella]])
             .concat(inc.copie && (inc.copie.cc || []).length ? [['In copia a ogni lettera', inc.copie.cc.join(', ')]] : [])
             .concat(pcInoltroDi(inc).inoltro.length ? [['Risposte inoltrate a', pcInoltroDi(inc).inoltro.join(', ')]] : [])
-            .concat(inc.autorizzazioneAttiva ? [['Autorizzazione della società', inc.autorizzazione ? inc.autorizzazione.nome + ' del ' + fmtData(inc.autorizzazione.data) + ', firmata da ' + pcAutFirma(inc.autorizzazione) + (inc.autorizzazione.poteri ? '; poteri verificati da ' + inc.autorizzazione.poteri.nome : '; poteri da verificare') : 'da caricare']] : []);
+            .concat(inc.autorizzazione ? [['Autorizzazione della società', inc.autorizzazione.nome + ' del ' + fmtData(inc.autorizzazione.data) + ', firmata da ' + pcAutFirma(inc.autorizzazione) + (inc.autorizzazione.poteri ? '; poteri verificati da ' + inc.autorizzazione.poteri.nome : '; poteri da verificare')]] : []);
         const sollInviati = c.sollecito1.inviati + c.sollecito2.inviati, sollProgr = c.sollecito1.programmati + c.sollecito2.programmati;
         const numeri = [
             ['', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (c.esterne ? c.esterne + ' a cura di altri' : (c.totale ? 'tutte partite' : ''))],

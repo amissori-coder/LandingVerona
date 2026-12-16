@@ -1737,7 +1737,7 @@ che arriva. Ogni cambio va nel registro (`copie-incarico`), campo per campo.
 
     node prove/circ-copie.prove.js
 
-### Autorizzazione della societa' (incarichi attivati dall'amministratore)
+### Autorizzazione della societa' (tutti gli incarichi)
 
 Con la nuova procedura il cliente non firma piu' le singole lettere: firma
 **una** lettera di autorizzazione, con cui la societa' fa proprie le richieste,
@@ -1745,13 +1745,10 @@ autorizza Revilaw a inviarle a suo nome e autorizza i destinatari a rispondere
 direttamente al revisore. Il portale allega quel PDF, sempre lo stesso, a ogni
 PEC dell'incarico (lib/circ-autorizzazioni.js).
 
-Anche questa e' un'opzione per incarico che **attiva solo l'amministratore**
-(azione `autorizzazione-attiva`, `{ incaricoId, attiva }`; campo
-`autorizzazioneAttiva` di `meta/circolarizzazioni`; registro
-`autorizzazione-attivata`). Negli incarichi non attivati non c'e' niente
-(gestione normale) e le azioni sotto rispondono 403.
-
-Negli incarichi attivati chi ci lavora (non chi ha la sola visualizzazione):
+Vale per **tutti gli incarichi**, senza niente da attivare (le copie e gli
+indirizzi per la risposta sono un'altra cosa). Dove non e' caricata le lettere
+partono come sempre, con la lettera firmata dalla societa'. Chi lavora
+sull'incarico (non chi ha la sola visualizzazione):
 
 | Azione | Che cosa fa |
 |---|---|
@@ -1762,10 +1759,10 @@ Negli incarichi attivati chi ci lavora (non chi ha la sola visualizzazione):
 | `autorizzazione-leggi` `{ incaricoId, id, n }` | un pezzo del PDF, per aprirlo (anche in sola visualizzazione; solo autorizzazioni di quell'incarico) |
 
 Quella in uso sta in `meta/circolarizzazioni`, campo `autorizzazioni`, e
-arriva all'area riservata nel profilo (`autorizzazioneAttiva`,
-`autorizzazione`). **Senza autorizzazione, o con i poteri del firmatario da
-verificare, `crea` risponde 409**: in un incarico attivato le lettere non si
-preparano ("nessun invio senza autorizzazione firmata e poteri verificati").
+arriva all'area riservata nel profilo (`autorizzazione`). **Caricata, finche'
+i poteri del firmatario non sono verificati `crea` risponde 409**: le lettere
+dell'incarico non si preparano ("nessun invio senza autorizzazione firmata e
+poteri verificati"); tolta, si torna alle lettere firmate dalla societa'.
 Le lettere "a cura di altri" si registrano lo stesso: non partono dal portale.
 
 L'autorizzazione si **fissa sulla lettera** quando e' preparata

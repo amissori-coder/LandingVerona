@@ -125,9 +125,8 @@ function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio
        cui li ha attivati l'amministratore: negli altri non ci sono (gestione
        normale), anche se nelle impostazioni fossero rimasti dei valori. */
     if (copieAttive) { out.copieAttive = true; out.copie = copieBreve(copie || {}); }
-    /* L'autorizzazione della societa' (lib/circ-autorizzazioni.js): anche lei
-       SOLO negli incarichi in cui l'amministratore l'ha attivata. */
-    if (aut && aut.attiva) { out.autorizzazioneAttiva = true; out.autorizzazione = aut.corrente || null; }
+    // l'autorizzazione della societa' in uso (lib/circ-autorizzazioni.js), se e' stata caricata
+    out.autorizzazione = aut || null;
     return out;
 }
 /* Copie, inoltri e indirizzi per la risposta di un incarico, come li vede
@@ -209,11 +208,11 @@ async function impostazioni(db) {
         const x = d.copieAttive[k];
         if (x && typeof x === 'object') copieAttive[k] = x;
     });
-    // l'autorizzazione della societa': dove e' attiva e quale e' in uso
+    // l'autorizzazione della societa' in uso, incarico per incarico
     const aut = AUTZ.daImpostazioni(d);
     return {
         supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti, copie: copie, copieAttive: copieAttive,
-        autorizzazioneAttiva: aut.attive, autorizzazioni: aut.correnti
+        autorizzazioni: aut.correnti
     };
 }
 /* `ue` e' il risultato di utenteEffettivo(): per un collaboratore valgono i
@@ -260,7 +259,7 @@ async function profilo(db, ue, base) {
         const lavora = admin || supervisore || ruoli.length > 0;
         const territorio = citato(inc.coordinatore) || (!!terr && terr.chiavi.has(chiaveRegione(inc.regione)));
         if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio, (imp.copie || {})[String(inc.id)], !!(imp.copieAttive || {})[String(inc.id)],
-            { attiva: !!(imp.autorizzazioneAttiva || {})[String(inc.id)], corrente: (imp.autorizzazioni || {})[String(inc.id)] || null }));
+            (imp.autorizzazioni || {})[String(inc.id)] || null));
     });
     const nome = String((ue.sessione && ue.sessione.nome) || (ue.dati && ue.dati.nome) || sessione);
     return {
@@ -504,9 +503,9 @@ async function crea(db, prof, inc, dati, opz) {
             };
         }
     }
-    /* L'autorizzazione della societa', negli incarichi in cui e' attiva: senza
-       (o con i poteri del firmatario non ancora verificati) la lettera non si
-       prepara. Le lettere "a cura di altri" non partono dal portale: non serve. */
+    /* L'autorizzazione della societa', se l'incarico ne ha una: parte con la
+       lettera; con i poteri del firmatario non ancora verificati la lettera non
+       si prepara. Le lettere "a cura di altri" non partono dal portale: non serve. */
     const aut = dati.esterna ? { ok: true, dati: null } : AUTZ.perLettera(inc);
     if (!aut.ok) return aut;
     const ora = Date.now();
