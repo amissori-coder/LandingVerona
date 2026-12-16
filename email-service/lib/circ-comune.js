@@ -382,6 +382,18 @@ function oggetto(passo, d) {
    `d`: { cliente, destinatario, categoria, bilancio, scadenza (quella del
    passo), codice, casella, inviatoIl (giorno della prima PEC), scadenzaPrima,
    sollecito1Il }. */
+/* L'autorizzazione della societa' (lib/circ-autorizzazioni.js) in una frase:
+   con la nuova procedura il cliente firma una sola lettera di autorizzazione,
+   allegata a ogni PEC, al posto delle singole lettere. */
+const RUOLI_FIRMA = { legale: 'legale rappresentante', procuratore: 'procuratore' };
+function fraseAutorizzazione(d) {
+    const a = d.autorizzazione;
+    const giorno = dataEstesa(a.data);
+    // "dell'8 gennaio", "dell'11 marzo"; "del 5 gennaio"
+    return 'Alleghiamo inoltre l\'autorizzazione ' + (/^(8|11) /.test(giorno) ? 'dell\'' : 'del ') + giorno + ', sottoscritta da ' + unaRiga(a.firmatario, 120)
+        + ' in qualità di ' + (RUOLI_FIRMA[a.ruolo] || RUOLI_FIRMA.legale) + ', con cui la Società fa propria la presente richiesta e Vi autorizza a fornire le informazioni richieste direttamente a '
+        + firmatario(d).replace(/\.+$/, '') + '.';
+}
 function paragrafi(passo, d) {
     const cat = CATEGORIE[d.categoria] || CATEGORIE.altro;
     const cliente = unaRiga(d.cliente, 160), bilancio = dataEstesa(d.bilancio), entro = dataEstesa(d.scadenza);
@@ -391,16 +403,18 @@ function paragrafi(passo, d) {
            casella e parla a suo nome. Il nome non entra nella frase (non si sa
            se e' "il collegio", "la societa'"...): sta in testa e in firma. */
         p.push('Nell\'ambito della revisione legale del bilancio di ' + cliente + ' al ' + bilancio + ' e delle procedure previste dal principio ISA Italia 505 (Conferme esterne), Vi trasmettiamo in allegato, in nome e per conto della Società, la richiesta di conferma ' + cat.oggetto + '.');
+        if (d.autorizzazione) p.push(fraseAutorizzazione(d));
     } else if (passo === 'primo') {
         p.push('Revilaw S.p.A. è la società incaricata della revisione legale del bilancio di ' + cliente + ' al ' + bilancio + '.');
         p.push('Nell\'ambito delle procedure di revisione previste dal principio ISA Italia 505 (Conferme esterne), Vi trasmettiamo in allegato, in nome e per conto della Società, la richiesta di conferma ' + cat.oggetto + '.');
+        if (d.autorizzazione) p.push(fraseAutorizzazione(d));
     } else if (passo === 'sollecito1') {
         p.push('in data ' + dataEstesa(d.inviatoIl) + ' Vi abbiamo trasmesso a mezzo PEC, in nome e per conto di ' + cliente + ', la richiesta di conferma ' + cat.oggetto + ', nell\'ambito della revisione legale del bilancio al ' + bilancio + '.');
-        p.push('Ad oggi non ci risulta pervenuta la Vostra risposta' + (d.scadenzaPrima ? ', attesa entro il ' + dataEstesa(d.scadenzaPrima) : '') + '. Poiché la richiesta potrebbe esserVi sfuggita, Vi alleghiamo nuovamente la lettera.');
+        p.push('Ad oggi non ci risulta pervenuta la Vostra risposta' + (d.scadenzaPrima ? ', attesa entro il ' + dataEstesa(d.scadenzaPrima) : '') + '. Poiché la richiesta potrebbe esserVi sfuggita, Vi alleghiamo nuovamente la lettera' + (d.autorizzazione ? ', con l\'autorizzazione della Società' : '') + '.');
     } else {
         p.push('facciamo seguito alla richiesta di conferma ' + cat.oggetto + ' trasmessa a mezzo PEC in data ' + dataEstesa(d.inviatoIl)
             + (d.sollecito1Il ? ' e al sollecito del ' + dataEstesa(d.sollecito1Il) : '') + ', in nome e per conto di ' + cliente + ', rimasti ad oggi senza riscontro.');
-        p.push('La Vostra conferma è un elemento necessario per completare la revisione legale del bilancio al ' + bilancio + ': in mancanza di risposta dovremo ricorrere a procedure alternative e informarne la Società. Vi alleghiamo ancora una volta la lettera.');
+        p.push('La Vostra conferma è un elemento necessario per completare la revisione legale del bilancio al ' + bilancio + ': in mancanza di risposta dovremo ricorrere a procedure alternative e informarne la Società. Vi alleghiamo ancora una volta la lettera' + (d.autorizzazione ? ', con l\'autorizzazione della Società' : '') + '.');
     }
     return p;
 }
@@ -508,8 +522,11 @@ function html(passo, d) {
 /* Chi e' in copia di una lettera: fissato sulla lettera quando e' stata
    preparata, vale per il primo invio e per i solleciti. */
 function copiaDi(invio) {
-    const cc = (invio && invio.copie && Array.isArray(invio.copie.cc)) ? invio.copie.cc : [];
-    return cc.map(x => String(x || '').trim().toLowerCase()).filter(x => EMAIL_RE.test(x));
+    const cc = (invio && invio.copie && Array.isArray(invio.copie.cc)) ? invio.copie.cc.slice() : [];
+    // la societa' (la PEC indicata con la sua autorizzazione) e' in copia di ogni PEC che parte per suo conto
+    if (invio && invio.autorizzazione && invio.autorizzazione.pec) cc.push(invio.autorizzazione.pec);
+    const dest = String((invio && invio.pec) || '').trim().toLowerCase();
+    return Array.from(new Set(cc.map(x => String(x || '').trim().toLowerCase()).filter(x => EMAIL_RE.test(x) && x !== dest)));
 }
 /* I dati del messaggio di un passo, presi dalla scheda dell'invio. */
 function datiMessaggio(invio, passo) {
@@ -522,6 +539,8 @@ function datiMessaggio(invio, passo) {
         committente: invio.committente && invio.committente.nome ? { tipo: invio.committente.tipo, nome: invio.committente.nome } : null,
         // l'indirizzo in piu' a cui mandare la risposta, fissato sulla lettera quando e' stata preparata
         rispondiAnche: (invio.copie && invio.copie.rispondi) || '',
+        // l'autorizzazione della societa' allegata, fissata sulla lettera quando e' stata preparata
+        autorizzazione: invio.autorizzazione && invio.autorizzazione.data ? { data: invio.autorizzazione.data, firmatario: invio.autorizzazione.firmatario, ruolo: invio.autorizzazione.ruolo } : null,
         scadenza: passo === 'primo' ? invio.scadenza : (p.scadenza || invio.scadenza),
         scadenzaPrima: invio.scadenza,
         inviatoIl: primo.inviatoIl ? giornoRoma(primo.inviatoIl) : giornoRoma(),

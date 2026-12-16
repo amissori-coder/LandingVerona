@@ -58,6 +58,9 @@ const AZIONI = {
     'risposta-inoltrata': 'Risposta inoltrata per email',
     'copie-incarico': 'Copie, inoltri e indirizzi per la risposta cambiati',
     'copie-attivate': 'Copie e indirizzi per la risposta attivati o disattivati dall\'amministratore',
+    'autorizzazione-caricata': 'Autorizzazione della società caricata',
+    'autorizzazione-verificata': 'Autorizzazione della società: poteri del firmatario',
+    'autorizzazione-tolta': 'Autorizzazione della società tolta',
     'magazzino-modifica': 'Verifica di magazzino aggiornata',
     'magazzino-sollecito': 'Verifica di magazzino: sollecito alla società segnato come inviato',
     'magazzino-applicabile': 'Verifica di magazzino: si svolge o non si svolge',
@@ -150,6 +153,7 @@ async function scriviCancellazione(db, prof, inc, schede, extra) {
             azione: 'incarico-cancellato', incaricoId: inc.id, cliente: inc.cliente,
             dettaglio: lettere.length + (lettere.length === 1 ? ' lettera tolta' : ' lettere tolte') + ' dal portale, con PDF, date dei solleciti ed elenco di ricevute e risposte'
                 + (extra && extra.bozze ? '; ' + extra.bozze + (extra.bozze === 1 ? ' bozza non inviata tolta' : ' bozze non inviate tolte') : '')
+                + (extra && extra.autorizzazioni ? '; ' + extra.autorizzazioni + (extra.autorizzazioni === 1 ? ' autorizzazione della società tolta' : ' autorizzazioni della società tolte') : '')
                 + '. I messaggi restano nella casella PEC.' + (parti > 1 ? ' Riepilogo delle lettere: parte ' + (i + 1) + ' di ' + parti + '.' : ''),
             lettere: fetta, dati: { lettere: lettere.length, parte: i + 1, parti: parti }
         });

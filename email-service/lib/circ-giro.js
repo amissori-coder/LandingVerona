@@ -44,6 +44,7 @@
 const nodemailer = require('nodemailer');
 const C = require('./circ-comune');
 const DATI = require('./circ-dati');
+const AUTZ = require('./circ-autorizzazioni');
 const ERRORI = require('./circ-errori');
 
 const LUCCHETTO_MS = 6 * 60 * 1000;
@@ -308,6 +309,23 @@ async function giro(db, opz) {
                 conto.errori++;
                 continue;
             }
+            /* L'autorizzazione della societa', se la lettera ne ha una: la stessa,
+               intera e con la stessa impronta, al primo invio e ai solleciti. */
+            let autorizzazione = null;
+            if (inv.autorizzazione) {
+                // le PEC partono solo con l'autorizzazione verificata: se la verifica e' stata tolta, la lettera aspetta
+                if (!(await AUTZ.verificata(db, inv.autorizzazione))) {
+                    await DATI.esitoInvio(db, inv.id, lavoro.passo, lavoro.riferimento, { ok: false, riprova: true, attesa: 30 * 60 * 1000, msg: 'In attesa: i poteri del firmatario dell\'autorizzazione della società non risultano più verificati. La PEC parte da sola quando qualcuno del team li verifica di nuovo.' });
+                    conto.saltate++;
+                    continue;
+                }
+                autorizzazione = await AUTZ.file(db, inv.autorizzazione);
+                if (!autorizzazione) {
+                    await DATI.esitoInvio(db, inv.id, lavoro.passo, lavoro.riferimento, { ok: false, msg: 'Il PDF dell\'autorizzazione della società allegata alla lettera non si legge più: avvisa l\'amministratore.' });
+                    conto.errori++;
+                    continue;
+                }
+            }
             const m = C.messaggio(inv, lavoro.passo);
             if (!x.posta) x.posta = trasporto(x.id);
             x.tentate++;
@@ -325,6 +343,7 @@ async function giro(db, opz) {
                     messageId: '<' + lavoro.riferimento + '>',
                     headers: { 'X-Circolarizzazione': inv.codice },
                     attachments: [{ filename: inv.allegato.nome, content: allegato, contentType: 'application/pdf' }]
+                        .concat(autorizzazione ? [{ filename: AUTZ.nomeAllegato(inv.autorizzazione), content: autorizzazione, contentType: 'application/pdf' }] : [])
                 });
                 await DATI.esitoInvio(db, inv.id, lavoro.passo, lavoro.riferimento, { ok: true });
                 conto.inviate++; x.inviate++;

@@ -86,6 +86,7 @@ const incarichi = [
     { id: 'inc-gamma', cliente: 'GAMMA SRL', stato: 'proposta', respIncarico: 'Verdi', qualita: 'Neri', team: 'Rossi' }
 ];
 dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
+F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
 dati.set('archivio/persone', { json: JSON.stringify(persone) });
 ['marta', 'luca', 'anna', 'ugo', 'sara'].forEach(n => dati.set('utenti/' + n + '@studio.it', { nome: n, ruolo: 'procuratore', attivo: true }));
 dati.set('utenti/a.missori@emvas.tax', { nome: 'Andrea Missori', ruolo: 'admin', attivo: true });
@@ -493,6 +494,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     verifica('lettera trovata dal riferimento', perCod.ok && perCod.scheda.id === a1.id);
     verifica('la cancellazione vuole la conferma', (await chiama('a.missori@emvas.tax', { azione: 'cancella-incarico', incaricoId: 'inc-alfa' })).http === 400);
     const canc = await chiama('a.missori@emvas.tax', { azione: 'cancella-incarico', incaricoId: 'inc-alfa', conferma: 'CANCELLA' });
+    F.autorizzaIncarichi(['inc-alfa']);     // l'autorizzazione va via con i dati dell'incarico: per riprendere se ne carica un'altra
     const tolteAlfa = [a1.id, a2.id, a3.id];
     const rimaste = [...dati.keys()].filter(k => /^circ(Riferimenti|Messaggi)\//.test(k) && tolteAlfa.indexOf(dati.get(k).invio) >= 0);
     verifica('incarico cancellato: schede, PDF e indice', canc.ok && canc.tolte === 3 && (await scheda(a1.id)) === null && rimaste.length === 0 && ![...dati.keys()].some(k => k.indexOf('circInvii/' + a1.id + '/') === 0), rimaste);
@@ -563,6 +565,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     verifica('svuotare la bozza la toglie', (await chiama('luca@studio.it', { azione: 'bozza-togli', incaricoId: 'inc-alfa', ambito: 'clientiFornitori' })).ok && chiaviBozze(/^circBozze\/[^/]+$/).length === 2);
     await chiama('luca@studio.it', { azione: 'bozza-salva', incaricoId: 'inc-alfa', ambito: 'clientiFornitori', base: 0, bozza: { righe: [{ id: 'k1', categoria: 'cliente', nome: 'Cliente in bozza', pec: 'c@pec.it' }] } });
     const canc2 = await chiama('a.missori@emvas.tax', { azione: 'cancella-incarico', incaricoId: 'inc-alfa', conferma: 'CANCELLA' });
+    F.autorizzaIncarichi(['inc-alfa']);     // l'autorizzazione va via con i dati dell'incarico: per riprendere se ne carica un'altra
     verifica('cancellato l\'incarico, le sue bozze (righe e PDF) non restano; quelle degli altri si\'', canc2.ok && canc2.tolte === 1 && chiaviBozze().length === 1 && dati.get(chiaviBozze()[0]).incaricoId === 'inc-beta', chiaviBozze());
 
     // ---------- 12c. il registro delle operazioni ----------
@@ -616,6 +619,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     // Luca nel team di altri 300 incarichi (4 dei quali con lettere): le letture non devono crescere con gli incarichi
     const tanti = incarichi.concat(Array.from({ length: 300 }, (_, i) => ({ id: 'inc-x' + i, cliente: 'SOCIETA ' + i + ' SRL', stato: 'attivo', respIncarico: i % 3 ? 'Verdi' : 'Bianchi', qualita: i % 5 ? 'Neri' : 'Bianchi', team: 'Bianchi' })));
     dati.set('archivio/incarichi', { json: JSON.stringify(tanti) });
+    F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
     await chiama('a.missori@emvas.tax', { azione: 'stato' });          // i conteggi lasciati da rifare dalle prove di prima
     for (let i = 0; i < 4; i++) await nuova('luca@studio.it', 'inc-x' + i, { destinatario: 'Banca ' + i, pec: 'banca' + i + '@pec.it' });
     F.letture.azzera();
@@ -637,6 +641,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     verifica('anche per chi vede tutto: poche letture, qualunque sia il numero degli incarichi', stAdmin.ok && stAdmin.incarichi.length === 302 && F.letture.documenti <= 10 && F.letture.raccolte <= 4, { documenti: F.letture.documenti, raccolte: F.letture.raccolte });
     for (let i = 0; i < 4; i++) await chiama('a.missori@emvas.tax', { azione: 'cancella-incarico', incaricoId: 'inc-x' + i, conferma: 'CANCELLA' });
     dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
+    F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
 
     // ---------- 12e. l'orario dei solleciti lo sceglie chi invia ----------
     const gS = C.giornoRoma(), piuS = n => C.aggiungiGiorni(gS, n);
@@ -925,6 +930,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
         { id: 'pe3', nome: 'Grigi', nomeProprio: 'Ada', email: 'ada@studio.it', attivo: false, equityPartner: true }
     ])) });
     dati.set('archivio/incarichi', { json: JSON.stringify(incarichiOra.concat([{ id: 'inc-pi', cliente: 'PI GRECO SRL', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Blu', team: 'Bianchi' }])) });
+    F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
     ['elena', 'piero', 'ada'].forEach(n => dati.set('utenti/' + n + '@studio.it', { nome: n, ruolo: 'procuratore', attivo: true }));
     dati.set('utenti/ruolo.equity@studio.it', { nome: 'Ruolo Equity', ruolo: 'equity-partner', attivo: true });
     const pk1 = await nuova('anna@studio.it', 'inc-beta', { destinatario: 'Visibile al Partner', pec: 'visibile@pec.it', categoria: 'altro' });
@@ -962,6 +968,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     await chiama(AD, { azione: 'cancella-lettera', id: suo.id, conferma: true });
     dati.set('archivio/persone', { json: JSON.stringify(personeOra) });
     dati.set('archivio/incarichi', { json: JSON.stringify(incarichiOra) });
+    F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
 
     // ---------- 12l. coordinatore e vice coordinatore territoriale: il territorio, in sola visualizzazione ----------
     dati.set('archivio/persone', { json: JSON.stringify(personeOra.concat([
@@ -982,6 +989,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
         { id: 'inc-prop', cliente: 'PROPOSTA LOMBARDA SRL', stato: 'proposta', regione: 'Lombardia', respIncarico: 'Verdi' },
         { id: 'inc-cit', cliente: 'CITATA SRL', stato: 'attivo', regione: 'Puglia', respIncarico: 'Verdi', coordinatore: 'Arancio' }
     ])) });
+    F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
     dati.set('utenti/carla@studio.it', { nome: 'Carla Marrone', ruolo: 'coordinatore', attivo: true });
     dati.set('utenti/dino@studio.it', { nome: 'Dino Arancio', ruolo: 'vicecoordinatore', attivo: true });
     dati.set('utenti/ivo@studio.it', { nome: 'Ivo Celeste', ruolo: 'procuratore', attivo: true });
@@ -1055,6 +1063,7 @@ const rifDi = m => String(m.messageId).replace(/[<>]/g, '');
     await chiama(AD, { azione: 'cancella-lettera', id: suaC.id, conferma: true });
     dati.set('archivio/persone', { json: JSON.stringify(personeOra) });
     dati.set('archivio/incarichi', { json: JSON.stringify(incarichiOra) });
+    F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
     verifica('le pause crescono: dieci minuti, venti, quaranta, poi un\'ora', [1, 2, 3, 4, 9].map(n => GIRO._interni.pausaDopo(n) / MIN).join() === '10,20,40,60,60');
     await chiama('a.missori@emvas.tax', { azione: 'errore-risolvi', ids: (await chiama('a.missori@emvas.tax', { azione: 'errori' })).aperti.map(x => x.id) });
 

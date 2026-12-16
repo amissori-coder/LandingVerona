@@ -1737,6 +1737,52 @@ che arriva. Ogni cambio va nel registro (`copie-incarico`), campo per campo.
 
     node prove/circ-copie.prove.js
 
+### Autorizzazione della societa' (tutti gli incarichi, obbligatoria)
+
+Con la nuova procedura il cliente non firma piu' le singole lettere: firma
+**una** lettera di autorizzazione, con cui la societa' fa proprie le richieste,
+autorizza Revilaw a inviarle a suo nome e autorizza i destinatari a rispondere
+direttamente al revisore. Il portale allega quel PDF, sempre lo stesso, a ogni
+PEC dell'incarico, e mette in copia la PEC della societa' indicata con
+l'autorizzazione (lib/circ-autorizzazioni.js).
+
+Vale per **tutti gli incarichi**, senza niente da attivare (le copie e gli
+indirizzi per la risposta sono un'altra cosa), ed e' **obbligatoria**: le PEC
+partono solo con l'autorizzazione della societa' verificata. Chi lavora
+sull'incarico (non chi ha la sola visualizzazione):
+
+| Azione | Che cosa fa |
+|---|---|
+| `autorizzazione-nuova` `{ incaricoId, nome, dimensione, data, firmatario, ruolo }` | la scheda in `circAutorizzazioni` (ruolo `legale` o `procuratore`; data non nel futuro; PDF fino a `CIRC_PDF_MAX_MB`) |
+| `autorizzazione-pezzo` `{ incaricoId, id, n, dati }` | il PDF a pezzi, come le lettere; con l'ultimo si controlla che sia un PDF, se ne prende l'impronta e diventa quella in uso (registro `autorizzazione-caricata`, con l'impronta); quella di prima resta salvata come `sostituita` |
+| `autorizzazione-verifica` `{ incaricoId, verificati }` | "poteri del firmatario verificati" sull'autorizzazione in uso (registro `autorizzazione-verificata`); una nuova autorizzazione va verificata di nuovo |
+| `autorizzazione-togli` `{ incaricoId }` | toglie quella in uso (registro `autorizzazione-tolta`); il PDF resta salvato |
+| `autorizzazione-leggi` `{ incaricoId, id, n }` | un pezzo del PDF, per aprirlo (anche in sola visualizzazione; solo autorizzazioni di quell'incarico) |
+
+Quella in uso sta in `meta/circolarizzazioni`, campo `autorizzazioni`, e
+arriva all'area riservata nel profilo (`autorizzazione`). **Senza
+autorizzazione, o finche' i poteri del firmatario non sono verificati, `crea`
+risponde 409**: le lettere dell'incarico non si preparano ("nessun invio senza
+autorizzazione firmata e poteri verificati"). Se la verifica viene tolta, il giro
+non spedisce le PEC in programma con quell'autorizzazione: restano in coda con
+il motivo e si riguardano ogni mezz'ora, finche' non e' verificata di nuovo.
+La PEC della societa' (`pec`, obbligatoria nel caricamento) va in copia di ogni
+PEC: per il lettore e' come le altre copie (C.copiaDi), quindi le sue ricevute e
+i suoi messaggi non cambiano lo stato della lettera. Le lettere preparate prima
+di questa regola, senza autorizzazione, finiscono il loro giro com'erano nate.
+Le lettere "a cura di altri" si registrano lo stesso: non partono dal portale.
+
+L'autorizzazione si **fissa sulla lettera** quando e' preparata
+(`autorizzazione` della scheda in `circInvii`, con id e impronta): la PEC parte
+con due allegati, la lettera e l'autorizzazione (lib/circ-giro.js; se il file
+non c'e' piu' o l'impronta non torna, la lettera va in errore invece di
+partire senza), al primo invio e ai solleciti. Il testo della PEC dice chi l'ha
+firmata, in che veste e quando; l'anteprima mostra l'allegato. Sostituirla o
+toglierla vale per le lettere nuove: per questo i PDF in `circAutorizzazioni`
+non si cancellano finche' l'incarico e' in corso. A lavoro concluso, quando
+l'amministratore toglie i dati dell'incarico (`cancella-incarico`), vanno via
+anche le sue autorizzazioni, e il registro lo dice.
+
 ### I dati non restano sul portale
 
 Ai team l'area riservata lo dice in ogni pagina: ricevute e risposte vanno

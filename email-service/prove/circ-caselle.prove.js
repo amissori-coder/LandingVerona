@@ -53,6 +53,7 @@ const incarichi = [
     { id: 'inc-beta', cliente: 'BETA TESSILE SPA', stato: 'attivo', respIncarico: 'Verdi', team: 'Rossi' }
 ];
 dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
+F.autorizzaIncarichi();     // le PEC partono solo con l'autorizzazione verificata
 dati.set('archivio/persone', { json: JSON.stringify(persone) });
 ['marta', 'luca', 'anna'].forEach(n => dati.set('utenti/' + n + '@studio.it', { nome: n, ruolo: 'procuratore', attivo: true }));
 dati.set('utenti/admin@studio.it', { nome: 'Amministratore', ruolo: 'admin', attivo: true });

@@ -39935,7 +39935,7 @@
     /* I dati si scaricano solo quando si apre la sezione: chi non la vede non li
        carica. Va cambiata a ogni modifica di strumenti-revisione.js, come la "v="
        degli script in index.html. */
-    const SR_DATI_VERSIONE = '20261215b';
+    const SR_DATI_VERSIONE = '20261216a';
     /* L'indirizzo di un documento con la versione dei dati: dopo ogni
        aggiornamento il browser scarica la copia nuova, non quella in memoria. */
     function srFile(f) {
@@ -41443,6 +41443,15 @@
                         return '<tr><td><button type="button" class="pc-link pc-cp-apri" data-inc="' + esc(i.id) + '">' + esc(i.cliente) + '</button></td><td class="sr-dove-carta">' + esc(det || 'attivi, ancora senza valori') + '</td></tr>';
                     }).join('') + '</tbody></table>' : '<p class="descrizione">Non sono attivi per nessun incarico.</p>') + '</div>';
             })()
+            + (function () {
+                const att = (st.incarichi || []).filter(i => i.autorizzazione).sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'it'));
+                return '<div class="card"><h2>Autorizzazione della società</h2><p class="hint" style="text-align:justify;">Obbligatoria per tutti gli incarichi: le PEC partono solo con l\'autorizzazione della società verificata. Chi lavora sull\'incarico la carica nella pagina della società e ne verifica i poteri; il portale la allega a ogni PEC, al posto delle singole lettere firmate. Le lettere preparate prima di questa regola finiscono il loro giro com\'erano nate.</p>'
+                    + (att.length ? '<table class="sr-dove"><tbody>' + att.map(i => {
+                        const a = i.autorizzazione;
+                        const det = a.nome + ' del ' + fmtData(a.data) + ', firmata da ' + pcAutFirma(a) + (a.poteri ? ' · poteri verificati' : ' · poteri da verificare');
+                        return '<tr><td><button type="button" class="pc-link pc-cp-apri" data-inc="' + esc(i.id) + '">' + esc(i.cliente) + '</button></td><td class="sr-dove-carta">' + esc(det) + '</td></tr>';
+                    }).join('') + '</tbody></table>' : '<p class="descrizione">Non è ancora caricata per nessun incarico.</p>') + '</div>';
+            })()
             + '<div class="card"><h2>Le caselle PEC</h2><p class="hint" style="text-align:justify;">Oltre a quella dello studio, le caselle da cui partono le lettere degli incarichi «per conto di» (il collegio sindacale, il sindaco unico o un\'altra società di revisione). Si aggiungono sul servizio, con le variabili CIRC_PEC2_USER e CIRC_PEC2_PASS (poi 3, 4… fino a 9); per quale incarico si usano lo indichi nella pagina dell\'incarico, con «Indica per conto di chi».</p>'
             + '<table class="sr-dove"><tbody>' + (st.caselle || []).map(x => {
                 const usi = (st.incarichi || []).filter(i => i.committente && i.committente.casella === x.id).map(i => i.cliente);
@@ -41749,6 +41758,7 @@
                 + '</div>'
                 + pcCommittenteHtml(inc, st)
                 + pcCopieHtml(inc, st, amb)
+                + pcAutHtml(inc, st)
                 + avvisoSola + pcAvvisoHtml() + pcSospesoHtml(pcStatoDellaCasella(st, com && com.casella)) + pcKpi(c)
                 + '<div class="card" id="pc-lettere">'
                 + '<div class="tab-dest pc-schede" role="tablist">'
@@ -41809,6 +41819,7 @@
             const cpAtt = document.getElementById('pc-copie-attiva'), cpDis = document.getElementById('pc-copie-disattiva');
             if (cpAtt) cpAtt.addEventListener('click', () => pcCopieAttiva(inc, true, carica));
             if (cpDis) cpDis.addEventListener('click', () => pcCopieAttiva(inc, false, carica));
+            pcAutCollega(inc, st, carica);
             // finche' c'e' qualcosa in coda la pagina si aggiorna da sola
             pcFermaTimer();
             if (schede.some(s => s.stato === 'coda')) PC.timer = setTimeout(() => { if (qui() && !document.querySelector('#modale-contenitore .modale')) carica(); else if (qui()) PC.timer = setTimeout(carica, 6000); }, 5000);
@@ -41891,6 +41902,126 @@
         if (!cc.length && !risp.length) return '';
         return '<p class="pc-avviso pc-copie-avviso">' + (cc.length ? 'Queste lettere partono <strong>in copia a ' + esc(cc.join(', ')) + '</strong>, anche nei solleciti. ' : '')
             + (risp.length ? 'La PEC chiede di rispondere anche a: ' + risp.join('; ') + '.' : '') + '</p>';
+    }
+    /* ---------- l'autorizzazione della società (email-service/lib/circ-autorizzazioni.js) ----------
+       Con la nuova procedura il cliente firma UNA lettera di autorizzazione, che il
+       portale allega a ogni PEC dell'incarico al posto delle singole lettere firmate.
+       Vale per tutti gli incarichi ed e' obbligatoria: le PEC partono solo con
+       l'autorizzazione verificata. */
+    const PC_RUOLI_FIRMA = { legale: 'legale rappresentante', procuratore: 'procuratore' };
+    function pcAutFirma(a) { return a ? a.firmatario + ', ' + (PC_RUOLI_FIRMA[a.ruolo] || PC_RUOLI_FIRMA.legale) : ''; }
+    function pcAutHtml(inc, st) {
+        const a = inc.autorizzazione || null, sola = !!inc.soloLettura;
+        // senza autorizzazione le PEC non partono: il riquadro lo dice, con il pulsante per caricarla
+        if (!a) return '<div class="pc-committente pc-copie pc-aut pc-aut-vuota"><div class="pc-committente-testo"><strong>Autorizzazione della società</strong> <span class="badge ambra">da caricare</span>'
+            + '<p class="pc-muto">Le PEC partono solo con l\'autorizzazione della società verificata. Quando la società la restituisce firmata, ' + (sola ? 'la carica chi lavora sull\'incarico' : 'caricala qui') + ': il portale la allega a ogni PEC delle lettere di questo incarico, e in ogni riga basta la lettera su carta Revilaw.</p>'
+            + '</div><span class="pc-azioni no-stampa">' + (sola ? '' : '<button type="button" class="btn btn-sm btn-primary" id="pc-aut-carica">Carica</button>') + '</span></div>';
+        const corpo = '<ul class="pc-copie-voci">'
+                + '<li><strong>' + esc(a.nome) + '</strong> (' + esc(pcPeso(a.byte)) + '), del ' + esc(fmtData(a.data)) + ', firmata da ' + esc(pcAutFirma(a)) + '.'
+                + (a.caricata ? ' Caricata da ' + esc(a.caricata.nome) + ' il ' + esc(fmtDataOra(a.caricata.il)) + '.' : '') + '</li>'
+                + (a.pec ? '<li><strong>La società in copia</strong> di ogni PEC: ' + esc(a.pec) + '.</li>' : '')
+                + '<li>' + (a.poteri ? '<span class="badge verde">Poteri del firmatario verificati</span> da ' + esc(a.poteri.nome) + ' il ' + esc(fmtDataOra(a.poteri.il)) + '.'
+                    + (sola ? '' : ' <button type="button" class="pc-link" id="pc-aut-nonver">Togli la verifica</button>')
+                    : '<span class="badge ambra">Poteri del firmatario da verificare</span> Le lettere non si preparano finché qualcuno del team non li ha verificati (visura camerale o procura).') + '</li></ul>';
+        return '<div class="pc-committente pc-copie pc-aut"><div class="pc-committente-testo"><strong>Autorizzazione della società</strong>'
+            + corpo
+            + '<p class="hint">Il portale la allega a ogni PEC delle lettere preparate da adesso, al primo invio e ai solleciti, e il testo della PEC dice chi l\'ha firmata e quando. Ogni lettera tiene quella con cui è stata preparata, anche se poi viene sostituita.</p>'
+            + '</div><span class="pc-azioni no-stampa">'
+            + '<button type="button" class="btn btn-sm btn-secondary" id="pc-aut-apri">Apri</button>'
+            + (sola ? '' : (!a.poteri ? '<button type="button" class="btn btn-sm btn-primary" id="pc-aut-ver">Ho verificato i poteri</button>' : '')
+                + '<button type="button" class="btn btn-sm btn-ghost" id="pc-aut-carica">Sostituisci</button>'
+                + '<button type="button" class="btn btn-sm btn-ghost" id="pc-aut-togli">Togli</button>')
+            + '</span></div>';
+    }
+    /* L'avviso in «Nuove lettere»: con quale autorizzazione partono, o perché non possono partire. */
+    function pcAutAvviso(inc) {
+        const a = inc.autorizzazione;
+        if (!a) return '<div class="pc-avviso pc-problema" role="alert"><strong>Le PEC partono solo con l\'autorizzazione della società verificata.</strong> '
+            + 'Prima di inviare le lettere carica l\'autorizzazione firmata dalla società nel riquadro «Autorizzazione della società» della pagina dell\'incarico e spunta «Ho verificato i poteri».</div>';
+        if (!a.poteri) return '<div class="pc-avviso pc-problema" role="alert"><strong>Le lettere di questo incarico partono con l\'autorizzazione della società.</strong> '
+            + 'Prima di inviarle va spuntato «Ho verificato i poteri» nel riquadro «Autorizzazione della società» della pagina dell\'incarico.</div>';
+        return '<p class="pc-avviso pc-copie-avviso">A ogni PEC si allega anche <strong>l\'autorizzazione della società</strong> «' + esc(a.nome) + '» del ' + esc(fmtData(a.data)) + ', firmata da ' + esc(pcAutFirma(a)) + (a.pec ? ', e la società (' + esc(a.pec) + ') è in copia' : '') + '. In ogni riga basta la lettera su carta Revilaw (modello «invio diretto»), senza la firma del cliente.</p>';
+    }
+    /* Il PDF dell'autorizzazione, a pezzi come le lettere. */
+    async function pcAutScarica(incaricoId, id, nome, pulsante) {
+        if (pulsante && pulsante.dataset.attesa === '1') return;
+        if (pulsante) pulsante.dataset.attesa = '1';
+        const parti = [];
+        try {
+            for (let n = 0, pezzi = 1; n < pezzi; n++) {
+                const e = await pcChiama('autorizzazione-leggi', { incaricoId: incaricoId, id: id, n: n });
+                if (!e.ok) { toast(e.msg || 'PDF non scaricato.', 'rosso'); return; }
+                pezzi = e.pezzi; nome = e.nome || nome; parti.push(Modelli._bytesDaB64(e.dati || ''));
+            }
+            pcSalva(new Blob(parti, { type: 'application/pdf' }), nome || 'autorizzazione.pdf');
+        } finally { if (pulsante) pulsante.dataset.attesa = ''; }
+    }
+    function pcAutModale(inc, st, fatto) {
+        const prima = inc.autorizzazione || null;
+        const oggi = (st && st.oggi) || new Date().toISOString().slice(0, 10);
+        apriModale('<h2>' + (prima ? 'Sostituisci l\'autorizzazione' : 'Carica l\'autorizzazione') + ' · ' + esc(inc.cliente) + '</h2>'
+            + '<p class="descrizione" style="text-align:justify;">La lettera con cui la società autorizza Revilaw a inviare le richieste di conferma a suo nome, e i destinatari a rispondere direttamente al revisore, su carta intestata della società e firmata (meglio con firma digitale). Il portale la allega a ogni PEC delle lettere preparate da adesso.'
+            + (prima ? ' Quella di adesso («' + esc(prima.nome) + '») resta allegata alle lettere già preparate.' : '') + '</p>'
+            + '<div class="campo"><label for="pc-aut-file">PDF dell\'autorizzazione firmata</label><input type="file" id="pc-aut-file" accept="application/pdf,.pdf">'
+            + '<div class="hint">Al massimo ' + esc(pcPeso(((st && st.limiti) || {}).pdfMaxByte || 5242880)) + '. Se firma un procuratore, metti nello stesso PDF anche la procura.</div></div>'
+            + '<div class="campo"><label for="pc-aut-data">Data dell\'autorizzazione</label><input type="date" id="pc-aut-data" max="' + esc(oggi) + '"></div>'
+            + '<div class="campo"><label for="pc-aut-firm">Firmata da (nome e cognome)</label><input id="pc-aut-firm" maxlength="120" autocomplete="off"></div>'
+            + '<div class="campo"><label for="pc-aut-ruolo">In qualità di</label><select id="pc-aut-ruolo"><option value="legale">Legale rappresentante</option><option value="procuratore">Procuratore</option></select></div>'
+            + '<div class="campo"><label for="pc-aut-pec">PEC della società</label><input id="pc-aut-pec" type="email" maxlength="200" autocomplete="off" spellcheck="false" placeholder="amministrazione@pec.societa.it" value="' + esc((prima && prima.pec) || '') + '">'
+            + '<div class="hint">La società va in copia di ogni PEC che parte per suo conto, come scritto nelle lettere («E p.c.»). Controllala su INI-PEC.</div></div>'
+            + '<p class="hint">Dopo il caricamento qualcuno del team spunta «Ho verificato i poteri»: fino ad allora le lettere di questo incarico non si preparano. Tutto resta nel registro dell\'incarico.</p>'
+            + '<p class="msg-errore hidden" id="pc-aut-err"></p>'
+            + '<div class="modale-azioni"><button type="button" class="btn btn-ghost" id="pc-aut-no">Annulla</button><button type="button" class="btn btn-primary" id="pc-aut-si">Carica</button></div>');
+        const $ = id => document.getElementById(id);
+        const err = t => { $('pc-aut-err').textContent = t || ''; $('pc-aut-err').classList.toggle('hidden', !t); };
+        $('pc-aut-no').addEventListener('click', chiudiModale);
+        $('pc-aut-si').addEventListener('click', ev => conAttesa(ev.currentTarget, async () => {
+            err('');
+            const f = $('pc-aut-file').files[0];
+            if (!f) { err('Scegli il PDF dell\'autorizzazione.'); return; }
+            if (!$('pc-aut-data').value) { err('Indica la data dell\'autorizzazione.'); return; }
+            if ($('pc-aut-firm').value.trim().length < 3) { err('Indica chi l\'ha firmata (nome e cognome).'); return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('pc-aut-pec').value.trim())) { err('Indica la PEC della società: va in copia di ogni PEC.'); return; }
+            let bytes;
+            try { bytes = new Uint8Array(await f.arrayBuffer()); } catch (e) { err('File non leggibile: scegli di nuovo il PDF.'); return; }
+            const r = await pcChiama('autorizzazione-nuova', { incaricoId: inc.id, nome: f.name, dimensione: f.size, data: $('pc-aut-data').value, firmatario: $('pc-aut-firm').value.trim(), ruolo: $('pc-aut-ruolo').value, pec: $('pc-aut-pec').value.trim() });
+            if (!r.ok) { err(r.msg || 'Non caricata.'); return; }
+            let u = null;
+            for (let n = 0; n < r.pezzi; n++) {
+                u = await pcChiama('autorizzazione-pezzo', { incaricoId: inc.id, id: r.id, n: n, dati: Modelli._b64DaBytes(bytes.subarray(n * r.pezzoByte, (n + 1) * r.pezzoByte)) });
+                if (!u.ok) { err(u.msg || 'Non caricata.'); return; }
+            }
+            chiudiModale();
+            toast('Autorizzazione caricata: ora va verificato chi l\'ha firmata.', 'verde');
+            PC.quando = 0; fatto();
+        }, { testo: 'Carico…' }));
+    }
+    function pcAutCollega(inc, st, fatto) {
+        const b = id => document.getElementById(id);
+        const a = inc.autorizzazione || null;
+        if (b('pc-aut-carica')) b('pc-aut-carica').addEventListener('click', () => pcAutModale(inc, st, fatto));
+        if (b('pc-aut-apri') && a) b('pc-aut-apri').addEventListener('click', ev => pcAutScarica(inc.id, a.id, a.nome, ev.currentTarget));
+        const verifica = si => confermaNewsletter(si ? 'Poteri del firmatario verificati?' : 'Togliere la verifica dei poteri?',
+            si ? 'Confermi di aver verificato che ' + pcAutFirma(a) + ' ha i poteri per firmare l\'autorizzazione per ' + (inc.cliente || 'la società') + ' (per esempio dalla visura camerale o dalla procura)? Resta nel registro con il tuo nome; da adesso le lettere si preparano con l\'autorizzazione allegata.'
+                : 'Le lettere nuove non si prepareranno, e le PEC già in programma con questa autorizzazione aspetteranno in coda, finché i poteri non saranno verificati di nuovo.',
+            async () => {
+                const r = await pcChiama('autorizzazione-verifica', { incaricoId: inc.id, verificati: si });
+                chiudiModale();
+                if (!r.ok) { toast(r.msg || 'Non salvato.', 'rosso'); return; }
+                toast(si ? 'Poteri verificati: le lettere si possono preparare.' : 'Verifica tolta.', 'verde');
+                PC.quando = 0; fatto();
+            }, si ? 'Confermo' : 'Togli la verifica');
+        if (b('pc-aut-ver')) b('pc-aut-ver').addEventListener('click', () => verifica(true));
+        if (b('pc-aut-nonver')) b('pc-aut-nonver').addEventListener('click', () => verifica(false));
+        if (b('pc-aut-togli')) b('pc-aut-togli').addEventListener('click', () => confermaNewsletter('Togliere l\'autorizzazione?',
+            'Le lettere già preparate continuano ad allegare la loro; le nuove non si prepareranno finché non ne carichi un\'altra (le PEC partono solo con l\'autorizzazione verificata). Il PDF resta salvato e l\'operazione va nel registro.',
+            async () => {
+                const r = await pcChiama('autorizzazione-togli', { incaricoId: inc.id });
+                chiudiModale();
+                if (!r.ok) { toast(r.msg || 'Non tolta.', 'rosso'); return; }
+                toast('Autorizzazione tolta.', 'verde');
+                PC.quando = 0; fatto();
+            }, 'Togli'));
     }
     function pcModaleCopie(inc, st, amb, fatto) {
         const cp = inc.copie || { cc: [], inoltro: [], rispondi: {} };
@@ -42072,7 +42203,8 @@
         const dati = [['Responsabile dell\'incarico', inc.responsabile], ['Responsabile della qualità', inc.qualita], ['Team di revisione', inc.team]]
             .concat(com ? [['Per conto di', com.nome]] : []).concat([['Casella PEC di invio e di risposta', com ? com.casellaIndirizzo : st.casella]])
             .concat(inc.copie && (inc.copie.cc || []).length ? [['In copia a ogni lettera', inc.copie.cc.join(', ')]] : [])
-            .concat(pcInoltroDi(inc).inoltro.length ? [['Risposte inoltrate a', pcInoltroDi(inc).inoltro.join(', ')]] : []);
+            .concat(pcInoltroDi(inc).inoltro.length ? [['Risposte inoltrate a', pcInoltroDi(inc).inoltro.join(', ')]] : [])
+            .concat(inc.autorizzazione ? [['Autorizzazione della società', inc.autorizzazione.nome + ' del ' + fmtData(inc.autorizzazione.data) + ', firmata da ' + pcAutFirma(inc.autorizzazione) + (inc.autorizzazione.poteri ? '; poteri verificati da ' + inc.autorizzazione.poteri.nome : '; poteri da verificare')]] : []);
         const sollInviati = c.sollecito1.inviati + c.sollecito2.inviati, sollProgr = c.sollecito1.programmati + c.sollecito2.programmati;
         const numeri = [
             ['', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (c.esterne ? c.esterne + ' a cura di altri' : (c.totale ? 'tutte partite' : ''))],
@@ -42182,8 +42314,8 @@
             });
             if (!f.corpo.isConnected) return;
             f.corpo.innerHTML = '<div class="tab-dest">' + disponibili.map(p => '<button type="button" class="tab-btn' + (p === passo ? ' attivo' : '') + '" data-passo="' + p + '">' + esc(PC_PASSI[p]) + '</button>').join('') + '</div>'
-                + (r.ok ? (r.da ? '<p class="pc-casella"><strong>Da:</strong> ' + esc(r.da) + '</p>' : '') + ((r.copia || []).length ? '<p class="pc-casella"><strong>In copia:</strong> ' + esc(r.copia.join(', ')) + '</p>' : '') + '<p class="pc-casella"><strong>Oggetto:</strong> ' + esc(r.oggetto) + '</p><iframe class="pc-anteprima" title="Anteprima della PEC" sandbox=""></iframe>'
-                    + '<p class="hint">Il riferimento RVL-XXXXXX è un segnaposto: ogni lettera riceve il suo al momento dell\'invio. In allegato parte il PDF della lettera.</p>'
+                + (r.ok ? (r.da ? '<p class="pc-casella"><strong>Da:</strong> ' + esc(r.da) + '</p>' : '') + ((r.copia || []).length ? '<p class="pc-casella"><strong>In copia:</strong> ' + esc(r.copia.join(', ')) + '</p>' : '') + (r.autorizzazione ? '<p class="pc-casella"><strong>Allegata anche l\'autorizzazione della società:</strong> ' + esc(r.autorizzazione) + '</p>' : '') + '<p class="pc-casella"><strong>Oggetto:</strong> ' + esc(r.oggetto) + '</p><iframe class="pc-anteprima" title="Anteprima della PEC" sandbox=""></iframe>'
+                    + '<p class="hint">Il riferimento RVL-XXXXXX è un segnaposto: ogni lettera riceve il suo al momento dell\'invio. In allegato parte il PDF della lettera' + (r.autorizzazione ? ', con l\'autorizzazione della società' : '') + '.</p>'
                     : '<p class="msg-errore">' + esc(r.msg) + '</p>');
             if (r.ok) f.corpo.querySelector('iframe').srcdoc = r.html;
             f.corpo.querySelectorAll('[data-passo]').forEach(b => b.addEventListener('click', () => { passo = b.dataset.passo; mostra(); }));
@@ -42305,6 +42437,7 @@
         apriModale('<h2>Nuove lettere · ' + esc(inc.cliente) + '</h2>'
             + '<div class="pc-nuove">'
             + pcCopieAvviso(inc, st, amb)
+            + pcAutAvviso(inc)
             + '<p class="pc-bozza" id="pc-n-bozza">Cerco la bozza salvata…</p>'
             + '<div class="pc-n-testa">'
             + '<div class="campo"><label for="pc-n-bil">Bilancio al</label><input type="date" id="pc-n-bil" value="' + ((Number(oggi.slice(5, 7)) <= 9 ? anno - 1 : anno) + '-12-31') + '"></div>'
@@ -43150,8 +43283,9 @@
                 : [['Partita da', s.casellaIndirizzo || '-']])
             .concat(s.committente ? [['Per conto di', s.committente.nome]] : [])
             .concat([['Bilancio al', fmtData(s.bilancio)], ['Rispondere entro', s.scadenza ? fmtData(s.scadenza) : '-'],
-            ['Lettera', s.esterna ? 'Non parte dal portale' : (s.allegato ? s.allegato.nome + ' (' + pcPeso(s.allegato.dimensione) + ')' + (s.allegato.tolto ? ' · non più sul portale' : '') : '-')],
-            ['Saldo', s.saldo == null ? '-' : pcEuro(s.saldo)], ['Note', s.nota || '-'], [s.esterna ? 'Registrata da' : 'Preparata da', ((s.creato || {}).nome || '') + ' il ' + fmtDataOra((s.creato || {}).il || 0)]]);
+            ['Lettera', s.esterna ? 'Non parte dal portale' : (s.allegato ? s.allegato.nome + ' (' + pcPeso(s.allegato.dimensione) + ')' + (s.allegato.tolto ? ' · non più sul portale' : '') : '-')]])
+            .concat(s.autorizzazione ? [['Autorizzazione della società', s.autorizzazione.nome + ' del ' + fmtData(s.autorizzazione.data) + ', firmata da ' + pcAutFirma(s.autorizzazione) + ' · allegata a ogni PEC' + (s.autorizzazione.pec ? ' · società in copia: ' + s.autorizzazione.pec : '')]] : [])
+            .concat([['Saldo', s.saldo == null ? '-' : pcEuro(s.saldo)], ['Note', s.nota || '-'], [s.esterna ? 'Registrata da' : 'Preparata da', ((s.creato || {}).nome || '') + ' il ' + fmtDataOra((s.creato || {}).il || 0)]]);
         apriModale('<h2>' + esc(s.destinatario) + ' · ' + esc(s.codice) + '</h2>'
             + '<div class="pc-lettera">'
             + (sola ? '<div class="pc-avviso pc-sola" role="note"><strong>Sola visualizzazione.</strong> Puoi leggere e scaricare ricevute e risposte; la lettera la modifica chi segue l\'incarico.</div>' : '')

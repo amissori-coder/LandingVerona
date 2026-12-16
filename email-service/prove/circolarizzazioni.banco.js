@@ -73,6 +73,8 @@ const incarichi = [
     { id: 'inc-iota', cliente: 'IOTA FARMACEUTICI SPA', stato: 'attivo', regione: 'Lazio', respIncarico: 'Verdi', qualita: 'Blu', team: 'Bianchi' }
 ];
 F.dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
+// le PEC partono solo con l'autorizzazione della societa' verificata: gia' caricata su tutti, tranne ALFA (per provarne il caricamento)
+F.autorizzaIncarichi(incarichi.filter(i => i.id !== 'inc-alfa').map(i => i.id));
 F.dati.set('archivio/persone', { json: JSON.stringify(persone) });
 persone.forEach(p => F.dati.set('utenti/' + p.email, { nome: p.nomeProprio + ' ' + p.nome, ruolo: p.id === 'p0' ? 'admin' : (p.accesso || 'procuratore'), attivo: true }));
 
