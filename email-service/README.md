@@ -784,7 +784,7 @@ d'ambiente non ne parte nessuno.
 | `/api/presenze` | `*/15 * * * *` — ogni quarto d'ora | legge la casella PEC: ricevute, errori, risposte |
 | `/api/invii-programmati` | `*/10 * * * *` — ogni dieci minuti | manda avanti gli inviti programmati alle aziende, quanti il ritmo concede |
 | `/api/promemoria-eventi` | `0 * * * *` — ogni ora piena | spedisce i promemoria agli iscritti previsti per oggi all'ora di Roma di adesso (il giro legge da se' l'ora legale o solare); quello delle 20 recupera anche chi si e' iscritto dopo un invio e segna scaduti i giorni passati |
-| `/api/riepilogo-iscrizioni` | `0 22,23 * * *` | il riepilogo serale delle iscrizioni agli organizzatori (lavora solo a mezzanotte di Milano) |
+| `/api/riepilogo-iscrizioni` | `0 22,23 * * *` | il riepilogo serale delle iscrizioni agli organizzatori (lavora solo a mezzanotte di Milano; per il webinar del 10 dicembre 2026 non parte piu') |
 | `/api/conferme-email` | `*/10 * * * *` — ogni dieci minuti | rispedisce la mail di conferma dell'iscrizione a chi non l'ha avuta (mai partita, o rifiutata dal server di posta) e manda UN promemoria, mail e SMS (dalle 8 alle 21), a chi dopo un giorno non ha ancora confermato; fino alla fine dell'evento, un giro alla volta. Vedi "Il giro automatico delle mail di conferma" |
 | `/api/newsletter-bandi` | `4,19,34,49 * * * *` — ogni quarto d'ora | legge i bandi pubblicati sul sito e, quando ce ne sono di nuovi, li manda agli iscritti alla newsletter dei bandi (un'ora dopo l'ultimo bando nuovo, dalle 8 alle 20 ora di Roma), riprendendo un invio lasciato a meta'. Vedi "Newsletter dei bandi" |
 | `/api/radar-riscontri` | `23 6,8,10 * * *` — tre volte nella mattina (ora UTC) | Radar Bandi: confronta le richieste aperte con i bandi pubblicati sul sito e avvisa per email quando un bando e' riconducibile a una richiesta (ai referenti dei bandi per le richieste condivise; per quelle riservate o ancora da smistare, solo a chi smista). Il confronto lo fa il primo giro che riesce, gli altri trovano il giorno gia' chiuso. A ogni giro riprova anche gli avvisi del diario dei messaggi che non erano partiti. Vedi "Il confronto giornaliero con i bandi" e "Il diario dei messaggi" |
@@ -3850,9 +3850,9 @@ azienda per azienda quando la PEC parte da «Invii alle aziende»
 2026"`, che e' l'inizio dell'etichetta del modulo: `CODICI.verifica` confronta
 il prefisso), e la lettera e' quella scritta sull'evento nell'area riservata
 (`invito.lettera` in `EVENTI_DEF`: senza sala, una versione sola,
-`invVersioniDi`). Le mail (conferma, sollecito, riepilogo
-di mezzanotte) dicono «il webinar del 10 dicembre 2026» invece di «il convegno
-di ...» (`tipoEvento` in `lib/mail-ngb.js`, `online: true` in
+`invVersioniDi`). Le mail (conferma, sollecito) dicono «il webinar del 10
+dicembre 2026» invece di «il convegno di ...» (`tipoEvento` in
+`lib/mail-ngb.js`, `online: true` in
 `DETTAGLI_EVENTO` di `lib/conferma-email.js`), e la conferma dell'indirizzo
 non allega il PDF: solo il file per l'agenda. La pagina è **su invito**:
 non compare sul sito (noindex, fuori dalla sitemap, nessun collegamento,
@@ -3993,6 +3993,14 @@ automatico dopo un giorno. Regole:
   Brevo e Cloudflare finti).
 
 ## Riepilogo serale delle iscrizioni (`/api/riepilogo-iscrizioni`)
+
+**Il webinar del 10 dicembre 2026 non ha il riepilogo.** Dal 16 dicembre
+2026, su richiesta di chi organizza, la mail di mezzanotte non parte piu' per
+il webinar (`riepilogoMezzanotte: false` sulla sua voce in `EVENTI` di
+`lib/iscrizione-verificata.js`; `lib/riepilogo-iscrizioni.js` la lascia fuori
+dai suoi `EVENTI`), nemmeno con la chiamata a mano: chi si iscrive per la
+differita si vede nell'area riservata. Il resto del webinar (modulo, conferma
+dell'email, credenziali) non cambia. Per un altro evento basta la stessa voce.
 
 A **mezzanotte, ora di Milano**, per gli eventi di
 `lib/iscrizione-verificata.js` (oggi Milano 2027) parte agli organizzatori una
