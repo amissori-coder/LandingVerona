@@ -28,7 +28,7 @@
    modifica cambiare SR_DATI_VERSIONE in app.js (e la ?v= di app.js in index.html).
 ========================================================= */
 window.RV_STRUMENTI_REVISIONE = {
- "aggiornato": "2026-12-16",
+ "aggiornato": "2026-12-17",
  "fasi": {
   "interim": "Fase interim",
   "final": "Fase final",
@@ -394,9 +394,9 @@ window.RV_STRUMENTI_REVISIONE = {
   "circObbligatorie": {
    "titolo": "Circolarizzazioni obbligatorie",
    "carta": "circObbligatorie",
-   "sintesi": "Sono le conferme esterne chieste direttamente a banche, enti finanziatori, amministrazione postale, società di leasing e di factoring, compagnie assicurative, consulenti (del lavoro, fiscali, legali), depositari di merci e parti correlate, per confermare saldi, garanzie, contenziosi e impegni al 31/12/2026. Si chiamano obbligatorie perché tutti i soggetti indicati nell'attestazione devono rispondere. Dal 2026 l'attestazione chiede anche tutte le carte prepagate della società, di qualsiasi emittente, e la lettera alle banche ne chiede conferma. Dal 2026 la società firma un'unica autorizzazione alla circolarizzazione, allegata a ogni PEC, al posto delle singole lettere.",
+   "sintesi": "Sono le conferme esterne chieste direttamente a banche, enti finanziatori, amministrazione postale, società di leasing e di factoring, compagnie assicurative, consulenti (del lavoro, fiscali, legali), depositari di merci e parti correlate, per confermare saldi, garanzie, contenziosi e impegni al 31/12/2026. Si chiamano obbligatorie perché tutti i soggetti indicati nell'attestazione devono rispondere. Dal 2026 l'attestazione chiede anche tutte le carte prepagate della società, di qualsiasi emittente, e la lettera alle banche ne chiede conferma. Dal 2026 la società firma un'unica autorizzazione alla circolarizzazione, la stessa per i soggetti obbligatori e per clienti e fornitori, allegata a ogni PEC al posto delle singole lettere.",
    "come": [
-    "Il cliente compila e firma l'attestazione 2026 con l'elenco dei soggetti e delle carte prepagate (o dichiara che non ce ne sono) e la lettera di autorizzazione alla circolarizzazione, con la PEC della società; se non indica legali, firma l'autocertificazione sui rischi legali.",
+    "Il cliente compila e firma l'attestazione 2026 con l'elenco dei soggetti e delle carte prepagate (o dichiara che non ce ne sono) e la lettera di autorizzazione alla circolarizzazione, con la PEC della società (la stessa lettera vale per clienti e fornitori); se non indica legali, firma l'autocertificazione sui rischi legali.",
     "Il team carica l'autorizzazione nell'area riservata e ne verifica i poteri del firmatario: senza autorizzazione verificata le PEC non partono. Le lettere si preparano su carta Revilaw, per conto della società (modelli «invio diretto»), e non vanno più fatte firmare: solo chi non accetta l'autorizzazione riceve la lettera firmata dalla società.",
     "Sui mastrini al 31/12/2026 si controlla che nell'attestazione ci siano tutti i soggetti e si verificano le PEC su INI-PEC.",
     "Le lettere si inviano dall'area riservata con «Invia le PEC»: una tabella per tipologia (banche, legali, assicurazioni…), la data entro cui rispondere e i due solleciti già programmati. Partono dalla PEC circolarizzazionirevilaw@pec.it (negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione, dalla loro PEC e a loro nome), con l'autorizzazione allegata a ogni PEC e la società in copia: così il revisore controlla invio e risposte senza passare dalla società.",
@@ -434,7 +434,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "come": [
     "Chiedere le schede contabili e gli elenchi xls di clienti e fornitori, anche a saldo zero, che quadrino con il bilancio al 31/12.",
     "Importare gli elenchi in Revisoft (attenzione ai segni dei saldi) e campionare: 3.4.7 per i clienti, 3.4.17 per i fornitori.",
-    "Chiedere le PEC dei campionati e preparare le lettere su carta Revilaw, per conto della società (ai clienti con l'estratto conto al 31/12): non vanno più fatte firmare, perché vale l'autorizzazione della società caricata per le circolarizzazioni obbligatorie; solo chi non la accetta riceve la lettera firmata dalla società.",
+    "Chiedere le PEC dei campionati e preparare le lettere su carta Revilaw, per conto della società (ai clienti con l'estratto conto al 31/12): non vanno più fatte firmare, perché vale la stessa lettera di autorizzazione delle circolarizzazioni obbligatorie, una sola per società (se non è ancora firmata, si usa lo stesso modello); solo chi non la accetta riceve la lettera firmata dalla società.",
     "Verificare le PEC su INI-PEC e inviare le lettere dall'area riservata con «Invia le PEC»: una tabella per i clienti e una per i fornitori (con il saldo da confermare), la data entro cui rispondere e i due solleciti già programmati. Partono solo con l'autorizzazione della società verificata, allegata a ogni PEC con la società in copia, dalla casella circolarizzazionirevilaw@pec.it (negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione, dalla loro PEC e a loro nome).",
     "Chi ha inviato riceve un'email per ogni risposta e per ogni PEC non consegnata; ricevute e risposte si scaricano dall'area e il report degli invii si stampa per società.",
     "Per chi non risponde procedure alternative; controllare le fatture da emettere e ricevere e l'aging di crediti e debiti."
@@ -1178,7 +1178,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 3,
-       "testo": "Caricare l'autorizzazione nell'area riservata, nel riquadro «Autorizzazione della società» della pagina dell'incarico (data, firmatario, veste e PEC della società), e verificare i poteri del firmatario con la visura camerale o la procura, spuntando «Ho verificato i poteri». Senza autorizzazione verificata le PEC non partono.",
+       "testo": "Caricare l'autorizzazione nell'area riservata, nel riquadro «Autorizzazione della società» della pagina dell'incarico (data, firmatario, veste e PEC della società), e verificare i poteri del firmatario con la visura camerale o la procura, spuntando «Ho verificato i poteri». Senza autorizzazione verificata le PEC non partono. La stessa autorizzazione vale anche per clienti e fornitori: non se ne carica un'altra.",
        "doc": [
         {
          "p": "obbligatorie",
@@ -1534,8 +1534,12 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 5,
-       "testo": "Predisporre le lettere su carta Revilaw, a nome di Revilaw per conto della società (modelli «invio diretto»); per i clienti unire nello stesso PDF l'estratto conto al 31/12. L'autorizzazione della società che copre anche clienti e fornitori è quella caricata per le circolarizzazioni obbligatorie.",
+       "testo": "Predisporre le lettere su carta Revilaw, a nome di Revilaw per conto della società (modelli «invio diretto»); per i clienti unire nello stesso PDF l'estratto conto al 31/12. La lettera di autorizzazione è la stessa delle circolarizzazioni obbligatorie, una sola per società per soggetti obbligatori, clienti e fornitori: se è già caricata e verificata nella pagina dell'incarico non serve altro; se non c'è ancora, la società la firma su questo modello e la si carica lì.",
        "doc": [
+        {
+         "a": "lettera-di-autorizzazione-alla-circolarizzazione",
+         "et": "Autorizzazione"
+        },
         {
          "a": "lettera-ai-clienti-invio-diretto",
          "et": "Lettera ai clienti"
@@ -3462,7 +3466,7 @@ window.RV_STRUMENTI_REVISIONE = {
   },
   "lettera-di-autorizzazione-alla-circolarizzazione": {
    "nome": "Lettera di autorizzazione alla circolarizzazione",
-   "descrizione": "Da far firmare alla società su carta intestata: autorizza Revilaw a inviare per suo conto le richieste di conferma (anche a clienti e fornitori) e i destinatari a rispondere direttamente al revisore; indica la PEC della società da mettere in copia.",
+   "descrizione": "Da far firmare alla società su carta intestata: una sola lettera per tutte le circolarizzazioni, ai soggetti obbligatori e a clienti e fornitori. Autorizza Revilaw a inviare per suo conto le richieste di conferma e i destinatari a rispondere direttamente al revisore; indica la PEC della società da mettere in copia.",
    "file": "strumenti-revisione/allegati/lettera-di-autorizzazione-alla-circolarizzazione.docx",
    "tipo": "docx",
    "kb": 15,
@@ -3470,4 +3474,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=19b1f51b4e", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=f924839263", "pagine": 67, "kb": 1575, "documenti": 31}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=057eca7b4b", "pagine": 40, "kb": 1516, "documenti": 13}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=19b1f51b4e", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=b0c5ed7dfc", "pagine": 67, "kb": 1576, "documenti": 31}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=bde0bf59d5", "pagine": 43, "kb": 1556, "documenti": 14}}};
