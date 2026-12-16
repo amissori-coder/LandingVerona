@@ -6,7 +6,8 @@
    il lavoro gira a TUTTE E DUE le ore e fa qualcosa solo quando a
    Milano e' mezzanotte. Riepiloga il giorno appena finito.
 
-   Per ogni evento di lib/iscrizione-verificata.js (oggi Milano 2027):
+   Per ogni evento di lib/iscrizione-verificata.js (oggi Milano 2027;
+   il webinar del 10 dicembre 2026 no, `riepilogoMezzanotte: false`):
    UNA mail ai destinatari di lib/riepilogo-iscrizioni.js, con insieme
      - le AZIENDE: le iscrizioni confermate nel giorno (email confermata)
        e chi e' ancora in attesa di confermare;

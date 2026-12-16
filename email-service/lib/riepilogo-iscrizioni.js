@@ -11,6 +11,8 @@
    Gli eventi sono quelli di lib/iscrizione-verificata.js (EVENTI):
    lo stesso riconoscimento della pagina, cosi' contano anche le
    iscrizioni inserite a mano dall'area riservata (titolo corto).
+   Tranne quelli con `riepilogoMezzanotte: false` (il webinar del 10
+   dicembre 2026, dal 16 dicembre 2026): per loro la mail non parte.
 
    GLI ADERENTI (cena e meeting di Milano, lib/iscrizioni-aderenti.js)
    stanno nella STESSA mail, in una parte loro: non c'e' un'email da
@@ -374,8 +376,11 @@ function totali(schede, presenze, ev, aderenti, cancellate) {
     return totaliConAderenti(convegno, cena);
 }
 
+// gli eventi per cui il riepilogo di mezzanotte parte (vedi in cima)
+const EVENTI = VERIFICATA.EVENTI.filter(e => e.riepilogoMezzanotte !== false);
+
 module.exports = {
-    EVENTI: VERIFICATA.EVENTI, QUOTE_ADERENTI: ADERENTI.QUOTE, COLLEZIONE_ADERENTI: ADERENTI.COLLEZIONE,
+    EVENTI, QUOTE_ADERENTI: ADERENTI.QUOTE, COLLEZIONE_ADERENTI: ADERENTI.COLLEZIONE,
     destinatari, DESTINATARI, giornoRoma, oraRoma, giornoPrima, giornoDopo, giorniPrima, giornoLeggibile, giornoDi,
     conti, daSpedire, contiAderenti, daSpedireAderenti, totali, totaliConAderenti
 };

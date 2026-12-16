@@ -110,8 +110,13 @@ const EVENTI = [
        mano e del riepilogo di mezzanotte (lib/mail-ngb.js). `soloOnline`:
        non c'e' una sala, e una scheda senza modalita' vale "online" (per i
        promemoria e i totali, sezionePredefinita), come la legge l'area
-       riservata (EVENTI_DEF.soloOnline, modalitaPredefinita). */
-    { chiave: 'webinar-2026-12-10', se: /^webinar 10 dicembre 2026/i, filtro: 'webinar', nome: 'Webinar', pagina: 'Webinar 10 Dicembre 2026', contatti: 'webinar-2026', riprese: false, soloOnline: true, fine: Date.parse('2026-12-10T17:00:00+01:00') }
+       riservata (EVENTI_DEF.soloOnline, modalitaPredefinita).
+       `riepilogoMezzanotte: false`: dal 16 dicembre 2026 il riepilogo di
+       mezzanotte agli organizzatori (api/riepilogo-iscrizioni.js) non parte
+       piu' per il webinar, su richiesta di chi organizza: le iscrizioni per
+       la differita si guardano nell'area riservata. Senza la voce (Milano)
+       il riepilogo parte come sempre. */
+    { chiave: 'webinar-2026-12-10', se: /^webinar 10 dicembre 2026/i, filtro: 'webinar', nome: 'Webinar', pagina: 'Webinar 10 Dicembre 2026', contatti: 'webinar-2026', riprese: false, soloOnline: true, riepilogoMezzanotte: false, fine: Date.parse('2026-12-10T17:00:00+01:00') }
 ];
 /* La sezione di una scheda SENZA modalita' (o con una che non esiste): in
    presenza, come fino a Napoli; online dove la sala non c'e' (soloOnline).
