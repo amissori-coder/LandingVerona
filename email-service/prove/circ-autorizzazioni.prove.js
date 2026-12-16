@@ -8,11 +8,15 @@
    codice provato e' quello vero.
 
    COSA DIMOSTRANO
-     - vale per tutti gli incarichi, senza niente da attivare: dove
-       non e' caricata le lettere partono come sempre (un allegato);
-     - caricata, finche' i poteri del firmatario non sono verificati le
-       lettere nuove dell'incarico non si preparano ("nessun invio
-       senza autorizzazione firmata e poteri verificati");
+     - vale per tutti gli incarichi, senza niente da attivare, ed e'
+       obbligatoria: senza autorizzazione caricata, o finche' i poteri
+       del firmatario non sono verificati, le lettere non si preparano
+       ("nessun invio senza autorizzazione firmata e poteri
+       verificati"); quelle a cura di altri si registrano lo stesso;
+     - se la verifica viene tolta, la PEC in programma aspetta in coda
+       e parte da sola quando e' verificata di nuovo;
+     - una lettera preparata prima della regola, senza autorizzazione,
+       finisce il suo giro com'era nata;
      - la carica e la verifica chi lavora sull'incarico, non chi ha la
        sola visualizzazione ne' chi non c'entra; un file che non e' un
        PDF, una data nel futuro, il firmatario o il ruolo mancanti sono
@@ -86,7 +90,7 @@ async function nuova(chi, incaricoId, campi) {
 }
 /* Carica un'autorizzazione come fa l'area riservata: la scheda, poi i pezzi. */
 async function carica(chi, incaricoId, buf, campi) {
-    const r = await chiama(chi, Object.assign({ azione: 'autorizzazione-nuova', incaricoId: incaricoId, nome: 'Autorizzazione ALFA.pdf', dimensione: buf.length, data: '2027-01-08', firmatario: 'Mario Bianchi', ruolo: 'legale' }, campi));
+    const r = await chiama(chi, Object.assign({ azione: 'autorizzazione-nuova', incaricoId: incaricoId, nome: 'Autorizzazione ALFA.pdf', dimensione: buf.length, data: '2027-01-08', firmatario: 'Mario Bianchi', ruolo: 'legale', pec: 'Alfa.Sanita@PEC-prova.it' }, campi));
     if (!r.ok) return r;
     let u = null;
     for (let n = 0; n < r.pezzi; n++) {
@@ -112,12 +116,12 @@ const registro = azione => [...dati.keys()].filter(k => /^circRegistro\//.test(k
 const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'stato' })).incarichi.find(i => i.id === 'inc-alfa');
 
 (async () => {
-    /* ============ 0. senza autorizzazione: come sempre ============ */
+    /* ============ 0. senza autorizzazione verificata non parte niente ============ */
     let a = await alfa();
     verifica('l\'incarico non ha un\'autorizzazione, e non c\'è niente da attivare', a.autorizzazione === null && a.autorizzazioneAttiva === undefined, a);
-    const l0 = await nuova('marta@studio.it', 'inc-alfa', { destinatario: 'Banca Zero S.p.A.', pec: 'banca.zero@pec.it' });
-    verifica('le lettere si preparano come sempre', l0.ok && l0.completo && !(await scheda(l0.id)).autorizzazione, l0);
-    let r = await chiama('admin@studio.it', { azione: 'autorizzazione-attiva', incaricoId: 'inc-alfa', attiva: true });
+    let r = await nuova('marta@studio.it', 'inc-alfa', { destinatario: 'Banca Zero S.p.A.', pec: 'banca.zero@pec.it' });
+    verifica('senza autorizzazione la lettera è respinta, e si dice che cosa fare', r.http === 409 && /solo con l'autorizzazione della società verificata/.test(r.msg) && /Ho verificato i poteri/.test(r.msg), r);
+    r = await chiama('admin@studio.it', { azione: 'autorizzazione-attiva', incaricoId: 'inc-alfa', attiva: true });
     verifica('l\'attivazione non esiste', r.http === 400 || r.http === 404, r);
     const est = await chiama('marta@studio.it', { azione: 'crea', incaricoId: 'inc-alfa', destinatario: 'Banca Due', categoria: 'banca', bilancio: '2026-12-31', esterna: { tipo: 'gruppo', nome: 'EY S.p.A.' } });
     verifica('la lettera mandata da altri si registra, senza autorizzazione', est.ok && est.esterna && !(await scheda(est.id)).autorizzazione, est);
@@ -131,6 +135,8 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     verifica('una data nel futuro è respinta', r.http === 400 && /futuro/.test(r.msg), r);
     r = await carica('marta@studio.it', 'inc-alfa', AUT1, { firmatario: '' });
     verifica('senza il firmatario è respinta', r.http === 400 && /firmato/.test(r.msg), r);
+    r = await carica('marta@studio.it', 'inc-alfa', AUT1, { pec: 'non-una-pec' });
+    verifica('senza la PEC della società (va in copia) è respinta', r.http === 400 && /PEC della società/.test(r.msg), r);
     r = await carica('marta@studio.it', 'inc-alfa', AUT1, { ruolo: 'amico' });
     verifica('un ruolo inventato è respinto', r.http === 400 && /procuratore/.test(r.msg), r);
     r = await carica('marta@studio.it', 'inc-alfa', Buffer.from('non sono un pdf, sono un testo qualsiasi'));
@@ -139,7 +145,7 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     verifica('un PDF troppo grande è respinto', r.http === 413, r);
     verifica('niente nel registro finora', registro('autorizzazione-caricata').length === 0);
     const u1 = await carica('marta@studio.it', 'inc-alfa', AUT1);
-    verifica('il team la carica, a pezzi', u1.ok && u1.completo && u1.pezzi === 2 && u1.autorizzazione.firmatario === 'Mario Bianchi' && u1.autorizzazione.ruolo === 'legale' && !u1.autorizzazione.poteri, u1);
+    verifica('il team la carica, a pezzi', u1.ok && u1.completo && u1.pezzi === 2 && u1.autorizzazione.firmatario === 'Mario Bianchi' && u1.autorizzazione.ruolo === 'legale' && u1.autorizzazione.pec === 'alfa.sanita@pec-prova.it' && !u1.autorizzazione.poteri, u1);
     const regC = registro('autorizzazione-caricata');
     verifica('nel registro, con l\'impronta del file', regC.length === 1 && regC[0].dati.sha256 === require('crypto').createHash('sha256').update(AUT1).digest('hex') && /Mario Bianchi, legale rappresentante/.test(regC[0].campi[0].dopo) && regC[0].campi[0].prima === 'nessuna', regC);
     a = await alfa('giulia@studio.it');
@@ -155,7 +161,7 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     r = await nuova('marta@studio.it', 'inc-alfa', { destinatario: 'Banca Uno S.p.A.', pec: 'banca.uno@pec.it' });
     verifica('con i poteri da verificare la lettera è respinta', r.http === 409 && /Ho verificato i poteri/.test(r.msg), r);
     const lb = await nuova('luca@studio.it', 'inc-beta');
-    verifica('nell\'altro incarico, senza autorizzazione, le lettere partono come sempre', lb.ok && lb.completo && !(await scheda(lb.id)).autorizzazione, lb);
+    verifica('nemmeno nell\'altro incarico, che non ce l\'ha', lb.http === 409, lb);
     r = await chiama('giulia@studio.it', { azione: 'autorizzazione-verifica', incaricoId: 'inc-alfa', verificati: true });
     verifica('il partner in sola visualizzazione non li verifica', r.http === 403, r);
     r = await chiama('anna@studio.it', { azione: 'autorizzazione-verifica', incaricoId: 'inc-alfa', verificati: true });
@@ -167,7 +173,7 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
 
     /* ============ 4. la lettera la fissa, la PEC parte con due allegati ============ */
     const an = await chiama('marta@studio.it', { azione: 'anteprima', incaricoId: 'inc-alfa', passo: 'primo', destinatario: 'Banca Uno S.p.A.', categoria: 'banca', bilancio: '2026-12-31' });
-    verifica('l\'anteprima dice quale autorizzazione si allega e chi l\'ha firmata', an.ok && an.autorizzazione === 'Autorizzazione ALFA.pdf' && /autorizzazione dell?'8 gennaio 2027, sottoscritta da Mario Bianchi in qualità di legale rappresentante/.test(an.testo), [an.autorizzazione, an.testo && an.testo.slice(0, 900)]);
+    verifica('l\'anteprima dice quale autorizzazione si allega e chi l\'ha firmata, con la società in copia', an.ok && an.autorizzazione === 'Autorizzazione ALFA.pdf' && an.copia.join() === 'alfa.sanita@pec-prova.it' && /autorizzazione dell?'8 gennaio 2027, sottoscritta da Mario Bianchi in qualità di legale rappresentante/.test(an.testo), [an.autorizzazione, an.testo && an.testo.slice(0, 900)]);
     const anB = await chiama('luca@studio.it', { azione: 'anteprima', incaricoId: 'inc-beta', passo: 'primo', destinatario: 'Banca Uno S.p.A.', categoria: 'banca', bilancio: '2026-12-31' });
     verifica('nell\'altro incarico niente', anB.ok && !anB.autorizzazione && anB.testo.indexOf('autorizzazione') < 0);
     const l1 = await nuova('marta@studio.it', 'inc-alfa', { destinatario: 'Banca Uno S.p.A.', pec: 'banca.uno@pec.it' });
@@ -177,6 +183,10 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     verifica('la lettera fissa l\'autorizzazione', s1.autorizzazione && s1.autorizzazione.id === u1.autorizzazione.id && s1.autorizzazione.sha256 === u1.autorizzazione.sha256 && s1.autorizzazione.firmatario === 'Mario Bianchi', s1.autorizzazione);
     const regQ = registro('lettera-in-coda').filter(v => v.codice === s1.codice);
     verifica('il registro della lettera dice con quale autorizzazione parte', regQ.length === 1 && /Con l'autorizzazione della società «Autorizzazione ALFA.pdf» del 08\/01\/2027/.test(regQ[0].dettaglio) && regQ[0].dati.autorizzazioneSha256 === u1.autorizzazione.sha256, regQ[0] && regQ[0].dettaglio);
+    // una lettera preparata PRIMA della regola, senza autorizzazione (la si toglie a mano dalla scheda)
+    F.autorizzaIncarichi(['inc-beta']);
+    const lv = await nuova('luca@studio.it', 'inc-beta');
+    const dv = dati.get('circInvii/' + lv.id); delete dv.autorizzazione; dati.set('circInvii/' + lv.id, dv);
     const el = await chiama('giulia@studio.it', { azione: 'elenco', incaricoId: 'inc-alfa' });
     const v1 = el.schede.find(x => x.id === l1.id);
     verifica('l\'elenco mostra l\'autorizzazione della lettera', v1 && v1.autorizzazione && v1.autorizzazione.nome === 'Autorizzazione ALFA.pdf' && v1.autorizzazione.id === u1.autorizzazione.id, v1 && v1.autorizzazione);
@@ -185,11 +195,17 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     await giroProgrammato();
     const partite = posta.slice(p0);
     const pec1 = partite.find(m => m.to === 'banca.uno@pec.it' && /ALFA/.test(m.subject)), pecB = partite.find(m => m.to === 'banca.uno@pec.it' && /BETA/.test(m.subject));
-    const pecZ = partite.find(m => m.to === 'banca.zero@pec.it');
-    verifica('partono', pec1 && pecB && pecZ, partite.map(m => m.to + ' ' + m.subject));
+    verifica('partono', pec1 && pecB && !partite.some(m => m.to === 'banca.zero@pec.it'), partite.map(m => m.to + ' ' + m.subject));
     verifica('la PEC parte con la lettera e l\'autorizzazione, intera', pec1.attachments.length === 2 && pec1.attachments[0].filename === 'Lettera.pdf' && pec1.attachments[1].filename === 'Autorizzazione ALFA.pdf' && pec1.attachments[1].content.equals(AUT1), pec1.attachments.map(x => x.filename));
+    verifica('la società è in copia della PEC', pec1.cc === 'alfa.sanita@pec-prova.it', pec1.cc);
     verifica('il testo dice chi l\'ha firmata e quando, anche in HTML', /Alleghiamo inoltre l'autorizzazione dell?'8 gennaio 2027/.test(pec1.text) && pec1.html.indexOf('Mario Bianchi') >= 0, pec1.text.slice(0, 900));
-    verifica('la lettera preparata prima del caricamento e l\'altro incarico: un allegato solo', pecZ.attachments.length === 1 && pecB.attachments.length === 1 && pecZ.text.indexOf('autorizzazione') < 0);
+    verifica('la lettera preparata prima della regola finisce il suo giro com\'era nata: un allegato solo', pecB.attachments.length === 1 && pecB.text.indexOf('autorizzazione') < 0, pecB.attachments.map(x => x.filename));
+
+    // la società risponde dalla sua PEC (è in copia): resta sulla lettera, ma non è la risposta
+    F.risposta({ da: 'alfa.sanita@pec-prova.it', oggetto: 'R: ' + pec1.subject, inRisposta: String(pec1.messageId).replace(/[<>]/g, ''), testo: 'Ricevuto.' });
+    await chiama('marta@studio.it', { azione: 'controlla' });
+    s1 = await scheda(l1.id);
+    verifica('un messaggio della società in copia non è la risposta: i solleciti restano', s1.risposte.length === 1 && s1.risposte[0].copia === true && !s1.risposta && s1.passi.sollecito1.stato === 'programmato', [s1.risposte, s1.passi.sollecito1.stato]);
 
     /* ============ 5. una nuova la sostituisce, per le lettere nuove ============ */
     const u2 = await carica('marta@studio.it', 'inc-alfa', AUT2, { nome: 'firma procuratore.pdf', data: '2027-01-10', firmatario: 'Carla Neri', ruolo: 'procuratore' });
@@ -204,6 +220,21 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     verifica('verificata, la lettera nuova fissa la nuova', l3.ok && (await scheda(l3.id)).autorizzazione.id === u2.autorizzazione.id);
     ap = await apri('marta@studio.it', 'inc-alfa', u1.autorizzazione.id);
     verifica('quella sostituita si apre ancora (è allegata a lettere già preparate)', ap.ok && ap.buf.equals(AUT1));
+
+    /* ============ 5b. tolta la verifica, la PEC in programma aspetta ============ */
+    r = await chiama('marta@studio.it', { azione: 'autorizzazione-verifica', incaricoId: 'inc-alfa', verificati: false });
+    verifica('il team toglie la verifica, e va nel registro', r.ok && !r.autorizzazione.poteri && registro('autorizzazione-verificata').some(v => v.campi[0].dopo === 'da verificare'), r);
+    const pAtt = posta.length;
+    await giroProgrammato();
+    let s3 = await scheda(l3.id);
+    verifica('la PEC in coda non parte: aspetta, e la scheda dice perché', !posta.slice(pAtt).some(m => m.to === 'banca.tre@pec.it') && s3.passi.primo.stato === 'coda' && /In attesa/.test(s3.passi.primo.errore || ''), s3.passi.primo);
+    await giroProgrammato();
+    verifica('nemmeno al giro dopo', !posta.slice(pAtt).some(m => m.to === 'banca.tre@pec.it') && (await scheda(l3.id)).passi.primo.stato === 'coda');
+    await chiama('anna@studio.it', { azione: 'autorizzazione-verifica', incaricoId: 'inc-alfa', verificati: true });
+    avanti(31 * MIN);
+    await giroProgrammato();
+    s3 = await scheda(l3.id);
+    verifica('verificata di nuovo, parte da sola', posta.slice(pAtt).some(m => m.to === 'banca.tre@pec.it') && s3.passi.primo.stato === 'inviato', s3.passi.primo);
 
     /* ============ 6. il sollecito allega quella con cui la lettera è nata ============ */
     avanti(8 * GIORNO + ORA);
@@ -223,16 +254,14 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     verifica('l\'incarico resta senza autorizzazione', a.autorizzazione === null, a);
     verifica('la lettera già preparata tiene la sua', (await scheda(l3.id)).autorizzazione.id === u2.autorizzazione.id && dati.get('circAutorizzazioni/' + u2.autorizzazione.id).stato === 'tolta');
     const l4 = await nuova('marta@studio.it', 'inc-alfa', { destinatario: 'Banca Quattro S.p.A.', pec: 'banca.quattro@pec.it' });
-    verifica('la lettera nuova si prepara e parte senza autorizzazione', l4.ok && l4.completo && !(await scheda(l4.id)).autorizzazione, l4);
-    const p2 = posta.length;
-    await giroProgrammato();
-    const pec4 = posta.slice(p2).find(m => m.to === 'banca.quattro@pec.it');
-    verifica('con un allegato solo e senza la frase', pec4 && pec4.attachments.length === 1 && pec4.text.indexOf('autorizzazione') < 0);
+    verifica('e le lettere nuove non si preparano finché non se ne carica un\'altra', l4.http === 409, l4);
 
     /* ============ 9. a lavoro concluso: via dal portale con l'incarico ============ */
     r = await chiama('admin@studio.it', { azione: 'cancella-incarico', incaricoId: 'inc-alfa', conferma: 'CANCELLA' });
     const resto = [...dati.keys()].filter(k => /^circAutorizzazioni\//.test(k) && /inc-alfa/.test(JSON.stringify(dati.get(k)) || ''));
-    verifica('cancellando i dati dell\'incarico vanno via anche le autorizzazioni, con i PDF', r.ok && r.autorizzazioni === 2 && resto.length === 0 && ![...dati.keys()].some(k => /^circAutorizzazioni\/.+\/pezzi\//.test(k)), [r, resto]);
+    const pezziAlfa = [...dati.keys()].filter(k => k.indexOf('circAutorizzazioni/' + u1.autorizzazione.id + '/') === 0 || k.indexOf('circAutorizzazioni/' + u2.autorizzazione.id + '/') === 0);
+    verifica('cancellando i dati dell\'incarico vanno via anche le autorizzazioni, con i PDF', r.ok && r.autorizzazioni === 2 && resto.length === 0 && pezziAlfa.length === 0, [r, resto, pezziAlfa]);
+    verifica('quella dell\'altro incarico resta', !!dati.get('circAutorizzazioni/aut-inc-beta'));
     const regX = registro('incarico-cancellato');
     verifica('e il registro lo dice', regX.length === 1 && /2 autorizzazioni della società tolte/.test(regX[0].dettaglio), regX[0] && regX[0].dettaglio);
 

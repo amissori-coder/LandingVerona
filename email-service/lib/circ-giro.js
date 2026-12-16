@@ -313,6 +313,12 @@ async function giro(db, opz) {
                intera e con la stessa impronta, al primo invio e ai solleciti. */
             let autorizzazione = null;
             if (inv.autorizzazione) {
+                // le PEC partono solo con l'autorizzazione verificata: se la verifica e' stata tolta, la lettera aspetta
+                if (!(await AUTZ.verificata(db, inv.autorizzazione))) {
+                    await DATI.esitoInvio(db, inv.id, lavoro.passo, lavoro.riferimento, { ok: false, riprova: true, attesa: 30 * 60 * 1000, msg: 'In attesa: i poteri del firmatario dell\'autorizzazione della società non risultano più verificati. La PEC parte da sola quando qualcuno del team li verifica di nuovo.' });
+                    conto.saltate++;
+                    continue;
+                }
                 autorizzazione = await AUTZ.file(db, inv.autorizzazione);
                 if (!autorizzazione) {
                     await DATI.esitoInvio(db, inv.id, lavoro.passo, lavoro.riferimento, { ok: false, msg: 'Il PDF dell\'autorizzazione della società allegata alla lettera non si legge più: avvisa l\'amministratore.' });

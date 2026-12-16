@@ -8,18 +8,22 @@
    direttamente al revisore. Il portale allega quel PDF, sempre lo
    stesso, a ogni PEC dell'incarico: al primo invio e ai solleciti.
 
-   Vale per TUTTI gli incarichi, senza niente da attivare: chi
-   lavora sull'incarico carica il PDF quando la societa' lo
-   restituisce firmato, e da quel momento parte con ogni PEC delle
-   lettere preparate (tutte e due le aree, primo invio e solleciti).
-     - Con il PDF si indicano la data, il firmatario e il suo ruolo
+   Vale per TUTTI gli incarichi, senza niente da attivare, ed e'
+   OBBLIGATORIA: le PEC partono solo con l'autorizzazione della
+   societa' verificata ("nessun invio senza autorizzazione firmata e
+   poteri verificati").
+     - Chi lavora sull'incarico carica il PDF quando la societa' lo
+       restituisce firmato, con la data, il firmatario e il suo ruolo
        (legale rappresentante o procuratore);
-     - qualcuno del team spunta "poteri del firmatario verificati":
-       finche' l'autorizzazione caricata non e' verificata, le lettere
-       nuove dell'incarico non si preparano ("nessun invio senza
-       autorizzazione firmata e poteri verificati");
-     - dove non c'e' un'autorizzazione le lettere partono come sempre,
-       con la lettera firmata dalla societa'.
+     - qualcuno del team spunta "poteri del firmatario verificati";
+     - senza autorizzazione, o finche' non e' verificata, le lettere
+       dell'incarico non si preparano; quelle "a cura di altri" (che
+       non partono dal portale) si registrano lo stesso;
+     - se la verifica viene tolta, le PEC gia' in programma con quella
+       autorizzazione aspettano in coda finche' non e' verificata di
+       nuovo (lib/circ-giro.js).
+   Le lettere preparate prima di questa regola, senza autorizzazione,
+   finiscono il loro giro (solleciti compresi) come sono nate.
    Ogni lettera si FISSA l'autorizzazione con cui e' nata (come il
    committente e le copie): i solleciti allegano la stessa, anche se
    poi l'autorizzazione dell'incarico viene sostituita o tolta.
@@ -29,7 +33,7 @@
    DOVE STA
      circAutorizzazioni/<id>          una per ogni PDF caricato
        { incaricoId, cliente, nome, byte, pezzi, sha256, data,
-         firmatario, ruolo, stato (caricamento | pronta |
+         firmatario, ruolo, pec (della societa', in copia), stato (caricamento | pronta |
          sostituita | tolta), caricata { il, da, nome },
          poteri { il, da, nome } | null }
      circAutorizzazioni/<id>/pezzi/<n> il PDF a pezzi (come le lettere)
@@ -59,6 +63,8 @@ function breve(x) {
     return {
         id: String(x.id), nome: String(x.nome || ''), byte: Number(x.byte) || 0, pezzi: Number(x.pezzi) || 0, sha256: String(x.sha256 || ''),
         data: String(x.data || ''), firmatario: String(x.firmatario || ''), ruolo: RUOLI[x.ruolo] ? x.ruolo : 'legale',
+        // la PEC della societa': va in copia di ogni PEC che parte per suo conto
+        pec: C.EMAIL_RE.test(String(x.pec || '')) ? String(x.pec).toLowerCase() : '',
         caricata: t(x.caricata), poteri: t(x.poteri)
     };
 }
@@ -67,7 +73,7 @@ function firmaDetta(a) { return a ? a.firmatario + ', ' + (RUOLI[a.ruolo] || RUO
 /* L'autorizzazione in una riga, per il registro. */
 function detta(a) {
     if (!a) return 'nessuna';
-    return '«' + a.nome + '» del ' + C.dataBreve(a.data) + ', firmata da ' + firmaDetta(a) + (a.poteri ? '; poteri verificati da ' + a.poteri.nome : '; poteri non ancora verificati');
+    return '«' + a.nome + '» del ' + C.dataBreve(a.data) + ', firmata da ' + firmaDetta(a) + (a.pec ? '; società in copia: ' + a.pec : '') + (a.poteri ? '; poteri verificati da ' + a.poteri.nome : '; poteri non ancora verificati');
 }
 
 /* Dalle impostazioni: quella in uso, incarico per incarico. */
@@ -94,12 +100,14 @@ async function nuova(db, prof, inc, b) {
     if (firmatario.length < 3) return no(400, 'Indica chi ha firmato l\'autorizzazione (nome e cognome).');
     const ruolo = String(b.ruolo || '');
     if (!RUOLI[ruolo]) return no(400, 'Indica se ha firmato il legale rappresentante o un procuratore.');
+    const pec = C.unaRiga(b.pec, 200).toLowerCase();
+    if (!C.EMAIL_RE.test(pec)) return no(400, 'Indica la PEC della società: va in copia di ogni PEC che parte per suo conto.');
     const rif = db.collection(RACCOLTA).doc();
     const pezzi = Math.ceil(dimensione / C.LIMITI.pezzoByte);
     await rif.set({
         incaricoId: String(inc.id), cliente: String(inc.cliente || ''),
         nome: C.nomeFile(b.nome || 'autorizzazione'), byte: dimensione, pezzi: pezzi, sha256: '',
-        data: data, firmatario: firmatario, ruolo: ruolo, stato: 'caricamento',
+        data: data, firmatario: firmatario, ruolo: ruolo, pec: pec, stato: 'caricamento',
         caricata: timbro(prof), poteri: null
     });
     return { ok: true, id: rif.id, pezzi: pezzi, pezzoByte: C.LIMITI.pezzoByte };
@@ -230,6 +238,15 @@ async function dimenticaIncarico(db, incaricoId) {
     try { await docImpostazioni(db).set({ autorizzazioni: { [incaricoId]: null } }, { merge: true }); } catch (_) { /* si vedra' come gia' tolta */ }
     return tolte;
 }
+/* Al momento dell'invio: i poteri del firmatario sono ancora verificati?
+   (Se qualcuno ha tolto la verifica, la PEC aspetta.) */
+async function verificata(db, aut) {
+    if (!aut || !aut.id) return false;
+    try {
+        const s = await db.collection(RACCOLTA).doc(String(aut.id)).get();
+        return !!(s.exists && (s.data() || {}).poteri);
+    } catch (_) { return false; }
+}
 /* Il nome con cui va allegata: si capisca che e' l'autorizzazione anche se il
    file si chiama come la lettera. */
 function nomeAllegato(aut) {
@@ -237,17 +254,16 @@ function nomeAllegato(aut) {
     return /autorizz/i.test(n) ? n : 'Autorizzazione - ' + n;
 }
 
-/* Che cosa fissare su una lettera nuova di questo incarico. { ok, dati }:
-   dati null se l'incarico non ha un'autorizzazione (la lettera parte come
-   sempre, firmata dalla societa'). */
+/* Che cosa fissare su una lettera nuova di questo incarico: { ok, dati },
+   oppure il rifiuto se l'autorizzazione manca o non e' verificata. */
 function perLettera(inc) {
     const a = inc && inc.autorizzazione;
-    if (!a) return { ok: true, dati: null };
+    if (!a) return no(409, 'Le PEC partono solo con l\'autorizzazione della società verificata: caricala nel riquadro «Autorizzazione della società» della pagina dell\'incarico, poi spunta «Ho verificato i poteri».');
     if (!a.poteri) return no(409, 'Per questo incarico è caricata l\'autorizzazione della società, che parte con ogni PEC: prima di preparare le lettere va spuntato «Ho verificato i poteri» nel riquadro «Autorizzazione della società».');
-    return { ok: true, dati: { id: a.id, nome: a.nome, byte: a.byte, pezzi: a.pezzi, sha256: a.sha256, data: a.data, firmatario: a.firmatario, ruolo: a.ruolo } };
+    return { ok: true, dati: { id: a.id, nome: a.nome, byte: a.byte, pezzi: a.pezzi, sha256: a.sha256, data: a.data, firmatario: a.firmatario, ruolo: a.ruolo, pec: a.pec || '' } };
 }
 
 module.exports = {
     RACCOLTA, RUOLI, breve, firmaDetta, detta, daImpostazioni,
-    nuova, pezzo, verifica, togli, leggiPezzo, file, nomeAllegato, perLettera, dimenticaIncarico
+    nuova, pezzo, verifica, togli, leggiPezzo, file, verificata, nomeAllegato, perLettera, dimenticaIncarico
 };

@@ -212,5 +212,27 @@ Module.prototype.require = function (nome) {
 Object.assign(process.env, { CIRC_IP_SERVIZI: process.env.CIRC_IP_SERVIZI || '', CIRC_PEC_USER: 'circolarizzazionirevilaw@pec.it', CIRC_PEC_PASS: 'segreta', CIRC_PAUSA_MS: '0', CRON_SECRET: 'cron', FIREBASE_SERVICE_ACCOUNT: '{}',
     SMTP_HOST: 'posta-ordinaria.finta', SMTP_PORT: '587', SMTP_USER: 'u', SMTP_PASS: 'p', SMTP_FROM_EMAIL: 'noreply@nextgenerationbusiness.it', APP_BASE_URL: 'https://nextgenerationbusiness.it' });
 
-module.exports = { dati, db, posta, trasporti, avvisi, notizie, associare, inoltri, casella, altreCaselle, aperture, stato, letture, ricevuta, risposta, metti, orologioFinto, avanti, alle, adesso, DateVera };
+/* Le PEC partono solo con l'autorizzazione della societa' verificata
+   (lib/circ-autorizzazioni.js): le prove che non riguardano l'autorizzazione
+   la mettono gia' caricata e verificata sugli incarichi che usano. Senza
+   elenco: tutti quelli di archivio/incarichi. */
+const AUT_PDF = Buffer.concat([Buffer.from('%PDF-1.4\nautorizzazione di prova\n'), Buffer.alloc(1500, 65)]);
+function autorizzaIncarichi(ids) {
+    const crypto = require('crypto');
+    let lista = ids;
+    if (!lista) { try { lista = JSON.parse((dati.get('archivio/incarichi') || {}).json || '[]').map(i => String(i.id)); } catch (_) { lista = []; } }
+    const sha = crypto.createHash('sha256').update(AUT_PDF).digest('hex');
+    const meta = dati.get('meta/circolarizzazioni') || {};
+    const aut = Object.assign({}, meta.autorizzazioni || {});
+    lista.forEach(id => {
+        const t = { il: Date.now(), da: 'prove@studio.it', nome: 'Prove' };
+        const b = { id: 'aut-' + id, nome: 'Autorizzazione.pdf', byte: AUT_PDF.length, pezzi: 1, sha256: sha, data: '2026-12-01', firmatario: 'Mario Prova', ruolo: 'legale', caricata: t, poteri: t };
+        dati.set('circAutorizzazioni/aut-' + id, Object.assign({ incaricoId: id, cliente: '', stato: 'pronta' }, b));
+        dati.set('circAutorizzazioni/aut-' + id + '/pezzi/0000', { dati: Buffer.from(AUT_PDF) });
+        aut[id] = b;
+    });
+    dati.set('meta/circolarizzazioni', Object.assign({}, meta, { autorizzazioni: aut }));
+}
+
+module.exports = { autorizzaIncarichi, AUT_PDF, dati, db, posta, trasporti, avvisi, notizie, associare, inoltri, casella, altreCaselle, aperture, stato, letture, ricevuta, risposta, metti, orologioFinto, avanti, alle, adesso, DateVera };
 

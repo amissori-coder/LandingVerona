@@ -503,9 +503,9 @@ async function crea(db, prof, inc, dati, opz) {
             };
         }
     }
-    /* L'autorizzazione della societa', se l'incarico ne ha una: parte con la
-       lettera; con i poteri del firmatario non ancora verificati la lettera non
-       si prepara. Le lettere "a cura di altri" non partono dal portale: non serve. */
+    /* L'autorizzazione della societa', obbligatoria: parte con la lettera, e
+       senza (o con i poteri del firmatario non ancora verificati) la lettera
+       non si prepara. Le lettere "a cura di altri" non partono dal portale: non serve. */
     const aut = dati.esterna ? { ok: true, dati: null } : AUTZ.perLettera(inc);
     if (!aut.ok) return aut;
     const ora = Date.now();
@@ -755,8 +755,9 @@ async function esitoInvio(db, id, n, riferimento, esito) {
                    coda da subito e il tentativo NON conta. Quando riprovare lo
                    decide la pausa del giro (lib/circ-giro.js): se il gestore
                    blocca per ore, nessuna lettera deve finire "non partita" per
-                   colpa sua. */
-                p.previsto = ora; p.tentativi = Math.max(0, (Number(p.tentativi) || 0) - 1);
+                   colpa sua. Con `attesa` si riguarda piu' tardi (per esempio
+                   quando l'autorizzazione della societa' non e' piu' verificata). */
+                p.previsto = ora + (Number(esito.attesa) || 0); p.tentativi = Math.max(0, (Number(p.tentativi) || 0) - 1);
             }
         }
         else { p.stato = 'errore'; p.errore = String(esito.msg || 'Invio non riuscito.').slice(0, 300); fallita = p.errore; }

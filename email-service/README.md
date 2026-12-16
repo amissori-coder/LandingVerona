@@ -1737,17 +1737,18 @@ che arriva. Ogni cambio va nel registro (`copie-incarico`), campo per campo.
 
     node prove/circ-copie.prove.js
 
-### Autorizzazione della societa' (tutti gli incarichi)
+### Autorizzazione della societa' (tutti gli incarichi, obbligatoria)
 
 Con la nuova procedura il cliente non firma piu' le singole lettere: firma
 **una** lettera di autorizzazione, con cui la societa' fa proprie le richieste,
 autorizza Revilaw a inviarle a suo nome e autorizza i destinatari a rispondere
 direttamente al revisore. Il portale allega quel PDF, sempre lo stesso, a ogni
-PEC dell'incarico (lib/circ-autorizzazioni.js).
+PEC dell'incarico, e mette in copia la PEC della societa' indicata con
+l'autorizzazione (lib/circ-autorizzazioni.js).
 
 Vale per **tutti gli incarichi**, senza niente da attivare (le copie e gli
-indirizzi per la risposta sono un'altra cosa). Dove non e' caricata le lettere
-partono come sempre, con la lettera firmata dalla societa'. Chi lavora
+indirizzi per la risposta sono un'altra cosa), ed e' **obbligatoria**: le PEC
+partono solo con l'autorizzazione della societa' verificata. Chi lavora
 sull'incarico (non chi ha la sola visualizzazione):
 
 | Azione | Che cosa fa |
@@ -1759,10 +1760,16 @@ sull'incarico (non chi ha la sola visualizzazione):
 | `autorizzazione-leggi` `{ incaricoId, id, n }` | un pezzo del PDF, per aprirlo (anche in sola visualizzazione; solo autorizzazioni di quell'incarico) |
 
 Quella in uso sta in `meta/circolarizzazioni`, campo `autorizzazioni`, e
-arriva all'area riservata nel profilo (`autorizzazione`). **Caricata, finche'
-i poteri del firmatario non sono verificati `crea` risponde 409**: le lettere
-dell'incarico non si preparano ("nessun invio senza autorizzazione firmata e
-poteri verificati"); tolta, si torna alle lettere firmate dalla societa'.
+arriva all'area riservata nel profilo (`autorizzazione`). **Senza
+autorizzazione, o finche' i poteri del firmatario non sono verificati, `crea`
+risponde 409**: le lettere dell'incarico non si preparano ("nessun invio senza
+autorizzazione firmata e poteri verificati"). Se la verifica viene tolta, il giro
+non spedisce le PEC in programma con quell'autorizzazione: restano in coda con
+il motivo e si riguardano ogni mezz'ora, finche' non e' verificata di nuovo.
+La PEC della societa' (`pec`, obbligatoria nel caricamento) va in copia di ogni
+PEC: per il lettore e' come le altre copie (C.copiaDi), quindi le sue ricevute e
+i suoi messaggi non cambiano lo stato della lettera. Le lettere preparate prima
+di questa regola, senza autorizzazione, finiscono il loro giro com'erano nate.
 Le lettere "a cura di altri" si registrano lo stesso: non partono dal portale.
 
 L'autorizzazione si **fissa sulla lettera** quando e' preparata

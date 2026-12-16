@@ -106,7 +106,7 @@ function perArea(inv) {
         // chi e' in copia e l'altro indirizzo per la risposta, fissati quando la lettera e' stata preparata
         copie: inv.copie ? { cc: (inv.copie.cc || []).slice(), rispondi: inv.copie.rispondi || '' } : null,
         // l'autorizzazione della societa' allegata a ogni PEC della lettera, fissata quando e' stata preparata
-        autorizzazione: inv.autorizzazione ? { id: inv.autorizzazione.id || '', nome: inv.autorizzazione.nome, byte: inv.autorizzazione.byte || 0, data: inv.autorizzazione.data || '', firmatario: inv.autorizzazione.firmatario || '', ruolo: inv.autorizzazione.ruolo || '' } : null,
+        autorizzazione: inv.autorizzazione ? { id: inv.autorizzazione.id || '', pec: inv.autorizzazione.pec || '', nome: inv.autorizzazione.nome, byte: inv.autorizzazione.byte || 0, data: inv.autorizzazione.data || '', firmatario: inv.autorizzazione.firmatario || '', ruolo: inv.autorizzazione.ruolo || '' } : null,
         passi: { primo: passo(passi.primo), sollecito1: passo(passi.sollecito1), sollecito2: passo(passi.sollecito2) },
         risposta: inv.risposta || null,
         risposte: (inv.risposte || []).map(r => ({
@@ -344,7 +344,7 @@ const AZIONI = {
             // l'autorizzazione della societa', se l'incarico ne ha una
             autorizzazione: inc.autorizzazione ? { data: inc.autorizzazione.data, firmatario: inc.autorizzazione.firmatario, ruolo: inc.autorizzazione.ruolo } : null
         };
-        return { ok: true, copia: ((inc.copie || {}).cc || []).filter(x => x !== String(b.destinatarioPec || '').toLowerCase()),
+        return { ok: true, copia: Array.from(new Set(((inc.copie || {}).cc || []).concat(inc.autorizzazione && inc.autorizzazione.pec ? [inc.autorizzazione.pec] : []))).filter(x => x !== String(b.destinatarioPec || '').toLowerCase()),
             autorizzazione: inc.autorizzazione ? AUTZ.nomeAllegato(inc.autorizzazione) : '', oggetto: C.oggetto(passo, d), html: C.html(passo, d), testo: C.testoSemplice(passo, d), da: (com ? com.nome : C.configurazione().nome) + ' <' + (C.configurazione(com ? com.casella : '').mittente || '') + '>' };
     },
     /* Una lettera nuova: la scheda nasce in bozza, poi arriva il PDF a pezzi. */
@@ -639,7 +639,7 @@ const AZIONI = {
                 campi: [{ campo: 'Autorizzazione della società', prima: AUTZ.detta(r.prima), dopo: AUTZ.detta(r.dopo) }],
                 dettaglio: (r.prima ? 'Sostituisce quella di prima, che resta allegata alle lettere già preparate. ' : '')
                     + 'Parte con ogni PEC delle lettere preparate da adesso; prima va spuntato «Ho verificato i poteri».',
-                dati: { autorizzazione: r.dopo.nome, byte: r.dopo.byte, sha256: r.dopo.sha256, data: r.dopo.data, firmatario: r.dopo.firmatario, ruolo: r.dopo.ruolo }
+                dati: { autorizzazione: r.dopo.nome, byte: r.dopo.byte, sha256: r.dopo.sha256, data: r.dopo.data, firmatario: r.dopo.firmatario, ruolo: r.dopo.ruolo, pec: r.dopo.pec }
             });
             return { ok: true, completo: true, autorizzazione: r.dopo };
         }

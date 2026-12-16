@@ -522,8 +522,11 @@ function html(passo, d) {
 /* Chi e' in copia di una lettera: fissato sulla lettera quando e' stata
    preparata, vale per il primo invio e per i solleciti. */
 function copiaDi(invio) {
-    const cc = (invio && invio.copie && Array.isArray(invio.copie.cc)) ? invio.copie.cc : [];
-    return cc.map(x => String(x || '').trim().toLowerCase()).filter(x => EMAIL_RE.test(x));
+    const cc = (invio && invio.copie && Array.isArray(invio.copie.cc)) ? invio.copie.cc.slice() : [];
+    // la societa' (la PEC indicata con la sua autorizzazione) e' in copia di ogni PEC che parte per suo conto
+    if (invio && invio.autorizzazione && invio.autorizzazione.pec) cc.push(invio.autorizzazione.pec);
+    const dest = String((invio && invio.pec) || '').trim().toLowerCase();
+    return Array.from(new Set(cc.map(x => String(x || '').trim().toLowerCase()).filter(x => EMAIL_RE.test(x) && x !== dest)));
 }
 /* I dati del messaggio di un passo, presi dalla scheda dell'invio. */
 function datiMessaggio(invio, passo) {
