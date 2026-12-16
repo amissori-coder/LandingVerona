@@ -254,7 +254,7 @@ esauriscono le 50.000 letture al giorno del piano gratuito (vedi
    > chi chiede lo sblocco potrebbe leggersi il gettone e approvarsi da solo.
 
    > **Circolarizzazioni via PEC: anche `circInvii`, `circRiferimenti`,
-   > `circMessaggi`, `circIncarichi`, `circErrori`, `circAvvisi`, `circBozze`, `circRegistro`, `circInoltri`, `circMagazzino` (la check list della verifica di magazzino) e `circNonSvolte` (le aree delle circolarizzazioni che per una società non si svolgono, con le note) restano fuori dalle regole.** Le lettere
+   > `circMessaggi`, `circIncarichi`, `circErrori`, `circAvvisi`, `circBozze`, `circRegistro`, `circInoltri`, `circMagazzino` (la check list della verifica di magazzino) `circNonSvolte` (le aree delle circolarizzazioni che per una società non si svolgono, con le note) e `circAutorizzazioni` (le autorizzazioni firmate dalle società, con il PDF a pezzi) restano fuori dalle regole.** Le lettere
    > di circolarizzazione, le loro ricevute e le risposte dei terzi si vedono
    > incarico per incarico (team, responsabile dell'incarico, responsabile
    > della qualita'; tutto solo per l'amministratore e i supervisori), e le

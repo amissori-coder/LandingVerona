@@ -54,6 +54,7 @@ const REGISTRO = require('../lib/circ-registro');
 const INOLTRI = require('../lib/circ-inoltri');
 const MAG = require('../lib/circ-magazzino');
 const NS = require('../lib/circ-non-svolte');
+const AUTZ = require('../lib/circ-autorizzazioni');
 
 function leggiServiceAccount() {
     const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
@@ -104,6 +105,8 @@ function perArea(inv) {
         committente: inv.committente || null, esterna: inv.esterna || null,
         // chi e' in copia e l'altro indirizzo per la risposta, fissati quando la lettera e' stata preparata
         copie: inv.copie ? { cc: (inv.copie.cc || []).slice(), rispondi: inv.copie.rispondi || '' } : null,
+        // l'autorizzazione della societa' allegata a ogni PEC della lettera, fissata quando e' stata preparata
+        autorizzazione: inv.autorizzazione ? { id: inv.autorizzazione.id || '', nome: inv.autorizzazione.nome, byte: inv.autorizzazione.byte || 0, data: inv.autorizzazione.data || '', firmatario: inv.autorizzazione.firmatario || '', ruolo: inv.autorizzazione.ruolo || '' } : null,
         passi: { primo: passo(passi.primo), sollecito1: passo(passi.sollecito1), sollecito2: passo(passi.sollecito2) },
         risposta: inv.risposta || null,
         risposte: (inv.risposte || []).map(r => ({
@@ -187,8 +190,10 @@ async function tracciaInCoda(db, prof, id, come) {
         dettaglio: ((C.CATEGORIE[inv.categoria] || {}).uno || inv.categoria) + ', bilancio al ' + giornoDetto(inv.bilancio) + '; rispondere entro il ' + giornoDetto(inv.scadenza)
             + sol(p.sollecito1, 'primo sollecito') + sol(p.sollecito2, 'secondo sollecito')
             + (inv.saldo != null ? '; saldo ' + String(inv.saldo).replace('.', ',') + ' €' : '') + (inv.nota ? '; nota: ' + inv.nota : '')
-            + '. Allegato «' + (a.nome || '') + '» (' + (a.dimensione || 0) + ' byte), ' + come + '.' + perConto,
-        dati: { allegato: a.nome || '', byte: a.dimensione || 0, sha256: a.sha256 || '', scadenza: inv.scadenza || '', bilancio: inv.bilancio || '' }
+            + '. Allegato «' + (a.nome || '') + '» (' + (a.dimensione || 0) + ' byte), ' + come + '.' + perConto
+            + (inv.autorizzazione ? ' Con l\'autorizzazione della società ' + AUTZ.detta(inv.autorizzazione).replace(/; poteri.*$/, '') + ', allegata a ogni PEC.' : ''),
+        dati: Object.assign({ allegato: a.nome || '', byte: a.dimensione || 0, sha256: a.sha256 || '', scadenza: inv.scadenza || '', bilancio: inv.bilancio || '' },
+            inv.autorizzazione ? { autorizzazione: inv.autorizzazione.nome || '', autorizzazioneSha256: inv.autorizzazione.sha256 || '' } : {})
     }));
 }
 async function messaggioDetto(db, chiave) {
@@ -335,9 +340,12 @@ const AZIONI = {
             scadenzaPrima: C.giornoValido(b.scadenzaPrima) ? b.scadenzaPrima : '', inviatoIl: oggi,
             sollecito1Il: passo === 'sollecito2' && C.giornoValido(b.sollecito1Il) ? b.sollecito1Il : '',
             // come sara' fissato sulla lettera: l'indirizzo in piu' per la risposta di questa tipologia
-            rispondiAnche: ((inc.copie || {}).rispondi || {})[String(b.categoria)] || ''
+            rispondiAnche: ((inc.copie || {}).rispondi || {})[String(b.categoria)] || '',
+            // l'autorizzazione della societa', negli incarichi in cui e' attiva
+            autorizzazione: inc.autorizzazioneAttiva && inc.autorizzazione ? { data: inc.autorizzazione.data, firmatario: inc.autorizzazione.firmatario, ruolo: inc.autorizzazione.ruolo } : null
         };
-        return { ok: true, copia: ((inc.copie || {}).cc || []).filter(x => x !== String(b.destinatarioPec || '').toLowerCase()), oggetto: C.oggetto(passo, d), html: C.html(passo, d), testo: C.testoSemplice(passo, d), da: (com ? com.nome : C.configurazione().nome) + ' <' + (C.configurazione(com ? com.casella : '').mittente || '') + '>' };
+        return { ok: true, copia: ((inc.copie || {}).cc || []).filter(x => x !== String(b.destinatarioPec || '').toLowerCase()),
+            autorizzazione: inc.autorizzazioneAttiva ? (inc.autorizzazione ? AUTZ.nomeAllegato(inc.autorizzazione) : 'non ancora caricata') : '', oggetto: C.oggetto(passo, d), html: C.html(passo, d), testo: C.testoSemplice(passo, d), da: (com ? com.nome : C.configurazione().nome) + ' <' + (C.configurazione(com ? com.casella : '').mittente || '') + '>' };
     },
     /* Una lettera nuova: la scheda nasce in bozza, poi arriva il PDF a pezzi. */
     async crea(db, prof, b) {
@@ -614,6 +622,79 @@ const AZIONI = {
         }
         return { ok: true, copieAttive: r.dopo };
     },
+    /* ---------- l'autorizzazione della societa' (lib/circ-autorizzazioni.js) ----------
+       L'amministratore la attiva su un incarico (o la disattiva): negli altri le
+       lettere partono come sempre. */
+    async 'autorizzazione-attiva'(db, prof, b) {
+        soloAdmin(prof);
+        const inc = DATI.incaricoDi(prof, b.incaricoId);
+        if (!inc) esci(404, 'Incarico non trovato.');
+        const r = daEsito(await AUTZ.attiva(db, inc.id, b.attiva === true, prof));
+        if (r.prima !== r.dopo) {
+            await traccia(db, prof, 'autorizzazione-attivata', {
+                incaricoId: inc.id, cliente: inc.cliente,
+                campi: [{ campo: 'Autorizzazione della società', prima: r.prima ? 'attiva' : 'non attiva', dopo: r.dopo ? 'attiva' : 'non attiva' }],
+                dettaglio: r.dopo ? 'Le lettere nuove dell\'incarico partono con l\'autorizzazione della società allegata a ogni PEC; senza autorizzazione caricata e poteri del firmatario verificati non si preparano.'
+                    : 'Le lettere nuove partono senza l\'autorizzazione; quelle già preparate restano come sono. L\'autorizzazione caricata resta salvata.'
+            });
+        }
+        return { ok: true, autorizzazioneAttiva: r.dopo };
+    },
+    /* Un'autorizzazione nuova (o al posto di quella in uso): la scheda, poi il PDF a pezzi. */
+    async 'autorizzazione-nuova'(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        if (!inc.autorizzazioneAttiva) esci(403, 'L\'autorizzazione della società non è attiva per questo incarico: la attiva l\'amministratore.');
+        return daEsito(await AUTZ.nuova(db, prof, inc, b));
+    },
+    async 'autorizzazione-pezzo'(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        if (!inc.autorizzazioneAttiva) esci(403, 'L\'autorizzazione della società non è attiva per questo incarico: la attiva l\'amministratore.');
+        const r = daEsito(await AUTZ.pezzo(db, prof, inc, b.id, b.n, b.dati));
+        if (r.completo) {
+            await traccia(db, prof, 'autorizzazione-caricata', {
+                incaricoId: inc.id, cliente: inc.cliente,
+                campi: [{ campo: 'Autorizzazione della società', prima: AUTZ.detta(r.prima), dopo: AUTZ.detta(r.dopo) }],
+                dettaglio: (r.prima ? 'Sostituisce quella di prima, che resta allegata alle lettere già preparate. ' : '')
+                    + 'Prima di preparare le lettere va spuntato «Poteri del firmatario verificati».',
+                dati: { autorizzazione: r.dopo.nome, byte: r.dopo.byte, sha256: r.dopo.sha256, data: r.dopo.data, firmatario: r.dopo.firmatario, ruolo: r.dopo.ruolo }
+            });
+            return { ok: true, completo: true, autorizzazione: r.dopo };
+        }
+        return r;
+    },
+    /* "Poteri del firmatario verificati" (o tolta la spunta). */
+    async 'autorizzazione-verifica'(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        if (!inc.autorizzazioneAttiva) esci(403, 'L\'autorizzazione della società non è attiva per questo incarico: la attiva l\'amministratore.');
+        const r = daEsito(await AUTZ.verifica(db, prof, inc, b.verificati === true));
+        if (!!r.prima.poteri !== !!r.dopo.poteri) {
+            await traccia(db, prof, 'autorizzazione-verificata', {
+                incaricoId: inc.id, cliente: inc.cliente,
+                campi: [{ campo: 'Poteri del firmatario (' + AUTZ.firmaDetta(r.dopo) + ')', prima: r.prima.poteri ? 'verificati' : 'da verificare', dopo: r.dopo.poteri ? 'verificati' : 'da verificare' }],
+                dettaglio: r.dopo.poteri ? 'Da adesso le lettere dell\'incarico si possono preparare, con l\'autorizzazione «' + r.dopo.nome + '» allegata.'
+                    : 'Le lettere nuove non si preparano finché i poteri non sono di nuovo verificati.'
+            });
+        }
+        return { ok: true, autorizzazione: r.dopo };
+    },
+    /* Toglie l'autorizzazione in uso: le lettere gia' preparate tengono la loro. */
+    async 'autorizzazione-togli'(db, prof, b) {
+        const inc = incaricoScrivibile(prof, b.incaricoId);
+        if (!inc.autorizzazioneAttiva) esci(403, 'L\'autorizzazione della società non è attiva per questo incarico: la attiva l\'amministratore.');
+        const r = daEsito(await AUTZ.togli(db, prof, inc));
+        await traccia(db, prof, 'autorizzazione-tolta', {
+            incaricoId: inc.id, cliente: inc.cliente,
+            campi: [{ campo: 'Autorizzazione della società', prima: AUTZ.detta(r.prima), dopo: 'nessuna' }],
+            dettaglio: 'Le lettere già preparate continuano ad allegare la loro; le nuove non si preparano finché non se ne carica un\'altra. Il PDF resta salvato.'
+        });
+        return { ok: true };
+    },
+    /* Un pezzo del PDF, per aprirlo: chi vede l'incarico, anche in sola visualizzazione. */
+    async 'autorizzazione-leggi'(db, prof, b) {
+        const inc = DATI.incaricoDi(prof, b.incaricoId);
+        if (!inc) esci(403, 'Non segui questo incarico.');
+        return daEsito(await AUTZ.leggiPezzo(db, inc, b.id, b.n));
+    },
     async supervisori(db, prof, b) {
         soloAdmin(prof);
         const lista = (Array.isArray(b.supervisori) ? b.supervisori : []).map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
@@ -640,7 +721,7 @@ const AZIONI = {
         const schede = await DATI.schedeIncarico(db, id);
         const inc = DATI.incaricoDi(prof, id) || { id: id, cliente: (schede[0] || {}).cliente || '' };
         const r = await DATI.cancellaIncarico(db, id);
-        await REGISTRO.scriviCancellazione(db, prof, inc, schede, { bozze: r.bozze || 0 });
+        await REGISTRO.scriviCancellazione(db, prof, inc, schede, { bozze: r.bozze || 0, autorizzazioni: r.autorizzazioni || 0 });
         return r;
     },
     /* ---------- l'amministratore: cancellare e riassociare ----------

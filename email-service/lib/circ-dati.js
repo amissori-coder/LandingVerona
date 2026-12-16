@@ -47,6 +47,7 @@ const ERRORI = require('./circ-errori');
 const AVVISI = require('./circ-avvisi');
 const BOZZE = require('./circ-bozze');
 const INOLTRI = require('./circ-inoltri');
+const AUTZ = require('./circ-autorizzazioni');
 const { eRuoloAdmin } = require('./utente-effettivo');
 const { chiaveRegione, regioniCoperte } = require('./nomi-incarichi');
 
@@ -108,7 +109,7 @@ function ruoliSuIncarico(inc, idPersone, risolvi) {
     return r;
 }
 const STATI_ESCLUSI = ['proposta', 'nonAccettato'];     // un incarico mai partito non ha circolarizzazioni
-function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio, copie, copieAttive) {
+function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio, copie, copieAttive, aut) {
     const nomi = campo => dividiNomi(campo).map(t => nomePersona(risolvi(t)) || t).join(', ');
     const out = {
         id: String(inc.id), cliente: String(inc.cliente || ''), stato: String(inc.stato || 'attivo'),
@@ -124,6 +125,9 @@ function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio
        cui li ha attivati l'amministratore: negli altri non ci sono (gestione
        normale), anche se nelle impostazioni fossero rimasti dei valori. */
     if (copieAttive) { out.copieAttive = true; out.copie = copieBreve(copie || {}); }
+    /* L'autorizzazione della societa' (lib/circ-autorizzazioni.js): anche lei
+       SOLO negli incarichi in cui l'amministratore l'ha attivata. */
+    if (aut && aut.attiva) { out.autorizzazioneAttiva = true; out.autorizzazione = aut.corrente || null; }
     return out;
 }
 /* Copie, inoltri e indirizzi per la risposta di un incarico, come li vede
@@ -205,7 +209,12 @@ async function impostazioni(db) {
         const x = d.copieAttive[k];
         if (x && typeof x === 'object') copieAttive[k] = x;
     });
-    return { supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti, copie: copie, copieAttive: copieAttive };
+    // l'autorizzazione della societa': dove e' attiva e quale e' in uso
+    const aut = AUTZ.daImpostazioni(d);
+    return {
+        supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti, copie: copie, copieAttive: copieAttive,
+        autorizzazioneAttiva: aut.attive, autorizzazioni: aut.correnti
+    };
 }
 /* `ue` e' il risultato di utenteEffettivo(): per un collaboratore valgono i
    permessi del suo utente di riferimento, e nei timbri resta chi ha agito. */
@@ -250,7 +259,8 @@ async function profilo(db, ue, base) {
         const ruoli = mie.size ? ruoliSuIncarico(inc, mie, risolvi) : [];
         const lavora = admin || supervisore || ruoli.length > 0;
         const territorio = citato(inc.coordinatore) || (!!terr && terr.chiavi.has(chiaveRegione(inc.regione)));
-        if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio, (imp.copie || {})[String(inc.id)], !!(imp.copieAttive || {})[String(inc.id)]));
+        if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio, (imp.copie || {})[String(inc.id)], !!(imp.copieAttive || {})[String(inc.id)],
+            { attiva: !!(imp.autorizzazioneAttiva || {})[String(inc.id)], corrente: (imp.autorizzazioni || {})[String(inc.id)] || null }));
     });
     const nome = String((ue.sessione && ue.sessione.nome) || (ue.dati && ue.dati.nome) || sessione);
     return {
@@ -494,6 +504,11 @@ async function crea(db, prof, inc, dati, opz) {
             };
         }
     }
+    /* L'autorizzazione della societa', negli incarichi in cui e' attiva: senza
+       (o con i poteri del firmatario non ancora verificati) la lettera non si
+       prepara. Le lettere "a cura di altri" non partono dal portale: non serve. */
+    const aut = dati.esterna ? { ok: true, dati: null } : AUTZ.perLettera(inc);
+    if (!aut.ok) return aut;
     const ora = Date.now();
     const rif = db.collection(INVII).doc();
     const codice = await riservaCodice(db, rif.id);
@@ -527,6 +542,9 @@ async function crea(db, prof, inc, dati, opz) {
         const rispondi = String((cp.rispondi || {})[dati.categoria] || '').toLowerCase();
         if (cc.length || rispondi) inv.copie = { cc: cc, rispondi: C.EMAIL_RE.test(rispondi) ? rispondi : '' };
     }
+    /* L'autorizzazione con cui parte: si fissa ADESSO, e i solleciti allegano
+       la stessa anche se poi quella dell'incarico viene sostituita o tolta. */
+    if (aut.dati) inv.autorizzazione = aut.dati;
     /* La manda un altro soggetto: non parte dal portale. Si registra per sapere
        chi la manda e quando arriva la risposta: niente PDF, niente coda. */
     if (dati.esterna) {
@@ -1274,7 +1292,8 @@ async function cancellaIncarico(db, incaricoId) {
     try { await db.collection(INC).doc(String(incaricoId)).delete(); } catch (_) { /* si rifa' da solo */ }
     await ERRORI.dimenticaIncarico(db, incaricoId);
     const bozze = await BOZZE.dimenticaIncarico(db, incaricoId);        // e le bozze non inviate di chi ci stava lavorando
-    return { ok: true, tolte: tolte, bozze: bozze };
+    const autorizzazioni = await AUTZ.dimenticaIncarico(db, incaricoId);     // e le autorizzazioni firmate dalla societa'
+    return { ok: true, tolte: tolte, bozze: bozze, autorizzazioni: autorizzazioni };
 }
 /* Pulizie del giro: bozze rimaste a meta' (il caricamento del PDF si e'
    interrotto) e PDF delle lettere preparate da piu' di un anno
