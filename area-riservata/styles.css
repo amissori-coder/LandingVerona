@@ -4601,6 +4601,23 @@ table.sr-dove td.sr-dove-carta, table.sr-dove th:last-child { text-align: right;
 .pc-committente-testo { flex: 1 1 auto; min-width: 0; }
 .pc-committente .btn { flex: 0 0 auto; }
 .pc-committente-vuoto { font-size: 0.84rem; color: var(--grigio-600); margin: -4px 0 14px; }
+/* chi invia le lettere: sempre in vista sotto le persone dell'incarico; «per conto di» ha un colore suo
+   (viola), perche' cambia il nome nella PEC, la casella, i modelli di lettera e l'autorizzazione */
+.pc-chi-et { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--grigio-600); margin-bottom: 1px; }
+.pc-chi-nome { font-size: 1.02rem; color: var(--blu-900); }
+.pc-chi-domanda { color: var(--grigio-600); }
+.pc-chi-invia .btn { align-self: center; }
+.pc-committente.pc-per-conto { background: #F6F2FD; border-color: #DCCFF3; border-left: 6px solid #6D4BB8; }
+.pc-per-conto .pc-chi-et { color: #5B3B9A; }
+.pc-per-conto .pc-chi-nome { font-size: 1.1rem; color: #3E2478; }
+.badge.viola { background: #ECE4FA; color: #5B3B9A; }
+.pc-per-conto-et { display: block; width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 6px; background: #F1ECFA; color: #5B3B9A; box-shadow: inset 0 0 0 1px #D9CBF2; font-size: 0.76rem; font-weight: 600; line-height: 1.5; }
+.pc-avviso.pc-per-conto-avviso { background: #F6F2FD; border-color: #DCCFF3; border-left-color: #6D4BB8; color: #2E1A5C; margin: 0 0 12px; }
+@media (max-width: 640px) {
+    .pc-committente.pc-chi-invia { flex-direction: column; gap: 8px; }
+    .pc-chi-invia .btn { align-self: flex-start; }
+    .pc-chi-invia p { text-align: left; }
+}
 table.pc-tab td { vertical-align: top; }
 table.pc-tab .pc-num { font-variant-numeric: tabular-nums; }
 /* l'elenco degli incarichi diviso per ruolo: il filtro in alto, un colore per ruolo */

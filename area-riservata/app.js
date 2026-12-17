@@ -41217,7 +41217,7 @@
                 }
                 return '<tr class="cliccabile' + procClasseRiga(i) + '" data-inc="' + esc(i.id) + '">'
                     + '<td data-label="Società"><strong>' + esc(i.cliente) + '</strong>' + (i.responsabile ? '<span class="pc-nota">Resp. ' + esc(i.responsabile) + (i.qualita ? ' · Qualità ' + esc(i.qualita) : '') + '</span>' : '')
-                    + (i.committente ? '<span class="pc-nota">per conto di: ' + esc(i.committente.nome) + '</span>' : '') + '</td>'
+                    + (i.committente ? '<span class="pc-per-conto-et" title="Le lettere partono a suo nome' + (i.committente.casellaIndirizzo ? ', dalla PEC ' + esc(i.committente.casellaIndirizzo) : '') + '">Per conto di · ' + esc(i.committente.nome) + '</span>' : '') + '</td>'
                     + '<td data-label="Il tuo ruolo">' + procRuoliHtml(i, p) + '</td>'
                     + '<td data-label="Lettere" class="pc-num">' + n(c.totale) + (c.inCoda ? '<span class="pc-nota">' + c.inCoda + ' in coda</span>' : '') + '</td>'
                     + '<td data-label="Consegnate" class="pc-num">' + n(c.consegnate) + '</td>'
@@ -41849,12 +41849,29 @@
     function pcCommittenteHtml(inc, st) {
         // per conto di chi, e da quale casella: lo decidono responsabili della qualità ed equity partner (e chi vede tutto)
         const com = inc.committente, puo = !!(st.profilo && st.profilo.vedeTutto) || pcDecide(inc, st);
-        if (!com) return puo ? '<p class="pc-committente-vuoto no-stampa">Lavori per conto del collegio sindacale, del sindaco unico o di un\'altra società di revisione? <button type="button" class="pc-link" id="pc-committente">Indica per conto di chi</button></p>' : '';
-        return '<div class="pc-committente"><div class="pc-committente-testo"><strong>Per conto di: ' + esc(com.nome) + '</strong>' + (com.nomeTipo ? ' <span class="badge neutro">' + esc(com.nomeTipo) + '</span>' : '')
-            + '<p>Le lettere di questo incarico partono dalla PEC <strong>' + esc(com.casellaIndirizzo || com.casellaEtichetta) + '</strong> a suo nome, e le risposte si leggono lì.'
+        /* Sempre in vista, subito sotto le persone dell'incarico: a nome di chi
+           partono le lettere e da quale PEC. Va deciso prima di preparare le
+           lettere, perche' cambia il modello di lettera e l'autorizzazione. */
+        if (!com) return '<div class="pc-committente pc-chi-invia"><div class="pc-committente-testo"><span class="pc-chi-et">Chi invia le lettere</span><strong class="pc-chi-nome">Revilaw S.p.A.</strong>'
+            + '<p>Le lettere di questo incarico partono <strong>a nome di Revilaw</strong> dalla PEC <strong>' + esc(st.casella || '') + '</strong>, con i modelli «invio diretto».</p>'
+            + '<p class="pc-chi-domanda no-stampa">Lo studio lavora <strong>per conto del collegio sindacale, del sindaco unico o di un\'altra società di revisione</strong>? '
+            + (puo ? 'Indicalo prima di preparare le lettere: cambiano il nome nella PEC, la casella da cui partono, il modello di lettera e l\'autorizzazione da far firmare.'
+                : 'Chiedi al responsabile della qualità o a un equity partner di indicarlo qui, prima di preparare le lettere.') + '</p>'
+            + '</div>' + (puo ? '<button type="button" class="btn btn-sm btn-primary no-stampa" id="pc-committente">Indica per conto di chi</button>' : '') + '</div>';
+        return '<div class="pc-committente pc-chi-invia pc-per-conto"><div class="pc-committente-testo"><span class="pc-chi-et">Per conto di</span><strong class="pc-chi-nome">' + esc(com.nome) + '</strong>'
+            + (com.nomeTipo ? ' <span class="badge viola">' + esc(com.nomeTipo) + '</span>' : '')
+            + '<p>Le lettere di questo incarico partono <strong>a suo nome</strong> dalla PEC <strong>' + esc(com.casellaIndirizzo || com.casellaEtichetta) + '</strong>, e le risposte si leggono lì. '
+            + 'Si usano i modelli <strong>«per conto di»</strong> degli Strumenti di revisione: lettere, email al cliente e autorizzazione.'
             + ((com.inoltro || []).length ? ' Ogni risposta gli viene inoltrata per email, con il testo e gli allegati, a <strong>' + esc(com.inoltro.join(', ')) + '</strong>.' : '') + '</p>'
             + (com.casellaPronta === false ? '<p class="pc-errore-riga">Questa casella non è configurata sul servizio: finché l\'amministratore non la configura, le lettere restano in coda.</p>' : '')
             + '</div>' + (puo ? '<button type="button" class="btn btn-sm btn-secondary no-stampa" id="pc-committente">Modifica</button>' : '') + '</div>';
+    }
+    /* In «Nuove lettere», in cima: a nome di chi partono queste lettere. */
+    function pcCommittenteAvviso(inc) {
+        const com = inc.committente;
+        if (!com) return '';
+        return '<p class="pc-avviso pc-per-conto-avviso"><strong>Per conto di ' + esc(com.nome) + '.</strong> Queste lettere partono a suo nome dalla PEC ' + esc(com.casellaIndirizzo || com.casellaEtichetta)
+            + ': in ogni riga va la lettera del modello «per conto di».</p>';
     }
     /* Copie, inoltri e indirizzi per la risposta dell'incarico: per tutti gli
        incarichi, li imposta chi ci lavora. Il riquadro mostra quelli dell'area
@@ -42475,6 +42492,7 @@
 
         apriModale('<h2>Nuove lettere · ' + esc(inc.cliente) + '</h2>'
             + '<div class="pc-nuove">'
+            + pcCommittenteAvviso(inc)
             + pcCopieAvviso(inc, st, amb)
             + pcAutAvviso(inc)
             + '<p class="pc-bozza" id="pc-n-bozza">Cerco la bozza salvata…</p>'
