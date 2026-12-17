@@ -39935,7 +39935,7 @@
     /* I dati si scaricano solo quando si apre la sezione: chi non la vede non li
        carica. Va cambiata a ogni modifica di strumenti-revisione.js, come la "v="
        degli script in index.html. */
-    const SR_DATI_VERSIONE = '20261217b';
+    const SR_DATI_VERSIONE = '20261217e';
     /* L'indirizzo di un documento con la versione dei dati: dopo ogni
        aggiornamento il browser scarica la copia nuova, non quella in memoria. */
     function srFile(f) {
@@ -42046,7 +42046,7 @@
             spunta.checked = !si;          // cambia davvero solo dopo la conferma
             confermaNewsletter(si ? 'Allegare l\'autorizzazione a ogni PEC?' : 'Non allegare l\'autorizzazione?',
                 si ? 'Le lettere nuove di ' + (inc.cliente || 'questo incarico') + ' partiranno solo con l\'autorizzazione della società verificata, allegata a ogni PEC. Resta nel registro con il tuo nome.'
-                    : 'Le lettere nuove di ' + (inc.cliente || 'questo incarico') + ' partiranno senza autorizzazione, con la lettera firmata dalla società (su carta intestata, come prima). Quelle già preparate restano come sono. Resta nel registro con il tuo nome.',
+                    : 'Le lettere nuove di ' + (inc.cliente || 'questo incarico') + ' partiranno senza autorizzazione, con la lettera firmata dalla società su sua carta intestata. Quelle già preparate restano come sono. Resta nel registro con il tuo nome.',
                 async () => {
                     const r = await pcChiama('autorizzazione-allega', { incaricoId: inc.id, allega: si });
                     chiudiModale();

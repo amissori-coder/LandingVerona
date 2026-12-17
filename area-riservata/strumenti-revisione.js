@@ -397,7 +397,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "sintesi": "Sono le conferme esterne chieste direttamente a banche, enti finanziatori, amministrazione postale, società di leasing e di factoring, compagnie assicurative, consulenti (del lavoro, fiscali, legali), depositari di merci e parti correlate, per confermare saldi, garanzie, contenziosi e impegni al 31/12/2026. Si chiamano obbligatorie perché tutti i soggetti indicati nell'attestazione devono rispondere. Dal 2026 l'attestazione chiede anche tutte le carte prepagate della società, di qualsiasi emittente, e la lettera alle banche ne chiede conferma. Dal 2026 la società firma un'unica autorizzazione alla circolarizzazione, la stessa per i soggetti obbligatori e per clienti e fornitori, allegata a ogni PEC al posto delle singole lettere.",
    "come": [
     "Il cliente compila e firma l'attestazione 2026 con l'elenco dei soggetti e delle carte prepagate (o dichiara che non ce ne sono) e la lettera di autorizzazione alla circolarizzazione, con la PEC della società (la stessa lettera vale per clienti e fornitori); se non indica legali, firma l'autocertificazione sui rischi legali.",
-    "Il team carica l'autorizzazione nell'area riservata e ne verifica i poteri del firmatario: senza autorizzazione verificata le PEC non partono. Le lettere si preparano su carta Revilaw, per conto della società (modelli «invio diretto»), e non vanno più fatte firmare: solo chi non accetta l'autorizzazione riceve la lettera firmata dalla società.",
+    "Il team carica l'autorizzazione nell'area riservata e ne verifica i poteri del firmatario: senza autorizzazione verificata le PEC non partono. Le lettere si preparano su carta Revilaw, per conto della società (modelli «invio diretto»), e non vanno fatte firmare alla società.",
     "Sui mastrini al 31/12/2026 si controlla che nell'attestazione ci siano tutti i soggetti e si verificano le PEC su INI-PEC.",
     "Le lettere si inviano dall'area riservata con «Invia le PEC»: una tabella per tipologia (banche, legali, assicurazioni…), la data entro cui rispondere e i due solleciti già programmati. Partono dalla PEC circolarizzazionirevilaw@pec.it (negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione, dalla loro PEC e a loro nome), con l'autorizzazione allegata a ogni PEC e la società in copia: così il revisore controlla invio e risposte senza passare dalla società.",
     "Chi ha inviato riceve un'email per ogni risposta e per ogni PEC non consegnata; ricevute e risposte si scaricano dall'area e il report degli invii si stampa per società.",
@@ -434,7 +434,7 @@ window.RV_STRUMENTI_REVISIONE = {
    "come": [
     "Chiedere le schede contabili e gli elenchi xls di clienti e fornitori, anche a saldo zero, che quadrino con il bilancio al 31/12.",
     "Importare gli elenchi in Revisoft (attenzione ai segni dei saldi) e campionare: 3.4.7 per i clienti, 3.4.17 per i fornitori.",
-    "Chiedere le PEC dei campionati e preparare le lettere su carta Revilaw, per conto della società (ai clienti con l'estratto conto al 31/12): non vanno più fatte firmare, perché vale la stessa lettera di autorizzazione delle circolarizzazioni obbligatorie, una sola per società (se non è ancora firmata, si usa lo stesso modello); solo chi non la accetta riceve la lettera firmata dalla società.",
+    "Chiedere le PEC dei campionati e preparare le lettere su carta Revilaw, per conto della società (ai clienti con l'estratto conto al 31/12): non vanno più fatte firmare, perché vale la stessa lettera di autorizzazione delle circolarizzazioni obbligatorie, una sola per società (se non è ancora firmata, si usa lo stesso modello).",
     "Verificare le PEC su INI-PEC e inviare le lettere dall'area riservata con «Invia le PEC»: una tabella per i clienti e una per i fornitori (con il saldo da confermare), la data entro cui rispondere e i due solleciti già programmati. Partono solo con l'autorizzazione della società verificata, allegata a ogni PEC con la società in copia, dalla casella circolarizzazionirevilaw@pec.it (negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione, dalla loro PEC e a loro nome).",
     "Chi ha inviato riceve un'email per ogni risposta e per ogni PEC non consegnata; ricevute e risposte si scaricano dall'area e il report degli invii si stampa per società.",
     "Per chi non risponde procedure alternative; controllare le fatture da emettere e ricevere e l'aging di crediti e debiti."
@@ -962,7 +962,7 @@ window.RV_STRUMENTI_REVISIONE = {
       {
        "n": 8,
        "testo": "Chiedere se nei magazzini della società ci sono merci di terzi (conto deposito, conto lavorazione, vendite con consegna differita): durante la conta vanno tenute separate ed escluse dalle rimanenze e, se significative, se ne chiede conferma ai proprietari.",
-       "nota": "La risposta si annota nella check list dell'incarico; la conferma ai proprietari si chiede con una lettera su carta intestata della società, come per i depositari."
+       "nota": "La risposta si annota nella check list dell'incarico; la conferma ai proprietari si chiede con una lettera su carta Revilaw per conto della società (modello «invio diretto»), come per i depositari."
       },
       {
        "n": 9,
@@ -1197,7 +1197,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 4,
-       "testo": "Autocertificazione rischi legali: farla firmare quando nell'attestazione non sono indicati legali. Integrare il controllo con il punto 9.",
+       "testo": "Autocertificazione rischi legali: farla firmare quando nell'attestazione non sono indicati legali. Integrare il controllo con il punto 8.",
        "doc": [
         {
          "a": "autocertificazione-rischi-legali",
@@ -1251,37 +1251,10 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 6,
-       "testo": "Solo per i destinatari che non accettano l'autorizzazione e pretendono la lettera firmata dalla società: mandarla al cliente da stampare e firmare su carta intestata e riceverla entro 5 giorni.",
-       "doc": [
-        {
-         "a": "email-invio-delle-lettere-di-circolarizzazione",
-         "et": "Email"
-        },
-        {
-         "c": [
-          "lettera-agli-istituti-di-credito",
-          "lettera-agli-enti-finanziatori",
-          "lettera-all-amministrazione-postale",
-          "lettera-ai-consulenti-del-lavoro",
-          "lettera-ai-consulenti-fiscali",
-          "lettera-ai-consulenti-legali",
-          "lettera-alle-compagnie-assicurative",
-          "lettera-alle-societa-di-leasing",
-          "lettera-alle-societa-di-factor",
-          "lettera-ai-depositanti-delle-rimanenze-di-magazzino",
-          "lettera-alla-societa-incaricata-della-conta-fisica-delle-rimanenze",
-          "lettera-alle-parti-correlate-e-societa-del-gruppo"
-         ],
-         "et": "Lettere da far firmare alla società"
-        }
-       ]
-      },
-      {
-       "n": 7,
        "testo": "Sui mastrini al 31/12/2026 verificare che nell'attestazione ci siano tutti i soggetti obbligatori."
       },
       {
-       "n": 8,
+       "n": 7,
        "testo": "Controllare gli indirizzi PEC su INI-PEC.",
        "doc": [
         {
@@ -1293,8 +1266,8 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 9,
-       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera in PDF (su carta Revilaw; firmata dalla società solo per i destinatari del punto 6) e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF; l'autorizzazione della società parte da sola con ogni PEC, con la società in copia. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it; negli incarichi svolti per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione partono invece dalla loro casella PEC e a loro nome, e ogni risposta viene inoltrata anche al loro indirizzo email. Le lettere che invia un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo) si registrano nella stessa tabella, indicandolo nella colonna «Chi la invia», senza PDF.",
+       "n": 8,
+       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera in PDF (su carta Revilaw) e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF; l'autorizzazione della società parte da sola con ogni PEC, con la società in copia. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it; negli incarichi svolti per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione partono invece dalla loro casella PEC e a loro nome, e ogni risposta viene inoltrata anche al loro indirizzo email. Le lettere che invia un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo) si registrano nella stessa tabella, indicandolo nella colonna «Chi la invia», senza PDF.",
        "doc": [
         {
          "p": "obbligatorie",
@@ -1311,7 +1284,7 @@ window.RV_STRUMENTI_REVISIONE = {
      "intro": "Si segue tutto dall'area riservata, società per società: le tabelle sono divise per tipologia di lettera, come il report.",
      "passi": [
       {
-       "n": 10,
+       "n": 9,
        "testo": "Verificare che ogni PEC risulti consegnata. Per quelle non consegnate (arriva un'email) controllare l'indirizzo su INI-PEC, correggerlo sulla lettera e reinviare.",
        "doc": [
         {
@@ -1323,11 +1296,11 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 11,
+       "n": 10,
        "testo": "Seguire le risposte (arriva un'email per ognuna): i solleciti programmati partono da soli e si fermano quando la risposta arriva. Una risposta arrivata per altra via si segna a mano sulla lettera, come quelle alle lettere inviate da altri soggetti («Risposta ricevuta»)."
       },
       {
-       "n": 12,
+       "n": 11,
        "testo": "Scaricare ricevute e risposte, stampare il report degli invii della società e allegare tutto in Revisoft 3.98.",
        "doc": [
         {
@@ -1345,7 +1318,7 @@ window.RV_STRUMENTI_REVISIONE = {
      "intro": "Le risposte servono a verificare queste voci: vanno allegate nelle carte indicate.",
      "passi": [
       {
-       "n": 13,
+       "n": 12,
        "testo": "Chiedere all'azienda la Centrale Rischi al 31/12/2026.",
        "doc": [
         {
@@ -1355,19 +1328,19 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 14,
+       "n": 13,
        "testo": "Allegare le risposte di enti finanziatori, istituti di credito e amministrazione postale in Revisoft 3.4.11 (Ctrl)."
       },
       {
-       "n": 15,
+       "n": 14,
        "testo": "Allegare le risposte di consulenti del lavoro, consulenti fiscali, consulenti legali e compagnie assicurative in Revisoft 3.4.14 (Ctrl)."
       },
       {
-       "n": 16,
+       "n": 15,
        "testo": "Allegare le risposte dei depositari delle rimanenze di magazzino in Revisoft 3.4.4 (Ctrl)."
       },
       {
-       "n": 17,
+       "n": 16,
        "testo": "Allegare le risposte delle società di leasing in Revisoft 3.98."
       }
      ]
@@ -1589,32 +1562,10 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 6,
-       "testo": "Solo per i destinatari che non accettano l'autorizzazione e pretendono la lettera firmata dalla società: mandarla al cliente da stampare e firmare su carta intestata.",
-       "doc": [
-        {
-         "a": "email-invio-delle-lettere-di-circolarizzazione-a-clienti-e-fornitori",
-         "et": "Email"
-        },
-        {
-         "a": "lettera-ai-clienti",
-         "et": "Lettera ai clienti da firmare"
-        },
-        {
-         "a": "lettera-ai-fornitori",
-         "et": "Lettera ai fornitori da firmare"
-        }
-       ]
-      },
-      {
-       "n": 7,
-       "testo": "Ricevere entro 5 giorni le lettere firmate (solo per i destinatari del punto 6)."
-      },
-      {
-       "n": 8,
        "testo": "Per le lettere ai clienti, verificare che l'estratto conto al 31/12 sia unito alla lettera."
       },
       {
-       "n": 9,
+       "n": 7,
        "testo": "Controllare gli indirizzi PEC su INI-PEC.",
        "doc": [
         {
@@ -1626,8 +1577,8 @@ window.RV_STRUMENTI_REVISIONE = {
        ]
       },
       {
-       "n": 10,
-       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera in PDF (su carta Revilaw; firmata dalla società solo per i destinatari del punto 6) e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF. Le PEC partono solo con l'autorizzazione della società verificata (se non è ancora caricata, si carica nella pagina dell'incarico): il portale la allega a ogni PEC, con la società in copia. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it; negli incarichi svolti per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione partono invece dalla loro casella PEC e a loro nome, e ogni risposta viene inoltrata anche al loro indirizzo email. Le lettere che invia un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo) si registrano nella stessa tabella, indicandolo nella colonna «Chi la invia», senza PDF.",
+       "n": 8,
+       "testo": "Inviare le lettere dall'area riservata con «Invia le PEC»: le tabelle delle tipologie sono già pronte: in ogni riga si scrivono denominazione e PEC, si allega la lettera in PDF (su carta Revilaw) e si scelgono, dal calendario, il giorno entro cui rispondere e il giorno e l'orario del primo e del secondo sollecito. Ogni riga ha la sua lettera in PDF. Le PEC partono solo con l'autorizzazione della società verificata (se non è ancora caricata, si carica nella pagina dell'incarico): il portale la allega a ogni PEC, con la società in copia. Dopo l'invio si possono aggiungere altre righe; le lettere già inviate restano in tabella e se ne possono cambiare solo i solleciti non ancora partiti. Le PEC partono dalla casella circolarizzazionirevilaw@pec.it; negli incarichi svolti per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione partono invece dalla loro casella PEC e a loro nome, e ogni risposta viene inoltrata anche al loro indirizzo email. Le lettere che invia un altro soggetto (la società di revisione, il collegio sindacale o il sindaco, il revisore del gruppo) si registrano nella stessa tabella, indicandolo nella colonna «Chi la invia», senza PDF.",
        "doc": [
         {
          "p": "clientiFornitori",
@@ -1644,15 +1595,15 @@ window.RV_STRUMENTI_REVISIONE = {
      "intro": "Invii e risposte si seguono dall'area riservata, con una tabella per i clienti e una per i fornitori; poi le procedure sui saldi.",
      "passi": [
       {
-       "n": 11,
+       "n": 9,
        "testo": "Verificare che ogni PEC risulti consegnata. Per quelle non consegnate (arriva un'email) controllare l'indirizzo su INI-PEC, correggerlo sulla lettera e reinviare."
       },
       {
-       "n": 12,
+       "n": 10,
        "testo": "Seguire le risposte (arriva un'email per ognuna): i solleciti programmati partono da soli e si fermano quando la risposta arriva. Una risposta arrivata per altra via si segna a mano sulla lettera, come quelle alle lettere inviate da altri soggetti («Risposta ricevuta»)."
       },
       {
-       "n": 13,
+       "n": 11,
        "testo": "Scaricare ricevute e risposte, stampare il report degli invii della società e allegare tutto in Revisoft 3.98.",
        "doc": [
         {
@@ -1664,15 +1615,15 @@ window.RV_STRUMENTI_REVISIONE = {
        "nota": "Ricevute e risposte si salvano nelle carte di lavoro: a lavoro concluso vengono cancellate dal portale."
       },
       {
-       "n": 14,
+       "n": 12,
        "testo": "Svolgere procedure alternative per i clienti/fornitori che non hanno risposto."
       },
       {
-       "n": 15,
+       "n": 13,
        "testo": "Verificare «tutte» le fatture da emettere/ricevere, riconciliando le schede contabili con i documenti probativi (copia delle fatture, ecc., da allegare in Revisoft)."
       },
       {
-       "n": 16,
+       "n": 14,
        "testo": "Chiedere l'aging di tutti i crediti e debiti per verificarne l'anzianità e la capienza del fondo svalutazione.",
        "doc": [
         {
@@ -1794,7 +1745,7 @@ window.RV_STRUMENTI_REVISIONE = {
          "et": "Modello"
         },
         {
-         "a": "lettera-alle-parti-correlate-e-societa-del-gruppo",
+         "a": "lettera-alle-parti-correlate-e-societa-del-gruppo-invio-diretto",
          "et": "Per i soli gruppi"
         }
        ],
@@ -1917,7 +1868,7 @@ window.RV_STRUMENTI_REVISIONE = {
          "et": "Modello"
         },
         {
-         "a": "lettera-alle-parti-correlate-e-societa-del-gruppo",
+         "a": "lettera-alle-parti-correlate-e-societa-del-gruppo-invio-diretto",
          "et": "Per i soli gruppi"
         }
        ],
@@ -2751,110 +2702,6 @@ window.RV_STRUMENTI_REVISIONE = {
    "kb": 15,
    "testo": true
   },
-  "lettera-alla-societa-incaricata-della-conta-fisica-delle-rimanenze": {
-   "nome": "Lettera alla società incaricata della conta fisica delle rimanenze (da far firmare alla società)",
-   "descrizione": "Lettera alla società esterna che ha svolto la conta fisica delle rimanenze. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-alla-societa-incaricata-della-conta-fisica-delle-rimanenze.docx",
-   "tipo": "docx",
-   "kb": 14,
-   "testo": true
-  },
-  "lettera-agli-enti-finanziatori": {
-   "nome": "Lettera agli enti finanziatori (da far firmare alla società)",
-   "descrizione": "Lettera di conferma agli enti finanziatori. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-agli-enti-finanziatori.docx",
-   "tipo": "docx",
-   "kb": 320,
-   "testo": true
-  },
-  "lettera-agli-istituti-di-credito": {
-   "nome": "Lettera agli istituti di credito (da far firmare alla società)",
-   "descrizione": "Lettera di conferma alle banche (rapporti, saldi, garanzie), che chiede anche le carte prepagate emesse alla società. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-agli-istituti-di-credito.docx",
-   "tipo": "docx",
-   "kb": 15,
-   "testo": true
-  },
-  "lettera-all-amministrazione-postale": {
-   "nome": "Lettera all'amministrazione postale (da far firmare alla società)",
-   "descrizione": "Lettera di conferma all'amministrazione postale. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-all-amministrazione-postale.docx",
-   "tipo": "docx",
-   "kb": 14,
-   "testo": true
-  },
-  "lettera-ai-consulenti-del-lavoro": {
-   "nome": "Lettera ai consulenti del lavoro (da far firmare alla società)",
-   "descrizione": "Lettera di conferma al consulente del lavoro. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-ai-consulenti-del-lavoro.docx",
-   "tipo": "docx",
-   "kb": 320,
-   "testo": true
-  },
-  "lettera-ai-consulenti-fiscali": {
-   "nome": "Lettera ai consulenti fiscali (da far firmare alla società)",
-   "descrizione": "Lettera di conferma al consulente fiscale. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-ai-consulenti-fiscali.docx",
-   "tipo": "docx",
-   "kb": 15,
-   "testo": true
-  },
-  "lettera-ai-consulenti-legali": {
-   "nome": "Lettera ai consulenti legali (da far firmare alla società)",
-   "descrizione": "Lettera ai legali su contenziosi e passività potenziali. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-ai-consulenti-legali.docx",
-   "tipo": "docx",
-   "kb": 14,
-   "testo": true
-  },
-  "lettera-alle-compagnie-assicurative": {
-   "nome": "Lettera alle compagnie assicurative (da far firmare alla società)",
-   "descrizione": "Lettera di conferma alle compagnie assicurative. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-alle-compagnie-assicurative.docx",
-   "tipo": "docx",
-   "kb": 14,
-   "testo": true
-  },
-  "lettera-alle-societa-di-leasing": {
-   "nome": "Lettera alle società di leasing (da far firmare alla società)",
-   "descrizione": "Lettera di conferma alle società di leasing. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-alle-societa-di-leasing.docx",
-   "tipo": "docx",
-   "kb": 14,
-   "testo": true
-  },
-  "lettera-alle-societa-di-factor": {
-   "nome": "Lettera alle società di factor (da far firmare alla società)",
-   "descrizione": "Lettera di conferma alle società di factoring. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-alle-societa-di-factor.docx",
-   "tipo": "docx",
-   "kb": 14,
-   "testo": true
-  },
-  "lettera-ai-depositanti-delle-rimanenze-di-magazzino": {
-   "nome": "Lettera ai depositanti delle rimanenze di magazzino (da far firmare alla società)",
-   "descrizione": "Lettera di conferma a chi custodisce merci della società: quantità giacenti e ultimi documenti di carico e scarico alla data di chiusura, con l'informativa privacy aggiornata al GDPR. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-ai-depositanti-delle-rimanenze-di-magazzino.docx",
-   "tipo": "docx",
-   "kb": 13,
-   "testo": true
-  },
-  "lettera-alle-parti-correlate-e-societa-del-gruppo": {
-   "nome": "Lettera alle parti correlate e società del gruppo (da far firmare alla società)",
-   "descrizione": "Lettera di conferma dei rapporti, crediti e debiti con le società del gruppo e le altre parti correlate. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-alle-parti-correlate-e-societa-del-gruppo.docx",
-   "tipo": "docx",
-   "kb": 15,
-   "testo": true
-  },
-  "email-invio-delle-lettere-di-circolarizzazione": {
-   "nome": "Email: invio delle lettere di circolarizzazione",
-   "descrizione": "Testo dell'email con cui si mandano al cliente da firmare le lettere tradizionali, solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/email-invio-delle-lettere-di-circolarizzazione.docx",
-   "tipo": "docx",
-   "kb": 7,
-   "testo": true
-  },
   "email-richiesta-della-centrale-rischi": {
    "nome": "Email: richiesta della Centrale Rischi",
    "descrizione": "Testo dell'email per chiedere al cliente l'estratto della Centrale Rischi al 31/12/2026.",
@@ -2966,30 +2813,6 @@ window.RV_STRUMENTI_REVISIONE = {
    "file": "strumenti-revisione/allegati/xls-per-il-campionamento-pec-di-clienti-e-fornitori.xlsx",
    "tipo": "xlsx",
    "kb": 80
-  },
-  "lettera-ai-clienti": {
-   "nome": "Lettera ai clienti (da far firmare alla società)",
-   "descrizione": "Lettera di conferma del saldo ai clienti, da unire all'estratto conto al 31/12. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-ai-clienti.docx",
-   "tipo": "docx",
-   "kb": 322,
-   "testo": true
-  },
-  "lettera-ai-fornitori": {
-   "nome": "Lettera ai fornitori (da far firmare alla società)",
-   "descrizione": "Lettera di conferma del saldo ai fornitori. Su carta intestata della società, firmata da lei: solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/lettera-ai-fornitori.docx",
-   "tipo": "docx",
-   "kb": 14,
-   "testo": true
-  },
-  "email-invio-delle-lettere-di-circolarizzazione-a-clienti-e-fornitori": {
-   "nome": "Email: invio delle lettere di circolarizzazione a clienti e fornitori",
-   "descrizione": "Testo dell'email con cui si mandano al cliente da firmare le lettere tradizionali per clienti e fornitori, solo per i destinatari che non accettano l'autorizzazione.",
-   "file": "strumenti-revisione/allegati/email-invio-delle-lettere-di-circolarizzazione-a-clienti-e-fornitori.docx",
-   "tipo": "docx",
-   "kb": 8,
-   "testo": true
   },
   "esempio-di-aging-dei-crediti-e-dei-debiti": {
    "nome": "Esempio di aging dei crediti e dei debiti",
@@ -3639,4 +3462,4 @@ window.RV_STRUMENTI_REVISIONE = {
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=19b1f51b4e", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=0be74744eb", "pagine": 93, "kb": 1965, "documenti": 45}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=284f47de87", "pagine": 48, "kb": 1662, "documenti": 17}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=d4b13aaf29", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=ef740d74c2", "pagine": 69, "kb": 1624, "documenti": 32}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=84e1137c22", "pagine": 43, "kb": 1582, "documenti": 14}}};
