@@ -1770,6 +1770,14 @@ La PEC della societa' (`pec`, obbligatoria nel caricamento) va in copia di ogni
 PEC: per il lettore e' come le altre copie (C.copiaDi), quindi le sue ricevute e
 i suoi messaggi non cambiano lo stato della lettera. Le lettere preparate prima
 di questa regola, senza autorizzazione, finiscono il loro giro com'erano nate.
+**Allegarla o no** (azione `autorizzazione-allega`, `{ incaricoId, allega }`;
+campo `autorizzazioneEsclusa` di `meta/circolarizzazioni`; registro
+`autorizzazione-allegata`): di base si allega. La tolgono o la rimettono solo
+gli equity partner, i responsabili della qualita' (dello studio o
+dell'incarico) e l'amministratore; tolta, `crea` non la chiede e le lettere
+partono senza, come prima (firmate dalla societa'). Gli stessi, oltre a chi vede
+tutto, impostano "per conto di" e la casella di invio (azione `committente`);
+a loro lo `stato` manda anche l'elenco delle caselle (senza credenziali).
 Negli incarichi "per conto di" il testo della PEC dice che la societa' autorizza
 a rispondere "direttamente al soggetto incaricato della revisione legale
 (nome)"; i modelli di autorizzazione e di lettera per questi incarichi sono le

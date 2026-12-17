@@ -217,6 +217,14 @@ function dopoLoStacco(inv) {
     return ' La lettera torna senza risposta' + (sol ? ': ' + (sol === 1 ? 'il sollecito in programma riparte' : 'i solleciti in programma ripartono') + '.' : '.');
 }
 function soloAdmin(prof) { if (!prof.admin) esci(403, 'Solo l\'amministratore può farlo.'); }
+/* Chi decide come partono le PEC di un incarico: se allegare l'autorizzazione
+   della societa', per conto di chi e da quale casella. Equity partner e
+   responsabili della qualita' (dello studio, o di quell'incarico), oltre
+   all'amministratore; per "per conto di" anche i supervisori, come prima. */
+function decide(prof, inc, anchesupervisori) {
+    const ok = prof.admin || prof.equity || prof.qualita || (inc && (inc.ruoli || []).indexOf('qualita') >= 0) || (anchesupervisori && prof.vedeTutto);
+    if (!ok) esci(403, 'Lo decidono i responsabili della qualità e gli equity partner.');
+}
 function soloChiVedeTutto(prof) { if (!prof.vedeTutto) esci(403, 'Solo l\'amministratore e i supervisori possono farlo.'); }
 
 /* Il messaggio della casella che si vuole aprire deve stare su quella
@@ -277,8 +285,8 @@ const AZIONI = {
             Object.keys(giro.caselle).forEach(k => { const x = giro.caselle[k]; altre[k] = Object.assign({}, x, x.rifiuto ? { rifiuto: Object.assign({}, x.rifiuto, { ip: '', regione: '' }) } : {}); });
             out.giro = Object.assign({}, out.giro, { caselle: altre });
         }
-        // le caselle da cui possono partire le lettere: servono a chi imposta gli incarichi "per conto di"
-        if (prof.vedeTutto) out.caselle = C.caselle().map(C.casellaBreve);
+        // le caselle da cui possono partire le lettere (senza credenziali): servono a chi imposta gli incarichi "per conto di"
+        if (prof.vedeTutto || prof.equity || prof.qualita || prof.incarichi.some(i => (i.ruoli || []).indexOf('qualita') >= 0)) out.caselle = C.caselle().map(C.casellaBreve);
         if (prof.vedeTutto) {
             out.errori = errori;
             out.nonAssociate = nonAssociate.length;
@@ -342,10 +350,11 @@ const AZIONI = {
             // come sara' fissato sulla lettera: l'indirizzo in piu' per la risposta di questa tipologia
             rispondiAnche: ((inc.copie || {}).rispondi || {})[String(b.categoria)] || '',
             // l'autorizzazione della societa', se l'incarico ne ha una
-            autorizzazione: inc.autorizzazione ? { data: inc.autorizzazione.data, firmatario: inc.autorizzazione.firmatario, ruolo: inc.autorizzazione.ruolo } : null
+            autorizzazione: inc.autorizzazione && inc.autorizzazioneAllegata !== false ? { data: inc.autorizzazione.data, firmatario: inc.autorizzazione.firmatario, ruolo: inc.autorizzazione.ruolo } : null
         };
-        return { ok: true, copia: Array.from(new Set(((inc.copie || {}).cc || []).concat(inc.autorizzazione && inc.autorizzazione.pec ? [inc.autorizzazione.pec] : []))).filter(x => x !== String(b.destinatarioPec || '').toLowerCase()),
-            autorizzazione: inc.autorizzazione ? AUTZ.nomeAllegato(inc.autorizzazione) : '', oggetto: C.oggetto(passo, d), html: C.html(passo, d), testo: C.testoSemplice(passo, d), da: (com ? com.nome : C.configurazione().nome) + ' <' + (C.configurazione(com ? com.casella : '').mittente || '') + '>' };
+        const conAut = inc.autorizzazione && inc.autorizzazioneAllegata !== false;
+        return { ok: true, copia: Array.from(new Set(((inc.copie || {}).cc || []).concat(conAut && inc.autorizzazione.pec ? [inc.autorizzazione.pec] : []))).filter(x => x !== String(b.destinatarioPec || '').toLowerCase()),
+            autorizzazione: conAut ? AUTZ.nomeAllegato(inc.autorizzazione) : '', oggetto: C.oggetto(passo, d), html: C.html(passo, d), testo: C.testoSemplice(passo, d), da: (com ? com.nome : C.configurazione().nome) + ' <' + (C.configurazione(com ? com.casella : '').mittente || '') + '>' };
     },
     /* Una lettera nuova: la scheda nasce in bozza, poi arriva il PDF a pezzi. */
     async crea(db, prof, b) {
@@ -566,9 +575,9 @@ const AZIONI = {
        quale casella partono le lettere, a chi si inoltrano le risposte. Lo
        decidono l'amministratore e i supervisori. */
     async committente(db, prof, b) {
-        soloChiVedeTutto(prof);
         const inc = DATI.incaricoDi(prof, b.incaricoId);
         if (!inc) esci(404, 'Incarico non trovato.');
+        decide(prof, inc, true);
         const r = daEsito(await DATI.impostaCommittente(db, inc.id, b.committente || null, prof));
         const detto = x => x ? x.nome + ' (' + (C.TIPI_COMMITTENTE[x.tipo] || x.tipo) + ')' : 'nessuno: le lettere partono a nome di Revilaw';
         const casellaDetta = x => x ? (C.configurazione(x.casella).mittente || C.idCasella(x.casella)) : (C.configurazione().mittente || 'casella dello studio');
@@ -625,6 +634,23 @@ const AZIONI = {
     /* ---------- l'autorizzazione della societa' (lib/circ-autorizzazioni.js) ----------
        Per tutti gli incarichi: la caricano, la verificano e la tolgono quelli che
        ci lavorano (non chi ha la sola visualizzazione). */
+    /* "Allega l'autorizzazione alla PEC" (di base si'): la tolgono o la rimettono
+       solo i responsabili della qualita' e gli equity partner (e l'amministratore). */
+    async 'autorizzazione-allega'(db, prof, b) {
+        const inc = DATI.incaricoDi(prof, b.incaricoId);
+        if (!inc) esci(404, 'Incarico non trovato.');
+        decide(prof, inc, false);
+        const r = daEsito(await AUTZ.allega(db, inc.id, b.allega === true, prof));
+        if (r.prima !== r.dopo) {
+            await traccia(db, prof, 'autorizzazione-allegata', {
+                incaricoId: inc.id, cliente: inc.cliente,
+                campi: [{ campo: 'Allega l\'autorizzazione della società alla PEC', prima: r.prima ? 'sì' : 'no', dopo: r.dopo ? 'sì' : 'no' }],
+                dettaglio: r.dopo ? 'Le lettere nuove partono solo con l\'autorizzazione della società verificata, allegata a ogni PEC.'
+                    : 'Le lettere nuove partono senza l\'autorizzazione, con la lettera firmata dalla società; quelle già preparate restano come sono.'
+            });
+        }
+        return { ok: true, autorizzazioneAllegata: r.dopo };
+    },
     /* Un'autorizzazione nuova (o al posto di quella in uso): la scheda, poi il PDF a pezzi. */
     async 'autorizzazione-nuova'(db, prof, b) {
         const inc = incaricoScrivibile(prof, b.incaricoId);

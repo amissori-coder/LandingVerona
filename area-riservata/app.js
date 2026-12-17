@@ -41444,11 +41444,12 @@
                     }).join('') + '</tbody></table>' : '<p class="descrizione">Non sono attivi per nessun incarico.</p>') + '</div>';
             })()
             + (function () {
-                const att = (st.incarichi || []).filter(i => i.autorizzazione).sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'it'));
-                return '<div class="card"><h2>Autorizzazione della società</h2><p class="hint" style="text-align:justify;">Obbligatoria per tutti gli incarichi: le PEC partono solo con l\'autorizzazione della società verificata. Chi lavora sull\'incarico la carica nella pagina della società e ne verifica i poteri; il portale la allega a ogni PEC, al posto delle singole lettere firmate. Le lettere preparate prima di questa regola finiscono il loro giro com\'erano nate.</p>'
+                const att = (st.incarichi || []).filter(i => i.autorizzazione || i.autorizzazioneAllegata === false).sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'it'));
+                return '<div class="card"><h2>Autorizzazione della società</h2><p class="hint" style="text-align:justify;">Di base, in tutti gli incarichi le PEC partono solo con l\'autorizzazione della società verificata. Chi lavora sull\'incarico la carica nella pagina della società e ne verifica i poteri; il portale la allega a ogni PEC, al posto delle singole lettere firmate. In un incarico la spunta «Allega l\'autorizzazione della società a ogni PEC» la possono togliere solo i responsabili della qualità e gli equity partner (e l\'amministratore): lì le lettere partono firmate dalla società, come prima. Le lettere preparate prima di questa regola finiscono il loro giro com\'erano nate.</p>'
                     + (att.length ? '<table class="sr-dove"><tbody>' + att.map(i => {
                         const a = i.autorizzazione;
-                        const det = a.nome + ' del ' + fmtData(a.data) + ', firmata da ' + pcAutFirma(a) + (a.poteri ? ' · poteri verificati' : ' · poteri da verificare');
+                        const det = i.autorizzazioneAllegata === false ? 'non allegata alle PEC' + (i.autorizzazioneEsclusa && i.autorizzazioneEsclusa.nome ? ' (deciso da ' + i.autorizzazioneEsclusa.nome + ')' : '')
+                            : a.nome + ' del ' + fmtData(a.data) + ', firmata da ' + pcAutFirma(a) + (a.poteri ? ' · poteri verificati' : ' · poteri da verificare');
                         return '<tr><td><button type="button" class="pc-link pc-cp-apri" data-inc="' + esc(i.id) + '">' + esc(i.cliente) + '</button></td><td class="sr-dove-carta">' + esc(det) + '</td></tr>';
                     }).join('') + '</tbody></table>' : '<p class="descrizione">Non è ancora caricata per nessun incarico.</p>') + '</div>';
             })()
@@ -41846,7 +41847,8 @@
        revisione) le lettere partono dalla sua PEC e a suo nome, e le risposte
        gli si possono inoltrare per email. Lo imposta chi vede tutto. */
     function pcCommittenteHtml(inc, st) {
-        const com = inc.committente, puo = !!(st.profilo && st.profilo.vedeTutto);
+        // per conto di chi, e da quale casella: lo decidono responsabili della qualità ed equity partner (e chi vede tutto)
+        const com = inc.committente, puo = !!(st.profilo && st.profilo.vedeTutto) || pcDecide(inc, st);
         if (!com) return puo ? '<p class="pc-committente-vuoto no-stampa">Lavori per conto del collegio sindacale, del sindaco unico o di un\'altra società di revisione? <button type="button" class="pc-link" id="pc-committente">Indica per conto di chi</button></p>' : '';
         return '<div class="pc-committente"><div class="pc-committente-testo"><strong>Per conto di: ' + esc(com.nome) + '</strong>' + (com.nomeTipo ? ' <span class="badge neutro">' + esc(com.nomeTipo) + '</span>' : '')
             + '<p>Le lettere di questo incarico partono dalla PEC <strong>' + esc(com.casellaIndirizzo || com.casellaEtichetta) + '</strong> a suo nome, e le risposte si leggono lì.'
@@ -41910,12 +41912,28 @@
        l'autorizzazione verificata. */
     const PC_RUOLI_FIRMA = { legale: 'legale rappresentante', procuratore: 'procuratore' };
     function pcAutFirma(a) { return a ? a.firmatario + ', ' + (PC_RUOLI_FIRMA[a.ruolo] || PC_RUOLI_FIRMA.legale) : ''; }
+    /* Chi decide come partono le PEC di un incarico (se allegare l'autorizzazione,
+       per conto di chi, da quale casella): responsabili della qualità ed equity
+       partner, oltre all'amministratore. Lo stesso controllo lo fa il servizio. */
+    function pcDecide(inc, st) {
+        const p = (st && st.profilo) || {};
+        return !!(p.admin || p.equity || p.qualita || (inc.ruoli || []).indexOf('qualita') >= 0);
+    }
+    function pcAutSpunta(inc, st) {
+        const puo = pcDecide(inc, st), si = inc.autorizzazioneAllegata !== false, e = inc.autorizzazioneEsclusa;
+        return '<label class="pc-spunta pc-aut-spunta no-stampa"><input type="checkbox" id="pc-aut-allega"' + (si ? ' checked' : '') + (puo ? '' : ' disabled') + '> <span>Allega l\'autorizzazione della società a ogni PEC</span></label>'
+            + '<p class="hint">' + (si ? 'Di base è spuntata.' : 'Tolta' + (e && e.nome ? ' da ' + esc(e.nome) : '') + (e && e.il ? ' il ' + esc(fmtDataOra(e.il)) : '') + ': le lettere di questo incarico partono senza autorizzazione, con la lettera firmata dalla società.')
+            + (puo ? '' : ' La possono togliere solo i responsabili della qualità e gli equity partner.') + '</p>';
+    }
     function pcAutHtml(inc, st) {
         const a = inc.autorizzazione || null, sola = !!inc.soloLettura;
+        // non si allega: lo si dice, con la spunta per rimetterla
+        if (inc.autorizzazioneAllegata === false) return '<div class="pc-committente pc-copie pc-aut"><div class="pc-committente-testo"><strong>Autorizzazione della società</strong> <span class="badge neutro">non allegata</span>'
+            + pcAutSpunta(inc, st) + '</div><span class="pc-azioni no-stampa">' + (a ? '<button type="button" class="btn btn-sm btn-secondary" id="pc-aut-apri">Apri</button>' : '') + '</span></div>';
         // senza autorizzazione le PEC non partono: il riquadro lo dice, con il pulsante per caricarla
         if (!a) return '<div class="pc-committente pc-copie pc-aut pc-aut-vuota"><div class="pc-committente-testo"><strong>Autorizzazione della società</strong> <span class="badge ambra">da caricare</span>'
             + '<p class="pc-muto">Le PEC partono solo con l\'autorizzazione della società verificata. Quando la società la restituisce firmata, ' + (sola ? 'la carica chi lavora sull\'incarico' : 'caricala qui') + ': il portale la allega a ogni PEC delle lettere di questo incarico, e in ogni riga basta la lettera su carta Revilaw.</p>'
-            + '</div><span class="pc-azioni no-stampa">' + (sola ? '' : '<button type="button" class="btn btn-sm btn-primary" id="pc-aut-carica">Carica</button>') + '</span></div>';
+            + pcAutSpunta(inc, st) + '</div><span class="pc-azioni no-stampa">' + (sola ? '' : '<button type="button" class="btn btn-sm btn-primary" id="pc-aut-carica">Carica</button>') + '</span></div>';
         const corpo = '<ul class="pc-copie-voci">'
                 + '<li><strong>' + esc(a.nome) + '</strong> (' + esc(pcPeso(a.byte)) + '), del ' + esc(fmtData(a.data)) + ', firmata da ' + esc(pcAutFirma(a)) + '.'
                 + (a.caricata ? ' Caricata da ' + esc(a.caricata.nome) + ' il ' + esc(fmtDataOra(a.caricata.il)) + '.' : '') + '</li>'
@@ -41926,6 +41944,7 @@
         return '<div class="pc-committente pc-copie pc-aut"><div class="pc-committente-testo"><strong>Autorizzazione della società</strong>'
             + corpo
             + '<p class="hint">Il portale la allega a ogni PEC delle lettere preparate da adesso, al primo invio e ai solleciti, e il testo della PEC dice chi l\'ha firmata e quando. Ogni lettera tiene quella con cui è stata preparata, anche se poi viene sostituita.</p>'
+            + pcAutSpunta(inc, st)
             + '</div><span class="pc-azioni no-stampa">'
             + '<button type="button" class="btn btn-sm btn-secondary" id="pc-aut-apri">Apri</button>'
             + (sola ? '' : (!a.poteri ? '<button type="button" class="btn btn-sm btn-primary" id="pc-aut-ver">Ho verificato i poteri</button>' : '')
@@ -41936,6 +41955,7 @@
     /* L'avviso in «Nuove lettere»: con quale autorizzazione partono, o perché non possono partire. */
     function pcAutAvviso(inc) {
         const a = inc.autorizzazione;
+        if (inc.autorizzazioneAllegata === false) return '<p class="pc-avviso pc-copie-avviso">In questo incarico l\'autorizzazione della società <strong>non si allega</strong> alle PEC: in ogni riga va la lettera firmata dalla società.</p>';
         if (!a) return '<div class="pc-avviso pc-problema" role="alert"><strong>Le PEC partono solo con l\'autorizzazione della società verificata.</strong> '
             + 'Prima di inviare le lettere carica l\'autorizzazione firmata dalla società nel riquadro «Autorizzazione della società» della pagina dell\'incarico e spunta «Ho verificato i poteri».</div>';
         if (!a.poteri) return '<div class="pc-avviso pc-problema" role="alert"><strong>Le lettere di questo incarico partono con l\'autorizzazione della società.</strong> '
@@ -42003,6 +42023,21 @@
         const b = id => document.getElementById(id);
         const a = inc.autorizzazione || null;
         if (b('pc-aut-carica')) b('pc-aut-carica').addEventListener('click', () => pcAutModale(inc, st, fatto));
+        const spunta = b('pc-aut-allega');
+        if (spunta) spunta.addEventListener('change', () => {
+            const si = spunta.checked;
+            spunta.checked = !si;          // cambia davvero solo dopo la conferma
+            confermaNewsletter(si ? 'Allegare l\'autorizzazione a ogni PEC?' : 'Non allegare l\'autorizzazione?',
+                si ? 'Le lettere nuove di ' + (inc.cliente || 'questo incarico') + ' partiranno solo con l\'autorizzazione della società verificata, allegata a ogni PEC. Resta nel registro con il tuo nome.'
+                    : 'Le lettere nuove di ' + (inc.cliente || 'questo incarico') + ' partiranno senza autorizzazione, con la lettera firmata dalla società (su carta intestata, come prima). Quelle già preparate restano come sono. Resta nel registro con il tuo nome.',
+                async () => {
+                    const r = await pcChiama('autorizzazione-allega', { incaricoId: inc.id, allega: si });
+                    chiudiModale();
+                    if (!r.ok) { toast(r.msg || 'Non salvato.', 'rosso'); return; }
+                    toast(si ? 'L\'autorizzazione si allega a ogni PEC.' : 'L\'autorizzazione non si allega più: le lettere vanno firmate dalla società.', 'verde');
+                    PC.quando = 0; fatto();
+                }, si ? 'Allega' : 'Non allegare');
+        });
         if (b('pc-aut-apri') && a) b('pc-aut-apri').addEventListener('click', ev => pcAutScarica(inc.id, a.id, a.nome, ev.currentTarget));
         const verifica = si => confermaNewsletter(si ? 'Poteri del firmatario verificati?' : 'Togliere la verifica dei poteri?',
             si ? 'Confermi di aver verificato che ' + pcAutFirma(a) + ' ha i poteri per firmare l\'autorizzazione per ' + (inc.cliente || 'la società') + ' (per esempio dalla visura camerale o dalla procura)? Resta nel registro con il tuo nome; da adesso le lettere si preparano con l\'autorizzazione allegata.'
@@ -42207,7 +42242,8 @@
             .concat(com ? [['Per conto di', com.nome]] : []).concat([['Casella PEC di invio e di risposta', com ? com.casellaIndirizzo : st.casella]])
             .concat(inc.copie && (inc.copie.cc || []).length ? [['In copia a ogni lettera', inc.copie.cc.join(', ')]] : [])
             .concat(pcInoltroDi(inc).inoltro.length ? [['Risposte inoltrate a', pcInoltroDi(inc).inoltro.join(', ')]] : [])
-            .concat(inc.autorizzazione ? [['Autorizzazione della società', inc.autorizzazione.nome + ' del ' + fmtData(inc.autorizzazione.data) + ', firmata da ' + pcAutFirma(inc.autorizzazione) + (inc.autorizzazione.poteri ? '; poteri verificati da ' + inc.autorizzazione.poteri.nome : '; poteri da verificare')]] : []);
+            .concat(inc.autorizzazioneAllegata === false ? [['Autorizzazione della società', 'non allegata alle PEC' + (inc.autorizzazioneEsclusa && inc.autorizzazioneEsclusa.nome ? ' (deciso da ' + inc.autorizzazioneEsclusa.nome + ')' : '') + ': lettere firmate dalla società']] : [])
+            .concat(inc.autorizzazione && inc.autorizzazioneAllegata !== false ? [['Autorizzazione della società', inc.autorizzazione.nome + ' del ' + fmtData(inc.autorizzazione.data) + ', firmata da ' + pcAutFirma(inc.autorizzazione) + (inc.autorizzazione.poteri ? '; poteri verificati da ' + inc.autorizzazione.poteri.nome : '; poteri da verificare')]] : []);
         const sollInviati = c.sollecito1.inviati + c.sollecito2.inviati, sollProgr = c.sollecito1.programmati + c.sollecito2.programmati;
         const numeri = [
             ['', 'Lettere', c.totale, c.inCoda ? c.inCoda + ' in coda' : (c.esterne ? c.esterne + ' a cura di altri' : (c.totale ? 'tutte partite' : ''))],

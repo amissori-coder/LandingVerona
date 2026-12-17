@@ -126,7 +126,10 @@ function incaricoBreve(inc, ruoli, risolvi, soloLettura, committente, territorio
        normale), anche se nelle impostazioni fossero rimasti dei valori. */
     if (copieAttive) { out.copieAttive = true; out.copie = copieBreve(copie || {}); }
     // l'autorizzazione della societa' in uso (lib/circ-autorizzazioni.js), se e' stata caricata
-    out.autorizzazione = aut || null;
+    out.autorizzazione = (aut && aut.corrente) || null;
+    // se si allega alle PEC (di base si'): spenta, le lettere partono senza, firmate dalla societa'
+    out.autorizzazioneAllegata = !(aut && aut.esclusa);
+    if (aut && aut.esclusa) out.autorizzazioneEsclusa = aut.esclusa;
     return out;
 }
 /* Copie, inoltri e indirizzi per la risposta di un incarico, come li vede
@@ -212,7 +215,7 @@ async function impostazioni(db) {
     const aut = AUTZ.daImpostazioni(d);
     return {
         supervisori: Array.isArray(d.supervisori) ? d.supervisori.map(x => String(x).toLowerCase()) : [], committenti: committenti, copie: copie, copieAttive: copieAttive,
-        autorizzazioni: aut.correnti
+        autorizzazioni: aut.correnti, autorizzazioneEsclusa: aut.escluse
     };
 }
 /* `ue` e' il risultato di utenteEffettivo(): per un collaboratore valgono i
@@ -259,11 +262,21 @@ async function profilo(db, ue, base) {
         const lavora = admin || supervisore || ruoli.length > 0;
         const territorio = citato(inc.coordinatore) || (!!terr && terr.chiavi.has(chiaveRegione(inc.regione)));
         if (lavora || partner || (territorio && !!terr && terr.vede)) visibili.push(incaricoBreve(inc, ruoli, risolvi, !lavora, (imp.committenti || {})[String(inc.id)], territorio, (imp.copie || {})[String(inc.id)], !!(imp.copieAttive || {})[String(inc.id)],
-            (imp.autorizzazioni || {})[String(inc.id)] || null));
+            { corrente: (imp.autorizzazioni || {})[String(inc.id)] || null, esclusa: (imp.autorizzazioneEsclusa || {})[String(inc.id)] || null }));
     });
     const nome = String((ue.sessione && ue.sessione.nome) || (ue.dati && ue.dati.nome) || sessione);
+    /* Chi decide come partono le PEC di un incarico (se allegare l'autorizzazione
+       della societa', per conto di chi e da quale casella): equity partner e
+       responsabili della qualita', con le regole di lib/abilita-utente.js. Equity:
+       la qualifica sulla scheda attiva in Aderenti Revilaw (o il ruolo di accesso
+       "equity"); qualita': il ruolo di accesso 'qualita' o la qualifica sulla
+       scheda. Il responsabile della qualita' DI UN INCARICO decide su quello
+       (incaricoBreve: ruoli 'qualita'). */
+    const schedeMie = persone.filter(p => p && !p.eliminato && p.attivo !== false && mie.has(p.id));
+    const equity = /equity/i.test(String(ue.ruolo || '')) || schedeMie.some(p => p.equityPartner);
+    const qualita = String(ue.ruolo || '') === 'qualita' || schedeMie.some(p => p.qualita);
     return {
-        email: sessione, effettivo: email, nome: nome, admin: admin, supervisore: supervisore, partner: partner,
+        email: sessione, effettivo: email, nome: nome, admin: admin, supervisore: supervisore, partner: partner, equity: equity, qualita: qualita,
         vedeTutto: admin || supervisore, incarichi: visibili,
         // per l'area riservata: come chiamare il gruppo del territorio e che cosa dire a chi coordina
         territorio: terr ? { vede: terr.vede && !admin && !supervisore, vice: terr.vice, regioni: terr.regioni } : null,
@@ -274,7 +287,7 @@ async function profilo(db, ue, base) {
 function profiloBreve(prof) {
     return {
         nome: prof.nome, email: prof.email, admin: prof.admin, supervisore: prof.supervisore, vedeTutto: prof.vedeTutto,
-        partner: !!prof.partner, territorio: prof.territorio || null
+        partner: !!prof.partner, equity: !!prof.equity, qualita: !!prof.qualita, territorio: prof.territorio || null
     };
 }
 function incaricoDi(prof, incaricoId) {
