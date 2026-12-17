@@ -1770,6 +1770,10 @@ La PEC della societa' (`pec`, obbligatoria nel caricamento) va in copia di ogni
 PEC: per il lettore e' come le altre copie (C.copiaDi), quindi le sue ricevute e
 i suoi messaggi non cambiano lo stato della lettera. Le lettere preparate prima
 di questa regola, senza autorizzazione, finiscono il loro giro com'erano nate.
+Negli incarichi "per conto di" il testo della PEC dice che la societa' autorizza
+a rispondere "direttamente al soggetto incaricato della revisione legale
+(nome)"; i modelli di autorizzazione e di lettera per questi incarichi sono le
+versioni "per conto di" negli Strumenti di revisione.
 Le lettere "a cura di altri" si registrano lo stesso: non partono dal portale.
 
 L'autorizzazione si **fissa sulla lettera** quando e' preparata

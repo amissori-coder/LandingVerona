@@ -265,6 +265,12 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     const regX = registro('incarico-cancellato');
     verifica('e il registro lo dice', regX.length === 1 && /2 autorizzazioni della società tolte/.test(regX[0].dettaglio), regX[0] && regX[0].dettaglio);
 
+    /* ============ 10. per conto del collegio sindacale (o del sindaco, o di un'altra società di revisione) ============ */
+    const conto = C.messaggio({ cliente: 'ALFA SANITA SRL', destinatario: 'Banca Uno S.p.A.', pec: 'banca.uno@pec.it', categoria: 'banca', bilancio: '2026-12-31', codice: 'RVL-PROVA1',
+        scadenza: '2027-01-20', passi: { primo: {} }, committente: { tipo: 'collegio', nome: 'Collegio sindacale di ALFA SANITA SRL' },
+        autorizzazione: { data: '2027-01-08', firmatario: 'Mario Bianchi', ruolo: 'legale', pec: 'alfa.sanita@pec-prova.it' } }, 'primo');
+    verifica('per conto del collegio la PEC dice di rispondere direttamente al soggetto incaricato, con il suo nome', /Vi autorizza a fornire le informazioni richieste direttamente al soggetto incaricato della revisione legale \(Collegio sindacale di ALFA SANITA SRL\)\./.test(conto.testo) && conto.testo.indexOf('Revilaw') < 0, conto.testo.slice(0, 900));
+
     console.log('\nautorizzazione della società: ' + passate + ' verifiche passate' + (fallite ? ', ' + fallite + ' FALLITE' : ''));
     process.exit(fallite ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

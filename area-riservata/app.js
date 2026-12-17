@@ -41940,7 +41940,8 @@
             + 'Prima di inviare le lettere carica l\'autorizzazione firmata dalla società nel riquadro «Autorizzazione della società» della pagina dell\'incarico e spunta «Ho verificato i poteri».</div>';
         if (!a.poteri) return '<div class="pc-avviso pc-problema" role="alert"><strong>Le lettere di questo incarico partono con l\'autorizzazione della società.</strong> '
             + 'Prima di inviarle va spuntato «Ho verificato i poteri» nel riquadro «Autorizzazione della società» della pagina dell\'incarico.</div>';
-        return '<p class="pc-avviso pc-copie-avviso">A ogni PEC si allega anche <strong>l\'autorizzazione della società</strong> «' + esc(a.nome) + '» del ' + esc(fmtData(a.data)) + ', firmata da ' + esc(pcAutFirma(a)) + (a.pec ? ', e la società (' + esc(a.pec) + ') è in copia' : '') + '. In ogni riga basta la lettera su carta Revilaw (modello «invio diretto»), senza la firma del cliente.</p>';
+        return '<p class="pc-avviso pc-copie-avviso">A ogni PEC si allega anche <strong>l\'autorizzazione della società</strong> «' + esc(a.nome) + '» del ' + esc(fmtData(a.data)) + ', firmata da ' + esc(pcAutFirma(a)) + (a.pec ? ', e la società (' + esc(a.pec) + ') è in copia' : '') + '. '
+            + (inc.committente ? 'In ogni riga basta la lettera a nome di ' + esc(inc.committente.nome) + ' (modello «per conto di»), senza la firma del cliente.' : 'In ogni riga basta la lettera su carta Revilaw (modello «invio diretto»), senza la firma del cliente.') + '</p>';
     }
     /* Il PDF dell'autorizzazione, a pezzi come le lettere. */
     async function pcAutScarica(incaricoId, id, nome, pulsante) {
@@ -41959,7 +41960,9 @@
     function pcAutModale(inc, st, fatto) {
         const prima = inc.autorizzazione || null;
         const oggi = (st && st.oggi) || new Date().toISOString().slice(0, 10);
+        const com = inc.committente || null;
         apriModale('<h2>' + (prima ? 'Sostituisci l\'autorizzazione' : 'Carica l\'autorizzazione') + ' · ' + esc(inc.cliente) + '</h2>'
+            + (com ? '<div class="pc-avviso pc-copie-avviso" role="note"><strong>Incarico per conto di ' + esc(com.nome) + '.</strong> Le PEC partono dalla sua casella' + (com.casellaIndirizzo ? ' (' + esc(com.casellaIndirizzo) + ')' : '') + ' e a suo nome: l\'autorizzazione deve essere quella «per conto di» (negli Strumenti di revisione), che autorizza lui e quella PEC, e i destinatari a rispondere a lui.</div>' : '')
             + '<p class="descrizione" style="text-align:justify;">La lettera con cui la società autorizza Revilaw a inviare le richieste di conferma a suo nome, e i destinatari a rispondere direttamente al revisore, su carta intestata della società e firmata (meglio con firma digitale). Il portale la allega a ogni PEC delle lettere preparate da adesso.'
             + (prima ? ' Quella di adesso («' + esc(prima.nome) + '») resta allegata alle lettere già preparate.' : '') + '</p>'
             + '<div class="campo"><label for="pc-aut-file">PDF dell\'autorizzazione firmata</label><input type="file" id="pc-aut-file" accept="application/pdf,.pdf">'
