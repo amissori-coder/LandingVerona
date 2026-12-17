@@ -11,7 +11,10 @@
    Vale per TUTTI gli incarichi, senza niente da attivare, ed e'
    OBBLIGATORIA: le PEC partono solo con l'autorizzazione della
    societa' verificata ("nessun invio senza autorizzazione firmata e
-   poteri verificati").
+   poteri verificati"). Unica eccezione: l'incarico in cui equity
+   partner, responsabili della qualita' o l'amministratore tolgono
+   "Allega l'autorizzazione alla PEC" (allega): li' le lettere partono
+   come prima, firmate dalla societa'.
      - Chi lavora sull'incarico carica il PDF quando la societa' lo
        restituisce firmato, con la data, il firmatario e il suo ruolo
        (legale rappresentante o procuratore);
@@ -39,6 +42,8 @@
      circAutorizzazioni/<id>/pezzi/<n> il PDF a pezzi (come le lettere)
      meta/circolarizzazioni
        autorizzazioni { <incarico>: breve(...) | null }  quella in uso
+       autorizzazioneEsclusa { <incarico>: { il, da, nome } | null }
+                      gli incarichi in cui NON si allega (di base si')
    Come le altre raccolte delle circolarizzazioni, dal browser non si
    legge e non si scrive: passa tutto dal servizio.
    ============================================================ */
@@ -76,14 +81,34 @@ function detta(a) {
     return '«' + a.nome + '» del ' + C.dataBreve(a.data) + ', firmata da ' + firmaDetta(a) + (a.pec ? '; società in copia: ' + a.pec : '') + (a.poteri ? '; poteri verificati da ' + a.poteri.nome : '; poteri non ancora verificati');
 }
 
-/* Dalle impostazioni: quella in uso, incarico per incarico. */
+/* Dalle impostazioni: quella in uso e gli incarichi in cui non si allega. */
 function daImpostazioni(d) {
-    const correnti = {};
+    const correnti = {}, escluse = {};
     Object.keys((d && d.autorizzazioni) || {}).forEach(k => {
         const x = breve(d.autorizzazioni[k]);
         if (x) correnti[k] = x;
     });
-    return { correnti: correnti };
+    Object.keys((d && d.autorizzazioneEsclusa) || {}).forEach(k => {
+        const x = d.autorizzazioneEsclusa[k];
+        if (x && typeof x === 'object') escluse[k] = { il: Number(x.il) || 0, da: String(x.da || ''), nome: String(x.nome || x.da || '') };
+    });
+    return { correnti: correnti, escluse: escluse };
+}
+
+/* "Allega l'autorizzazione alla PEC": di base si'. La toglie (o la rimette)
+   solo chi decide come partono le PEC dell'incarico (api: decide). Spenta, le
+   lettere nuove partono senza autorizzazione, come prima: con la lettera
+   firmata dalla societa'. Quelle gia' preparate restano come sono. Torna
+   { ok, prima, dopo } (vero = si allega). */
+async function allega(db, incaricoId, si, prof) {
+    incaricoId = String(incaricoId || '');
+    if (!incaricoId) return no(400, 'Incarico non indicato.');
+    const imp = docImpostazioni(db);
+    const s = await imp.get();
+    const prima = !((s.exists ? (s.data() || {}) : {}).autorizzazioneEsclusa || {})[incaricoId];
+    const dopo = si === true;
+    if (prima !== dopo) await imp.set({ autorizzazioneEsclusa: { [incaricoId]: dopo ? null : timbro(prof) }, aggiornato: Date.now(), da: prof.firma || prof.email }, { merge: true });
+    return { ok: true, prima: prima, dopo: dopo };
 }
 
 /* Un'autorizzazione nuova: prima la scheda, poi il PDF a pezzi. Diventa
@@ -257,6 +282,8 @@ function nomeAllegato(aut) {
 /* Che cosa fissare su una lettera nuova di questo incarico: { ok, dati },
    oppure il rifiuto se l'autorizzazione manca o non e' verificata. */
 function perLettera(inc) {
+    // in questo incarico si e' deciso di non allegarla: la lettera parte come prima, firmata dalla societa'
+    if (inc && inc.autorizzazioneAllegata === false) return { ok: true, dati: null };
     const a = inc && inc.autorizzazione;
     if (!a) return no(409, 'Le PEC partono solo con l\'autorizzazione della società verificata: caricala nel riquadro «Autorizzazione della società» della pagina dell\'incarico, poi spunta «Ho verificato i poteri».');
     if (!a.poteri) return no(409, 'Per questo incarico è caricata l\'autorizzazione della società, che parte con ogni PEC: prima di preparare le lettere va spuntato «Ho verificato i poteri» nel riquadro «Autorizzazione della società».');
@@ -265,5 +292,5 @@ function perLettera(inc) {
 
 module.exports = {
     RACCOLTA, RUOLI, breve, firmaDetta, detta, daImpostazioni,
-    nuova, pezzo, verifica, togli, leggiPezzo, file, verificata, nomeAllegato, perLettera, dimenticaIncarico
+    allega, nuova, pezzo, verifica, togli, leggiPezzo, file, verificata, nomeAllegato, perLettera, dimenticaIncarico
 };

@@ -1156,7 +1156,7 @@ window.RV_STRUMENTI_REVISIONE = {
      "passi": [
       {
        "n": 1,
-       "testo": "Inviare al cliente l'email che chiede l'attestazione dei soggetti obbligatori e la lettera di autorizzazione alla circolarizzazione, firmate dal legale rappresentante.",
+       "testo": "Inviare al cliente l'email che chiede l'attestazione dei soggetti obbligatori e la lettera di autorizzazione alla circolarizzazione, firmate dal legale rappresentante. Negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione si usano le versioni «per conto di», a loro nome e con la loro PEC.",
        "doc": [
         {
          "a": "email-al-cliente-richiesta-dell-attestazione-per-le-circolarizzazioni",
@@ -1169,6 +1169,14 @@ window.RV_STRUMENTI_REVISIONE = {
         {
          "a": "lettera-di-autorizzazione-alla-circolarizzazione",
          "et": "Autorizzazione"
+        },
+        {
+         "a": "email-al-cliente-richiesta-dell-attestazione-per-conto-di",
+         "et": "Email (per conto di)"
+        },
+        {
+         "a": "lettera-di-autorizzazione-alla-circolarizzazione-per-conto-di",
+         "et": "Autorizzazione (per conto di)"
         }
        ]
       },
@@ -1178,7 +1186,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 3,
-       "testo": "Caricare l'autorizzazione nell'area riservata, nel riquadro «Autorizzazione della società» della pagina dell'incarico (data, firmatario, veste e PEC della società), e verificare i poteri del firmatario con la visura camerale o la procura, spuntando «Ho verificato i poteri». Senza autorizzazione verificata le PEC non partono. La stessa autorizzazione vale anche per clienti e fornitori: non se ne carica un'altra.",
+       "testo": "Caricare l'autorizzazione nell'area riservata, nel riquadro «Autorizzazione della società» della pagina dell'incarico (data, firmatario, veste e PEC della società), e verificare i poteri del firmatario con la visura camerale o la procura, spuntando «Ho verificato i poteri». Senza autorizzazione verificata le PEC non partono. La stessa autorizzazione vale anche per clienti e fornitori: non se ne carica un'altra. Negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione va caricata l'autorizzazione «per conto di», che autorizza loro e la loro PEC.",
        "doc": [
         {
          "p": "obbligatorie",
@@ -1203,7 +1211,7 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 5,
-       "testo": "Predisporre le lettere su carta Revilaw, a nome di Revilaw per conto della società (modelli «invio diretto»), come da attestazione ricevuta: non vanno firmate dalla società.",
+       "testo": "Predisporre le lettere su carta Revilaw, a nome di Revilaw per conto della società (modelli «invio diretto»), come da attestazione ricevuta: non vanno firmate dalla società. Negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione si usano le versioni «per conto di», a loro nome e con la loro PEC.",
        "doc": [
         {
          "c": [
@@ -1221,6 +1229,23 @@ window.RV_STRUMENTI_REVISIONE = {
           "lettera-alle-parti-correlate-e-societa-del-gruppo-invio-diretto"
          ],
          "et": "Lettere su carta Revilaw (invio diretto)"
+        },
+        {
+         "c": [
+          "lettera-agli-istituti-di-credito-per-conto-di",
+          "lettera-agli-enti-finanziatori-per-conto-di",
+          "lettera-all-amministrazione-postale-per-conto-di",
+          "lettera-ai-consulenti-del-lavoro-per-conto-di",
+          "lettera-ai-consulenti-fiscali-per-conto-di",
+          "lettera-ai-consulenti-legali-per-conto-di",
+          "lettera-alle-compagnie-assicurative-per-conto-di",
+          "lettera-alle-societa-di-leasing-per-conto-di",
+          "lettera-alle-societa-di-factor-per-conto-di",
+          "lettera-ai-depositanti-delle-rimanenze-di-magazzino-per-conto-di",
+          "lettera-alla-societa-incaricata-della-conta-fisica-delle-rimanenze-per-conto-di",
+          "lettera-alle-parti-correlate-e-societa-del-gruppo-per-conto-di"
+         ],
+         "et": "Lettere per conto del soggetto incaricato"
         }
        ]
       },
@@ -1534,11 +1559,15 @@ window.RV_STRUMENTI_REVISIONE = {
       },
       {
        "n": 5,
-       "testo": "Predisporre le lettere su carta Revilaw, a nome di Revilaw per conto della società (modelli «invio diretto»); per i clienti unire nello stesso PDF l'estratto conto al 31/12. La lettera di autorizzazione è la stessa delle circolarizzazioni obbligatorie, una sola per società per soggetti obbligatori, clienti e fornitori: se è già caricata e verificata nella pagina dell'incarico non serve altro; se non c'è ancora, la società la firma su questo modello e la si carica lì.",
+       "testo": "Predisporre le lettere su carta Revilaw, a nome di Revilaw per conto della società (modelli «invio diretto»); per i clienti unire nello stesso PDF l'estratto conto al 31/12. La lettera di autorizzazione è la stessa delle circolarizzazioni obbligatorie, una sola per società per soggetti obbligatori, clienti e fornitori: se è già caricata e verificata nella pagina dell'incarico non serve altro; se non c'è ancora, la società la firma su questo modello e la si carica lì. Negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione si usano le versioni «per conto di», a loro nome e con la loro PEC.",
        "doc": [
         {
          "a": "lettera-di-autorizzazione-alla-circolarizzazione",
          "et": "Autorizzazione"
+        },
+        {
+         "a": "lettera-di-autorizzazione-alla-circolarizzazione-per-conto-di",
+         "et": "Autorizzazione (per conto di)"
         },
         {
          "a": "lettera-ai-clienti-invio-diretto",
@@ -1547,6 +1576,14 @@ window.RV_STRUMENTI_REVISIONE = {
         {
          "a": "lettera-ai-fornitori-invio-diretto",
          "et": "Lettera ai fornitori"
+        },
+        {
+         "a": "lettera-ai-clienti-per-conto-di",
+         "et": "Lettera ai clienti (per conto di)"
+        },
+        {
+         "a": "lettera-ai-fornitori-per-conto-di",
+         "et": "Lettera ai fornitori (per conto di)"
         }
        ]
       },
@@ -3471,7 +3508,135 @@ window.RV_STRUMENTI_REVISIONE = {
    "tipo": "docx",
    "kb": 15,
    "testo": true
+  },
+  "lettera-agli-istituti-di-credito-per-conto-di": {
+   "nome": "Lettera agli istituti di credito (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta alle banche: rapporti, saldi, garanzie e carte prepagate (modulo ABI-REV).",
+   "file": "strumenti-revisione/allegati/lettera-agli-istituti-di-credito-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-agli-enti-finanziatori-per-conto-di": {
+   "nome": "Lettera agli enti finanziatori (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta agli enti finanziatori: finanziamenti, quote pagate, garanzie e piani di ammortamento.",
+   "file": "strumenti-revisione/allegati/lettera-agli-enti-finanziatori-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-all-amministrazione-postale-per-conto-di": {
+   "nome": "Lettera all'amministrazione postale (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta a Poste Italiane: conti, persone autorizzate e carte prepagate.",
+   "file": "strumenti-revisione/allegati/lettera-all-amministrazione-postale-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 14,
+   "testo": true
+  },
+  "lettera-ai-consulenti-del-lavoro-per-conto-di": {
+   "nome": "Lettera ai consulenti del lavoro (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta ai consulenti del lavoro: pratiche, contenziosi, passività e onorari.",
+   "file": "strumenti-revisione/allegati/lettera-ai-consulenti-del-lavoro-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-ai-consulenti-fiscali-per-conto-di": {
+   "nome": "Lettera ai consulenti fiscali (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta ai consulenti fiscali: periodi accertabili, contenziosi, passività e onorari.",
+   "file": "strumenti-revisione/allegati/lettera-ai-consulenti-fiscali-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-ai-consulenti-legali-per-conto-di": {
+   "nome": "Lettera ai consulenti legali (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta ai legali: controversie, rischio di soccombenza, passività e onorari (ISA Italia 501).",
+   "file": "strumenti-revisione/allegati/lettera-ai-consulenti-legali-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-alle-compagnie-assicurative-per-conto-di": {
+   "nome": "Lettera alle compagnie assicurative (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta alle compagnie assicurative: polizze e garanzie prestate per conto della società.",
+   "file": "strumenti-revisione/allegati/lettera-alle-compagnie-assicurative-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 14,
+   "testo": true
+  },
+  "lettera-alle-societa-di-leasing-per-conto-di": {
+   "nome": "Lettera alle società di leasing (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta alle società di leasing: contratti, rate scadute e a scadere, garanzie.",
+   "file": "strumenti-revisione/allegati/lettera-alle-societa-di-leasing-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 14,
+   "testo": true
+  },
+  "lettera-alle-societa-di-factor-per-conto-di": {
+   "nome": "Lettera alle società di factoring (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta alle società di factoring: crediti ceduti, plafond, garanzie, commissioni e interessi.",
+   "file": "strumenti-revisione/allegati/lettera-alle-societa-di-factor-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-ai-depositanti-delle-rimanenze-di-magazzino-per-conto-di": {
+   "nome": "Lettera ai depositari delle rimanenze di magazzino (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta ai depositari: quantità delle merci della società presso di loro.",
+   "file": "strumenti-revisione/allegati/lettera-ai-depositanti-delle-rimanenze-di-magazzino-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 14,
+   "testo": true
+  },
+  "lettera-alla-societa-incaricata-della-conta-fisica-delle-rimanenze-per-conto-di": {
+   "nome": "Lettera alla società incaricata della conta fisica delle rimanenze (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta alla società che ha fatto la conta: date, procedure, quantità e differenze.",
+   "file": "strumenti-revisione/allegati/lettera-alla-societa-incaricata-della-conta-fisica-delle-rimanenze-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-alle-parti-correlate-e-societa-del-gruppo-per-conto-di": {
+   "nome": "Lettera alle parti correlate e alle società del gruppo (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta alle parti correlate: rapporti commerciali, finanziari, garanzie e saldi.",
+   "file": "strumenti-revisione/allegati/lettera-alle-parti-correlate-e-societa-del-gruppo-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-ai-clienti-per-conto-di": {
+   "nome": "Lettera ai clienti (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta ai clienti: conferma del saldo, con l'estratto conto e il modulo di risposta.",
+   "file": "strumenti-revisione/allegati/lettera-ai-clienti-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "lettera-ai-fornitori-per-conto-di": {
+   "nome": "Lettera ai fornitori (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: a loro nome, con la risposta alla loro PEC, l'autorizzazione della società allegata e la società in copia. Richiesta ai fornitori: estratto conto, effetti e beni in deposito.",
+   "file": "strumenti-revisione/allegati/lettera-ai-fornitori-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 14,
+   "testo": true
+  },
+  "lettera-di-autorizzazione-alla-circolarizzazione-per-conto-di": {
+   "nome": "Lettera di autorizzazione alla circolarizzazione (per conto di)",
+   "descrizione": "Per gli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: la società autorizza loro (anche tramite Revilaw che li assiste) a inviare dalla loro PEC le richieste ai soggetti obbligatori, ai clienti e ai fornitori, e i destinatari a rispondere direttamente a loro.",
+   "file": "strumenti-revisione/allegati/lettera-di-autorizzazione-alla-circolarizzazione-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 15,
+   "testo": true
+  },
+  "email-al-cliente-richiesta-dell-attestazione-per-conto-di": {
+   "nome": "Email al cliente: richiesta dell'attestazione e dell'autorizzazione (per conto di)",
+   "descrizione": "Testo dell'email al cliente negli incarichi per conto del collegio sindacale, del sindaco unico o di un'altra società di revisione: attestazione e autorizzazione da restituire alla loro PEC.",
+   "file": "strumenti-revisione/allegati/email-al-cliente-richiesta-dell-attestazione-per-conto-di.docx",
+   "tipo": "docx",
+   "kb": 8,
+   "testo": true
   }
  }
 };
-window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=19b1f51b4e", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=b0c5ed7dfc", "pagine": 67, "kb": 1576, "documenti": 31}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=bde0bf59d5", "pagine": 43, "kb": 1556, "documenti": 14}}};
+window.RV_STRUMENTI_REVISIONE.fascicoli = {"2026": {"inventario": {"file": "strumenti-revisione/fascicoli/2026-inventario.pdf?v=19b1f51b4e", "pagine": 87, "kb": 1530, "documenti": 14}, "circObbligatorie": {"file": "strumenti-revisione/fascicoli/2026-circObbligatorie.pdf?v=0be74744eb", "pagine": 93, "kb": 1965, "documenti": 45}, "circClientiFornitori": {"file": "strumenti-revisione/fascicoli/2026-circClientiFornitori.pdf?v=284f47de87", "pagine": 48, "kb": 1662, "documenti": 17}}};

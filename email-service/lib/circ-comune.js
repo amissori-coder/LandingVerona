@@ -391,8 +391,9 @@ function fraseAutorizzazione(d) {
     const giorno = dataEstesa(a.data);
     // "dell'8 gennaio", "dell'11 marzo"; "del 5 gennaio"
     return 'Alleghiamo inoltre l\'autorizzazione ' + (/^(8|11) /.test(giorno) ? 'dell\'' : 'del ') + giorno + ', sottoscritta da ' + unaRiga(a.firmatario, 120)
-        + ' in qualità di ' + (RUOLI_FIRMA[a.ruolo] || RUOLI_FIRMA.legale) + ', con cui la Società fa propria la presente richiesta e Vi autorizza a fornire le informazioni richieste direttamente a '
-        + firmatario(d).replace(/\.+$/, '') + '.';
+        + ' in qualità di ' + (RUOLI_FIRMA[a.ruolo] || RUOLI_FIRMA.legale) + ', con cui la Società fa propria la presente richiesta e Vi autorizza a fornire le informazioni richieste direttamente '
+        // negli incarichi "per conto di": al soggetto incaricato della revisione legale, con il suo nome
+        + (d.committente ? 'al soggetto incaricato della revisione legale (' + firmatario(d).replace(/\.+$/, '') + ')' : 'a ' + firmatario(d).replace(/\.+$/, '')) + '.';
 }
 function paragrafi(passo, d) {
     const cat = CATEGORIE[d.categoria] || CATEGORIE.altro;

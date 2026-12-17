@@ -48,15 +48,17 @@ const persone = [
     { id: 'p1', nome: 'Rossi', nomeProprio: 'Marta', email: 'marta@studio.it', attivo: true },
     { id: 'p2', nome: 'Bianchi', nomeProprio: 'Luca', email: 'luca@studio.it', attivo: true },
     { id: 'p3', nome: 'Verdi', nomeProprio: 'Anna', email: 'anna@studio.it', attivo: true },
-    { id: 'p4', nome: 'Neri', nomeProprio: 'Giulia', email: 'giulia@studio.it', attivo: true, equityPartner: true }
+    { id: 'p4', nome: 'Neri', nomeProprio: 'Giulia', email: 'giulia@studio.it', attivo: true, equityPartner: true },
+    { id: 'p5', nome: 'Viola', nomeProprio: 'Sara', email: 'sara@studio.it', attivo: true },
+    { id: 'p6', nome: 'Grigi', nomeProprio: 'Piero', email: 'piero@studio.it', attivo: true, foundingPartner: true }
 ];
 const incarichi = [
     { id: 'inc-alfa', cliente: 'ALFA SANITA SRL', stato: 'attivo', respIncarico: 'Verdi', team: 'Rossi' },
-    { id: 'inc-beta', cliente: 'BETA TESSILE SPA', stato: 'attivo', respIncarico: 'Verdi', team: 'Bianchi' }
+    { id: 'inc-beta', cliente: 'BETA TESSILE SPA', stato: 'attivo', respIncarico: 'Verdi', qualita: 'Viola', team: 'Bianchi' }
 ];
 dati.set('archivio/incarichi', { json: JSON.stringify(incarichi) });
 dati.set('archivio/persone', { json: JSON.stringify(persone) });
-['marta', 'luca', 'anna', 'giulia'].forEach(n => dati.set('utenti/' + n + '@studio.it', { nome: n, ruolo: 'procuratore', attivo: true }));
+['marta', 'luca', 'anna', 'giulia', 'sara', 'piero'].forEach(n => dati.set('utenti/' + n + '@studio.it', { nome: n, ruolo: 'procuratore', attivo: true }));
 dati.set('utenti/admin@studio.it', { nome: 'Amministratore', ruolo: 'admin', attivo: true });
 
 let passate = 0, fallite = 0;
@@ -264,6 +266,57 @@ const alfa = async chi => (await chiama(chi || 'marta@studio.it', { azione: 'sta
     verifica('quella dell\'altro incarico resta', !!dati.get('circAutorizzazioni/aut-inc-beta'));
     const regX = registro('incarico-cancellato');
     verifica('e il registro lo dice', regX.length === 1 && /2 autorizzazioni della società tolte/.test(regX[0].dettaglio), regX[0] && regX[0].dettaglio);
+
+    /* ============ 10. per conto del collegio sindacale (o del sindaco, o di un'altra società di revisione) ============ */
+    const conto = C.messaggio({ cliente: 'ALFA SANITA SRL', destinatario: 'Banca Uno S.p.A.', pec: 'banca.uno@pec.it', categoria: 'banca', bilancio: '2026-12-31', codice: 'RVL-PROVA1',
+        scadenza: '2027-01-20', passi: { primo: {} }, committente: { tipo: 'collegio', nome: 'Collegio sindacale di ALFA SANITA SRL' },
+        autorizzazione: { data: '2027-01-08', firmatario: 'Mario Bianchi', ruolo: 'legale', pec: 'alfa.sanita@pec-prova.it' } }, 'primo');
+    verifica('per conto del collegio la PEC dice di rispondere direttamente al soggetto incaricato, con il suo nome', /Vi autorizza a fornire le informazioni richieste direttamente al soggetto incaricato della revisione legale \(Collegio sindacale di ALFA SANITA SRL\)\./.test(conto.testo) && conto.testo.indexOf('Revilaw') < 0, conto.testo.slice(0, 900));
+
+    /* ============ 11. "Allega l'autorizzazione alla PEC": di base sì, la tolgono qualità ed equity ============ */
+    const beta = async chi => (await chiama(chi || 'luca@studio.it', { azione: 'stato' })).incarichi.find(i => i.id === 'inc-beta');
+    const allega = (chi, si) => chiama(chi, { azione: 'autorizzazione-allega', incaricoId: 'inc-beta', allega: si });
+    let b = await beta();
+    verifica('di base l\'autorizzazione si allega', b.autorizzazioneAllegata === true && !b.autorizzazioneEsclusa, b);
+    r = await allega('luca@studio.it', false);
+    verifica('chi è nel team non la toglie', r.http === 403 && /responsabili della qualità e gli equity partner/.test(r.msg), r);
+    r = await allega('anna@studio.it', false);
+    verifica('nemmeno il responsabile dell\'incarico', r.http === 403, r);
+    r = await allega('piero@studio.it', false);
+    verifica('nemmeno il founding partner', r.http === 403, r);
+    r = await allega('giulia@studio.it', false);
+    verifica('l\'equity partner la toglie', r.ok && r.autorizzazioneAllegata === false, r);
+    const regAl = registro('autorizzazione-allegata');
+    verifica('nel registro, con chi', regAl.length === 1 && regAl[0].da === 'giulia@studio.it' && regAl[0].campi[0].prima === 'sì' && regAl[0].campi[0].dopo === 'no', regAl);
+    b = await beta();
+    verifica('l\'incarico dice che non si allega, e chi l\'ha deciso', b.autorizzazioneAllegata === false && b.autorizzazioneEsclusa && b.autorizzazioneEsclusa.da === 'giulia@studio.it', b);
+    const anNo = await chiama('luca@studio.it', { azione: 'anteprima', incaricoId: 'inc-beta', passo: 'primo', destinatario: 'Banca Sei S.p.A.', categoria: 'banca', bilancio: '2026-12-31' });
+    verifica('l\'anteprima non la mostra più', anNo.ok && !anNo.autorizzazione && anNo.testo.indexOf('autorizzazione') < 0 && anNo.copia.length === 0, anNo.autorizzazione);
+    const l6 = await nuova('luca@studio.it', 'inc-beta', { destinatario: 'Banca Sei S.p.A.', pec: 'banca.sei@pec.it' });
+    verifica('la lettera si prepara senza autorizzazione', l6.ok && l6.completo && !(await scheda(l6.id)).autorizzazione, l6);
+    const p6 = posta.length;
+    await giroProgrammato();
+    const pec6 = posta.slice(p6).find(m => m.to === 'banca.sei@pec.it');
+    verifica('e la PEC parte con la sola lettera, senza la società in copia', pec6 && pec6.attachments.length === 1 && !pec6.cc && pec6.text.indexOf('autorizzazione') < 0, pec6 && pec6.attachments.map(x => x.filename));
+    r = await allega('sara@studio.it', true);
+    verifica('la responsabile della qualità dell\'incarico la rimette', r.ok && r.autorizzazioneAllegata === true && registro('autorizzazione-allegata').length === 2, r);
+    const l7 = await nuova('luca@studio.it', 'inc-beta', { destinatario: 'Banca Sette S.p.A.', pec: 'banca.sette@pec.it' });
+    verifica('rimessa, la lettera nuova porta di nuovo l\'autorizzazione', l7.ok && !!(await scheda(l7.id)).autorizzazione, l7);
+    verifica('la lettera preparata senza resta senza', !(await scheda(l6.id)).autorizzazione);
+
+    /* ============ 12. "per conto di": lo impostano gli stessi ============ */
+    const com = (chi, x) => chiama(chi, { azione: 'committente', incaricoId: 'inc-beta', committente: x });
+    const collegio = { tipo: 'collegio', nome: 'Collegio sindacale di BETA TESSILE SPA', casella: 'studio' };
+    r = await com('luca@studio.it', collegio);
+    verifica('chi è nel team non imposta «per conto di»', r.http === 403, r);
+    r = await com('piero@studio.it', collegio);
+    verifica('nemmeno il founding partner', r.http === 403, r);
+    r = await com('giulia@studio.it', collegio);
+    verifica('l\'equity partner lo imposta', r.ok && r.committente && r.committente.nome === collegio.nome, r);
+    r = await com('sara@studio.it', null);
+    verifica('la responsabile della qualità lo toglie', r.ok && r.committente === null, r);
+    const stS = await chiama('sara@studio.it', { azione: 'stato' });
+    verifica('chi decide riceve l\'elenco delle caselle (senza credenziali), chi è nel team no', Array.isArray(stS.caselle) && stS.caselle.every(x => !('password' in x)) && !(await chiama('luca@studio.it', { azione: 'stato' })).caselle);
 
     console.log('\nautorizzazione della società: ' + passate + ' verifiche passate' + (fallite ? ', ' + fallite + ' FALLITE' : ''));
     process.exit(fallite ? 1 : 0);

@@ -59,6 +59,7 @@ const AZIONI = {
     'copie-incarico': 'Copie, inoltri e indirizzi per la risposta cambiati',
     'copie-attivate': 'Copie e indirizzi per la risposta attivati o disattivati dall\'amministratore',
     'autorizzazione-caricata': 'Autorizzazione della società caricata',
+    'autorizzazione-allegata': 'Autorizzazione della società: allegata o no alla PEC',
     'autorizzazione-verificata': 'Autorizzazione della società: poteri del firmatario',
     'autorizzazione-tolta': 'Autorizzazione della società tolta',
     'magazzino-modifica': 'Verifica di magazzino aggiornata',
