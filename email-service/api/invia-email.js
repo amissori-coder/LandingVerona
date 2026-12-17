@@ -152,8 +152,20 @@ module.exports = async (req, res) => {
         // Radar Bandi (lib/radar-esterni.js): anche lui deve potersi dare una password
         const doc = await admin.firestore().collection('utenti').doc(email).get();
         const esterno = !doc.exists && !!(await ESTERNI.attivo(admin.firestore(), email));
+        if (!esterno && !doc.exists && tipo === 'recupero'
+            && !(await admin.firestore().collection(ESTERNI.COLL).doc(email).get()).exists) {
+            // "Password dimenticata?" con un indirizzo che non c'e' (ne' utente ne' esterno,
+            // nemmeno sospeso): per scelta dello studio lo si dice, cosi' chi non e' iscritto
+            // sa a chi rivolgersi invece di aspettare una mail che non arrivera' mai. Nessun invio.
+            res.status(200).json({
+                ok: false, nonIscritto: true,
+                msg: 'Questo indirizzo non risulta iscritto all\'area riservata. Per ottenere l\'accesso rivolgiti al responsabile della qualità.'
+            });
+            return;
+        }
         if (!esterno && (!doc.exists || doc.data().attivo === false)) {
-            // per non rivelare chi è abilitato, rispondiamo comunque ok senza inviare
+            // utenza disattivata (o attivazione per un indirizzo che non c'e'):
+            // rispondiamo comunque ok senza inviare
             res.status(200).json({ ok: true });
             return;
         }
@@ -167,8 +179,8 @@ module.exports = async (req, res) => {
         if (!consentito) {
             // Limite anti-abuso per questo indirizzo. Per l'attivazione (che nell'app parte solo
             // da azioni dell'amministratore) segnaliamo "saltato" cosi l'app sa che NON e stata
-            // inviata; per il recupero (link pubblico "password dimenticata") restiamo silenziosi
-            // come il gate, per non rivelare nulla su chi e abilitato.
+            // inviata; per il recupero (link pubblico "password dimenticata") restiamo silenziosi,
+            // come per un'utenza disattivata.
             if (tipo === 'attivazione') {
                 res.status(200).json({ ok: true, saltato: true, msg: 'Per questo indirizzo la password e gia stata inviata da poco: attendi qualche minuto e riprova.' });
             } else {
@@ -204,7 +216,7 @@ module.exports = async (req, res) => {
         // Il motivo REALE (es. errore SMTP di Brevo/Aruba) lo diamo solo all'attivazione, che
         // nell'app parte da azioni dell'amministratore: serve alla diagnosi. Il recupero e' un
         // link PUBBLICO e resta UNIFORME anche in caso di errore, per non rivelare dettagli interni
-        // ne l'esistenza dell'indirizzo (altrimenti "errore" contro "ok" sarebbe un oracolo di iscrizione).
+        // (il server di posta, le sue risposte) a chiunque scriva un indirizzo.
         if (tipo === 'attivazione') res.status(502).json({ ok: false, msg: motivo });
         else res.status(200).json({ ok: true });
     }

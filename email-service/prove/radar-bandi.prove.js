@@ -754,6 +754,16 @@ prova('La mail per impostare la password arriva anche al collaboratore esterno',
     esigi(spedite.length === 3 && /Area riservata incarichi/.test(spedite[2].text) && !/Radar Bandi/.test(spedite[2].text), 'per gli utenti dell\'area non cambia niente');
     r = await invoca(posta, { email: 'spento@revilaw.it', tipo: 'attivazione' });
     esigi(spedite.length === 3, 'e a un utente disattivato non si scrive, come prima');
+    // "Password dimenticata?" con un indirizzo che non c'e': lo si dice, e a chi rivolgersi
+    r = await invoca(posta, { email: 'mai-visto@revilaw.it', tipo: 'recupero' });
+    esigi(r.stato === 200 && r.corpo.ok === false && r.corpo.nonIscritto === true && /non risulta iscritto/.test(r.corpo.msg) && /responsabile della qualità/.test(r.corpo.msg) && spedite.length === 3,
+        'recupero per un indirizzo non iscritto: avviso "non iscritto, rivolgiti al responsabile della qualità", nessuna mail', JSON.stringify(r.corpo));
+    avanza(6 * 60 * 1000);
+    r = await invoca(posta, { email: 'spento@revilaw.it', tipo: 'recupero' });
+    esigi(r.stato === 200 && r.corpo.ok === true && !r.corpo.nonIscritto && spedite.length === 3, 'un utente disattivato che chiede il recupero: niente mail, e non viene detto "non iscritto"', JSON.stringify(r.corpo));
+    avanza(6 * 60 * 1000);
+    r = await invoca(posta, { email: MARCO, tipo: 'recupero' });
+    esigi(r.stato === 200 && r.corpo.ok === true && !r.corpo.nonIscritto && spedite.length === 3, 'un esterno sospeso non è "non iscritto": niente mail e nessun avviso', JSON.stringify(r.corpo));
 });
 
 /* ---------- le richieste riservate e il confronto con i bandi ---------- */
