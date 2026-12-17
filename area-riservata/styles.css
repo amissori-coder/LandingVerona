@@ -196,6 +196,9 @@ td.td-menu { white-space: nowrap; text-align: right; }
 .campo textarea { max-width: var(--misura-testo); }
 .campo.errore input { border-color: var(--rosso); }
 .campo .msg-errore { font-size: 0.78rem; color: var(--rosso); margin-top: 4px; }
+/* l'esito nelle finestre "Richiedi la prima password" e "Password dimenticata?"
+   (es. indirizzo non iscritto): un riquadro ben visibile, non una riga sottile */
+.msg-errore-riquadro { margin-top: 4px; padding: 10px 12px; border-radius: var(--raggio); background: var(--rosso-bg); border: 1px solid #F3B8B4; color: var(--rosso); font-size: 0.88rem; font-weight: 600; line-height: 1.45; }
 
  /* Due o tre campi affiancati finche' c'e' spazio, uno sotto l'altro quando non
    ce n'e' piu': lo decide auto-fit sulla misura minima del campo, non una soglia

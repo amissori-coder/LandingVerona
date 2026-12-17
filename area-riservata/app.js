@@ -1347,6 +1347,13 @@
         { chiave: 'calcoloCongelato', nome: 'Calcolo congelato' }
     ];
 
+    /* "Password dimenticata?" con un indirizzo che non e' fra gli utenti: lo si dice,
+       e si indica a chi rivolgersi (vale sia online, dove la risposta arriva dal
+       servizio email, sia nella modalita' dimostrativa). */
+    const MSG_NON_ISCRITTO = 'Questo indirizzo non risulta iscritto all\'area riservata. '
+        + 'Controlla di averlo scritto correttamente; se è giusto, per ottenere l\'accesso '
+        + 'rivolgiti al responsabile della qualità.';
+
     /* =========================================================
        AUTENTICAZIONE (simulata)
     ========================================================= */
@@ -1442,7 +1449,7 @@
             if (Cloud.attivo) return Cloud.recuperaPassword(email);
             const utenti = this.utenti();
             const u = utenti.find(x => x.email.toLowerCase() === email.toLowerCase());
-            if (!u) return { ok: false, msg: 'Indirizzo non autorizzato.' };
+            if (!u) return { ok: false, nonIscritto: true, msg: MSG_NON_ISCRITTO };
             if (!u.attivo) return { ok: false, msg: 'Utenza disabilitata. Contatta l\'amministratore.' };
             if (!u.hash) return { ok: false, msg: 'Per questa utenza non è mai stata impostata una password: usa "Richiedi la prima password".' };
             const temp = generaPasswordTemporanea();
@@ -2007,7 +2014,7 @@
                     body: JSON.stringify({ email, tipo })
                 });
                 const data = await r.json().catch(() => ({}));
-                if (!r.ok || (data && data.ok === false)) return { ok: false, msg: (data && data.msg) || ('Servizio email non disponibile (' + r.status + ').') };
+                if (!r.ok || (data && data.ok === false)) return { ok: false, nonIscritto: !!(data && data.nonIscritto), msg: (data && data.msg) || ('Servizio email non disponibile (' + r.status + ').') };
                 // saltato = il servizio ha risposto ok ma NON ha inviato (limite anti-abuso per l'indirizzo)
                 return { ok: true, viaEmail: true, saltato: !!(data && data.saltato), msg: (data && data.msg) || null };
             } catch (e) {
@@ -2664,6 +2671,7 @@
         async recuperaPassword(email) {
             try {
                 const viaServizio = await this.inviaTramiteServizio(email, 'recupero');
+                if (viaServizio && viaServizio.nonIscritto) return { ok: false, nonIscritto: true, msg: MSG_NON_ISCRITTO };
                 if (viaServizio) return viaServizio;
                 await this.fb.authMod.sendPasswordResetEmail(this.auth, email);
                 return { ok: true, viaEmail: true };
@@ -47728,7 +47736,7 @@ Alla cortese attenzione dell'Organo Amministrativo</div>
         apriModale(`<h2>${esc(titolo)}</h2>
             <p class="descrizione" style="margin-bottom:12px;">${esc(descrizione)}</p>
             <div class="campo"><label>Indirizzo email</label><input id="m-email" type="email" placeholder="nome@studio.it"></div>
-            <div class="msg-errore hidden" id="m-errore"></div>
+            <div class="msg-errore msg-errore-riquadro hidden" id="m-errore" role="alert"></div>
             <div class="modale-azioni">
                 <button class="btn btn-ghost" id="m-annulla">Annulla</button>
                 <button class="btn btn-primary" id="m-conferma">Procedi</button>
